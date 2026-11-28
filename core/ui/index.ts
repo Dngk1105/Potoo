@@ -63,3 +63,29 @@ export {
   type DropdownMenuItemProps,
 } from "./dropdown-menu";
 export { Tabs, TabsContent, TabsList, TabsTrigger } from "./tabs";
+export {
+  applyThemeToDocument,
+  readStoredTheme,
+  resolveClientTheme,
+  setTheme,
+  THEME_INIT_SCRIPT,
+  THEME_STORAGE_KEY,
+  ThemeProvider,
+  ThemeToggle,
+  toggleTheme,
+  useTheme,
+  type Theme,
+  type ThemeContextValue,
+  type ThemeProviderProps,
+  type ThemeToggleProps,
+} from "./theme";
+export {
+  AppShell,
+  DEFAULT_APP_SHELL_NAV_ITEMS,
+  getUserInitials,
+  isNavHrefActive,
+  type AppShellNavIcon,
+  type AppShellNavItem,
+  type AppShellProps,
+  type AppShellUser,
+} from "./app-shell";

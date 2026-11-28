@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { Inter, Plus_Jakarta_Sans } from "next/font/google";
-import { Toaster, ToastProvider } from "@/core/ui";
+import { THEME_INIT_SCRIPT, ThemeProvider, Toaster, ToastProvider } from "@/core/ui";
+import { AuthShell } from "./auth-shell";
 import "./globals.css";
 
 const inter = Inter({
@@ -23,12 +24,21 @@ export const metadata: Metadata = {
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
-    <html lang="vi" className={`${inter.variable} ${plusJakartaSans.variable}`}>
+    <html
+      lang="vi"
+      suppressHydrationWarning
+      className={`${inter.variable} ${plusJakartaSans.variable}`}
+    >
+      <head>
+        <script dangerouslySetInnerHTML={{ __html: THEME_INIT_SCRIPT }} />
+      </head>
       <body className="min-h-screen bg-background font-sans text-foreground antialiased">
-        <ToastProvider>
-          {children}
-          <Toaster />
-        </ToastProvider>
+        <ThemeProvider>
+          <ToastProvider>
+            <AuthShell>{children}</AuthShell>
+            <Toaster />
+          </ToastProvider>
+        </ThemeProvider>
       </body>
     </html>
   );

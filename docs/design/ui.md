@@ -66,6 +66,8 @@ Toàn bộ component nền tảng đặt trong `core/ui/` và export công khai 
 | Thông báo nhanh | `core/ui/toast.tsx` | `ToastProvider`, `Toaster`, `ToastViewport`, `Toast`, `useToast`, `toast`, `toastVariants` | Provider + hook gọn nhẹ, tự động ẩn sau timeout mặc định `4000 ms`, hỗ trợ `default`, `accent`, `destructive` |
 | Menu thả xuống | `core/ui/dropdown-menu.tsx` | `DropdownMenu`, `DropdownMenuTrigger`, `DropdownMenuContent`, `DropdownMenuItem`, `DropdownMenuCheckboxItem`, `DropdownMenuRadioGroup`, `DropdownMenuRadioItem`, `DropdownMenuLabel`, `DropdownMenuSeparator`, `DropdownMenuShortcut`, `DropdownMenuGroup`, `DropdownMenuSub`, `DropdownMenuSubTrigger`, `DropdownMenuSubContent` | Dùng `@radix-ui/react-dropdown-menu`, hỗ trợ điều hướng bàn phím |
 | Chuyển tab | `core/ui/tabs.tsx` | `Tabs`, `TabsList`, `TabsTrigger`, `TabsContent` | Dùng `@radix-ui/react-tabs`, hỗ trợ chuyển tab bằng phím mũi tên |
+| Chủ đề sáng/tối | `core/ui/theme.tsx` | `ThemeProvider`, `ThemeToggle`, `useTheme`, `THEME_INIT_SCRIPT`, `THEME_STORAGE_KEY` | Gắn class `.dark` trên `<html>`, lưu `localStorage`, nạp script khởi tạo tránh flash và hydration mismatch |
+| Khung điều hướng | `core/ui/app-shell.tsx` | `AppShell`, `DEFAULT_APP_SHELL_NAV_ITEMS`, `getUserInitials`, `isNavHrefActive` | Sticky header, thanh điều hướng desktop, mobile navigation drawer (`@radix-ui/react-dialog`), menu tài khoản avatar (`DropdownMenu`), footer có link `/privacy` |
 
 ## 4. Bảng ánh xạ component Figma → code
 
@@ -83,6 +85,8 @@ Bảng này là nguồn đối chiếu chuẩn giữa file Figma và code trong 
 | `Toast` | `Toast` / `useToast` | `Tone`: Neutral, Accent, Error | `variant`: `"default" \| "accent" \| "destructive"` |
 | `Dropdown` | `DropdownMenu` | `Item`, `Destructive Item`, `Separator`, `Label` | `DropdownMenuItem` (`variant="default" \| "destructive"`), `DropdownMenuSeparator`, `DropdownMenuLabel` |
 | `Tabs` | `Tabs` | `Active Tab`, `Panel` | `Tabs`, `TabsList`, `TabsTrigger`, `TabsContent` |
+| `Theme Toggle` | `ThemeToggle` | `Mode`: Icon, With Label | `showLabel`: `false \| true` |
+| `App Shell` | `AppShell` | `Auth`: Guest, Signed In; `Footer`: Shown, Hidden | `user`: `AppShellUser \| null`, `hideFooter`: `boolean`, `navItems` |
 
 ## 5. Luật viết UI cho người làm và AI
 

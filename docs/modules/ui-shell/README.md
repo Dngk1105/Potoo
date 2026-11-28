@@ -58,6 +58,8 @@ Ghi quyết định vào `docs/design/ui.md` (tạo khi chốt), rồi thêm dò
 | `ToastProvider`, `Toaster`, `ToastViewport`, `Toast`, `useToast`, `toast`, `dismissToast`, `clearToasts`, `toastVariants` | component, hook, hàm | `app/`, toàn bộ `modules/*` |
 | `DropdownMenu`, `DropdownMenuTrigger`, `DropdownMenuContent`, `DropdownMenuItem`, `DropdownMenuCheckboxItem`, `DropdownMenuRadioGroup`, `DropdownMenuRadioItem`, `DropdownMenuLabel`, `DropdownMenuSeparator`, `DropdownMenuShortcut`, `DropdownMenuGroup`, `DropdownMenuSub`, `DropdownMenuSubTrigger`, `DropdownMenuSubContent` | component | `app/`, toàn bộ `modules/*` |
 | `Tabs`, `TabsList`, `TabsTrigger`, `TabsContent` | component | `app/`, toàn bộ `modules/*` |
+| `ThemeProvider`, `ThemeToggle`, `useTheme`, `THEME_INIT_SCRIPT`, `THEME_STORAGE_KEY`, `applyThemeToDocument`, `readStoredTheme`, `resolveClientTheme`, `setTheme`, `toggleTheme` | component, hook, hằng số, hàm | `app/`, toàn bộ `modules/*` |
+| `AppShell`, `DEFAULT_APP_SHELL_NAV_ITEMS`, `getUserInitials`, `isNavHrefActive` | component, hằng số, hàm | `app/`, toàn bộ `modules/*` |
 
 ## Cần từ ai
 
