@@ -49,7 +49,15 @@ Ghi quyết định vào `docs/design/ui.md` (tạo khi chốt), rồi thêm dò
 
 | Tên | Loại (component, hook, hàm) | Dùng bởi |
 |---|---|---|
-| | | |
+| `cn` | hàm | `app/`, toàn bộ `modules/*` |
+| `Button`, `buttonVariants` | component, helper | `app/`, toàn bộ `modules/*` |
+| `Input` | component | `app/`, toàn bộ `modules/*` |
+| `Card`, `CardHeader`, `CardTitle`, `CardDescription`, `CardAction`, `CardContent`, `CardFooter`, `cardVariants` | component, helper | `app/`, toàn bộ `modules/*` |
+| `Badge`, `badgeVariants` | component, helper | `app/`, toàn bộ `modules/*` |
+| `Dialog`, `DialogTrigger`, `DialogPortal`, `DialogOverlay`, `DialogContent`, `DialogHeader`, `DialogFooter`, `DialogTitle`, `DialogDescription`, `DialogClose` | component | `app/`, toàn bộ `modules/*` |
+| `ToastProvider`, `Toaster`, `ToastViewport`, `Toast`, `useToast`, `toast`, `dismissToast`, `clearToasts`, `toastVariants` | component, hook, hàm | `app/`, toàn bộ `modules/*` |
+| `DropdownMenu`, `DropdownMenuTrigger`, `DropdownMenuContent`, `DropdownMenuItem`, `DropdownMenuCheckboxItem`, `DropdownMenuRadioGroup`, `DropdownMenuRadioItem`, `DropdownMenuLabel`, `DropdownMenuSeparator`, `DropdownMenuShortcut`, `DropdownMenuGroup`, `DropdownMenuSub`, `DropdownMenuSubTrigger`, `DropdownMenuSubContent` | component | `app/`, toàn bộ `modules/*` |
+| `Tabs`, `TabsList`, `TabsTrigger`, `TabsContent` | component | `app/`, toàn bộ `modules/*` |
 
 ## Cần từ ai
 

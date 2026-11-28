@@ -79,6 +79,7 @@ Mỗi file tự đứng được; chỉ mở file khớp với vấn đề.
 | Ai được làm gì, host và member, visibility của strip, link chia sẻ, ba lớp kiểm tra quyền, test RLS | [design/permissions.md](design/permissions.md) |
 | Bảng, cột, kiểu dữ liệu, asset do user upload, LUT, đường dẫn Storage, dọn shot, Storage sắp đầy, viết hoặc đổi migration | [design/database.md](design/database.md) |
 | Cái gì đi qua port, viết adapter mock hoặc real, chọn adapter bằng `.env`, viết effect hoặc công cụ studio, FrameManifest, sửa `core/contracts/` | [design/contracts.md](design/contracts.md) |
+| Thư viện component `shadcn/ui`, token màu light/dark, font chữ, ánh xạ Figma → `core/ui/`, luật viết UI | [design/ui.md](design/ui.md) |
 | Việc và tiến độ của từng gói | [modules/](modules/) |
 | Thuật ngữ | [glossary.yaml](glossary.yaml) |
 | Viết hoặc sửa docs | [writing-docs.md](writing-docs.md) |
