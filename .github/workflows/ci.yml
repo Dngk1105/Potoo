@@ -32,7 +32,7 @@ jobs:
       - run: npm test
       - run: npm run build
 
-  # Apply every migration on a fresh local Supabase; later also runs RLS tests (K2-05).
+  # Apply every migration and the seed on a fresh local Supabase, then run the RLS tests (K2-05).
   database:
     runs-on: ubuntu-latest
     timeout-minutes: 15
@@ -56,3 +56,5 @@ jobs:
         run: npx supabase start -x studio,imgproxy,edge-runtime,logflare,vector,supavisor,realtime,mailpit,postgres-meta,postgrest,kong
       - name: Apply migrations and seed
         run: npx supabase db reset
+      - name: RLS tests
+        run: npm run test:rls

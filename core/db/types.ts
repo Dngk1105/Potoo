@@ -1,0 +1,741 @@
+export type Json = string | number | boolean | null | { [key: string]: Json | undefined } | Json[];
+
+export type Database = {
+  public: {
+    Tables: {
+      assets: {
+        Row: {
+          created_at: string;
+          deleted_at: string | null;
+          id: string;
+          kind: string;
+          manifest: NonNullable<Json>;
+          name: string;
+          owner_id: string | null;
+          storage_path: string;
+          visibility: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          created_at?: string;
+          deleted_at?: string | null;
+          id?: string;
+          kind: string;
+          manifest?: NonNullable<Json>;
+          name: string;
+          owner_id?: string | null;
+          storage_path: string;
+          visibility?: string;
+        };
+        Update: {
+          created_at?: string;
+          deleted_at?: string | null;
+          id?: string;
+          kind?: string;
+          manifest?: NonNullable<Json>;
+          name?: string;
+          owner_id?: string | null;
+          storage_path?: string;
+          visibility?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "assets_owner_id_fkey";
+            columns: ["owner_id"];
+            isOneToOne: false;
+            referencedRelation: "profiles";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      comments: {
+        Row: {
+          body: string;
+          created_at: string;
+          id: string;
+          strip_id: string;
+          user_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          body: string;
+          created_at?: string;
+          id?: string;
+          strip_id: string;
+          user_id: string;
+        };
+        Update: {
+          body?: string;
+          created_at?: string;
+          id?: string;
+          strip_id?: string;
+          user_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "comments_strip_id_fkey";
+            columns: ["strip_id"];
+            isOneToOne: false;
+            referencedRelation: "strips";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "comments_user_id_fkey";
+            columns: ["user_id"];
+            isOneToOne: false;
+            referencedRelation: "profiles";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      friendships: {
+        Row: {
+          addressee_id: string;
+          created_at: string;
+          id: string;
+          requester_id: string;
+          status: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          addressee_id: string;
+          created_at?: string;
+          id?: string;
+          requester_id: string;
+          status?: string;
+        };
+        Update: {
+          addressee_id?: string;
+          created_at?: string;
+          id?: string;
+          requester_id?: string;
+          status?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "friendships_addressee_id_fkey";
+            columns: ["addressee_id"];
+            isOneToOne: false;
+            referencedRelation: "profiles";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "friendships_requester_id_fkey";
+            columns: ["requester_id"];
+            isOneToOne: false;
+            referencedRelation: "profiles";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      k407_shot_claims: {
+        Row: {
+          claim_request_id: string | null;
+          created_at: string;
+          event_id: string;
+          user_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          claim_request_id?: string | null;
+          created_at?: string;
+          event_id: string;
+          user_id: string;
+        };
+        Update: {
+          claim_request_id?: string | null;
+          created_at?: string;
+          event_id?: string;
+          user_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "k407_shot_claims_event_id_fkey";
+            columns: ["event_id"];
+            isOneToOne: false;
+            referencedRelation: "k407_shot_events";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      k407_shot_events: {
+        Row: {
+          created_at: string;
+          delay_ms: number;
+          expires_ms: number;
+          generation: number;
+          host_id: string;
+          id: string;
+          issued_ms: number;
+          request_id: string;
+          room_id: string;
+          round: number;
+          session_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          created_at?: string;
+          delay_ms: number;
+          expires_ms: number;
+          generation: number;
+          host_id: string;
+          id?: string;
+          issued_ms: number;
+          request_id: string;
+          room_id: string;
+          round: number;
+          session_id: string;
+        };
+        Update: {
+          created_at?: string;
+          delay_ms?: number;
+          expires_ms?: number;
+          generation?: number;
+          host_id?: string;
+          id?: string;
+          issued_ms?: number;
+          request_id?: string;
+          room_id?: string;
+          round?: number;
+          session_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "k407_shot_events_room_id_fkey";
+            columns: ["room_id"];
+            isOneToOne: false;
+            referencedRelation: "rooms";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      k407_shot_state: {
+        Row: {
+          created_at: string;
+          generation: number;
+          room_id: string;
+          session_id: string | null;
+        };
+        ComputedFields: never;
+        Insert: {
+          created_at?: string;
+          generation?: number;
+          room_id: string;
+          session_id?: string | null;
+        };
+        Update: {
+          created_at?: string;
+          generation?: number;
+          room_id?: string;
+          session_id?: string | null;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "k407_shot_state_room_id_fkey";
+            columns: ["room_id"];
+            isOneToOne: true;
+            referencedRelation: "rooms";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      profiles: {
+        Row: {
+          avatar_url: string | null;
+          created_at: string;
+          display_name: string;
+          id: string;
+          username: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          avatar_url?: string | null;
+          created_at?: string;
+          display_name?: string;
+          id: string;
+          username: string;
+        };
+        Update: {
+          avatar_url?: string | null;
+          created_at?: string;
+          display_name?: string;
+          id?: string;
+          username?: string;
+        };
+        Relationships: [];
+      };
+      reactions: {
+        Row: {
+          created_at: string;
+          strip_id: string;
+          type: string;
+          user_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          created_at?: string;
+          strip_id: string;
+          type: string;
+          user_id: string;
+        };
+        Update: {
+          created_at?: string;
+          strip_id?: string;
+          type?: string;
+          user_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "reactions_strip_id_fkey";
+            columns: ["strip_id"];
+            isOneToOne: false;
+            referencedRelation: "strips";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "reactions_user_id_fkey";
+            columns: ["user_id"];
+            isOneToOne: false;
+            referencedRelation: "profiles";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      room_members: {
+        Row: {
+          created_at: string;
+          kicked_at: string | null;
+          room_id: string;
+          slot_index: number | null;
+          user_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          created_at?: string;
+          kicked_at?: string | null;
+          room_id: string;
+          slot_index?: number | null;
+          user_id: string;
+        };
+        Update: {
+          created_at?: string;
+          kicked_at?: string | null;
+          room_id?: string;
+          slot_index?: number | null;
+          user_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "room_members_room_id_fkey";
+            columns: ["room_id"];
+            isOneToOne: false;
+            referencedRelation: "rooms";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "room_members_user_id_fkey";
+            columns: ["user_id"];
+            isOneToOne: false;
+            referencedRelation: "profiles";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      rooms: {
+        Row: {
+          created_at: string;
+          frame_id: string | null;
+          host_id: string | null;
+          id: string;
+          pin: string;
+          settings: NonNullable<Json>;
+          status: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          created_at?: string;
+          frame_id?: string | null;
+          host_id?: string | null;
+          id?: string;
+          pin: string;
+          settings?: NonNullable<Json>;
+          status?: string;
+        };
+        Update: {
+          created_at?: string;
+          frame_id?: string | null;
+          host_id?: string | null;
+          id?: string;
+          pin?: string;
+          settings?: NonNullable<Json>;
+          status?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "rooms_frame_id_fkey";
+            columns: ["frame_id"];
+            isOneToOne: false;
+            referencedRelation: "assets";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "rooms_host_id_fkey";
+            columns: ["host_id"];
+            isOneToOne: false;
+            referencedRelation: "profiles";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      sessions: {
+        Row: {
+          created_at: string;
+          frame_id: string | null;
+          id: string;
+          room_id: string;
+          started_at: string | null;
+        };
+        ComputedFields: never;
+        Insert: {
+          created_at?: string;
+          frame_id?: string | null;
+          id?: string;
+          room_id: string;
+          started_at?: string | null;
+        };
+        Update: {
+          created_at?: string;
+          frame_id?: string | null;
+          id?: string;
+          room_id?: string;
+          started_at?: string | null;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "sessions_frame_id_fkey";
+            columns: ["frame_id"];
+            isOneToOne: false;
+            referencedRelation: "assets";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "sessions_room_id_fkey";
+            columns: ["room_id"];
+            isOneToOne: false;
+            referencedRelation: "rooms";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      shots: {
+        Row: {
+          created_at: string;
+          id: string;
+          round: number;
+          session_id: string;
+          storage_path: string;
+          user_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          created_at?: string;
+          id?: string;
+          round: number;
+          session_id: string;
+          storage_path: string;
+          user_id: string;
+        };
+        Update: {
+          created_at?: string;
+          id?: string;
+          round?: number;
+          session_id?: string;
+          storage_path?: string;
+          user_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "shots_session_id_fkey";
+            columns: ["session_id"];
+            isOneToOne: false;
+            referencedRelation: "sessions";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "shots_user_id_fkey";
+            columns: ["user_id"];
+            isOneToOne: false;
+            referencedRelation: "profiles";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      strip_owners: {
+        Row: {
+          created_at: string;
+          hidden_at: string | null;
+          strip_id: string;
+          user_id: string;
+          visibility: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          created_at?: string;
+          hidden_at?: string | null;
+          strip_id: string;
+          user_id: string;
+          visibility?: string;
+        };
+        Update: {
+          created_at?: string;
+          hidden_at?: string | null;
+          strip_id?: string;
+          user_id?: string;
+          visibility?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "strip_owners_strip_id_fkey";
+            columns: ["strip_id"];
+            isOneToOne: false;
+            referencedRelation: "strips";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "strip_owners_user_id_fkey";
+            columns: ["user_id"];
+            isOneToOne: false;
+            referencedRelation: "profiles";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      strips: {
+        Row: {
+          canvas_json: NonNullable<Json>;
+          created_at: string;
+          created_by: string | null;
+          export_path: string | null;
+          id: string;
+          kind: string;
+          session_id: string;
+          share_token: string | null;
+        };
+        ComputedFields: never;
+        Insert: {
+          canvas_json?: NonNullable<Json>;
+          created_at?: string;
+          created_by?: string | null;
+          export_path?: string | null;
+          id?: string;
+          kind: string;
+          session_id: string;
+          share_token?: string | null;
+        };
+        Update: {
+          canvas_json?: NonNullable<Json>;
+          created_at?: string;
+          created_by?: string | null;
+          export_path?: string | null;
+          id?: string;
+          kind?: string;
+          session_id?: string;
+          share_token?: string | null;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "strips_created_by_fkey";
+            columns: ["created_by"];
+            isOneToOne: false;
+            referencedRelation: "profiles";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "strips_session_id_fkey";
+            columns: ["session_id"];
+            isOneToOne: false;
+            referencedRelation: "sessions";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+    };
+    Views: {
+      [_ in never]: never;
+    };
+    Functions: {
+      are_friends: { Args: { p_a: string; p_b: string }; Returns: boolean };
+      can_use_asset: { Args: { p_asset_id: string; p_user_id?: string }; Returns: boolean };
+      can_view_strip: { Args: { p_strip_id: string; p_user_id?: string }; Returns: boolean };
+      is_room_host: { Args: { p_room_id: string; p_user_id?: string }; Returns: boolean };
+      is_room_member: { Args: { p_room_id: string; p_user_id?: string }; Returns: boolean };
+      is_session_member: { Args: { p_session_id: string; p_user_id?: string }; Returns: boolean };
+      is_strip_owner: { Args: { p_strip_id: string; p_user_id?: string }; Returns: boolean };
+      k405_create_room: { Args: { p_actor: string; p_pin: string }; Returns: string };
+      k405_join_room: {
+        Args: { p_actor: string; p_pin: string; p_room_id: string };
+        Returns: Json;
+      };
+      k405_kick: { Args: { p_actor: string; p_room_id: string; p_target: string }; Returns: Json };
+      k405_leave_room: { Args: { p_actor: string; p_room_id: string }; Returns: Json };
+      k405_patch_room: {
+        Args: { p_actor: string; p_patch: Json; p_room_id: string };
+        Returns: Json;
+      };
+      k405_set_slots: {
+        Args: { p_actor: string; p_room_id: string; p_slots: Json };
+        Returns: Json;
+      };
+      k405_transfer_host: {
+        Args: { p_actor: string; p_room_id: string; p_target: string };
+        Returns: Json;
+      };
+      k406_create_personal_strip: {
+        Args: { p_actor: string; p_canvas: Json; p_session: string };
+        Returns: string;
+      };
+      k406_share_strip: {
+        Args: { p_actor: string; p_strip: string; p_token: string };
+        Returns: string;
+      };
+      k407_claim_start_shot: {
+        Args: { p_actor: string; p_event: string; p_room: string };
+        Returns: Json;
+      };
+      k407_claim_start_shot_v2: {
+        Args: { p_actor: string; p_claim_request: string; p_event: string; p_room: string };
+        Returns: Json;
+      };
+      k407_invalidate: { Args: { p_clear_session?: string; p_room: string }; Returns: undefined };
+      k407_issue_start_shot: {
+        Args: {
+          p_actor: string;
+          p_delay_ms: number;
+          p_request: string;
+          p_room: string;
+          p_round: number;
+          p_session: string;
+        };
+        Returns: Json;
+      };
+      k407_select_shot_session: {
+        Args: { p_actor: string; p_room: string; p_session: string };
+        Returns: Json;
+      };
+      try_uuid: { Args: { p: string }; Returns: string };
+    };
+    Enums: {
+      [_ in never]: never;
+    };
+    CompositeTypes: {
+      [_ in never]: never;
+    };
+  };
+};
+
+type DatabaseWithoutInternals = Omit<Database, "__InternalSupabase">;
+
+type DefaultSchema = DatabaseWithoutInternals[Extract<keyof Database, "public">];
+
+export type Tables<
+  DefaultSchemaTableNameOrOptions extends
+    | keyof (DefaultSchema["Tables"] & DefaultSchema["Views"])
+    | { schema: keyof DatabaseWithoutInternals },
+  TableName extends (DefaultSchemaTableNameOrOptions extends {
+    schema: keyof DatabaseWithoutInternals;
+  }
+    ? keyof (DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"] &
+        DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Views"])
+    : never) = never,
+> = DefaultSchemaTableNameOrOptions extends { schema: keyof DatabaseWithoutInternals }
+  ? (DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"] &
+      DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Views"])[TableName] extends {
+      Row: infer R;
+    }
+    ? R
+    : never
+  : DefaultSchemaTableNameOrOptions extends keyof (DefaultSchema["Tables"] & DefaultSchema["Views"])
+    ? (DefaultSchema["Tables"] & DefaultSchema["Views"])[DefaultSchemaTableNameOrOptions] extends {
+        Row: infer R;
+      }
+      ? R
+      : never
+    : never;
+
+export type TablesInsert<
+  DefaultSchemaTableNameOrOptions extends
+    keyof DefaultSchema["Tables"] | { schema: keyof DatabaseWithoutInternals },
+  TableName extends (DefaultSchemaTableNameOrOptions extends {
+    schema: keyof DatabaseWithoutInternals;
+  }
+    ? keyof DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"]
+    : never) = never,
+> = DefaultSchemaTableNameOrOptions extends { schema: keyof DatabaseWithoutInternals }
+  ? DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"][TableName] extends {
+      Insert: infer I;
+    }
+    ? I
+    : never
+  : DefaultSchemaTableNameOrOptions extends keyof DefaultSchema["Tables"]
+    ? DefaultSchema["Tables"][DefaultSchemaTableNameOrOptions] extends {
+        Insert: infer I;
+      }
+      ? I
+      : never
+    : never;
+
+export type TablesUpdate<
+  DefaultSchemaTableNameOrOptions extends
+    keyof DefaultSchema["Tables"] | { schema: keyof DatabaseWithoutInternals },
+  TableName extends (DefaultSchemaTableNameOrOptions extends {
+    schema: keyof DatabaseWithoutInternals;
+  }
+    ? keyof DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"]
+    : never) = never,
+> = DefaultSchemaTableNameOrOptions extends { schema: keyof DatabaseWithoutInternals }
+  ? DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"][TableName] extends {
+      Update: infer U;
+    }
+    ? U
+    : never
+  : DefaultSchemaTableNameOrOptions extends keyof DefaultSchema["Tables"]
+    ? DefaultSchema["Tables"][DefaultSchemaTableNameOrOptions] extends {
+        Update: infer U;
+      }
+      ? U
+      : never
+    : never;
+
+export type Enums<
+  DefaultSchemaEnumNameOrOptions extends
+    keyof DefaultSchema["Enums"] | { schema: keyof DatabaseWithoutInternals },
+  EnumName extends (DefaultSchemaEnumNameOrOptions extends {
+    schema: keyof DatabaseWithoutInternals;
+  }
+    ? keyof DatabaseWithoutInternals[DefaultSchemaEnumNameOrOptions["schema"]]["Enums"]
+    : never) = never,
+> = DefaultSchemaEnumNameOrOptions extends { schema: keyof DatabaseWithoutInternals }
+  ? DatabaseWithoutInternals[DefaultSchemaEnumNameOrOptions["schema"]]["Enums"][EnumName]
+  : DefaultSchemaEnumNameOrOptions extends keyof DefaultSchema["Enums"]
+    ? DefaultSchema["Enums"][DefaultSchemaEnumNameOrOptions]
+    : never;
+
+export type CompositeTypes<
+  PublicCompositeTypeNameOrOptions extends
+    keyof DefaultSchema["CompositeTypes"] | { schema: keyof DatabaseWithoutInternals },
+  CompositeTypeName extends (PublicCompositeTypeNameOrOptions extends {
+    schema: keyof DatabaseWithoutInternals;
+  }
+    ? keyof DatabaseWithoutInternals[PublicCompositeTypeNameOrOptions["schema"]]["CompositeTypes"]
+    : never) = never,
+> = PublicCompositeTypeNameOrOptions extends { schema: keyof DatabaseWithoutInternals }
+  ? DatabaseWithoutInternals[PublicCompositeTypeNameOrOptions["schema"]]["CompositeTypes"][CompositeTypeName]
+  : PublicCompositeTypeNameOrOptions extends keyof DefaultSchema["CompositeTypes"]
+    ? DefaultSchema["CompositeTypes"][PublicCompositeTypeNameOrOptions]
+    : never;
+
+export const Constants = {
+  public: {
+    Enums: {},
+  },
+} as const;

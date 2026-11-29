@@ -1,6 +1,51 @@
 import { NextRequest, NextResponse } from "next/server";
 import { createSupabaseServerAuthClient } from "@/core/adapters";
 
+const PROTECTED_ROUTE_PREFIXES = ["/room", "/gallery", "/profile", "/account"] as const;
+const AUTH_ROUTE_PREFIXES = ["/login", "/register"] as const;
+
+function matchesRoutePrefix(pathname: string, prefixes: readonly string[]): boolean {
+  return prefixes.some((prefix) => pathname === prefix || pathname.startsWith(`${prefix}/`));
+}
+
+export function isProtectedRoute(pathname: string): boolean {
+  return matchesRoutePrefix(pathname, PROTECTED_ROUTE_PREFIXES);
+}
+
+export function isAuthRoute(pathname: string): boolean {
+  return matchesRoutePrefix(pathname, AUTH_ROUTE_PREFIXES);
+}
+
+/** Reject external, protocol-relative, backslash, or auth-loop redirect targets. */
+export function sanitizeRedirectPath(value: string | null | undefined, fallback = "/"): string {
+  if (!value || !value.startsWith("/") || value.startsWith("//") || value.includes("\\")) {
+    return fallback;
+  }
+  try {
+    const parsed = new URL(value, "http://localhost");
+    if (parsed.origin !== "http://localhost") return fallback;
+    if (isAuthRoute(parsed.pathname)) return fallback;
+    return `${parsed.pathname}${parsed.search}${parsed.hash}`;
+  } catch {
+    return fallback;
+  }
+}
+
+function redirectPreservingCookies(
+  target: URL,
+  sourceResponse: NextResponse,
+  extraHeaders: Headers,
+): NextResponse {
+  const redirectResponse = NextResponse.redirect(target);
+  for (const cookie of sourceResponse.cookies.getAll()) {
+    redirectResponse.cookies.set(cookie);
+  }
+  extraHeaders.forEach((value, name) => {
+    redirectResponse.headers.set(name, value);
+  });
+  return redirectResponse;
+}
+
 export async function proxy(request: NextRequest) {
   let response = NextResponse.next({ request });
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
@@ -20,7 +65,22 @@ export async function proxy(request: NextRequest) {
       responseHeaders.forEach((value, name) => response.headers.set(name, value));
     },
   });
-  await client.auth.getClaims();
+
+  const claimsResult = await client.auth.getClaims();
+  const isAuthenticated = Boolean(claimsResult?.data?.claims && !claimsResult.error);
+  const { pathname, search } = request.nextUrl;
+
+  if (!isAuthenticated && isProtectedRoute(pathname)) {
+    const loginUrl = new URL("/login", request.url);
+    loginUrl.searchParams.set("next", `${pathname}${search}`);
+    return redirectPreservingCookies(loginUrl, response, responseHeaders);
+  }
+
+  if (isAuthenticated && isAuthRoute(pathname)) {
+    const destination = sanitizeRedirectPath(request.nextUrl.searchParams.get("next"), "/");
+    return redirectPreservingCookies(new URL(destination, request.url), response, responseHeaders);
+  }
+
   return response;
 }
 

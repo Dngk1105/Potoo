@@ -33,8 +33,10 @@ Không có message `ROOM_STATE`: member vào sau đọc state từ DB.
 - Token cấp với `canUpdateOwnMetadata = false`. Bật quyền này thì member tự sửa được attribute `role` của mình.
 - Chỉ server đổi attribute, bằng `RoomService.UpdateParticipant`.
 - Route Handler từ chối cấp token khi `room_members.kicked_at` khác null hoặc room đang lock.
-- Token cũ có thể khôi phục attribute sau khi đổi host. `START_SHOT` real phải được server ký, kiểm tra state hiện tại và claim chống replay; không dùng attribute làm bằng chứng đủ. Mock tiếp tục mô phỏng theo role để phát triển offline.
-- Token real và lệnh kick, chuyển host, leave real vẫn bị chặn vì event đã ký không thu hồi quyền media hoặc token cũ.
+- LiveKit không thu hồi được token đã cấp. Nhóm chốt hai lớp xử lý (2026-11-29):
+  1. Role không đủ làm bằng chứng. `START_SHOT` real phải được server ký, kiểm tra state hiện tại và claim chống replay. Mock tiếp tục mô phỏng theo role để phát triển offline.
+  2. Server sửa LiveKit theo DB. Token sống 5 phút và chỉ cho publish camera, mic. Kick gọi `RoomService.RemoveParticipant`. Chuyển host gọi `RoomService.UpdateParticipant` cho cả host mới và host cũ. Webhook `participant_joined` đuổi người đã bị kick, đã rời hoặc thuộc room `ended`, rồi đặt lại attribute `role` theo DB.
+- Người bị kick có thể còn trong room vài giây, từ lúc vào lại bằng token cũ đến lúc webhook xử lý.
 
 ## 3. Lệnh quyền
 
@@ -46,7 +48,9 @@ host, ghi DB, rồi gọi LiveKit server API khi lệnh cần.
 | Lệnh | Route Handler làm | Room biết bằng |
 |---|---|---|
 | Đổi frame, xếp slot, đổi settings, lock | Ghi DB | Client vừa gọi gửi `ROOM_CHANGED` qua RoomBus khi API trả 2xx |
-| Kick | Ghi `kicked_at`, gọi `RoomService.RemoveParticipant` | Như trên. Người bị kick: LiveKit ngắt kết nối kèm lý do bị remove, client báo đã bị kick |
+| Kick | Ghi `kicked_at`, gọi `RoomService.RemoveParticipant`. LiveKit lỗi: trả 503, host gọi lại (kick idempotent) | Như trên. Người bị kick: LiveKit ngắt kết nối kèm lý do bị remove, client báo đã bị kick |
+| Chuyển host | Ghi `rooms.host_id`, gọi `RoomService.UpdateParticipant` đổi `role` của host mới và host cũ. LiveKit lỗi vẫn trả 200 vì DB đã đúng | Event `ParticipantAttributesChanged` và `ROOM_CHANGED` |
+| Vào room | Webhook `participant_joined`: đuổi người không còn là member, đặt lại `role` theo DB | Event `ParticipantAttributesChanged` khi `role` đổi |
 | Host rời room | Webhook `participant_left`: chuyển host cho member vào sớm nhất còn trong room, ghi DB, gọi `RoomService.UpdateParticipant` đổi attribute `role` | Event `ParticipantAttributesChanged` của LiveKit tới mọi client |
 
 - Client tải lại state từ DB khi nhận `ROOM_CHANGED` hoặc khi attribute `role` của một participant đổi.

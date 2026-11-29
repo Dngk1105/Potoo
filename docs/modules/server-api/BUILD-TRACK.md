@@ -8,14 +8,14 @@ Nguồn mã việc: Google Sheet "Checklist khung". Sheet và file này lệch n
 
 | Mã | Việc | Trạng thái | File | Ghi chú |
 |---|---|---|---|---|
-| K2-07 | Route Handler cấp token LiveKit có `role` | [~] | `app/api/` | Bảo. Chuyển từ Gói 2; mới có logic xác định role |
+| K2-07 | Route Handler cấp token LiveKit có `role` | [~] | `app/api/` | Bảo. Chuyển từ Gói 2. Cấp token real TTL 5 phút, `role` trong attribute (2026-11-29). Chưa test client thật |
 | K4-01 | Real Supabase Auth | [~] | `core/adapters/real/` | Bảo |
 | K4-02 | Real `RoomBus` bằng LiveKit data packet | [~] | `core/adapters/real/` | Bảo |
 | K4-03 | Real `RoomPort` bằng LiveKit | [~] | `core/adapters/real/` | Bảo. Không có screen share |
 | K4-04 | Real Supabase Storage | [~] | `core/adapters/real/` | Bảo. Upload lỗi lưu IndexedDB, đồng bộ lại |
-| K4-05 | Route Handler lệnh của host | [~] | `app/api/` | Bảo. Kick, chuyển host và leave mới chạy mock |
+| K4-05 | Route Handler lệnh của host | [~] | `app/api/` | Bảo. Kick, chuyển host, leave gọi LiveKit server API (2026-11-29). Chưa test client thật |
 | K4-06 | Route Handler shot, strip | [~] | `app/api/` | Bảo. Thêm mở strip bằng `share_token` |
-| K4-07 | Webhook LiveKit | [~] | `app/api/` | Bảo. Mới có kiểm chữ ký; còn chuyển host và đăng ký URL webhook |
+| K4-07 | Webhook LiveKit | [~] | `app/api/` | Bảo. `participant_joined` đuổi người bị kick, đặt lại `role`; `participant_left` chuyển host. Còn đăng ký URL webhook trên LiveKit Cloud |
 | K4-08 | Test tích hợp adapter real | [~] | | Bảo |
 
 ## 2. Cần làm tiếp
@@ -24,6 +24,21 @@ Nguồn mã việc: Google Sheet "Checklist khung". Sheet và file này lệch n
 2. [ ] Thêm việc cho real `MediaSource` (webcam) vào sheet
 
 ## 3. Nhật ký phiên
+
+### 2026-11-29: Mở token real, kick, chuyển host, webhook (A + B)
+
+**Người / agent:** Dũng / Claude. Dũng chốt hướng A + B và cho phép sửa module của Bảo; Bảo cần review.
+
+| Việc | Trạng thái |
+|---|---|
+| `app/api/livekit-server.ts`: cấp token TTL 5 phút, `canUpdateOwnMetadata = false`, chỉ camera và mic; bọc `RoomServiceClient` | [x] |
+| Route token trả token real; kick gọi `removeParticipant` (lỗi trả 503 để gọi lại); chuyển host đổi `role` hai người; leave đuổi khỏi room | [x] |
+| `app/api/livekit-reconcile.ts`: webhook `participant_joined`, `participant_left` | [x] |
+| `docs/design/realtime.md` mục 2, 3 ghi hướng đã chốt | [x] |
+
+**Kiểm chứng:** `npm test`: 403 test qua, 4 bỏ qua. `npm run typecheck`, `npm run lint`, `npm run format:check` qua. LiveKit local: `removeParticipant`, `updateParticipant` với participant không tồn tại trả `404 not_found`, code coi là thành công. `tests/start-shot-local-e2e.mjs` đổi sang lấy token từ route real (`REALTIME_ADAPTER=real`): `PASS: two browsers, LiveKit local, authenticated START_SHOT routes, Ed25519, DB issue and claim`. Chưa thử kick bằng client thật; chưa đăng ký URL webhook trên Cloud.
+
+**Cần follow-up:** Bảo review; thử kick bằng hai browser; Dũng đăng ký URL webhook trên LiveKit Cloud staging.
 
 ### 2026-11-27 23:44 +07:00: Kiểm chứng trước commit
 

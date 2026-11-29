@@ -1,2 +1,2 @@
 // Supabase client and generated DB types.
-export {};
+export type { Database } from "./types";

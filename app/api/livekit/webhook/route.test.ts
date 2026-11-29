@@ -1,7 +1,15 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-const { verify } = vi.hoisted(() => ({ verify: vi.fn() }));
+const { verify, joined, left, service } = vi.hoisted(() => ({
+  verify: vi.fn(),
+  joined: vi.fn(),
+  left: vi.fn(),
+  service: vi.fn(),
+}));
+vi.mock("server-only", () => ({}));
 vi.mock("../../livekit-webhook", () => ({ verifyLiveKitWebhook: verify }));
+vi.mock("../../livekit-server", () => ({ liveKitRoomService: service }));
+vi.mock("../../livekit-reconcile", () => ({ reconcileJoined: joined, reconcileLeft: left }));
 import { POST } from "./route";
 
 const id = "00000000-0000-4000-8000-000000000001";
@@ -16,6 +24,9 @@ describe("LiveKit webhook route", () => {
   beforeEach(() => {
     vi.stubEnv("LIVEKIT_API_KEY", "key");
     vi.stubEnv("LIVEKIT_API_SECRET", "secret");
+    vi.stubEnv("NEXT_PUBLIC_SUPABASE_URL", "http://127.0.0.1:54321");
+    vi.stubEnv("SUPABASE_SECRET_KEY", "sb_secret_test");
+    service.mockReturnValue({});
   });
   afterEach(() => {
     vi.unstubAllEnvs();
@@ -35,12 +46,43 @@ describe("LiveKit webhook route", () => {
     verify.mockResolvedValue({ event: "participant_left", room: { name: id }, participant: {} });
     expect((await POST(request())).status).toBe(400);
   });
-  it("requests retry instead of transferring an unsafe host role", async () => {
+  it("hands participant_left to the host reconciler", async () => {
     verify.mockResolvedValue({
       event: "participant_left",
       room: { name: id },
+      participant: { identity: id.toUpperCase() },
+    });
+    left.mockResolvedValue({ action: "host_transferred", hostId: id });
+    expect((await POST(request())).status).toBe(200);
+    expect(left).toHaveBeenCalledWith(expect.anything(), {}, { roomId: id, userId: id });
+  });
+  it("passes the current role attribute to the join reconciler", async () => {
+    verify.mockResolvedValue({
+      event: "participant_joined",
+      room: { name: id },
+      participant: { identity: id, attributes: { role: "host" } },
+    });
+    joined.mockResolvedValue({ action: "removed" });
+    expect(await (await POST(request())).json()).toEqual({ ok: true, action: "removed" });
+    expect(joined).toHaveBeenCalledWith(
+      expect.anything(),
+      {},
+      {
+        roomId: id,
+        userId: id,
+        attributeRole: "host",
+      },
+    );
+  });
+  it("asks LiveKit to retry when reconciliation fails or config is missing", async () => {
+    verify.mockResolvedValue({
+      event: "participant_joined",
+      room: { name: id },
       participant: { identity: id },
     });
+    joined.mockRejectedValue(new Error("db down"));
+    expect((await POST(request())).status).toBe(503);
+    service.mockReturnValue(null);
     expect((await POST(request())).status).toBe(503);
   });
 });
