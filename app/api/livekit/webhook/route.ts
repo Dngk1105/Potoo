@@ -1,4 +1,7 @@
+import { createClient } from "@supabase/supabase-js";
 import { verifyLiveKitWebhook } from "../../livekit-webhook";
+import { liveKitRoomService } from "../../livekit-server";
+import { reconcileJoined, reconcileLeft } from "../../livekit-reconcile";
 
 const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const error = (status: number, code: string, message: string) =>
@@ -17,15 +20,34 @@ export async function POST(request: Request) {
     return error(401, "UNAUTHENTICATED", "Unauthorized");
   }
   if (!event.event) return error(400, "INVALID_REQUEST", "Invalid request");
-  if (event.event !== "participant_left") return Response.json({ ok: true });
-  if (
-    !event.room?.name ||
-    !uuid.test(event.room.name) ||
-    !event.participant?.identity ||
-    !uuid.test(event.participant.identity)
-  ) {
+  if (event.event !== "participant_left" && event.event !== "participant_joined")
+    return Response.json({ ok: true });
+  const roomId = event.room?.name;
+  const userId = event.participant?.identity;
+  if (!roomId || !uuid.test(roomId) || !userId || !uuid.test(userId)) {
     return error(400, "INVALID_REQUEST", "Invalid request");
   }
-  // A stale token or delayed LiveKit update can restore an old host role after transfer.
-  return error(503, "SERVICE_UNAVAILABLE", "Service unavailable");
+
+  const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
+  const dbSecret = process.env.SUPABASE_SECRET_KEY;
+  const liveKit = liveKitRoomService();
+  if (!url || !dbSecret || !liveKit)
+    return error(503, "SERVICE_UNAVAILABLE", "Service unavailable");
+  const db = createClient(url, dbSecret, {
+    auth: { autoRefreshToken: false, persistSession: false, detectSessionInUrl: false },
+  });
+  try {
+    const result =
+      event.event === "participant_joined"
+        ? await reconcileJoined(db, liveKit, {
+            roomId,
+            userId: userId.toLowerCase(),
+            attributeRole: event.participant?.attributes?.role,
+          })
+        : await reconcileLeft(db, liveKit, { roomId, userId: userId.toLowerCase() });
+    return Response.json({ ok: true, ...result });
+  } catch {
+    // Non-2xx makes LiveKit retry the webhook; every step above is idempotent.
+    return error(503, "SERVICE_UNAVAILABLE", "Service unavailable");
+  }
 }

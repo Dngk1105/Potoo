@@ -7,7 +7,6 @@ import { spawn } from "node:child_process";
 import { generateKeyPairSync, randomBytes, randomInt, randomUUID } from "node:crypto";
 import { fileURLToPath } from "node:url";
 import { createClient } from "@supabase/supabase-js";
-import { AccessToken } from "livekit-server-sdk";
 import nextEnv from "@next/env";
 import ts from "typescript";
 
@@ -68,22 +67,6 @@ async function createFixtureUser(role) {
   user.access = signedIn.data.session.access_token;
   return user;
 }
-async function livekitToken(user) {
-  const token = new AccessToken(livekitKey, livekitSecret, {
-    identity: user.id,
-    attributes: { role: user.role },
-    ttl: 120,
-  });
-  token.addGrant({
-    room: roomId,
-    roomJoin: true,
-    canPublish: true,
-    canSubscribe: true,
-    canPublishData: true,
-    canUpdateOwnMetadata: false,
-  });
-  return token.toJwt();
-}
 const compile = (file) =>
   ts.transpileModule(fs.readFileSync(path.join(root, file), "utf8"), {
     compilerOptions: { module: ts.ModuleKind.ES2022, target: ts.ScriptTarget.ES2022 },
@@ -110,7 +93,7 @@ async function main(){
  const shot=createStartShotHttp(authenticatedFetch);
  let issued;
  const room=createRealRealtime({
-  getCredentials:async()=>({url:'ws://127.0.0.1:7880',token:fixture.livekit}),
+  getCredentials:async()=>{const r=await authenticatedFetch('/api/rooms/'+fixture.room+'/livekit-token',{method:'POST',headers:{'content-type':'application/json'},body:'{}'}); if(!r.ok) throw new Error('token route '+r.status); const c=await r.json(); if(c.role!==role||!c.token) throw new Error('unexpected token role'); return {url:c.url,token:c.token};},
   issueStartShot:async(roomId,payload)=>{issued=await shot.issueStartShot(roomId,payload);return issued;},
   preverifyStartShot:shot.preverifyStartShot,
   verifyStartShot:shot.verifyStartShot,
@@ -166,8 +149,6 @@ try {
     .insert({ id: sessionId, room_id: roomId, started_at: new Date().toISOString() });
   if (session.error) throw new Error("Could not create test session");
   const requestId = randomUUID();
-  host.livekit = await livekitToken(host);
-  member.livekit = await livekitToken(member);
   phase = "starting local application";
   const port = await freePort();
   const privateKey = generateKeyPairSync("ed25519")
@@ -187,6 +168,9 @@ try {
       cwd: root,
       env: {
         ...process.env,
+        // Credentials come from the real token route, not a token signed by this script.
+        REALTIME_ADAPTER: "real",
+        NEXT_PUBLIC_LIVEKIT_URL: "ws://127.0.0.1:7880",
         START_SHOT_SIGNING_KEY: randomBytes(32).toString("base64url"),
         START_SHOT_ED25519_PRIVATE_KEY: privateKey,
       },
@@ -243,7 +227,6 @@ try {
           request: requestId,
           host: host.id,
           access: user.access,
-          livekit: user.livekit,
         }),
       );
       return;

@@ -1,0 +1,103 @@
+import "server-only";
+
+import { AccessToken, RoomServiceClient, TrackSource } from "livekit-server-sdk";
+
+export type LiveKitRole = "host" | "member";
+
+// Room names and identities are lowercase UUIDs so every caller addresses the same LiveKit room.
+
+// Short TTL limits how long a leaked or stale token can be used to join; it is only checked on connect.
+export const LIVEKIT_TOKEN_TTL_SECONDS = 5 * 60;
+
+export type RealtimeMode = "real" | "mock" | null;
+
+// Unknown values fail closed (null) so a misconfigured server never issues credentials.
+export function realtimeMode(): RealtimeMode {
+  const value = process.env.REALTIME_ADAPTER;
+  return value === "real" || value === "mock" ? value : null;
+}
+
+type LiveKitConfig = { wsUrl: string; httpUrl: string; apiKey: string; apiSecret: string };
+
+export function liveKitConfig(): LiveKitConfig | null {
+  const wsUrl = process.env.NEXT_PUBLIC_LIVEKIT_URL;
+  const apiKey = process.env.LIVEKIT_API_KEY;
+  const apiSecret = process.env.LIVEKIT_API_SECRET;
+  if (!wsUrl || !apiKey || !apiSecret || !/^wss?:\/\//i.test(wsUrl)) return null;
+  try {
+    const parsed = new URL(wsUrl);
+    // Credentials in the URL would be sent to every browser.
+    if (parsed.username || parsed.password) return null;
+  } catch {
+    return null;
+  }
+  return { wsUrl, httpUrl: wsUrl.replace(/^ws/i, "http"), apiKey, apiSecret };
+}
+
+export async function issueLiveKitToken(
+  config: LiveKitConfig,
+  input: { roomId: string; userId: string; role: LiveKitRole },
+): Promise<string> {
+  const token = new AccessToken(config.apiKey, config.apiSecret, {
+    identity: input.userId,
+    ttl: LIVEKIT_TOKEN_TTL_SECONDS,
+    attributes: { role: input.role },
+  });
+  token.addGrant({
+    room: input.roomId.toLowerCase(),
+    roomJoin: true,
+    canPublish: true,
+    canSubscribe: true,
+    canPublishData: true,
+    canPublishSources: [TrackSource.CAMERA, TrackSource.MICROPHONE],
+    // Members must not be able to rewrite their own `role` attribute.
+    canUpdateOwnMetadata: false,
+  });
+  return token.toJwt();
+}
+
+export type LiveKitRoomService = {
+  remove(roomId: string, userId: string): Promise<void>;
+  setRole(roomId: string, userId: string, role: LiveKitRole): Promise<void>;
+  identities(roomId: string): Promise<string[]>;
+};
+
+// Errors for participants or rooms that are already gone count as success.
+const isNotFound = (cause: unknown) =>
+  typeof cause === "object" &&
+  cause !== null &&
+  ((cause as { status?: unknown }).status === 404 ||
+    (cause as { code?: unknown }).code === "not_found");
+
+export function createLiveKitRoomService(config: LiveKitConfig): LiveKitRoomService {
+  const client = new RoomServiceClient(config.httpUrl, config.apiKey, config.apiSecret);
+  return {
+    async remove(roomId, userId) {
+      try {
+        await client.removeParticipant(roomId.toLowerCase(), userId);
+      } catch (cause) {
+        if (!isNotFound(cause)) throw cause;
+      }
+    },
+    async setRole(roomId, userId, role) {
+      try {
+        await client.updateParticipant(roomId.toLowerCase(), userId, { attributes: { role } });
+      } catch (cause) {
+        if (!isNotFound(cause)) throw cause;
+      }
+    },
+    async identities(roomId) {
+      try {
+        return (await client.listParticipants(roomId.toLowerCase())).map((p) => p.identity);
+      } catch (cause) {
+        if (isNotFound(cause)) return [];
+        throw cause;
+      }
+    },
+  };
+}
+
+export function liveKitRoomService(): LiveKitRoomService | null {
+  const config = liveKitConfig();
+  return config ? createLiveKitRoomService(config) : null;
+}

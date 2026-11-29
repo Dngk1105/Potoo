@@ -2,7 +2,9 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { NextRequest } from "next/server";
 
 const mocks = vi.hoisted(() => ({ auth: vi.fn(), from: vi.fn() }));
+vi.mock("server-only", () => ({}));
 vi.mock("../../../route-auth", () => ({ withRouteAuth: mocks.auth }));
+import { TokenVerifier } from "livekit-server-sdk";
 import { POST } from "./route";
 
 const roomId = "00000000-0000-4000-8000-000000000001";
@@ -61,16 +63,29 @@ describe("livekit token route", () => {
     data(room, member);
     expect((await POST(request(), context)).status).toBe(status);
   });
-  it.each(["host", "member"] as const)(
-    "refuses real credentials for %s until revocation is safe",
-    async (role) => {
-      vi.stubEnv("REALTIME_ADAPTER", "real");
-      data({ host_id: role === "host" ? userId : roomId, status: "open" }, { kicked_at: null });
-      const response = await POST(request(), context);
-      expect(response.status).toBe(503);
-      expect(response.headers.get("cache-control")).toContain("no-store");
-    },
-  );
+  it.each(["host", "member"] as const)("issues a short-lived real token for %s", async (role) => {
+    const secret = "test-secret-not-for-production-0123456789";
+    vi.stubEnv("REALTIME_ADAPTER", "real");
+    vi.stubEnv("NEXT_PUBLIC_LIVEKIT_URL", "ws://localhost:7880");
+    vi.stubEnv("LIVEKIT_API_KEY", "test-key");
+    vi.stubEnv("LIVEKIT_API_SECRET", secret);
+    data({ host_id: role === "host" ? userId : roomId, status: "open" }, { kicked_at: null });
+    const response = await POST(request(), context);
+    expect(response.status).toBe(200);
+    expect(response.headers.get("cache-control")).toContain("no-store");
+    const body = await response.json();
+    expect(body).toMatchObject({ url: "ws://localhost:7880", role });
+    const claims = await new TokenVerifier("test-key", secret).verify(body.token);
+    expect(claims.sub).toBe(userId);
+    expect(claims.attributes).toEqual({ role });
+    expect(claims.video).toMatchObject({
+      room: roomId,
+      roomJoin: true,
+      canUpdateOwnMetadata: false,
+    });
+    expect(claims.video?.canPublishSources).toEqual(["camera", "microphone"]);
+    expect(claims.exp! - claims.nbf!).toBeLessThanOrEqual(5 * 60);
+  });
   it.each([
     ["NEXT_PUBLIC_LIVEKIT_URL", ""],
     ["NEXT_PUBLIC_LIVEKIT_URL", "https://example.test"],
