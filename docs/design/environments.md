@@ -30,7 +30,7 @@ migration lỗi là cả nhóm hỏng.
 
 - Hai project Supabase đặt ở region Singapore (`ap-southeast-1`), gói Free.
 - LiveKit Cloud có 2 project `potoo-staging`, `potoo-main`, gói Build, key riêng từng project. Gói Build không chọn được region.
-- LiveKit local: `npm run livekit` chạy image Docker `livekit/livekit-server` ở chế độ `--dev`, URL `ws://localhost:7880`, key `devkey` / secret `secret` (key mẫu công khai, chỉ dùng local). Tắt bằng `npm run livekit:stop`.
+- LiveKit local: `npm run livekit` chạy image Docker `livekit/livekit-server` ở chế độ `--dev`, URL `ws://localhost:7880`, key `devkey` / secret `secret` (key mẫu công khai, chỉ dùng local). Tắt bằng `npm run livekit:stop`. Script đặt `LIVEKIT_CONFIG` để LiveKit gọi webhook về `http://host.docker.internal:3000/api/livekit/webhook`, nên web local phải chạy ở cổng 3000.
 - Supabase CLI cài qua `devDependencies` của npm, ghim đúng version; máy dev và CI chạy `npx supabase`.
 - `supabase/config.toml` đặt `project_id = "potoo"`: container và volume Docker local có tên theo key này, không theo tên thư mục clone.
 - Web local mở ở `http://localhost:3000`, không dùng `127.0.0.1`: trình duyệt lưu cookie đăng nhập riêng cho từng host.
@@ -127,7 +127,8 @@ dữ liệu, sửa code, rồi mới drop cột cũ ở migration sau.
 - Chỉ URL và key public của Supabase được có prefix `NEXT_PUBLIC_`. Key secret của Supabase và `LIVEKIT_API_SECRET` chỉ dùng trong Route Handler.
 - Server kiểm tra hai biến chọn adapter rồi truyền cấu hình đã kiểm tra sang client. Khởi động lại dev server sau khi đổi
   `.env.local`. Trên Vercel, deploy lại sau khi đổi cấu hình môi trường.
-- Secret của staging và main lưu trong GitHub Actions secrets và Vercel, tách theo môi trường. `START_SHOT_SIGNING_KEY` và `START_SHOT_ED25519_PRIVATE_KEY` cần được cấu hình riêng trước khi bật luồng ký event; chưa coi các key này đã được cấp.
+- Secret của staging và main lưu trong GitHub Actions secrets và Vercel, tách theo môi trường. `START_SHOT_SIGNING_KEY` và `START_SHOT_ED25519_PRIVATE_KEY`: staging đã cấp ngày 2026-11-29 (Vercel Preview nhánh `staging`); main chưa cấp, phải tạo bộ key riêng trước khi merge lên `main`.
+- Webhook LiveKit Cloud: mỗi project đăng ký URL `https://<web>/api/livekit/webhook`, ký bằng đúng key đang gán cho `LIVEKIT_API_KEY` của môi trường đó; key khác thì route trả 401. Staging đã đăng ký ngày 2026-11-29 (`potoo-staging.vercel.app`); main chưa đăng ký.
 - GitHub: 2 environment `staging`, `main`, mỗi environment chỉ cho nhánh cùng tên dùng. Secret `SUPABASE_DB_URL` là connection string Session pooler của project tương ứng (runner GitHub không có IPv6). Không dùng `SUPABASE_ACCESS_TOKEN`: token này có quyền trên mọi project của tài khoản.
 - Vercel: 7 biến trong bảng dưới gán cho Production (giá trị main) và Preview nhánh `staging` (giá trị staging). Secret bật Sensitive.
 - Google OAuth: mỗi môi trường khai báo redirect URL riêng trong Google Cloud Console và Supabase Auth.

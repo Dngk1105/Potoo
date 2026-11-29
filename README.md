@@ -55,6 +55,8 @@ Chạy database và video call trên máy thì cần thêm [Docker Desktop](http
    npm run livekit
    ```
 
+   LiveKit gọi webhook về `http://localhost:3000/api/livekit/webhook`, nên chạy web ở cổng 3000.
+
 4. Copy `.env.example` thành `.env.local` ở gốc repo. Mọi biến local nằm trong file này; Next.js và Supabase CLI
    cùng đọc nó. Điền:
    - Supabase: `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`, `SUPABASE_SECRET_KEY` lấy từ

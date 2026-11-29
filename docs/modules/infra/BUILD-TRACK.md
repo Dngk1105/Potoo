@@ -50,17 +50,29 @@ Nguồn mã việc: Google Sheet "Checklist khung". Sheet và file này lệch n
 | K6-03 | Clone mới chạy một lệnh | [ ] | `README.md` | |
 | K6-04 | Migration tự chạy lên `staging` | [ ] | `.github/workflows/migrate.yml` | Chờ K2-01 |
 | K6-05 | Đăng ký, đăng nhập thật trên demo | [ ] | | Chờ K4-01, K5-03. Kiểm xác nhận email trên cloud |
-| K6-06 | Cấp token LiveKit trên link preview | [ ] | | Chờ K2-07 |
+| K6-06 | Cấp token LiveKit trên link preview | [~] | `app/api/rooms/[roomId]/livekit-token/route.ts` | Staging: token 200, nối LiveKit Cloud được. Còn 2 máy thấy nhau (chờ K5-04, K5-06) |
 
 Việc thiếu so với sheet: Google OAuth, báo CI đỏ, giữ project Supabase không bị tạm dừng (đã làm, xem nhật ký 2026-11-20); job dọn shot (chờ bảng `shots` của Gói 2).
 
 ## 2. Cần làm tiếp
 
-1. [ ] K2-01 đến K2-03 (Gói 2, Dũng nhận từ My): xem `docs/modules/database/BUILD-TRACK.md`
-2. [ ] Xem Keep alive chạy theo lịch lần đầu (08:23 giờ VN)
-3. [ ] 4 bạn còn lại bật thông báo Actions trên GitHub (`README.md` mục Làm việc)
+1. [ ] K6-01: hai tab `/dev/room` qua mock bus (K5-05 đã xong)
+2. [ ] K6-06: hai máy thấy video nhau trên staging, chờ UI lobby (K5-04, K5-06)
+3. [ ] Trước khi merge lên `main`: cấp 2 key `START_SHOT_*` cho Vercel Production, đăng ký webhook LiveKit Cloud project main
+4. [ ] Xem Keep alive chạy theo lịch lần đầu (08:23 giờ VN)
+5. [ ] 4 bạn còn lại bật thông báo Actions trên GitHub (`README.md` mục Làm việc)
 
 ## 3. Nhật ký phiên
+
+### 2026-11-29: K6-06 trên staging
+
+**Người / agent:** Dũng / Claude
+
+Dũng đăng nhập `potoo-staging.vercel.app` trong browser pane. Claude tạo room bằng `POST /api/rooms`, gọi route token, rồi nối LiveKit Cloud bằng trang test loopback (token sống 5 phút, không rời máy).
+
+**Kiểm chứng:** `POST /api/rooms` 201. Route token 200: `role=host`, TTL 300 s, `canPublishSources` camera và microphone, `canUpdateOwnMetadata=false`, URL `*.livekit.cloud`. `room.connect` thành công, `state=connected`, region Japan. Log Vercel: 4 `POST /api/livekit/webhook` trả 200 lúc 17:51–17:52 (giờ VN), khớp lúc vào và rời room.
+
+**Cần follow-up:** test 2 máy khi có UI lobby. Room test `30ccdd02-…` còn `open` trên staging DB.
 
 ### 2026-11-29: CI chạy test RLS
 
@@ -69,6 +81,8 @@ Việc thiếu so với sheet: Google OAuth, báo CI đỏ, giữ project Supaba
 | Việc | Trạng thái |
 |---|---|
 | `ci.yml` job `database`: thêm bước `npm run test:rls` sau `supabase db reset` | [x] |
+| Cấp 2 key `START_SHOT_*` cho staging, đăng ký webhook LiveKit Cloud staging | [x] |
+| `npm run livekit` đặt `LIVEKIT_CONFIG` để webhook gọi về web local cổng 3000 | [x] |
 | Review K2-04 đến K2-06 của My (PR #14), cập nhật Sheet dòng K2-04 đến K2-06 thành Hoàn thành | [x] |
 
 **Kiểm chứng:** local `supabase db reset` rồi `npm run test:rls`: 6/6 file qua. File test cố ý `raise exception`: runner báo FAIL, exit 1. `npm run gen:types` không làm đổi `core/db/types.ts`. Job CI chưa chạy trên GitHub.
