@@ -11,9 +11,11 @@ export const LIVEKIT_TOKEN_TTL_SECONDS = 5 * 60;
 
 export type RealtimeMode = "real" | "mock" | null;
 
+// Unset means "real", matching readAdapterConfig() in core/config (K3-07).
 // Unknown values fail closed (null) so a misconfigured server never issues credentials.
 export function realtimeMode(): RealtimeMode {
   const value = process.env.REALTIME_ADAPTER;
+  if (value === undefined) return "real";
   return value === "real" || value === "mock" ? value : null;
 }
 
