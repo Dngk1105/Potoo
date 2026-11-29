@@ -22,9 +22,24 @@ K2-07 (API cấp token LiveKit) đã chuyển sang Gói 4.
 1. [x] K2-01..K2-03 (Dũng): nhánh `feat/database-schema`, chờ review
 2. [x] K2-04 seed, K2-05 test RLS đầy đủ, K2-06 sinh type (My): nhánh `feat/database-seed-tests`, chờ review
 3. [x] Chốt 4 user mẫu và công cụ test RLS (mục 4)
-4. [ ] Thêm `npm run test:rls` vào job `database` của CI (Gói 1)
+4. [x] Thêm `npm run test:rls` vào job `database` của CI (Gói 1, commit `0f3344c`)
 
 ## 3. Nhật ký phiên
+
+### 2026-11-29: Review K2-04 đến K2-06 (PR #14)
+
+**Người / agent:** Dũng / Claude
+
+| Việc | Trạng thái |
+|---|---|
+| Review `seed.sql`: 4 user đủ vai (host, member, bạn của host, người lạ), 5 strip phủ đủ visibility | [x] |
+| Review `tests/rls/` và `scripts/run-rls-tests.mjs` | [x] |
+| Review `scripts/generate-types.mjs`, `core/db/types.ts` | [x] |
+| Sheet: K2-04 đến K2-06 chuyển Hoàn thành, sửa đường dẫn file | [x] |
+
+**Kiểm chứng:** `supabase db reset` nạp seed sạch. `npm run test:rls`: 6/6 file qua. File test cố ý `raise exception`: runner báo FAIL, exit 1, nên test không pass giả. Chạy lại `npm run gen:types` không đổi `core/db/types.ts`.
+
+**Cần follow-up:** không.
 
 ### 2026-11-29: K2-04 đến K2-06
 
@@ -74,7 +89,7 @@ K2-07 (API cấp token LiveKit) đã chuyển sang Gói 4.
 | 2026-11-29 | Member bị kick mất cả strip chung của chính mình (mọi owner phải cho phép, owner kia chỉ cho `session` hoặc `friends`). Muốn giữ như vậy không | Cả nhóm |
 | 2026-11-29 | `can_view_strip(strip, user)` và các hàm `is_*` cho client truyền user bất kỳ, thăm dò được quyền của người khác | Dũng |
 | 2026-11-29 | Document còn nhắc trạng thái bạn bè `blocked`, schema chưa có | Cả nhóm |
-| 2026-11-29 | Thêm `npm run test:rls` vào job `database` của CI | Gói 1 |
+| 2026-11-29 | Thêm `npm run test:rls` vào job `database` của CI. Xong 2026-11-29 (`0f3344c`) | Gói 1 |
 | 2026-11-19 | `supabase/config.toml` và job CI chạy Supabase | Gói 1 |
 | 2026-11-26 | Tên bucket Storage: đang dùng một bucket `media` | Cả nhóm |
 | 2026-11-26 | `reactions.type` chỉ cho `heart`; cần thêm loại khác không | Cả nhóm |

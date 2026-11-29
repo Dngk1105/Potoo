@@ -8,14 +8,14 @@ Nguồn mã việc: Google Sheet "Checklist khung". Sheet và file này lệch n
 
 | Mã | Việc | Trạng thái | File | Ghi chú |
 |---|---|---|---|---|
-| K2-07 | Route Handler cấp token LiveKit có `role` | [~] | `app/api/` | Bảo. Chuyển từ Gói 2. Cấp token real TTL 5 phút, `role` trong attribute (2026-11-29). Chưa test client thật |
+| K2-07 | Route Handler cấp token LiveKit có `role` | [~] | `app/api/` | Bảo. Chuyển từ Gói 2. Cấp token real TTL 5 phút, `role` trong attribute (2026-11-29). Đã test local và staging (LiveKit Cloud) |
 | K4-01 | Real Supabase Auth | [~] | `core/adapters/real/` | Bảo |
 | K4-02 | Real `RoomBus` bằng LiveKit data packet | [~] | `core/adapters/real/` | Bảo |
 | K4-03 | Real `RoomPort` bằng LiveKit | [~] | `core/adapters/real/` | Bảo. Không có screen share |
 | K4-04 | Real Supabase Storage | [~] | `core/adapters/real/` | Bảo. Upload lỗi lưu IndexedDB, đồng bộ lại |
-| K4-05 | Route Handler lệnh của host | [~] | `app/api/` | Bảo. Kick, chuyển host, leave gọi LiveKit server API (2026-11-29). Chưa test client thật |
+| K4-05 | Route Handler lệnh của host | [~] | `app/api/` | Bảo. Kick, chuyển host, leave gọi LiveKit server API (2026-11-29). Đã test tay hai client local. Chưa chạy Postman |
 | K4-06 | Route Handler shot, strip | [~] | `app/api/` | Bảo. Thêm mở strip bằng `share_token` |
-| K4-07 | Webhook LiveKit | [~] | `app/api/` | Bảo. `participant_joined` đuổi người bị kick, đặt lại `role`; `participant_left` chuyển host. Còn đăng ký URL webhook trên LiveKit Cloud |
+| K4-07 | Webhook LiveKit | [~] | `app/api/` | Bảo. `participant_joined` đuổi người bị kick, đặt lại `role`; `participant_left` chuyển host. Đã đăng ký webhook LiveKit Cloud staging; main chưa |
 | K4-08 | Test tích hợp adapter real | [~] | | Bảo |
 
 ## 2. Cần làm tiếp
@@ -24,6 +24,23 @@ Nguồn mã việc: Google Sheet "Checklist khung". Sheet và file này lệch n
 2. [ ] Thêm việc cho real `MediaSource` (webcam) vào sheet
 
 ## 3. Nhật ký phiên
+
+### 2026-11-29: Test tay, sửa mặc định adapter, chạy trên staging
+
+**Người / agent:** Dũng (làm thay Bảo) / Claude
+
+| Việc | Trạng thái |
+|---|---|
+| Test tay local: vào room, kick, chặn vào lại bằng token cũ, chuyển host, host rời room | [x] |
+| PR #16: `REALTIME_ADAPTER` không đặt thì coi là `real`, khớp `readAdapterConfig()` | [x] |
+| Staging: cấp 2 key `START_SHOT_*`, đăng ký webhook LiveKit Cloud | [x] |
+
+**Kiểm chứng:**
+- Local: Dũng test kick và chặn token cũ (test 1, 2): qua. Claude test chuyển host và host rời room (test 3): role đổi ngay trên cả hai client; webhook `participant_left` trả `200 OK`, DB đổi `host_id` về An.
+- PR #16: thêm test route token khi `REALTIME_ADAPTER` không đặt; 200 test `app/api` qua.
+- Staging: `POST /api/rooms` 201, route token 200 (`role=host`, TTL 300 s, camera và mic, `canUpdateOwnMetadata=false`), kết nối LiveKit Cloud được. Log Vercel: 4 `POST /api/livekit/webhook` trả 200.
+
+**Cần follow-up:** Bảo review PR #15, #16. Hai máy thấy video nhau trên staging (chờ UI lobby). Webhook và key `START_SHOT_*` cho main.
 
 ### 2026-11-29: Mở token real, kick, chuyển host, webhook (A + B)
 

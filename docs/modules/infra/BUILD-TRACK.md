@@ -45,7 +45,7 @@ Nguồn mã việc: Google Sheet "Checklist khung". Sheet và file này lệch n
 
 | Mã | Việc | Trạng thái | File | Ghi chú |
 |---|---|---|---|---|
-| K6-01 | Hai tab `/dev/room` qua mock bus | [ ] | | Chờ K5-05 |
+| K6-01 | Hai tab `/dev/room` qua mock bus | [x] | `app/dev/_components/room-sandbox.tsx` | 2026-11-29: participants, `READY`, `START_SHOT`, countdown 3 s và `SHOT_UPLOADED` đồng bộ hai tab |
 | K6-02 | Đổi `REALTIME_ADAPTER`, `MEDIA_ADAPTER` không sửa UI | [ ] | `core/adapters/index.ts` | Chờ K3-06 |
 | K6-03 | Clone mới chạy một lệnh | [ ] | `README.md` | |
 | K6-04 | Migration tự chạy lên `staging` | [ ] | `.github/workflows/migrate.yml` | Chờ K2-01 |
@@ -56,13 +56,20 @@ Việc thiếu so với sheet: Google OAuth, báo CI đỏ, giữ project Supaba
 
 ## 2. Cần làm tiếp
 
-1. [ ] K6-01: hai tab `/dev/room` qua mock bus (K5-05 đã xong)
-2. [ ] K6-06: hai máy thấy video nhau trên staging, chờ UI lobby (K5-04, K5-06)
-3. [ ] Trước khi merge lên `main`: cấp 2 key `START_SHOT_*` cho Vercel Production, đăng ký webhook LiveKit Cloud project main
-4. [ ] Xem Keep alive chạy theo lịch lần đầu (08:23 giờ VN)
-5. [ ] 4 bạn còn lại bật thông báo Actions trên GitHub (`README.md` mục Làm việc)
+1. [ ] K6-06: hai máy thấy video nhau trên staging, chờ UI lobby (K5-04, K5-06)
+2. [ ] Trước khi merge lên `main`: cấp 2 key `START_SHOT_*` cho Vercel Production, đăng ký webhook LiveKit Cloud project main
+3. [ ] Xem Keep alive chạy theo lịch lần đầu (08:23 giờ VN)
+4. [ ] 4 bạn còn lại bật thông báo Actions trên GitHub (`README.md` mục Làm việc)
 
 ## 3. Nhật ký phiên
+
+### 2026-11-29: K6-01 hai tab `/dev/room`
+
+**Người / agent:** Dũng / Claude
+
+Hai tab browser pane mở `http://localhost:3000/dev/room`, room `demo-room`: tab 1 `host-1` (host), tab 2 member.
+
+**Kiểm chứng:** tab host thấy 2 participant ngay khi member join. Member gửi `READY`, host gửi `START_SHOT` round 1, `delayMs=3000`: cả hai tab ghi log cùng giây 18:00:48. Hết countdown, hai tab cùng gửi `SHOT_UPLOADED` lúc 18:00:51 (đúng 3 s). Nút Start Shot của member bị khoá vì `can("manage-room")` trả `false`.
 
 ### 2026-11-29: K6-06 trên staging
 
