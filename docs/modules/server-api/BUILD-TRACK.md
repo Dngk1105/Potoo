@@ -14,8 +14,8 @@ Nguồn mã việc: Google Sheet "Checklist khung". Sheet và file này lệch n
 | K4-03 | Real `RoomPort` bằng LiveKit | [~] | `core/adapters/real/` | Bảo. Không có screen share |
 | K4-04 | Real Supabase Storage | [x] | `core/adapters/real/` | Bảo. Upload lỗi lưu IndexedDB, đồng bộ lại. Staging 2026-11-29: upload, signed URL, tải về qua |
 | K4-05 | Route Handler lệnh của host | [x] | `app/api/` | Bảo. Kick, chuyển host, leave gọi LiveKit server API. `tests/room-api-local.mjs` thay Postman: 31 check |
-| K4-06 | Route Handler shot, strip | [~] | `app/api/` | Bảo. Thêm mở strip bằng `share_token` |
-| K4-07 | Webhook LiveKit | [~] | `app/api/` | Bảo. `participant_joined` đuổi người bị kick, đặt lại `role`; `participant_left` chuyển host. Đã đăng ký webhook LiveKit Cloud staging; main chưa |
+| K4-06 | Route Handler shot, strip | [~] | `app/api/` | Bảo. Shared strip lấy owner từ `strip_shots` (2026-11-29). Chờ studio gửi `shotIds` và test trên staging |
+| K4-07 | Webhook LiveKit | [~] | `app/api/` | Bảo. `participant_joined`, `participant_left`, `room_finished` (room `ended`). Route kết thúc room, session; job dọn `k407_*`. Webhook đã đăng ký staging và main. Chờ migration lên cloud |
 | K4-08 | Test tích hợp adapter real | [x] | `tests/login-room-livekit-local.mjs` | Bảo. Đăng nhập → tạo room → token route → LiveKit local qua `createRealAdapterFactories`. Chưa chạy tự động trên staging |
 
 ## 2. Cần làm tiếp
@@ -24,6 +24,33 @@ Nguồn mã việc: Google Sheet "Checklist khung". Sheet và file này lệch n
 2. [ ] Thêm việc cho real `MediaSource` (webcam) vào sheet
 
 ## 3. Nhật ký phiên
+
+### 2026-11-29: K4-06 shared strip, K4-07 vòng đời room và session
+
+**Người / agent:** Dũng (làm thay Bảo) / Claude. Dũng chốt: owner shared strip lấy từ `strip_shots`; room `ended` khi `room_finished` hoặc host kết thúc; `sessions.ended_at`, dọn `k407_*` sau 1 giờ.
+
+| Việc | Trạng thái |
+|---|---|
+| Migration `20261129120000_k406_k407_lifecycle.sql`: `strip_shots`, `sessions.ended_at` (đặt một lần), RPC `k406_create_shared_strip`, `k406_update_shared_strip`, `k407_end_session`, `k407_end_room`, `k407_cleanup`; session đã kết thúc không chọn lại được cho `START_SHOT` | [x] |
+| Route: tạo shared strip bằng `shotIds`, sửa và mở shared strip; `POST /api/rooms/{roomId}/end`, `POST /api/sessions/{sessionId}/end`; webhook `room_finished` | [x] |
+| `keep-alive.yml` gọi `k407_cleanup()` mỗi ngày trên staging và main | [x] |
+| Docs: `api.md`, `shot-events.md`, `docs/design/database.md`; `core/db/types.ts` sinh lại | [x] |
+| Dũng đăng ký webhook LiveKit Cloud cho main | [x] |
+
+**Kiểm chứng:**
+
+- `npm run test:rls`: 7/7 file qua. `tests/rls/k406-k407-lifecycle.sql` kiểm: owner shared đúng bằng tập `user_id` của shot; shot khác session, trùng, rỗng bị từ chối; member bị kick không tạo hoặc sửa shared strip; path export lạ bị từ chối; member không kết thúc session hoặc room; `ended_at` không xoá được; session đã kết thúc bị bỏ chọn; `k407_cleanup` chỉ xoá event quá 1 giờ.
+- `node tests/room-api-local.mjs` → `PASS: 40 checks`. Thêm: kết thúc session (gọi lại giữ `endedAt`), non-host bị 403, host kết thúc room, token room `ended` trả 409, PIN không vào được, webhook `room_finished` có chữ ký đổi room thành `ended`, webhook không chữ ký trả 401.
+- `node tests/login-room-livekit-local.mjs` → `PASS: 9 checks`.
+- `npm test`: 429 test qua, 4 bỏ qua. `npm run typecheck`, `npm run lint`, `npm run format:check`, `npm run db:check` qua.
+- Migration đã áp Supabase local, chưa chạy cloud.
+
+**Thay đổi so với plan:** bỏ luật "bắt đầu session mới thì kết thúc session cũ". Luật này làm hỏng `tests/rls/start-shot-events.sql`: host được chuyển qua lại giữa các session đã bắt đầu.
+
+**Cần follow-up:**
+1. Studio (Gói 2/5) gửi `shotIds` khi lưu shared strip; báo Phú nếu `core/contracts/` cần đổi.
+2. Chưa test `room_finished` do LiveKit thật gửi sau empty timeout: LiveKit local gửi webhook về cổng 3000; test ký event bằng key local.
+3. UI cần nút kết thúc room, session.
 
 ### 2026-11-29: Đóng K4-01, K4-04, K4-05, K4-08
 

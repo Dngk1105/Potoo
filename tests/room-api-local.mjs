@@ -1,7 +1,19 @@
 // K4-05: room API against local Supabase and LiveKit, replacing the Postman checklist.
 // Needs: npx supabase start, npm run db:reset (seed users), npm run livekit.
 // Run: node tests/room-api-local.mjs
-import { api, check, deleteRooms, passedCount, seed, signIn, startApp } from "./local-app.mjs";
+import { createHash } from "node:crypto";
+import { AccessToken } from "livekit-server-sdk";
+import {
+  admin,
+  api,
+  check,
+  deleteRooms,
+  passedCount,
+  seed,
+  env,
+  signIn,
+  startApp,
+} from "./local-app.mjs";
 
 const rooms = [];
 let app;
@@ -146,6 +158,64 @@ try {
     "User who left cannot get a token",
     (await call(an, "POST", `${base}/livekit-token`, {})).status === 403,
   );
+
+  // K4-07: end session and end room (host only).
+  const session = await admin
+    .from("sessions")
+    .insert({ room_id: roomId, started_at: new Date().toISOString() })
+    .select("id")
+    .single();
+  if (session.error) throw new Error("Could not create test session");
+  const sessionEnd = `/api/sessions/${session.data.id}/end`;
+  check("Non-host cannot end a session", (await call(chi, "POST", sessionEnd, {})).status === 403);
+  const ended = await call(binh, "POST", sessionEnd, {});
+  check("Host ends the session", ended.status === 200 && typeof ended.json.endedAt === "string");
+  const endedAgain = await call(binh, "POST", sessionEnd, {});
+  check(
+    "Ending a session again keeps ended_at",
+    endedAgain.status === 200 && endedAgain.json.endedAt === ended.json.endedAt,
+  );
+  check("Non-host cannot end the room", (await call(an, "POST", `${base}/end`, {})).status === 403);
+  const roomEnded = await call(binh, "POST", `${base}/end`, {});
+  check("Host ends the room", roomEnded.status === 200 && roomEnded.json.status === "ended");
+  check(
+    "No token for an ended room",
+    (await call(binh, "POST", `${base}/livekit-token`, {})).status === 409,
+  );
+  check(
+    "PIN of an ended room no longer joins",
+    [404, 409].includes((await call(duy, "POST", "/api/rooms/join", { pin })).status),
+  );
+
+  // K4-07: LiveKit room_finished webhook ends the DB room. Signed like LiveKit does (JWT with the
+  // body's SHA-256), because local LiveKit posts its webhooks to port 3000, not to this app.
+  const second = await call(an, "POST", "/api/rooms", {});
+  rooms.push(second.json.roomId);
+  const body = JSON.stringify({
+    event: "room_finished",
+    room: { name: second.json.roomId },
+    id: "EV_test",
+    createdAt: Math.floor(Date.now() / 1000),
+  });
+  const signer = new AccessToken(env.LIVEKIT_API_KEY, env.LIVEKIT_API_SECRET);
+  signer.sha256 = createHash("sha256").update(body).digest("base64");
+  const webhook = await fetch(`${app.base}/api/livekit/webhook`, {
+    method: "POST",
+    headers: { "content-type": "application/webhook+json", authorization: await signer.toJwt() },
+    body,
+  });
+  const finished = await admin.from("rooms").select("status").eq("id", second.json.roomId).single();
+  check(
+    "room_finished webhook ends the room",
+    webhook.status === 200 && finished.data?.status === "ended",
+    String(webhook.status),
+  );
+  const unsigned = await fetch(`${app.base}/api/livekit/webhook`, {
+    method: "POST",
+    headers: { "content-type": "application/webhook+json", authorization: "bad" },
+    body,
+  });
+  check("Unsigned webhook is rejected", unsigned.status === 401);
 
   console.log(`PASS: ${passedCount()} checks, room API on local Supabase and LiveKit`);
 } catch (error) {

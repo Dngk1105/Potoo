@@ -1,7 +1,12 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { NextRequest } from "next/server";
 const rpc = vi.fn();
-const lk = vi.hoisted(() => ({ remove: vi.fn(), setRole: vi.fn(), identities: vi.fn() }));
+const lk = vi.hoisted(() => ({
+  remove: vi.fn(),
+  setRole: vi.fn(),
+  identities: vi.fn(),
+  close: vi.fn(),
+}));
 vi.mock("server-only", () => ({}));
 vi.mock("../livekit-server", async (importOriginal) => {
   const actual = await importOriginal<typeof import("../livekit-server")>();

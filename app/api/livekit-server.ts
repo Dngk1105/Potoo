@@ -62,6 +62,8 @@ export type LiveKitRoomService = {
   remove(roomId: string, userId: string): Promise<void>;
   setRole(roomId: string, userId: string, role: LiveKitRole): Promise<void>;
   identities(roomId: string): Promise<string[]>;
+  /** Disconnects everyone and closes the LiveKit room. */
+  close(roomId: string): Promise<void>;
 };
 
 // Errors for participants or rooms that are already gone count as success.
@@ -94,6 +96,13 @@ export function createLiveKitRoomService(config: LiveKitConfig): LiveKitRoomServ
       } catch (cause) {
         if (isNotFound(cause)) return [];
         throw cause;
+      }
+    },
+    async close(roomId) {
+      try {
+        await client.deleteRoom(roomId.toLowerCase());
+      } catch (cause) {
+        if (!isNotFound(cause)) throw cause;
       }
     },
   };

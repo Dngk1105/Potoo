@@ -12,6 +12,7 @@ vi.mock("../../../route-auth", () => ({
 import { POST } from "./route";
 
 const id = "12345678-1234-1234-1234-123456789abc";
+const other = "22345678-1234-1234-1234-123456789abc";
 const context = { params: Promise.resolve({ sessionId: id }) };
 const request = (body: unknown) =>
   new NextRequest("https://example.test", {
@@ -21,12 +22,35 @@ const request = (body: unknown) =>
   });
 
 describe("POST session strips", () => {
-  it("fails closed for shared ownership without provenance", async () => {
+  it("creates a shared strip with owners derived from shots", async () => {
+    rpc.mockResolvedValueOnce({
+      data: { code: "OK", stripId: id, ownerIds: [id, other] },
+      error: null,
+    });
     const response = await POST(
-      request({ kind: "shared", canvasJson: { version: 1 }, ownerIds: [id] }),
+      request({ kind: "shared", canvasJson: { version: 1 }, shotIds: [id.toUpperCase(), other] }),
       context,
     );
-    expect(response.status).toBe(503);
+    expect(response.status).toBe(201);
+    expect(await response.json()).toEqual({ stripId: id, ownerIds: [id, other] });
+    expect(rpc).toHaveBeenCalledWith("k406_create_shared_strip", {
+      p_actor: id,
+      p_session: id,
+      p_canvas: { version: 1 },
+      p_shot_ids: [id, other],
+    });
+  });
+  it.each([
+    ["INVALID_REQUEST", 400],
+    ["NOT_FOUND", 404],
+    ["FORBIDDEN", 403],
+  ])("maps shared strip RPC code %s", async (code, status) => {
+    rpc.mockResolvedValueOnce({ data: { code }, error: null });
+    const response = await POST(
+      request({ kind: "shared", canvasJson: { version: 1 }, shotIds: [id] }),
+      context,
+    );
+    expect(response.status).toBe(status);
   });
   it("creates a personal strip with an atomic RPC", async () => {
     rpc.mockResolvedValueOnce({ data: id, error: null });
@@ -51,8 +75,10 @@ describe("POST session strips", () => {
     expect(response.status).toBe(403);
   });
   it.each([
-    { kind: "shared", canvasJson: { version: 1 }, ownerIds: [id, id] },
-    { kind: "shared", canvasJson: {}, ownerIds: [id] },
+    { kind: "shared", canvasJson: { version: 1 }, shotIds: [id, id] },
+    { kind: "shared", canvasJson: { version: 1 }, ownerIds: [id] },
+    { kind: "shared", canvasJson: { version: 1 }, shotIds: [] },
+    { kind: "shared", canvasJson: {}, shotIds: [id] },
     {
       kind: "personal",
       canvasJson: { version: 1 },
