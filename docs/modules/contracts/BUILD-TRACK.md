@@ -13,7 +13,7 @@ Nguồn mã việc: Google Sheet "Checklist khung". Sheet và file này lệch n
 | K3-03 | Mock `RoomPort`, `RoomBus` | [x] | `core/adapters/mock/` | MVP dùng `BroadcastChannel` theo room |
 | K3-04 | Mock `StoragePort` | — | | Bỏ: dùng Supabase local |
 | K3-05 | Mock `MediaSource` | [x] | `core/adapters/mock/media-source.ts` | Video `.mp4` chạy lặp. Đã kiểm tra trên Chrome headless |
-| K3-06 | Chọn adapter theo `.env` | [~] | `core/adapters/index.ts` | Đã kiểm chứng selector. Chờ Gói 4 cung cấp factory real để tích hợp |
+| K3-06 | Chọn adapter theo `.env` | [x] | `core/adapters/index.ts`, `core/adapters/real/factories.ts` | 2026-11-29: `createRealAdapterFactories()` nối factory real vào selector; e2e hai browser qua LiveKit local |
 | K3-07 | Feature flag | [x] | `core/config/index.ts` | Xác thực hai biến ở server. Mặc định `real` |
 | K3-08 | Unit test cho mock | [x] | `core/adapters/mock/` | 21 test mock qua. Chrome headless qua cả realtime hai tab và media |
 
@@ -25,6 +25,23 @@ Nguồn mã việc: Google Sheet "Checklist khung". Sheet và file này lệch n
 4. [ ] Xác nhận CI của PR #8 qua với lockfile đã khôi phục từ `dev`.
 
 ## 3. Nhật ký phiên
+
+### 2026-11-29: Hoàn tất K3-06 với factory real
+
+**Người / agent:** Dũng (làm thay Phú) / Claude
+
+| Việc | Trạng thái |
+|---|---|
+| `core/adapters/real/factories.ts`: `createRealAdapterFactories(fetch?)` trả `realRealtime` (token từ `POST /api/rooms/{roomId}/livekit-token`, `START_SHOT` qua `createStartShotHttp`) và `realMedia` (webcam) | [x] |
+| `fetchLiveKitCredentials`: báo lỗi rõ khi server chạy `REALTIME_ADAPTER=mock` và trả token `null` | [x] |
+| Export `createRealAdapterFactories` từ `@/core/adapters` | [x] |
+| `tests/start-shot-local-e2e.mjs` lấy credentials qua `fetchLiveKitCredentials` | [x] |
+
+**Kiểm chứng:** `core/adapters/real/factories.test.ts`: 5 test qua (đường dẫn và body của route token, server mock trả `null`, lỗi 403, selector `real` tạo adapter một lần và không gọi mạng khi tạo, selector `mock` vẫn dùng mock). `npx vitest run core/adapters`: 102 test qua. `node tests/start-shot-local-e2e.mjs`: `PASS: two browsers, LiveKit local, authenticated START_SHOT routes, Ed25519, DB issue and claim`.
+
+**Cách dùng (Gói 5):** server gọi `readAdapterConfig()`, truyền config qua props; client gọi `createAdapterSelector(config, { ...createRealAdapterFactories(), mockRealtime })`.
+
+**Cần follow-up:** Phú review `factories.ts`. Gói 5 dùng selector trong lobby (K5-06).
 
 ### 2026-11-26 12:03 — Đồng bộ checklist Gói 3
 

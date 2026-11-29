@@ -74,5 +74,5 @@ Gói 5 review cách truyền config và kiểm tra vòng đời room, subscripti
 
 | Cần | Từ | Để làm |
 |---|---|---|
-| Factory real cho realtime và media, ánh xạ event participant | Gói 4 | Tích hợp K3-06 và kiểm tra `onParticipantsChanged()` với LiveKit |
+| Factory real cho realtime và media, ánh xạ event participant | Gói 4 | Xong 2026-11-29: `createRealAdapterFactories()` trong `core/adapters/real/factories.ts` |
 | Cấu hình từ server tới consumer, cleanup room và stream | Gói 5 | Kiểm tra selector và vòng đời trong booth |

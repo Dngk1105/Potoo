@@ -9,5 +9,6 @@ export {
   exchangeSupabaseOAuthCode,
   createSupabaseStorage,
   createStartShotHttp,
+  createRealAdapterFactories,
   type RealRealtimeOptions,
 } from "./real";
