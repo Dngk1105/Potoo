@@ -1,6 +1,12 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { NextRequest } from "next/server";
 const rpc = vi.fn();
+const lk = vi.hoisted(() => ({ remove: vi.fn(), setRole: vi.fn(), identities: vi.fn() }));
+vi.mock("server-only", () => ({}));
+vi.mock("../../../livekit-server", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("../../../livekit-server")>();
+  return { ...actual, liveKitRoomService: () => (actual.liveKitConfig() ? lk : null) };
+});
 vi.mock("../../../route-auth", () => ({
   withRouteAuth: (_request: NextRequest, handler: (context: unknown) => Promise<Response>) =>
     handler({ user: { id: "actor" }, createAdminClient: () => ({ rpc }) }),
@@ -19,7 +25,20 @@ beforeEach(() => {
   vi.stubEnv("REALTIME_ADAPTER", "mock");
 });
 afterEach(() => vi.unstubAllEnvs());
+const realEnv = () => {
+  vi.stubEnv("REALTIME_ADAPTER", "real");
+  vi.stubEnv("NEXT_PUBLIC_LIVEKIT_URL", "ws://localhost:7880");
+  vi.stubEnv("LIVEKIT_API_KEY", "k");
+  vi.stubEnv("LIVEKIT_API_SECRET", "s");
+};
 describe("leave room", () => {
+  it("removes the LiveKit participant after leaving, even if LiveKit fails", async () => {
+    realEnv();
+    rpc.mockResolvedValue({ data: { left: true }, error: null });
+    lk.remove.mockRejectedValue(new Error("LiveKit down"));
+    expect((await POST(request({}), context)).status).toBe(200);
+    expect(lk.remove).toHaveBeenCalledWith(roomId, "actor");
+  });
   it.each(["real", "", "invalid"])("rejects %s adapter before mutation", async (adapter) => {
     vi.stubEnv("REALTIME_ADAPTER", adapter);
     expect((await POST(request({}), context)).status).toBe(503);

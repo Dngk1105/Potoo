@@ -1,5 +1,6 @@
 import { NextRequest } from "next/server";
 import { withRouteAuth } from "../../../route-auth";
+import { issueLiveKitToken, liveKitConfig, realtimeMode } from "../../../livekit-server";
 
 const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const error = (status: number, code: string, message: string) =>
@@ -40,16 +41,22 @@ export async function POST(request: NextRequest, context: { params: Promise<{ ro
       if (room.data.status !== "open" || !room.data.host_id)
         return error(409, "CONFLICT", "Room unavailable");
       const role = room.data.host_id === user.id ? "host" : "member";
-      const adapter = process.env.REALTIME_ADAPTER;
-      if (adapter === "mock") {
+      const mode = realtimeMode();
+      if (mode === "mock") {
         return Response.json(
           { url: null, token: null, role },
           { headers: { "Cache-Control": "no-store" } },
         );
       }
-      // A previously issued token can restore a stale host role after transfer or kick.
-      // Refuse real credentials until join and event authorization can revoke that role.
-      return error(503, "SERVICE_UNAVAILABLE", "Service unavailable");
+      const config = mode === "real" ? liveKitConfig() : null;
+      if (!config) return error(503, "SERVICE_UNAVAILABLE", "Service unavailable");
+      // A stale token can still carry an old role. The token is short-lived, the webhook resets
+      // `role` from the DB on join, and START_SHOT is verified by the server, not by this attribute.
+      const token = await issueLiveKitToken(config, { roomId, userId: user.id, role });
+      return Response.json(
+        { url: config.wsUrl, token, role },
+        { headers: { "Cache-Control": "no-store" } },
+      );
     } catch {
       return error(503, "SERVICE_UNAVAILABLE", "Service unavailable");
     }

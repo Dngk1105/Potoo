@@ -1,6 +1,12 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { NextRequest } from "next/server";
 const rpc = vi.fn();
+const lk = vi.hoisted(() => ({ remove: vi.fn(), setRole: vi.fn(), identities: vi.fn() }));
+vi.mock("server-only", () => ({}));
+vi.mock("../livekit-server", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("../livekit-server")>();
+  return { ...actual, liveKitRoomService: () => (actual.liveKitConfig() ? lk : null) };
+});
 vi.mock("../route-auth", () => ({
   withRouteAuth: (_request: NextRequest, handler: (context: unknown) => Promise<Response>) =>
     handler({ user: { id: "actor" }, createAdminClient: () => ({ rpc }) }),
@@ -21,6 +27,37 @@ beforeEach(() => {
   vi.stubEnv("REALTIME_ADAPTER", "mock");
 });
 afterEach(() => vi.unstubAllEnvs());
+const realEnv = () => {
+  vi.stubEnv("REALTIME_ADAPTER", "real");
+  vi.stubEnv("NEXT_PUBLIC_LIVEKIT_URL", "ws://localhost:7880");
+  vi.stubEnv("LIVEKIT_API_KEY", "k");
+  vi.stubEnv("LIVEKIT_API_SECRET", "s");
+};
+
+describe("real LiveKit side effects", () => {
+  beforeEach(() => {
+    lk.remove.mockReset();
+    lk.setRole.mockReset();
+    realEnv();
+  });
+  it("disconnects a kicked participant", async () => {
+    rpc.mockResolvedValue({ data: { userId, kicked: true }, error: null });
+    expect((await kick(request({ userId }), context)).status).toBe(200);
+    expect(lk.remove).toHaveBeenCalledWith(roomId, userId);
+  });
+  it("returns 503 so the host retries when disconnect fails", async () => {
+    rpc.mockResolvedValue({ data: { userId, kicked: true }, error: null });
+    lk.remove.mockRejectedValue(new Error("LiveKit down"));
+    expect((await kick(request({ userId }), context)).status).toBe(503);
+  });
+  it("swaps role attributes after a host transfer, even if LiveKit fails", async () => {
+    rpc.mockResolvedValue({ data: { hostId: userId }, error: null });
+    lk.setRole.mockRejectedValueOnce(new Error("LiveKit down"));
+    expect((await host(request({ userId }), context)).status).toBe(200);
+    expect(lk.setRole).toHaveBeenCalledWith(roomId, userId, "host");
+    expect(lk.setRole).toHaveBeenCalledWith(roomId, "actor", "member");
+  });
+});
 
 describe.each([
   { name: "kick", handler: kick, rpcName: "k405_kick", output: { userId, kicked: true } },
