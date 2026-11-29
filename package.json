@@ -20,7 +20,9 @@
     "db:stop": "supabase stop",
     "db:reset": "supabase db reset",
     "db:new": "supabase migration new",
-    "db:check": "node scripts/check-migrations.mjs"
+    "db:check": "node scripts/check-migrations.mjs",
+    "gen:types": "node scripts/generate-types.mjs",
+    "test:rls": "node scripts/run-rls-tests.mjs"
   },
   "dependencies": {
     "@hookform/resolvers": "^7.0.9",
