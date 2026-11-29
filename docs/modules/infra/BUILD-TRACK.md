@@ -64,6 +64,14 @@ Việc thiếu so với sheet: Google OAuth, báo CI đỏ, giữ project Supaba
 
 ## 3. Nhật ký phiên
 
+### 2026-11-29: Script `dev:all` và `infra:stop`
+
+**Người / agent:** Dũng / Antigravity
+
+Thêm `scripts/dev-all.mjs`, script `dev:all` và `infra:stop` trong `package.json`, cập nhật bảng lệnh trong `README.md`. `npm run dev:all` bật Supabase, `potoo-livekit` và Next.js trong một terminal, rồi dừng LiveKit và Supabase khi tắt web.
+
+**Kiểm chứng:** `npm run format:check`, `npm run lint`, `npm run typecheck`: qua; `npm test`: 46/50 file qua (429/433 test qua; 4 integration test local skip vì Supabase đang tắt); `npm run infra:stop`: qua (dừng `potoo-livekit` và Supabase `potoo`). `npm run dev:all` khởi động tới `Ready in 1075ms` trước chỉnh sửa cuối chuyển Next.js sang gọi thẳng `next/dist/bin/next`.
+
 ### 2026-11-29: Đóng K6-05
 
 **Người / agent:** Dũng / Claude

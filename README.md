@@ -76,6 +76,8 @@ Trên Windows, container `supabase_vector_potoo` khởi động lại liên tụ
 | Lệnh | Việc |
 |---|---|
 | `npm run dev` | Chạy web ở `localhost:3000` |
+| `npm run dev:all` | Bật Supabase, LiveKit và web; `Ctrl+C` để tắt cả 3 |
+| `npm run infra:stop` | Tắt LiveKit và Supabase local |
 | `npm run build` | Build production |
 | `npm run lint` | ESLint, gồm luật ranh giới thư mục |
 | `npm run typecheck` | Sinh type của Next rồi chạy `tsc` |
