@@ -101,6 +101,15 @@ describe("livekit token route", () => {
     vi.stubEnv(key, value);
     expect((await POST(request(), context)).status).toBe(503);
   });
+  it("treats an unset REALTIME_ADAPTER as real, like core/config", async () => {
+    vi.stubEnv("REALTIME_ADAPTER", undefined);
+    vi.stubEnv("NEXT_PUBLIC_LIVEKIT_URL", "ws://localhost:7880");
+    vi.stubEnv("LIVEKIT_API_KEY", "test-key");
+    vi.stubEnv("LIVEKIT_API_SECRET", "test-secret-not-for-production-0123456789");
+    const response = await POST(request(), context);
+    expect(response.status).toBe(200);
+    expect((await response.json()).token).toEqual(expect.any(String));
+  });
   it.each(["editing", "ended"])("rejects room status %s", async (status) => {
     data({ host_id: userId, status }, { kicked_at: null });
     expect((await POST(request(), context)).status).toBe(409);
