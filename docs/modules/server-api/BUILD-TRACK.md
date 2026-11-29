@@ -15,7 +15,7 @@ Nguồn mã việc: Google Sheet "Checklist khung". Sheet và file này lệch n
 | K4-04 | Real Supabase Storage | [x] | `core/adapters/real/` | Bảo. Upload lỗi lưu IndexedDB, đồng bộ lại. Staging 2026-11-29: upload, signed URL, tải về qua |
 | K4-05 | Route Handler lệnh của host | [x] | `app/api/` | Bảo. Kick, chuyển host, leave gọi LiveKit server API. `tests/room-api-local.mjs` thay Postman: 31 check |
 | K4-06 | Route Handler shot, strip | [~] | `app/api/` | Bảo. Shared strip lấy owner từ `strip_shots` (2026-11-29). Chờ studio gửi `shotIds` và test trên staging |
-| K4-07 | Webhook LiveKit | [~] | `app/api/` | Bảo. `participant_joined`, `participant_left`, `room_finished` (room `ended`). Route kết thúc room, session; job dọn `k407_*`. Webhook đã đăng ký staging và main. Chờ migration lên cloud |
+| K4-07 | Webhook LiveKit | [x] | `app/api/` | Bảo. `participant_joined`, `participant_left`, `room_finished` (room `ended`). Route kết thúc room, session; job dọn `k407_*`. Staging 2026-11-29: `room_finished` thật đổi room thành `ended`. Webhook đã đăng ký staging và main |
 | K4-08 | Test tích hợp adapter real | [x] | `tests/login-room-livekit-local.mjs` | Bảo. Đăng nhập → tạo room → token route → LiveKit local qua `createRealAdapterFactories`. Chưa chạy tự động trên staging |
 
 ## 2. Cần làm tiếp
@@ -24,6 +24,19 @@ Nguồn mã việc: Google Sheet "Checklist khung". Sheet và file này lệch n
 2. [ ] Thêm việc cho real `MediaSource` (webcam) vào sheet
 
 ## 3. Nhật ký phiên
+
+### 2026-11-29: Kiểm chứng K4-07 trên staging
+
+**Người / agent:** Dũng / Claude
+
+| Việc | Trạng thái |
+|---|---|
+| PR #18 vào `dev`, PR #19 lên `staging`; `Migrate` áp `20261129120000_k406_k407_lifecycle.sql`, drift check qua | [x] |
+| Test `room_finished` với LiveKit Cloud thật | [x] |
+
+**Kiểm chứng:** `/api/health` staging: `ok: true`, commit `aae3a9d`. Trong phiên đăng nhập của Dũng: `POST /api/rooms` 201, route token 200 (`role=host`), `room.connect` thành công, rời room lúc 12:39:20 UTC. Không gọi route `end`. Lúc 12:40:17 UTC route token trả `409 CONFLICT`; đọc bảng `rooms` qua RLS: `status = ended`. LiveKit Cloud gửi `room_finished` khoảng 1 phút sau khi người cuối rời.
+
+**Cần follow-up:** K4-06 chờ studio gửi `shotIds`. Main: nhập 2 key `START_SHOT_*` cho Vercel Production trước khi merge.
 
 ### 2026-11-29: K4-06 shared strip, K4-07 vòng đời room và session
 
