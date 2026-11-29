@@ -1,7 +1,8 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-const { verify, joined, left, service } = vi.hoisted(() => ({
+const { verify, joined, left, finished, service } = vi.hoisted(() => ({
   verify: vi.fn(),
+  finished: vi.fn(),
   joined: vi.fn(),
   left: vi.fn(),
   service: vi.fn(),
@@ -9,7 +10,11 @@ const { verify, joined, left, service } = vi.hoisted(() => ({
 vi.mock("server-only", () => ({}));
 vi.mock("../../livekit-webhook", () => ({ verifyLiveKitWebhook: verify }));
 vi.mock("../../livekit-server", () => ({ liveKitRoomService: service }));
-vi.mock("../../livekit-reconcile", () => ({ reconcileJoined: joined, reconcileLeft: left }));
+vi.mock("../../livekit-reconcile", () => ({
+  reconcileJoined: joined,
+  reconcileLeft: left,
+  reconcileFinished: finished,
+}));
 import { POST } from "./route";
 
 const id = "00000000-0000-4000-8000-000000000001";
@@ -36,6 +41,18 @@ describe("LiveKit webhook route", () => {
     verify.mockResolvedValue({ event: "room_started" });
     expect((await POST(request())).status).toBe(200);
     expect(verify).toHaveBeenCalledWith('{ "raw": true }', "signed", "key", "secret");
+  });
+  it("hands room_finished to the room reconciler without a participant", async () => {
+    verify.mockResolvedValue({ event: "room_finished", room: { name: id.toUpperCase() } });
+    finished.mockResolvedValue({ action: "room_ended" });
+    const response = await POST(request());
+    expect(response.status).toBe(200);
+    expect(await response.json()).toEqual({ ok: true, action: "room_ended" });
+    expect(finished).toHaveBeenCalledWith(expect.anything(), { roomId: id });
+  });
+  it("validates the room_finished room name", async () => {
+    verify.mockResolvedValue({ event: "room_finished", room: { name: "not-a-room" } });
+    expect((await POST(request())).status).toBe(400);
   });
   it("rejects absent and invalid signatures", async () => {
     expect((await POST(request(""))).status).toBe(401);

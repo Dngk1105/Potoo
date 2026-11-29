@@ -42,10 +42,8 @@ export async function PATCH(
       .maybeSingle();
     if (strip.error) return fail(503, "SERVICE_UNAVAILABLE", "Service unavailable");
     if (!strip.data) return fail(404, "NOT_FOUND", "Not found");
-    // Shared membership and the update must be checked together in the database.
-    if (strip.data.kind === "shared")
-      return fail(503, "SERVICE_UNAVAILABLE", "Service unavailable");
-    if (strip.data.kind !== "personal" || strip.data.created_by !== user.id)
+    const isShared = strip.data.kind === "shared";
+    if (!isShared && (strip.data.kind !== "personal" || strip.data.created_by !== user.id))
       return fail(403, "FORBIDDEN", "Forbidden");
     const path = `strips/${stripId.toLowerCase()}.png`;
     const update: { canvas_json?: object; export_path?: string } = {};
@@ -58,6 +56,25 @@ export async function PATCH(
         return fail(503, "SERVICE_UNAVAILABLE", "Service unavailable");
       }
       update.export_path = path;
+    }
+    if (isShared) {
+      // Session membership and the update are checked together in one DB transaction.
+      const { data, error } = await admin.rpc("k406_update_shared_strip", {
+        p_actor: user.id,
+        p_strip: stripId.toLowerCase(),
+        p_canvas: update.canvas_json ?? null,
+        p_export_path: update.export_path ?? null,
+      });
+      if (error || !data || typeof data !== "object")
+        return fail(503, "SERVICE_UNAVAILABLE", "Service unavailable");
+      if (data.code === "FORBIDDEN") return fail(403, "FORBIDDEN", "Forbidden");
+      if (data.code === "NOT_FOUND") return fail(404, "NOT_FOUND", "Not found");
+      if (data.code !== "OK") return fail(409, "CONFLICT", "Conflict");
+      return Response.json({
+        stripId: data.stripId,
+        canvasJson: data.canvasJson,
+        exportPath: data.exportPath,
+      });
     }
     const result = await admin
       .from("strips")

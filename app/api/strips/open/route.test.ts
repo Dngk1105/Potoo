@@ -32,6 +32,7 @@ const req = () =>
     body: JSON.stringify({ shareToken: "token" }),
   });
 let owners: { user_id: string; visibility: string }[];
+let kind: string;
 let friendships: { requester_id: string; addressee_id: string }[];
 beforeEach(() => {
   vi.stubEnv("NEXT_PUBLIC_SUPABASE_URL", "https://supabase.test");
@@ -42,6 +43,7 @@ beforeEach(() => {
     { user_id: owner2, visibility: "link" },
   ];
   friendships = [];
+  kind = "personal";
   mocks.getUser.mockResolvedValue({
     data: { user: null },
     error: { name: "AuthSessionMissingError" },
@@ -55,7 +57,7 @@ beforeEach(() => {
               maybeSingle: async () => ({
                 data: {
                   id: stripId,
-                  kind: "personal",
+                  kind,
                   session_id: stripId,
                   export_path: `strips/${stripId}.png`,
                   strip_owners: owners,
@@ -83,6 +85,12 @@ describe("open strip", () => {
     expect(response.headers.get("cache-control")).toContain("no-store");
     expect(await response.json()).toEqual({ url: "signed", expiresIn: 60 });
     expect(mocks.sign).toHaveBeenCalledWith(`strips/${stripId}.png`, 60);
+  });
+  it("opens a shared strip under the same every-owner rule", async () => {
+    kind = "shared";
+    expect((await POST(req())).status).toBe(200);
+    owners[1].visibility = "private";
+    expect((await POST(req())).status).toBe(404);
   });
   it("rejects anonymous viewers if any owner is private", async () => {
     owners[1].visibility = "private";

@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { SupabaseClient } from "@supabase/supabase-js";
-import { reconcileJoined, reconcileLeft } from "./livekit-reconcile";
+import { reconcileFinished, reconcileJoined, reconcileLeft } from "./livekit-reconcile";
 
 const roomId = "00000000-0000-4000-8000-000000000001";
 const host = "00000000-0000-4000-8000-0000000000a1";
@@ -32,7 +32,7 @@ function fakeDb(tables: Tables, rpcResult: unknown = null) {
   return { db: { from, rpc } as unknown as SupabaseClient, rpc };
 }
 
-const liveKit = { remove: vi.fn(), setRole: vi.fn(), identities: vi.fn() };
+const liveKit = { remove: vi.fn(), setRole: vi.fn(), identities: vi.fn(), close: vi.fn() };
 beforeEach(() => {
   liveKit.remove.mockReset();
   liveKit.setRole.mockReset();
@@ -116,5 +116,17 @@ describe("reconcileLeft", () => {
     );
     expect(await reconcileLeft(db, liveKit, input)).toEqual({ action: "none" });
     expect(liveKit.setRole).not.toHaveBeenCalled();
+  });
+});
+
+describe("reconcileFinished", () => {
+  it("ends the DB room with a null actor", async () => {
+    const { db, rpc } = fakeDb({ room: null }, { code: "OK" });
+    expect(await reconcileFinished(db, { roomId })).toEqual({ action: "room_ended" });
+    expect(rpc).toHaveBeenCalledWith("k407_end_room", { p_actor: null, p_room: roomId });
+  });
+  it("does nothing for a room that no longer exists", async () => {
+    const { db } = fakeDb({ room: null }, { code: "NOT_FOUND" });
+    expect(await reconcileFinished(db, { roomId })).toEqual({ action: "none" });
   });
 });

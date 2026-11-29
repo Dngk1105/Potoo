@@ -6,6 +6,7 @@ const mocks = vi.hoisted(() => ({
   update: vi.fn(),
   lookup: vi.fn(),
   result: vi.fn(),
+  rpc: vi.fn(),
 }));
 vi.mock("../../route-auth", () => ({
   withRouteAuth: (_req: NextRequest, fn: (context: unknown) => Promise<Response>) =>
@@ -13,6 +14,7 @@ vi.mock("../../route-auth", () => ({
       user: { id: "user" },
       createAdminClient: () => ({
         from: mocks.from,
+        rpc: mocks.rpc,
         storage: { from: () => ({ info: mocks.info }) },
       }),
     }),
@@ -58,10 +60,26 @@ describe("edit strip", () => {
     expect(mocks.info).not.toHaveBeenCalled();
     expect(mocks.update).not.toHaveBeenCalled();
   });
-  it("fails closed for shared strips", async () => {
-    mocks.lookup.mockResolvedValue({ data: { kind: "shared", created_by: "user" }, error: null });
-    expect((await PATCH(req({ exported: true }), context)).status).toBe(503);
+  it("updates a shared strip through the membership-checked RPC", async () => {
+    mocks.lookup.mockResolvedValue({ data: { kind: "shared", created_by: "other" }, error: null });
+    mocks.rpc.mockResolvedValue({
+      data: { code: "OK", stripId: id, canvasJson: { version: 1 }, exportPath: `strips/${id}.png` },
+      error: null,
+    });
+    const response = await PATCH(req({ exported: true }), context);
+    expect(response.status).toBe(200);
+    expect(mocks.rpc).toHaveBeenCalledWith("k406_update_shared_strip", {
+      p_actor: "user",
+      p_strip: id,
+      p_canvas: null,
+      p_export_path: `strips/${id}.png`,
+    });
     expect(mocks.update).not.toHaveBeenCalled();
+  });
+  it("rejects a shared strip edit by a non-member", async () => {
+    mocks.lookup.mockResolvedValue({ data: { kind: "shared", created_by: "user" }, error: null });
+    mocks.rpc.mockResolvedValue({ data: { code: "FORBIDDEN" }, error: null });
+    expect((await PATCH(req({ canvasJson: { version: 2 } }), context)).status).toBe(403);
   });
   it("requires a present standard export before updating", async () => {
     mocks.info.mockResolvedValue({ error: { statusCode: "404" } });
