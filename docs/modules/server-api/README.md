@@ -13,7 +13,7 @@ Người phụ trách: Bảo. Mã checklist: `K2-07`, `K4-01` đến `K4-08`.
 1. Viết bảng luật `can()` khớp với hàm SQL của Gói 2.
 2. Viết Route Handler cấp token LiveKit có attribute `role`.
 3. Viết Route Handler lệnh của host: tạo room (PIN 6 số), vào room, lock, kick, đổi frame, xếp slot, chuyển host.
-4. Viết Route Handler nhận webhook LiveKit `participant_left` để chuyển host.
+4. Viết Route Handler nhận webhook LiveKit: `participant_left` chuyển host, `participant_joined` đuổi người không còn là member và đặt lại attribute `role` theo DB.
 5. Viết adapter real: Supabase Auth, Supabase Storage (kèm hàng đợi upload IndexedDB), LiveKit `RoomPort`, LiveKit `RoomBus`, webcam `MediaSource`.
 
 ## Ràng buộc đã chốt

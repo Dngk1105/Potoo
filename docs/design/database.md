@@ -7,7 +7,7 @@ giữ file ảnh. Quyền đọc ghi chặn bằng RLS; luật quyền mô tả 
 
 **Vấn đề:** 5 người viết code trên cùng schema. Bảng hoặc cột mơ hồ thì mỗi người hiểu một kiểu.
 
-**Cách xử lý:** 11 bảng. Mỗi thông tin nằm ở đúng một bảng.
+**Cách xử lý:** 12 bảng dữ liệu, cộng 3 bảng nội bộ cho `START_SHOT`. Mỗi thông tin nằm ở đúng một bảng.
 
 | Bảng | Cột | Ghi chú |
 |---|---|---|
@@ -15,15 +15,18 @@ giữ file ảnh. Quyền đọc ghi chặn bằng RLS; luật quyền mô tả 
 | `friendships` | `requester_id`, `addressee_id`, `status` (`pending`, `accepted`) | Mỗi cặp user một dòng, không phụ thuộc ai gửi. Huỷ kết bạn hoặc từ chối: xoá dòng |
 | `rooms` | `id`, `host_id`, `pin`, `status` (`open`, `locked`, `editing`, `ended`), `frame_id`, `settings` | `pin` không trùng giữa các room chưa `ended` |
 | `room_members` | `room_id`, `user_id`, `slot_index`, `kicked_at` | `created_at` là lúc vào room; dùng để chọn host mới. Không có cột role: host lấy từ `rooms.host_id` |
-| `sessions` | `id`, `room_id`, `frame_id`, `started_at` | Một room có nhiều session |
+| `sessions` | `id`, `room_id`, `frame_id`, `started_at`, `ended_at` | Một room có nhiều session. `ended_at` đặt một lần khi host kết thúc session hoặc room `ended`; không xoá, không đổi |
 | `shots` | `id`, `session_id`, `user_id`, `round`, `storage_path` | |
 | `strips` | `id`, `session_id`, `kind` (`shared`, `personal`), `created_by`, `canvas_json`, `export_path`, `share_token` | `share_token` có khi một owner tạo link |
+| `strip_shots` | `strip_id`, `shot_id` | Shot dùng trong strip `shared`. Owner của strip shared là tập `shots.user_id` của các shot này. Chỉ RPC server ghi |
 | `strip_owners` | `strip_id`, `user_id`, `visibility` (`private`, `session`, `friends`, `link`), `hidden_at` | `visibility` mặc định `session`. `hidden_at`: owner gỡ strip khỏi gallery của mình |
 | `reactions` | `strip_id`, `user_id`, `type` | Mỗi user một reaction trên một strip |
 | `comments` | `id`, `strip_id`, `user_id`, `body` | |
 | `assets` | `id`, `owner_id`, `kind` (`frame`, `sticker`, `filter`, `accessory`), `name`, `storage_path`, `manifest`, `visibility` (`private`, `public`), `deleted_at` | `owner_id` null: asset có sẵn của hệ thống, nạp bằng seed |
 
 `rooms.frame_id` và `sessions.frame_id` trỏ tới `assets` có `kind = 'frame'`.
+
+Bảng nội bộ `k407_shot_state`, `k407_shot_events`, `k407_shot_claims` lưu session đang chọn, event `START_SHOT` đã cấp và claim của từng member, để chống replay (`docs/modules/server-api/shot-events.md`). Client không đọc, không ghi; chỉ hàm `security definer` truy cập. Hàm `k407_cleanup()` xoá event và claim của session đã có `ended_at` quá 1 giờ, hoặc session đã bị xoá. Job keep-alive (`.github/workflows/keep-alive.yml`) gọi hàm này mỗi ngày trên staging và main.
 
 ## 2. Luật chung của schema
 
@@ -68,7 +71,7 @@ lại để chỉnh được.
 
 **Vấn đề:** Storage gói free có 1 GB. Shot chiếm phần lớn dung lượng, nhưng strip personal cần shot gốc để chỉnh tiếp.
 
-**Cách xử lý:** shot hết hạn sau `SHOT_RETENTION_HOURS` giờ tính từ khi session `ended`.
+**Cách xử lý:** shot hết hạn sau `SHOT_RETENTION_HOURS` giờ tính từ `sessions.ended_at`.
 
 | Môi trường | `SHOT_RETENTION_HOURS` | Chạy dọn |
 |---|---|---|
@@ -76,6 +79,7 @@ lại để chỉnh được.
 | staging, main | 24 | Job GitHub Actions mỗi ngày |
 
 - Job dọn xoá file qua Storage API bằng key secret, rồi xoá dòng `shots`. Không xoá bằng SQL trên `storage.objects`: làm vậy chỉ mất dòng, file vẫn nằm trong bucket.
+- Xoá shot cũng xoá dòng `strip_shots` của shot đó; `strip_owners` giữ nguyên.
 - Shot đã xoá: strip vẫn còn ảnh ở `export_path`. Chỉnh tiếp thì chỉnh trên ảnh đã xuất, không tách lại được từng shot.
 
 ## 6. Migration

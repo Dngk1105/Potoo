@@ -1,6 +1,7 @@
 # Daily query against potoo-staging and potoo-main so free projects are not paused after 7 idle days.
 # Schedules only run on the default branch (dev), which cannot read the staging/main environments.
 # So the scheduled run dispatches this workflow on staging and main, and those runs do the query.
+# The same daily run deletes START_SHOT events of sessions that ended over an hour ago (K4-07).
 # Shot cleanup joins this workflow once the shots table exists (docs/design/database.md, section 5).
 name: Keep alive
 
@@ -35,5 +36,9 @@ jobs:
     steps:
       - name: Query database
         run: psql "$SUPABASE_DB_URL" -v ON_ERROR_STOP=1 -c 'select now();'
+        env:
+          SUPABASE_DB_URL: ${{ secrets.SUPABASE_DB_URL }}
+      - name: Clean up START_SHOT events
+        run: psql "$SUPABASE_DB_URL" -v ON_ERROR_STOP=1 -c 'select public.k407_cleanup();'
         env:
           SUPABASE_DB_URL: ${{ secrets.SUPABASE_DB_URL }}

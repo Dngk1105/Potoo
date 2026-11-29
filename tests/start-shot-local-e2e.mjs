@@ -78,6 +78,11 @@ const modules = {
   ),
   "/room-packet.js": compile("core/adapters/real/room-packet.ts"),
   "/start-shot-http.js": compile("core/adapters/real/start-shot-http.ts"),
+  "/media-source.js": compile("core/adapters/real/media-source.ts"),
+  "/factories.js": compile("core/adapters/real/factories.ts")
+    .replace('"./media-source"', '"./media-source.js"')
+    .replace('"./realtime"', '"./realtime.js"')
+    .replace('"./start-shot-http"', '"./start-shot-http.js"'),
 };
 const umd = fs.readFileSync(
   path.join(root, "node_modules/livekit-client/dist/livekit-client.umd.js"),
@@ -85,6 +90,7 @@ const umd = fs.readFileSync(
 const script = `
 import {createRealRealtime} from '/realtime.js';
 import {createStartShotHttp} from '/start-shot-http.js';
+import {fetchLiveKitCredentials} from '/factories.js';
 const role = new URL(location.href).searchParams.get('role');
 const wait = async (predicate, message) => { const end=Date.now()+30000; while(Date.now()<end){if(await predicate())return; await new Promise(r=>setTimeout(r,100));} throw Error(message); };
 async function main(){
@@ -93,7 +99,8 @@ async function main(){
  const shot=createStartShotHttp(authenticatedFetch);
  let issued;
  const room=createRealRealtime({
-  getCredentials:async()=>{const r=await authenticatedFetch('/api/rooms/'+fixture.room+'/livekit-token',{method:'POST',headers:{'content-type':'application/json'},body:'{}'}); if(!r.ok) throw new Error('token route '+r.status); const c=await r.json(); if(c.role!==role||!c.token) throw new Error('unexpected token role'); return {url:c.url,token:c.token};},
+  // Same credential path as createRealAdapterFactories (K3-06), with bearer auth for the test users.
+  getCredentials:(roomId)=>fetchLiveKitCredentials(authenticatedFetch,roomId),
   issueStartShot:async(roomId,payload)=>{issued=await shot.issueStartShot(roomId,payload);return issued;},
   preverifyStartShot:shot.preverifyStartShot,
   verifyStartShot:shot.verifyStartShot,

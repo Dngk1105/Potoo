@@ -8,7 +8,8 @@ export type ReconcileResult =
   | { action: "removed" }
   | { action: "role"; role: LiveKitRole }
   | { action: "none" }
-  | { action: "host_transferred"; hostId: string };
+  | { action: "host_transferred"; hostId: string }
+  | { action: "room_ended" };
 
 export async function reconcileJoined(
   db: SupabaseClient,
@@ -76,4 +77,17 @@ export async function reconcileLeft(
   if (!data || data.hostId !== next) return { action: "none" };
   await liveKit.setRole(input.roomId, next, "host");
   return { action: "host_transferred", hostId: next };
+}
+
+// LiveKit sends room_finished after the room has been empty for its empty timeout.
+// The DB room and its open sessions end with it (docs/modules/server-api/api.md, K4-07).
+export async function reconcileFinished(
+  db: SupabaseClient,
+  input: { roomId: string },
+): Promise<ReconcileResult> {
+  const { data, error } = await db.rpc("k407_end_room", { p_actor: null, p_room: input.roomId });
+  if (error) throw error;
+  // NOT_FOUND: the room was deleted; nothing left to end.
+  if (!data || data.code !== "OK") return { action: "none" };
+  return { action: "room_ended" };
 }

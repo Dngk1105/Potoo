@@ -390,6 +390,7 @@ export type Database = {
       sessions: {
         Row: {
           created_at: string;
+          ended_at: string | null;
           frame_id: string | null;
           id: string;
           room_id: string;
@@ -398,6 +399,7 @@ export type Database = {
         ComputedFields: never;
         Insert: {
           created_at?: string;
+          ended_at?: string | null;
           frame_id?: string | null;
           id?: string;
           room_id: string;
@@ -405,6 +407,7 @@ export type Database = {
         };
         Update: {
           created_at?: string;
+          ended_at?: string | null;
           frame_id?: string | null;
           id?: string;
           room_id?: string;
@@ -510,6 +513,37 @@ export type Database = {
           },
         ];
       };
+      strip_shots: {
+        Row: {
+          shot_id: string;
+          strip_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          shot_id: string;
+          strip_id: string;
+        };
+        Update: {
+          shot_id?: string;
+          strip_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "strip_shots_shot_id_fkey";
+            columns: ["shot_id"];
+            isOneToOne: false;
+            referencedRelation: "shots";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "strip_shots_strip_id_fkey";
+            columns: ["strip_id"];
+            isOneToOne: false;
+            referencedRelation: "strips";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
       strips: {
         Row: {
           canvas_json: NonNullable<Json>;
@@ -594,9 +628,17 @@ export type Database = {
         Args: { p_actor: string; p_canvas: Json; p_session: string };
         Returns: string;
       };
+      k406_create_shared_strip: {
+        Args: { p_actor: string; p_canvas: Json; p_session: string; p_shot_ids: string[] };
+        Returns: Json;
+      };
       k406_share_strip: {
         Args: { p_actor: string; p_strip: string; p_token: string };
         Returns: string;
+      };
+      k406_update_shared_strip: {
+        Args: { p_actor: string; p_canvas: Json; p_export_path: string; p_strip: string };
+        Returns: Json;
       };
       k407_claim_start_shot: {
         Args: { p_actor: string; p_event: string; p_room: string };
@@ -606,6 +648,9 @@ export type Database = {
         Args: { p_actor: string; p_claim_request: string; p_event: string; p_room: string };
         Returns: Json;
       };
+      k407_cleanup: { Args: { p_after?: string }; Returns: number };
+      k407_end_room: { Args: { p_actor: string; p_room: string }; Returns: Json };
+      k407_end_session: { Args: { p_actor: string; p_session: string }; Returns: Json };
       k407_invalidate: { Args: { p_clear_session?: string; p_room: string }; Returns: undefined };
       k407_issue_start_shot: {
         Args: {

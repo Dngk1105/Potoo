@@ -4,9 +4,9 @@
 
 ## Trạng thái triển khai
 
-- Token LiveKit real và webhook `participant_left` trả `503`: token cũ và lệnh LiveKit hoàn tất muộn có thể giữ role host sau khi đổi quyền. Route cấp và kiểm tra `START_SHOT` đã nối với `RoomBus`; chữ ký hợp lệ không thay kiểm tra host hiện tại, membership và replay trong DB. Test hai browser qua LiveKit local và DB thật dùng token fixture tự ký, không kiểm tra route cấp token real.
-- Kick, chuyển host và leave chỉ chạy với `REALTIME_ADAPTER=mock`; real trả `503`. Tạo room, join, xếp slot và PATCH room có route và RPC.
-- Tạo, sửa và mở shared strip trả `503`; schema và ảnh export do client upload chưa chứng minh đầy đủ owner. Các route personal đã có.
+- Token LiveKit real TTL 5 phút, webhook `participant_joined`, `participant_left`, `room_finished` đã chạy (2026-11-29). Route cấp và kiểm tra `START_SHOT` đã nối với `RoomBus`; chữ ký hợp lệ không thay kiểm tra host hiện tại, membership và replay trong DB.
+- Kick, chuyển host và leave gọi LiveKit server API khi `REALTIME_ADAPTER=real`. Tạo room, join, xếp slot, PATCH room, kết thúc room và session có route và RPC.
+- Shared strip lấy owner từ các shot dùng trong strip (bảng `strip_shots`); tạo, sửa và mở shared strip đã có route (2026-11-29).
 - Migration mới đã áp vào Supabase local, chưa chạy cloud. Migration chặn ghi trực tiếp strip yêu cầu client dùng Route Handler thay vì ghi các bảng đó trực tiếp.
 
 ## Quy ước chung
@@ -34,12 +34,14 @@
 | K4-05 | `POST /api/rooms/{roomId}/kick` | host | `room_members.kicked_at` | LiveKit `RemoveParticipant` |
 | K4-05 | `POST /api/rooms/{roomId}/host` | host | `rooms.host_id` | LiveKit `UpdateParticipant` |
 | K4-06 | `POST /api/sessions/{sessionId}/shots` | session member | `shots` | Kiểm tra Storage |
-| K4-06 | `POST /api/sessions/{sessionId}/strips` | session member | `strips`, `strip_owners` | Không |
+| K4-06 | `POST /api/sessions/{sessionId}/strips` | session member | `strips`, `strip_owners`, `strip_shots` | Không |
 | K4-06 | `PATCH /api/strips/{stripId}` | session member hoặc creator theo `kind` | `strips.canvas_json`, `export_path` | Kiểm tra Storage nếu có export |
 | K4-06 | `PATCH /api/strips/{stripId}/owner` | owner | visibility hoặc `hidden_at` của chính owner | Không |
 | K4-06 | `POST /api/strips/{stripId}/share` | owner | `strips.share_token` | Không |
 | K4-06 | `POST /api/strips/open` | người có token | Không | Storage signed URL |
-| K4-07 | `POST /api/livekit/webhook` | LiveKit, có chữ ký hợp lệ | `rooms.host_id` khi host rời | LiveKit `ListParticipants`, `UpdateParticipant` |
+| K4-07 | `POST /api/rooms/{roomId}/end` | host | `rooms.status`, `sessions.ended_at` | LiveKit `DeleteRoom` |
+| K4-07 | `POST /api/sessions/{sessionId}/end` | host | `sessions.ended_at` | Không |
+| K4-07 | `POST /api/livekit/webhook` | LiveKit, có chữ ký hợp lệ | `rooms.host_id` khi host rời; `rooms.status`, `sessions.ended_at` khi room kết thúc | LiveKit `ListParticipants`, `UpdateParticipant` |
 
 ## Room và LiveKit
 
@@ -85,13 +87,15 @@ Body `{"round":0}` với `round` là số nguyên không âm. Caller phải là 
 
 ### `POST /api/sessions/{sessionId}/strips`
 
-Body `{"kind":"shared|personal","canvasJson":{"version":1},"ownerIds":["<uuid>"]}`. `canvasJson` là object có `version`, theo format studio hỗ trợ. Caller là session member. Với `personal`, `ownerIds` phải chỉ có caller. Với `shared`, `ownerIds` không rỗng, không trùng, gồm đúng những người có mặt trong strip và đều là session member; server không được tự coi mọi room member là owner. Server kiểm tra quan hệ owner với shot được dùng khi có dữ liệu để xác minh; schema hiện chưa lưu quan hệ shot–strip, nên không thể chứng minh tập owner từ `canvas_json` chỉ bằng schema hiện tại. Không công bố quyền riêng tư shared an toàn nếu chưa có cách xác minh đáng tin cậy.
+Body `personal`: `{"kind":"personal","canvasJson":{"version":1},"ownerIds":["<uuid>"]}`; `ownerIds` chỉ có caller. Body `shared`: `{"kind":"shared","canvasJson":{"version":1},"shotIds":["<uuid>"]}`; `shotIds` gồm 1 đến 64 shot, không trùng, đều thuộc `sessionId`. `canvasJson` là object có `version`, theo format studio hỗ trợ. Caller là member chưa bị kick của room chứa session.
 
-Tạo `strips` với `created_by` là caller, `export_path` và `share_token` null, cùng các dòng `strip_owners` mặc định `session`, trong một transaction. Trả `201 {"stripId":"<uuid>","ownerIds":["<uuid>"]}`. Khi chưa có transaction hoặc chưa xác minh được owner shared, không triển khai bằng cách bỏ qua kiểm tra; trả `503`.
+Với `shared`, client không gửi owner. Owner là tập `shots.user_id` khác nhau của các shot trong `shotIds`: ai có ảnh trong strip thì là owner. Server ghi quan hệ strip–shot vào `strip_shots`. Shot không thuộc session, trùng hoặc danh sách rỗng trả `400`.
+
+RPC `k406_create_personal_strip` và `k406_create_shared_strip` tạo `strips` với `created_by` là caller, `export_path` và `share_token` null, các dòng `strip_owners` mặc định `session` và `strip_shots` (shared) trong một transaction. Trả `201 {"stripId":"<uuid>","ownerIds":["<uuid>"]}`.
 
 ### `PATCH /api/strips/{stripId}`
 
-Body có ít nhất một trường `{"canvasJson":{"version":1},"exported":true}`. Với shared, caller là session member; với personal, caller là creator. `canvasJson` là object có `version`, thay toàn bộ canvas. `exported=true` xác nhận object PNG đã upload tại path chuẩn; server kiểm tra object tồn tại rồi ghi `export_path`. Không nhận `exported=false` hoặc path do client chọn. Trả `200 {"stripId":"<uuid>","canvasJson":{...},"exportPath":"<path>|null"}`; object chưa có trả `409`. Route không đảm bảo upload và DB ghi cùng transaction.
+Body có ít nhất một trường `{"canvasJson":{"version":1},"exported":true}`. Với shared, caller là session member; với personal, caller là creator. `canvasJson` là object có `version`, thay toàn bộ canvas. `exported=true` xác nhận object PNG đã upload tại path chuẩn; server kiểm tra object tồn tại rồi ghi `export_path`. Không nhận `exported=false` hoặc path do client chọn. Trả `200 {"stripId":"<uuid>","canvasJson":{...},"exportPath":"<path>|null"}`; object chưa có trả `409`. Với shared, RPC `k406_update_shared_strip` kiểm membership và ghi trong cùng transaction. Route không đảm bảo upload và DB ghi cùng transaction.
 
 ### `PATCH /api/strips/{stripId}/owner`
 
@@ -107,21 +111,35 @@ Body `{"shareToken":"<token>"}`. Token phải khớp `strips.share_token`, strip
 
 Sau khi kiểm tra, tạo signed URL đọc object private, thời hạn 60 giây. Trả `200 {"url":"<signed URL>","expiresIn":60}`. Token sai, thiếu owner, thiếu export hoặc không được mọi owner cho phép đều trả `404 NOT_FOUND`; lỗi Storage trả `503`. Response không trả canvas, danh sách owner hoặc token. Signed URL đã phát còn dùng được đến hết hạn ngay cả khi visibility đổi; không hứa thu hồi tức thì.
 
-Migration `20261127090234_enforce_strip_visibility.sql` sửa `can_view_strip()` và `strips_select` theo luật mọi owner; policy Storage dùng helper này. Migration đã áp vào Supabase local, chưa chạy cloud. Route open vẫn tự kiểm tra từng owner và chưa mở shared strip khi schema chưa xác minh được owner.
+Migration `20261127090234_enforce_strip_visibility.sql` sửa `can_view_strip()` và `strips_select` theo luật mọi owner; policy Storage dùng helper này. Route open tự kiểm tra từng owner, áp dụng như nhau cho personal và shared strip.
 
 ## Webhook LiveKit
 
 ### `POST /api/livekit/webhook`
 
-Nhận raw body và header `Authorization` của LiveKit. Xác minh chữ ký và hash body bằng `WebhookReceiver` trước khi tin event; không parse rồi serialize lại để kiểm chữ ký. Không dùng session user cho webhook. Chữ ký thiếu hoặc sai trả `401 UNAUTHENTICATED`; body hợp lệ nhưng thiếu dữ liệu cần thiết trả `400 INVALID_REQUEST`. Event đã xác minh nhưng không phải `participant_left` trả `200 {"ok":true}`.
+Nhận raw body và header `Authorization` của LiveKit. Xác minh chữ ký và hash body bằng `WebhookReceiver` trước khi tin event; không parse rồi serialize lại để kiểm chữ ký. Không dùng session user cho webhook. Chữ ký thiếu hoặc sai trả `401 UNAUTHENTICATED`; body hợp lệ nhưng thiếu dữ liệu cần thiết trả `400 INVALID_REQUEST`. Event đã xác minh nhưng không phải `participant_joined`, `participant_left` hoặc `room_finished` trả `200 {"ok":true}`.
 
 Với `participant_left`, lấy room name và participant identity theo quy ước UUID ở route token. Chỉ xử lý nếu identity vẫn là `rooms.host_id` và participant đó thực sự không còn trong danh sách participant hiện tại; event cũ, lặp, room không tồn tại hoặc host đã đổi là no-op `200`. Lấy participant đang kết nối từ LiveKit, đối chiếu `room_members.kicked_at` null, chọn member có `room_members.created_at` sớm nhất; hoà bằng `user_id` để xác định duy nhất. Chuyển `host_id` có điều kiện host cũ vẫn khớp, rồi cập nhật attribute `role` của host mới bằng `UpdateParticipant`. Nếu không còn member đang kết nối, đặt `host_id` null có điều kiện; không tự chọn member đã rời. Trả `200 {"ok":true}` sau khi hoàn tất; lỗi tạm thời trả `503` để LiveKit thử lại. Retry phải đồng bộ attribute còn thiếu ngay cả khi DB đã đổi, không bỏ qua chỉ vì host cũ không còn khớp. Không phát `ROOM_CHANGED` từ server.
 
 `room_members` không có trạng thái hiện diện hoặc lịch sử session; `created_at` là thời điểm dòng membership được tạo, không chứng minh thời điểm vào lại. Danh sách LiveKit có thể đổi giữa lúc đọc và cập nhật. Phải kiểm tra lại target và điều kiện DB, xử lý retry; không hứa chọn đúng member còn trong room một cách nguyên tử giữa DB và LiveKit. Khi `host_id` null, schema cho phép nhưng chưa có luồng phục hồi host theo thiết kế; không tự cấp token host hoặc chuyển quyền cho user bất kỳ. Adapter mock không nhận webhook LiveKit; cần luồng hiện diện mock tương đương trước khi coi tự chuyển host là hoàn tất.
 
+Với `room_finished`, LiveKit gửi khi room trống quá empty timeout (mặc định 5 phút trên LiveKit Cloud). Server gọi `k407_end_room` với actor null: room chuyển `ended`, mọi session chưa kết thúc có `ended_at`. Room đã `ended` hoặc không tồn tại là no-op `200`.
+
+## Vòng đời room và session
+
+### `POST /api/rooms/{roomId}/end`
+
+Body `{}`. Host hiện tại kết thúc room: RPC `k407_end_room` đặt `rooms.status = 'ended'` và `ended_at` cho mọi session chưa kết thúc, trong một transaction. Sau đó server gọi `DeleteRoom` để ngắt mọi participant. Gọi lại khi room đã `ended` trả `200`. Trả `200 {"roomId":"<uuid>","status":"ended"}`; không phải host trả `403`; LiveKit lỗi trả `503` để gọi lại. Sau khi room `ended`, route token trả `409` và PIN được giải phóng.
+
+### `POST /api/sessions/{sessionId}/end`
+
+Body `{}`. Host hiện tại của room chứa session đặt `sessions.ended_at` một lần; gọi lại trả cùng giá trị. Trigger chặn xoá hoặc đổi `ended_at` đã có. Session đã kết thúc bị bỏ chọn khỏi `START_SHOT` và không chọn lại được. Trả `200 {"sessionId":"<uuid>","endedAt":"<timestamp>"}`; không phải host trả `403`.
+
+Session kết thúc khi host gọi route này hoặc khi room `ended`. Bắt đầu session mới không tự kết thúc session cũ: host vẫn chuyển qua lại giữa các session đã bắt đầu (`docs/modules/server-api/shot-events.md`).
+
 ## Giới hạn triển khai cần xử lý
 
-- Migration mới có RPC tạo room và membership, join room, tạo strip personal cùng owner và tạo share token. Xếp slot, tạo shared strip và các lệnh host còn cần transaction DB phù hợp. Không sửa migration đã push.
-- Schema không lưu session member tại thời điểm chụp, quan hệ shot–strip hoặc `sessions.ended_at`. `is_session_member()` dùng membership room hiện tại; không thể xác minh đầy đủ owner của shared strip hay thời điểm bắt đầu retention theo session đã kết thúc chỉ từ schema hiện tại.
+- Migration có RPC cho room, membership, strip personal và shared, share token, kết thúc room và session. Không sửa migration đã push.
+- Schema không lưu session member tại thời điểm chụp. `is_session_member()` dùng membership room hiện tại. Mốc retention theo session dùng `sessions.ended_at`.
 - Chuyển host và kick qua DB cùng LiveKit không có transaction chung. Retry và đối soát là bắt buộc; role cũ còn hiệu lực trong cửa sổ lỗi là rủi ro bảo mật, không che bằng response thành công.
 - Migration RLS đã áp vào local, chưa chạy cloud. RLS mới không cho đọc strip chưa có owner, nên tạo strip và owner phải qua transaction.

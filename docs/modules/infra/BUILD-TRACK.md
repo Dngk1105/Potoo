@@ -45,22 +45,58 @@ Nguồn mã việc: Google Sheet "Checklist khung". Sheet và file này lệch n
 
 | Mã | Việc | Trạng thái | File | Ghi chú |
 |---|---|---|---|---|
-| K6-01 | Hai tab `/dev/room` qua mock bus | [ ] | | Chờ K5-05 |
+| K6-01 | Hai tab `/dev/room` qua mock bus | [x] | `app/dev/_components/room-sandbox.tsx` | 2026-11-29: participants, `READY`, `START_SHOT`, countdown 3 s và `SHOT_UPLOADED` đồng bộ hai tab |
 | K6-02 | Đổi `REALTIME_ADAPTER`, `MEDIA_ADAPTER` không sửa UI | [ ] | `core/adapters/index.ts` | Chờ K3-06 |
 | K6-03 | Clone mới chạy một lệnh | [ ] | `README.md` | |
-| K6-04 | Migration tự chạy lên `staging` | [ ] | `.github/workflows/migrate.yml` | Chờ K2-01 |
-| K6-05 | Đăng ký, đăng nhập thật trên demo | [ ] | | Chờ K4-01, K5-03. Kiểm xác nhận email trên cloud |
-| K6-06 | Cấp token LiveKit trên link preview | [ ] | | Chờ K2-07 |
+| K6-04 | Migration tự chạy lên `staging` | [x] | `.github/workflows/migrate.yml` | PR #13 đưa 9 migration mới lên staging; Migrate #6 xanh, gồm `db push` và kiểm tra lệch schema |
+| K6-05 | Đăng ký, đăng nhập thật trên demo | [x] | | Staging 2026-11-29: Google và email đều qua. Cần SMTP riêng trước khi mở cho người ngoài |
+| K6-06 | Cấp token LiveKit trên link preview | [~] | `app/api/rooms/[roomId]/livekit-token/route.ts` | Staging: token 200, nối LiveKit Cloud được. Còn 2 máy thấy nhau (chờ K5-04, K5-06) |
 
 Việc thiếu so với sheet: Google OAuth, báo CI đỏ, giữ project Supabase không bị tạm dừng (đã làm, xem nhật ký 2026-11-20); job dọn shot (chờ bảng `shots` của Gói 2).
 
 ## 2. Cần làm tiếp
 
-1. [ ] K2-01 đến K2-03 (Gói 2, Dũng nhận từ My): xem `docs/modules/database/BUILD-TRACK.md`
-2. [ ] Xem Keep alive chạy theo lịch lần đầu (08:23 giờ VN)
-3. [ ] 4 bạn còn lại bật thông báo Actions trên GitHub (`README.md` mục Làm việc)
+1. [ ] K6-06: hai máy thấy video nhau trên staging, chờ UI lobby (K5-04, K5-06)
+2. [ ] Trước khi merge lên `main`: cấp 2 key `START_SHOT_*` cho Vercel Production, đăng ký webhook LiveKit Cloud project main
+3. [ ] Cấu hình SMTP riêng cho Supabase staging và main
+4. [ ] Xem Keep alive chạy theo lịch lần đầu (08:23 giờ VN)
+5. [ ] 4 bạn còn lại bật thông báo Actions trên GitHub (`README.md` mục Làm việc)
 
 ## 3. Nhật ký phiên
+
+### 2026-11-29: Đóng K6-05
+
+**Người / agent:** Dũng / Claude
+
+Đăng nhập Google trên `potoo-staging.vercel.app`: log Vercel có `/auth/callback` 307 rồi `/` 200. Đăng ký email: Dũng đăng ký tài khoản mới, nhận mail xác nhận và đăng nhập được.
+
+**Ghi nhận:** đăng ký lại email đã gắn Google thì Supabase trả user giả (`identities` rỗng, `role` rỗng) và không gửi mail; đây là hành vi chống dò email. SMTP mặc định của Supabase chỉ gửi tới thành viên organization và giới hạn số mail mỗi giờ.
+
+**Cần follow-up:** cấu hình SMTP riêng (Authentication → Emails → SMTP Settings) cho staging và main trước khi mở cho người ngoài.
+
+### 2026-11-29: Đóng K6-04
+
+**Người / agent:** Dũng / Claude
+
+Migrate #6 (PR #13 vào `staging`, 2026-11-28 00:01) áp 9 migration mới (`git diff 8af5b87 163b705 -- supabase/migrations`: 9 file), tổng 12 migration trên staging. Bước "Check for schema drift" (`supabase db diff --remote`) qua. Từ đó đến `origin/staging` không có migration mới, nên Migrate không chạy lại ở PR #17 (đúng bộ lọc `paths`).
+
+### 2026-11-29: K6-01 hai tab `/dev/room`
+
+**Người / agent:** Dũng / Claude
+
+Hai tab browser pane mở `http://localhost:3000/dev/room`, room `demo-room`: tab 1 `host-1` (host), tab 2 member.
+
+**Kiểm chứng:** tab host thấy 2 participant ngay khi member join. Member gửi `READY`, host gửi `START_SHOT` round 1, `delayMs=3000`: cả hai tab ghi log cùng giây 18:00:48. Hết countdown, hai tab cùng gửi `SHOT_UPLOADED` lúc 18:00:51 (đúng 3 s). Nút Start Shot của member bị khoá vì `can("manage-room")` trả `false`.
+
+### 2026-11-29: K6-06 trên staging
+
+**Người / agent:** Dũng / Claude
+
+Dũng đăng nhập `potoo-staging.vercel.app` trong browser pane. Claude tạo room bằng `POST /api/rooms`, gọi route token, rồi nối LiveKit Cloud bằng trang test loopback (token sống 5 phút, không rời máy).
+
+**Kiểm chứng:** `POST /api/rooms` 201. Route token 200: `role=host`, TTL 300 s, `canPublishSources` camera và microphone, `canUpdateOwnMetadata=false`, URL `*.livekit.cloud`. `room.connect` thành công, `state=connected`, region Japan. Log Vercel: 4 `POST /api/livekit/webhook` trả 200 lúc 17:51–17:52 (giờ VN), khớp lúc vào và rời room.
+
+**Cần follow-up:** test 2 máy khi có UI lobby. Room test `30ccdd02-…` còn `open` trên staging DB.
 
 ### 2026-11-29: CI chạy test RLS
 
@@ -69,6 +105,8 @@ Việc thiếu so với sheet: Google OAuth, báo CI đỏ, giữ project Supaba
 | Việc | Trạng thái |
 |---|---|
 | `ci.yml` job `database`: thêm bước `npm run test:rls` sau `supabase db reset` | [x] |
+| Cấp 2 key `START_SHOT_*` cho staging, đăng ký webhook LiveKit Cloud staging | [x] |
+| `npm run livekit` đặt `LIVEKIT_CONFIG` để webhook gọi về web local cổng 3000 | [x] |
 | Review K2-04 đến K2-06 của My (PR #14), cập nhật Sheet dòng K2-04 đến K2-06 thành Hoàn thành | [x] |
 
 **Kiểm chứng:** local `supabase db reset` rồi `npm run test:rls`: 6/6 file qua. File test cố ý `raise exception`: runner báo FAIL, exit 1. `npm run gen:types` không làm đổi `core/db/types.ts`. Job CI chưa chạy trên GitHub.

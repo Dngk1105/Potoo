@@ -72,9 +72,8 @@ export async function POST(request: NextRequest) {
       strip.strip_owners.length === 0
     )
       return notFound();
-    // The schema cannot verify which people appear in a shared strip.
-    if (strip.kind === "shared") return fail(503, "SERVICE_UNAVAILABLE", "Service unavailable");
-    if (strip.kind !== "personal") return notFound();
+    // Shared strip owners come from strip_shots, so every owner's visibility applies as stored.
+    if (strip.kind !== "personal" && strip.kind !== "shared") return notFound();
     let sessionMember = false;
     let friends = new Set<string>();
     if (viewer) {
