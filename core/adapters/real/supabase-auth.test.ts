@@ -78,6 +78,17 @@ describe("Supabase Auth adapter", () => {
     await expect(port.signUp(input)).rejects.toBe(error);
   });
 
+  test("rejects obfuscated duplicate email sign-ups when identities are empty", async () => {
+    const { auth, port } = setup();
+    auth.signUp.mockResolvedValueOnce({
+      data: { user: { id: "obfuscated-id", identities: [] }, session: null },
+      error: null,
+    });
+    await expect(
+      port.signUp({ email: "existing@example.test", password: "secret" }),
+    ).rejects.toThrow("User already registered");
+  });
+
   test("signs in with email and maps an absent email to null", async () => {
     const { auth, port } = setup();
     auth.signInWithPassword.mockResolvedValue({ data: { user: { id: "1" } }, error: null });

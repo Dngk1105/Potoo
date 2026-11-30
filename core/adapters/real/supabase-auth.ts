@@ -23,6 +23,14 @@ export function createSupabaseAuth(client: Pick<SupabaseClient, "auth">): AuthPo
         ...(input.redirectTo ? { options: { emailRedirectTo: input.redirectTo } } : {}),
       });
       if (error) throw error;
+      // When confirmations are enabled, Supabase returns an obfuscated user with empty identities instead of an error.
+      if (
+        !data.session &&
+        Array.isArray(data.user?.identities) &&
+        data.user.identities.length === 0
+      ) {
+        throw new Error("User already registered");
+      }
       if (!data.session) return { status: "confirmation-required" };
       if (!data.user) throw new Error("Supabase sign-up returned a session without a user");
       return { status: "signed-in", user: toAuthUser(data.user) };
