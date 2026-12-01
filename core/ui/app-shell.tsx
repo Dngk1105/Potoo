@@ -25,6 +25,7 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "./dropdown-menu";
+import { OfflineBanner } from "./offline-banner";
 import { ThemeToggle } from "./theme";
 import { cn } from "./utils";
 
@@ -50,13 +51,14 @@ export interface AppShellProps {
   // Optional path override for unit tests or static previews outside Next router context.
   activePath?: string | null;
   hideFooter?: boolean;
+  hideOfflineBanner?: boolean;
   className?: string;
 }
 
 export const DEFAULT_APP_SHELL_NAV_ITEMS: readonly AppShellNavItem[] = [
   { href: "/", label: "Trang chủ", icon: "home" },
-  { href: "/room", label: "Sảnh room", icon: "room" },
-  { href: "/gallery", label: "Gallery", icon: "gallery" },
+  { href: "/room", label: "Chụp ảnh", icon: "room" },
+  { href: "/gallery", label: "Thư viện", icon: "gallery" },
 ];
 
 export function isNavHrefActive(pathname: string | null | undefined, href: string): boolean {
@@ -126,8 +128,8 @@ function NavLinkList({
                 ? "min-h-11 px-3.5 sm:min-h-9"
                 : "min-h-11 w-full justify-start px-3.5 py-2.5 text-base",
               active
-                ? "bg-accent font-semibold text-accent-foreground"
-                : "text-muted-foreground hover:bg-accent/60 hover:text-foreground",
+                ? "bg-secondary font-semibold text-foreground"
+                : "text-muted-foreground hover:bg-secondary/70 hover:text-foreground",
             )}
           >
             <NavIcon icon={item.icon} />
@@ -225,7 +227,7 @@ function UserProfileMenu({
 }) {
   if (!user) {
     return (
-      <Button asChild variant="pill" size="sm" className="px-3.5 sm:px-4">
+      <Button asChild variant="default" size="sm" className="px-3.5 sm:px-4">
         <Link href="/login" data-slot="login-link">
           <LogIn className="size-4" aria-hidden="true" />
           <span>Đăng nhập</span>
@@ -272,7 +274,7 @@ function UserProfileMenu({
         <DropdownMenuItem asChild>
           <Link href="/gallery">
             <Images className="size-4" aria-hidden="true" />
-            <span>Gallery</span>
+            <span>Thư viện</span>
           </Link>
         </DropdownMenuItem>
         <DropdownMenuSeparator />
@@ -297,6 +299,7 @@ function AppShell({
   onSignOut,
   activePath,
   hideFooter = false,
+  hideOfflineBanner = false,
   className,
 }: AppShellProps) {
   const [mobileMenuOpen, setMobileMenuOpen] = React.useState(false);
@@ -315,7 +318,7 @@ function AppShell({
     >
       <header
         data-slot="app-shell-header"
-        className="sticky top-0 z-40 w-full border-b border-border bg-background/90 backdrop-blur-md"
+        className="sticky top-0 z-40 w-full border-b border-border bg-background"
       >
         <div className="mx-auto flex h-16 w-full max-w-6xl items-center justify-between gap-2 px-3 sm:px-6">
           <div className="flex min-w-0 items-center gap-1.5 sm:gap-3">
@@ -339,7 +342,7 @@ function AppShell({
                 />
                 <DialogPrimitive.Content
                   data-slot="mobile-nav-drawer"
-                  className="fixed inset-y-0 left-0 z-50 flex w-[min(85vw,20rem)] flex-col border-r border-border bg-card text-card-foreground shadow-xl outline-none md:hidden"
+                  className="fixed inset-y-0 left-0 z-50 flex w-[min(85vw,20rem)] flex-col border-r border-border bg-background text-foreground outline-none md:hidden"
                 >
                   <div className="flex h-16 items-center justify-between border-b border-border px-4">
                     <Link
@@ -347,7 +350,7 @@ function AppShell({
                       onClick={closeMobileMenu}
                       className="inline-flex min-h-11 items-center gap-2 rounded-lg focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
                     >
-                      <span className="inline-flex size-8 items-center justify-center rounded-lg bg-primary text-primary-foreground shadow-xs">
+                      <span className="inline-flex size-8 items-center justify-center rounded-md bg-primary text-primary-foreground">
                         <Camera className="size-4" aria-hidden="true" />
                       </span>
                       <DialogPrimitive.Title className="font-display text-lg font-bold tracking-tight text-foreground">
@@ -421,7 +424,7 @@ function AppShell({
                         </div>
                       </div>
                     ) : (
-                      <Button asChild variant="pill" className="w-full">
+                      <Button asChild variant="default" className="w-full">
                         <Link href="/login" onClick={closeMobileMenu}>
                           <LogIn className="size-4" aria-hidden="true" />
                           <span>Đăng nhập</span>
@@ -447,7 +450,7 @@ function AppShell({
               data-slot="app-shell-brand"
               className="inline-flex min-h-11 shrink-0 items-center gap-2 rounded-lg px-1 text-foreground transition-opacity hover:opacity-85 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
             >
-              <span className="hidden size-8 items-center justify-center rounded-lg bg-primary text-primary-foreground shadow-xs sm:inline-flex">
+              <span className="hidden size-8 items-center justify-center rounded-md bg-primary text-primary-foreground sm:inline-flex">
                 <Camera className="size-4" aria-hidden="true" />
               </span>
               <span className="font-display text-lg font-bold tracking-tight">Phô tô bút</span>
@@ -469,16 +472,17 @@ function AppShell({
         </div>
       </header>
 
+      {!hideOfflineBanner ? <OfflineBanner /> : null}
+
       <div data-slot="app-shell-content" className="flex flex-1 flex-col">
         {children}
       </div>
 
       {!hideFooter ? (
-        <footer data-slot="app-shell-footer" className="border-t border-border bg-card/60">
+        <footer data-slot="app-shell-footer" className="border-t border-border bg-background">
           <div className="mx-auto flex w-full max-w-6xl flex-col gap-3 px-4 py-6 text-sm text-muted-foreground sm:flex-row sm:items-center sm:justify-between sm:px-6">
-            <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
+            <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
               <span className="font-display font-semibold text-foreground">Phô tô bút</span>
-              <span aria-hidden="true">·</span>
               <span>Photobooth online cho nhóm bạn.</span>
             </div>
 
@@ -487,13 +491,13 @@ function AppShell({
                 href="/room"
                 className="inline-flex min-h-11 items-center rounded-md px-2.5 text-muted-foreground transition-colors hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none sm:min-h-9"
               >
-                Sảnh room
+                Chụp ảnh
               </Link>
               <Link
                 href="/gallery"
                 className="inline-flex min-h-11 items-center rounded-md px-2.5 text-muted-foreground transition-colors hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none sm:min-h-9"
               >
-                Gallery
+                Thư viện
               </Link>
               <Link
                 href="/privacy"

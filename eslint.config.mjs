@@ -60,6 +60,9 @@ const eslintConfig = defineConfig([
     "out/**",
     "build/**",
     "next-env.d.ts",
+    ".archify/**",
+    ".agents/skills/archify/**",
+    ".claude/skills/archify/**",
   ]),
 ]);
 

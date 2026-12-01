@@ -156,6 +156,11 @@ describe("AppShell helpers and layout rendering", () => {
     );
 
     expect(DEFAULT_APP_SHELL_NAV_ITEMS).toHaveLength(3);
+    expect(DEFAULT_APP_SHELL_NAV_ITEMS.map((item) => item.label)).toEqual([
+      "Trang chủ",
+      "Chụp ảnh",
+      "Thư viện",
+    ]);
     expect(html).toContain('data-slot="app-shell"');
     expect(html).toContain('data-slot="app-shell-header"');
     expect(html).toContain("sticky top-0");
@@ -165,8 +170,11 @@ describe("AppShell helpers and layout rendering", () => {
     expect(html).toContain('data-slot="mobile-nav-trigger"');
     expect(html).toContain("min-h-11 min-w-11");
     expect(html).toContain('href="/"');
+    expect(html).toContain("Trang chủ");
     expect(html).toContain('href="/room"');
+    expect(html).toContain("Chụp ảnh");
     expect(html).toContain('href="/gallery"');
+    expect(html).toContain("Thư viện");
     expect(html).toContain('aria-current="page"');
     expect(html).toContain('data-slot="theme-toggle"');
     expect(html).toContain('data-slot="login-link"');

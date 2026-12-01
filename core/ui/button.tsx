@@ -4,20 +4,21 @@ import { cva, type VariantProps } from "class-variance-authority";
 import { cn } from "./utils";
 
 const buttonVariants = cva(
-  "inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-lg font-medium transition-all outline-none select-none cursor-pointer disabled:pointer-events-none disabled:opacity-50 focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4",
+  "inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-md font-medium transition-colors outline-none select-none cursor-pointer disabled:pointer-events-none disabled:opacity-50 focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4",
   {
     variants: {
       variant: {
-        default: "bg-primary text-primary-foreground shadow-xs hover:bg-primary/90",
-        secondary: "bg-secondary text-secondary-foreground hover:bg-secondary/80",
+        default: "bg-primary text-primary-foreground hover:bg-primary/90",
+        secondary:
+          "border border-border bg-secondary text-secondary-foreground hover:bg-accent hover:text-accent-foreground",
         outline:
-          "border border-border bg-card text-foreground shadow-xs hover:bg-accent hover:text-accent-foreground",
-        ghost: "text-foreground hover:bg-accent hover:text-accent-foreground",
+          "border border-border bg-background text-foreground hover:bg-secondary hover:text-secondary-foreground",
+        ghost: "text-foreground hover:bg-secondary hover:text-secondary-foreground",
         destructive:
-          "bg-destructive text-destructive-foreground shadow-xs hover:bg-destructive/90 focus-visible:ring-destructive",
-        link: "text-primary underline-offset-4 hover:underline",
-        // Editorial Photobooth pill action supporting an optional leading icon badge.
-        pill: "rounded-full bg-primary text-primary-foreground font-display font-semibold tracking-tight shadow-sm hover:bg-primary/90",
+          "bg-destructive text-destructive-foreground hover:bg-destructive/90 focus-visible:ring-destructive",
+        link: "text-foreground underline-offset-4 hover:underline",
+        // Rounded primary CTA action supporting an optional leading icon badge.
+        pill: "rounded-full bg-primary text-primary-foreground font-display font-semibold tracking-tight hover:bg-primary/90",
       },
       size: {
         // Keep >= 44px touch targets on mobile and allow tighter density on sm+ screens.
@@ -86,7 +87,7 @@ function Button({
             "inline-flex size-7 shrink-0 items-center justify-center rounded-full",
             variant === "pill" || variant === "default"
               ? "bg-primary-foreground/15 text-primary-foreground"
-              : "bg-accent text-accent-foreground",
+              : "bg-secondary text-secondary-foreground",
           )}
         >
           {iconBadge}

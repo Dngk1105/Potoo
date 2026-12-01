@@ -5,6 +5,9 @@ node_modules
 package-lock.json
 next-env.d.ts
 supabase/.temp
+.archify
+.agents/skills/archify
+.claude/skills/archify
 # Markdown and YAML docs: tables are hand-aligned for Vietnamese text; Prettier padding breaks them.
 *.md
 *.yaml

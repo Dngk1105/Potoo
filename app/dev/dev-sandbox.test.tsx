@@ -215,7 +215,13 @@ describe("sandbox component rendering and design system compliance", () => {
     expect(html).toContain('data-slot="ui-toast-accent"');
     expect(html).toContain('data-slot="ui-toast-destructive"');
     expect(html).toContain('role="tablist"');
+    expect(html).toContain('data-slot="folder-tabs"');
+    expect(html).toContain('data-slot="step-bar"');
     expect(html).toContain('aria-invalid="true"');
+    expect(html).toContain('data-slot="empty-state"');
+    expect(html).toContain('data-slot="offline-banner"');
+    expect(html).toContain('data-slot="camera-permission-guide"');
+    expect(html).toContain('data-slot="ui-camera-reason-denied"');
     expect(html).not.toMatch(/#[0-9a-fA-F]{3,8}/);
   });
 

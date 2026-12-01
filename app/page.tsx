@@ -1,7 +1,9 @@
-export default function Home() {
+import { ArchiveLobbyHub } from "@/modules/room";
+
+export default function HomePage() {
   return (
-    <main>
-      <div>Hello world!</div>
+    <main data-slot="home-page" className="w-full">
+      <ArchiveLobbyHub currentPath="/" />
     </main>
   );
 }
