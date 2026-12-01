@@ -1,0 +1,134 @@
+"use client";
+
+import * as React from "react";
+import { RefreshCw, WifiOff } from "lucide-react";
+import { Button } from "./button";
+import { cn } from "./utils";
+
+export interface NetworkNavigatorLike {
+  onLine?: boolean;
+}
+
+export interface NetworkWindowLike {
+  addEventListener: (type: "online" | "offline", listener: () => void) => void;
+  removeEventListener: (type: "online" | "offline", listener: () => void) => void;
+}
+
+// Read browser online status safely; default to true on server or unsupported runtimes.
+export function readNavigatorOnline(
+  nav: NetworkNavigatorLike | undefined = typeof navigator !== "undefined" ? navigator : undefined,
+): boolean {
+  if (!nav || typeof nav.onLine !== "boolean") {
+    return true;
+  }
+  return nav.onLine;
+}
+
+// Subscribe to window online/offline transitions and return an unsubscribe cleanup.
+export function subscribeNetworkStatus(
+  onStoreChange: () => void,
+  win: NetworkWindowLike | undefined = typeof window !== "undefined" ? window : undefined,
+): () => void {
+  if (!win) {
+    return () => {};
+  }
+  win.addEventListener("online", onStoreChange);
+  win.addEventListener("offline", onStoreChange);
+  return () => {
+    win.removeEventListener("online", onStoreChange);
+    win.removeEventListener("offline", onStoreChange);
+  };
+}
+
+function getClientNetworkSnapshot(): boolean {
+  return readNavigatorOnline();
+}
+
+function getServerNetworkSnapshot(): boolean {
+  return true;
+}
+
+// Reactive hook reflecting navigator.onLine via useSyncExternalStore without hydration drift.
+export function useNetworkStatus(): { isOnline: boolean } {
+  const isOnline = React.useSyncExternalStore(
+    subscribeNetworkStatus,
+    getClientNetworkSnapshot,
+    getServerNetworkSnapshot,
+  );
+  return { isOnline };
+}
+
+export interface OfflineBannerProps extends React.ComponentProps<"div"> {
+  // Force showing the banner while online (useful for /dev/ui previews and tests).
+  forceVisible?: boolean;
+  title?: string;
+  description?: string;
+  onRetry?: () => void;
+  retryLabel?: string;
+}
+
+function OfflineBanner({
+  forceVisible = false,
+  title = "Mất kết nối mạng",
+  description = "Thiết bị đang ngoại tuyến. Room và upload shot sẽ tự đồng bộ lại khi có mạng.",
+  onRetry,
+  retryLabel = "Thử lại",
+  className,
+  ...props
+}: OfflineBannerProps) {
+  const { isOnline } = useNetworkStatus();
+  const visible = forceVisible || !isOnline;
+
+  return (
+    <div
+      data-slot="offline-banner-region"
+      aria-live="polite"
+      aria-atomic="true"
+      className={cn(visible ? "w-full" : undefined)}
+    >
+      {visible ? (
+        <div
+          data-slot="offline-banner"
+          role="status"
+          className={cn(
+            "w-full border-b border-destructive/30 bg-destructive/10 text-foreground",
+            className,
+          )}
+          {...props}
+        >
+          <div className="mx-auto flex w-full max-w-6xl flex-col gap-2 px-4 py-3 sm:flex-row sm:items-center sm:justify-between sm:px-6">
+            <div className="flex items-start gap-2.5 sm:items-center">
+              <span
+                aria-hidden="true"
+                className="mt-0.5 inline-flex size-8 shrink-0 items-center justify-center rounded-lg bg-destructive/15 text-destructive sm:mt-0"
+              >
+                <WifiOff className="size-4" />
+              </span>
+              <div className="min-w-0 space-y-0.5 text-sm">
+                <p className="font-display leading-snug font-semibold text-foreground">{title}</p>
+                <p className="text-xs leading-relaxed text-muted-foreground sm:text-sm">
+                  {description}
+                </p>
+              </div>
+            </div>
+
+            {onRetry ? (
+              <Button
+                data-slot="offline-banner-retry"
+                variant="outline"
+                size="sm"
+                onClick={onRetry}
+                className="w-full shrink-0 sm:w-auto"
+              >
+                <RefreshCw className="size-4" aria-hidden="true" />
+                <span>{retryLabel}</span>
+              </Button>
+            ) : null}
+          </div>
+        </div>
+      ) : null}
+    </div>
+  );
+}
+
+export { OfflineBanner };

@@ -2,44 +2,44 @@
 
 @custom-variant dark (&:where(.dark, .dark *));
 
-/* Editorial Navy & Ice semantic tokens (1-1 mapping target for Figma Variables) */
+/* Minimal Monochrome semantic tokens (1-1 mapping target for Figma Variables) */
 :root {
-  --background: #f7f9fc;
-  --foreground: #0e3a53;
+  --background: #ffffff;
+  --foreground: #111111;
   --card: #ffffff;
-  --card-foreground: #0e3a53;
-  --primary: #0e3a53;
+  --card-foreground: #111111;
+  --primary: #111111;
   --primary-foreground: #ffffff;
-  --secondary: #e6f0f7;
-  --secondary-foreground: #0e3a53;
-  --muted: #edf2f7;
-  --muted-foreground: #52677a;
-  --accent: #dcebf5;
-  --accent-foreground: #0e3a53;
+  --secondary: #f4f4f5;
+  --secondary-foreground: #111111;
+  --muted: #f4f4f5;
+  --muted-foreground: #71717a;
+  --accent: #e4e4e7;
+  --accent-foreground: #111111;
   --destructive: #dc2626;
   --destructive-foreground: #ffffff;
-  --border: #d8e2ec;
-  --ring: #0e3a53;
-  --radius: 0.75rem;
+  --border: #e4e4e7;
+  --ring: #111111;
+  --radius: 0.5rem;
 }
 
 .dark {
-  --background: #072030;
-  --foreground: #f4f8fb;
-  --card: #0e3a53;
-  --card-foreground: #f4f8fb;
-  --primary: #e6f0f7;
-  --primary-foreground: #072030;
-  --secondary: #154b6b;
-  --secondary-foreground: #f4f8fb;
-  --muted: #123e59;
-  --muted-foreground: #9fb8cc;
-  --accent: #1a587d;
-  --accent-foreground: #ffffff;
+  --background: #09090b;
+  --foreground: #fafafa;
+  --card: #18181b;
+  --card-foreground: #fafafa;
+  --primary: #fafafa;
+  --primary-foreground: #09090b;
+  --secondary: #27272a;
+  --secondary-foreground: #fafafa;
+  --muted: #27272a;
+  --muted-foreground: #a1a1aa;
+  --accent: #27272a;
+  --accent-foreground: #fafafa;
   --destructive: #ef4444;
   --destructive-foreground: #ffffff;
-  --border: #1e5273;
-  --ring: #7cc4f8;
+  --border: #27272a;
+  --ring: #d4d4d8;
 }
 
 @theme inline {
@@ -65,8 +65,8 @@
   --radius-lg: var(--radius);
   --radius-xl: calc(var(--radius) + 4px);
 
-  --font-sans: var(--font-sans), ui-sans-serif, system-ui, sans-serif;
-  --font-display: var(--font-display), ui-sans-serif, system-ui, sans-serif;
+  --font-sans: var(--font-montserrat), ui-sans-serif, system-ui, sans-serif;
+  --font-display: var(--font-montserrat), ui-sans-serif, system-ui, sans-serif;
 }
 
 @layer base {

@@ -58,8 +58,17 @@ Ghi quyết định vào `docs/design/ui.md` (tạo khi chốt), rồi thêm dò
 | `ToastProvider`, `Toaster`, `ToastViewport`, `Toast`, `useToast`, `toast`, `dismissToast`, `clearToasts`, `toastVariants` | component, hook, hàm | `app/`, toàn bộ `modules/*` |
 | `DropdownMenu`, `DropdownMenuTrigger`, `DropdownMenuContent`, `DropdownMenuItem`, `DropdownMenuCheckboxItem`, `DropdownMenuRadioGroup`, `DropdownMenuRadioItem`, `DropdownMenuLabel`, `DropdownMenuSeparator`, `DropdownMenuShortcut`, `DropdownMenuGroup`, `DropdownMenuSub`, `DropdownMenuSubTrigger`, `DropdownMenuSubContent` | component | `app/`, toàn bộ `modules/*` |
 | `Tabs`, `TabsList`, `TabsTrigger`, `TabsContent` | component | `app/`, toàn bộ `modules/*` |
+| `FolderTabs`, `FolderTabsList`, `FolderTabsTrigger`, `FolderTabsContent` | component | `app/`, toàn bộ `modules/*` |
+| `StepBar`, `DEFAULT_STEP_BAR_ITEMS`, `resolveActiveStepIndex` | component, hằng số, hàm | `app/`, `modules/room/`, `modules/booth/` |
 | `ThemeProvider`, `ThemeToggle`, `useTheme`, `THEME_INIT_SCRIPT`, `THEME_STORAGE_KEY`, `applyThemeToDocument`, `readStoredTheme`, `resolveClientTheme`, `setTheme`, `toggleTheme` | component, hook, hằng số, hàm | `app/`, toàn bộ `modules/*` |
 | `AppShell`, `DEFAULT_APP_SHELL_NAV_ITEMS`, `getUserInitials`, `isNavHrefActive` | component, hằng số, hàm | `app/`, toàn bộ `modules/*` |
+| `EmptyState` | component | `app/`, toàn bộ `modules/*` |
+| `OfflineBanner`, `useNetworkStatus`, `readNavigatorOnline`, `subscribeNetworkStatus` | component, hook, hàm | `app/`, toàn bộ `modules/*` |
+| `CameraPermissionGuide`, `CAMERA_ERROR_COPY`, `CAMERA_GUIDE_PLATFORMS`, `detectCameraGuidePlatform`, `mapMediaErrorToReason` | component, hằng số, hàm | `app/`, `modules/room/`, `modules/booth/` |
+| `RoomLobbyFlow`, `LobbyFrameStep`, `BoothCaptureStep`, `StripResultStep`, `StripPreview`, `FrameLayoutThumbnail` (`modules/room/index.ts`) | component | `app/room/[id]/lobby/` |
+| `ROOM_FLOW_STEPS`, `ROOM_FRAME_PRESETS`, `BOOTH_EFFECTS`, `resolveRoomPermissions`, `canKickTargetParticipant`, `isEffectSelectable`, `resolveCameraErrorReason` (`modules/room/index.ts`) | hằng số, hàm | `app/room/`, `modules/room/` |
+| `ArchiveLobbyHub`, `ArchiveLobbyHubView`, `RoomQrCode` (`modules/room/index.ts`) | component | `app/page.tsx`, `app/room/page.tsx` |
+| `encodeQrMatrix`, `qrMatrixToSvgPath`, `ROOM_MODE_SPECS`, `createRoomAction`, `joinRoomAction`, `parseRoomJoinInput`, `parseRoomMode`, `buildRoomInviteUrl`, `buildRoomEnterHref`, `formatRoomPinDisplay`, `resolveRoomLobbyPermissions`, `getRoomBrowserAuthPort`, `hasPublicSupabaseConfig` (`modules/room/index.ts`) | hằng số, hàm | `app/`, `modules/room/` |
 
 ## Cần từ ai
 

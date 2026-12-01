@@ -2,13 +2,13 @@ import * as React from "react";
 import { cva, type VariantProps } from "class-variance-authority";
 import { cn } from "./utils";
 
-const cardVariants = cva("rounded-xl border border-border bg-card text-card-foreground", {
+const cardVariants = cva("rounded-lg border border-border bg-card text-card-foreground", {
   variants: {
     variant: {
-      default: "shadow-xs",
-      elevated: "shadow-md",
+      default: "",
+      elevated: "shadow-xs",
       // Framed container tailored for photobooth shots, strips, and frame previews.
-      photoFrame: "border-4 border-card bg-card p-3 shadow-md ring-1 ring-border",
+      photoFrame: "border-4 border-card bg-card p-3 ring-1 ring-border",
     },
   },
   defaultVariants: {

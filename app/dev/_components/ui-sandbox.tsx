@@ -8,6 +8,7 @@ import {
   ChevronDown,
   Download,
   Heart,
+  ImageOff,
   Layers,
   LogOut,
   Settings,
@@ -15,10 +16,12 @@ import {
   SlidersHorizontal,
   Sparkles,
   Trash2,
+  WifiOff,
 } from "lucide-react";
 import {
   Badge,
   Button,
+  CameraPermissionGuide,
   Card,
   CardAction,
   CardContent,
@@ -45,7 +48,14 @@ import {
   DropdownMenuSeparator,
   DropdownMenuShortcut,
   DropdownMenuTrigger,
+  EmptyState,
+  FolderTabs,
+  FolderTabsContent,
+  FolderTabsList,
+  FolderTabsTrigger,
   Input,
+  OfflineBanner,
+  StepBar,
   Tabs,
   TabsContent,
   TabsList,
@@ -53,6 +63,7 @@ import {
   ThemeToggle,
   Toast,
   useToast,
+  type CameraPermissionErrorReason,
 } from "@/core/ui";
 
 const SEMANTIC_TOKENS = [
@@ -68,6 +79,16 @@ const SEMANTIC_TOKENS = [
   },
 ] as const;
 
+const CAMERA_ERROR_REASONS: readonly {
+  value: CameraPermissionErrorReason;
+  label: string;
+}[] = [
+  { value: "denied", label: "denied (Bị chặn)" },
+  { value: "not-found", label: "not-found (Thiếu thiết bị)" },
+  { value: "in-use", label: "in-use (Đang bận)" },
+  { value: "unknown", label: "unknown (Khác)" },
+];
+
 export function UiSandbox() {
   const { toast, clear } = useToast();
   const [sampleInput, setSampleInput] = React.useState("POTOO-2026");
@@ -76,6 +97,9 @@ export function UiSandbox() {
   const [visibilityChoice, setVisibilityChoice] = React.useState("friends");
   const [lastMenuAction, setLastMenuAction] = React.useState("Chưa chọn hành động");
   const [dialogOpen, setDialogOpen] = React.useState(false);
+  const [simulateOffline, setSimulateOffline] = React.useState(true);
+  const [cameraReason, setCameraReason] = React.useState<CameraPermissionErrorReason>("denied");
+  const [activeStep, setActiveStep] = React.useState<number>(2);
 
   return (
     <main data-slot="dev-ui-sandbox" className="flex flex-col gap-6">
@@ -83,7 +107,7 @@ export function UiSandbox() {
         <div className="space-y-1.5">
           <div className="flex flex-wrap items-center gap-2">
             <Badge variant="accent">core/ui</Badge>
-            <Badge variant="outline">Editorial Navy &amp; Ice</Badge>
+            <Badge variant="outline">Minimal Monochrome</Badge>
           </div>
           <h1 className="font-display text-2xl font-bold tracking-tight text-foreground sm:text-3xl">
             UI Design System Showcase
@@ -118,17 +142,15 @@ export function UiSandbox() {
             ))}
           </div>
 
-          <div className="grid grid-cols-1 gap-4 rounded-xl border border-border bg-muted/50 p-4 sm:grid-cols-2">
+          <div className="grid grid-cols-1 gap-4 rounded-lg border border-border bg-secondary p-4 sm:grid-cols-2">
             <div className="space-y-1">
-              <p className="text-xs font-medium text-muted-foreground">
-                font-display (Plus Jakarta Sans)
-              </p>
+              <p className="text-xs font-medium text-muted-foreground">font-display (Montserrat)</p>
               <p className="font-display text-2xl font-bold tracking-tight text-foreground">
-                Phô tô bút · Countdown 3, 2, 1
+                Phô tô bút - Countdown 3, 2, 1
               </p>
             </div>
             <div className="space-y-1">
-              <p className="text-xs font-medium text-muted-foreground">font-sans (Inter)</p>
+              <p className="text-xs font-medium text-muted-foreground">font-sans (Montserrat)</p>
               <p className="text-sm leading-relaxed text-foreground">
                 Host tạo room, member vào bằng link, QR hoặc PIN để chụp cùng countdown và chỉnh
                 strip trong studio.
@@ -529,6 +551,58 @@ export function UiSandbox() {
 
       <Card>
         <CardHeader>
+          <CardTitle>FolderTabs &amp; StepBar</CardTitle>
+          <CardDescription>
+            Nhóm tab phẳng tối giản (<code className="font-mono">FolderTabs</code>) và thanh tiến
+            trình 3 bước kèm mã phòng (<code className="font-mono">StepBar</code>).
+          </CardDescription>
+        </CardHeader>
+        <CardContent className="space-y-6">
+          <StepBar
+            currentStep={activeStep}
+            onStepSelect={(_step, stepNumber) => setActiveStep(stepNumber)}
+            roomCode="POTOO-88"
+            onCopyRoomCode={(code) => {
+              toast({
+                title: `Đã sao chép mã phòng ${code}`,
+                description: "Gửi mã này cho bạn bè để cùng vào phòng chụp.",
+                variant: "accent",
+              });
+            }}
+          />
+
+          <FolderTabs defaultValue="solo">
+            <FolderTabsList aria-label="Chế độ chụp mẫu">
+              <FolderTabsTrigger value="solo">Chụp đơn</FolderTabsTrigger>
+              <FolderTabsTrigger value="frames">Khung ảnh</FolderTabsTrigger>
+              <FolderTabsTrigger value="notes">Cài đặt</FolderTabsTrigger>
+            </FolderTabsList>
+            <FolderTabsContent value="solo">
+              <div className="space-y-2">
+                <p className="font-display text-lg font-semibold text-foreground">Chụp đơn</p>
+                <p className="text-sm leading-relaxed text-muted-foreground">
+                  Tab đang chọn dùng nền <code className="font-mono">bg-background</code> kèm viền{" "}
+                  <code className="font-mono">border-border</code>, hỗ trợ điều hướng phím mũi tên
+                  và touch target tối thiểu 44 px.
+                </p>
+              </div>
+            </FolderTabsContent>
+            <FolderTabsContent value="frames">
+              <p className="text-sm leading-relaxed text-muted-foreground">
+                Chọn frame 2×2, strip dọc 4 shot hoặc 2 lớn trước khi bấm bắt đầu countdown.
+              </p>
+            </FolderTabsContent>
+            <FolderTabsContent value="notes">
+              <p className="text-sm leading-relaxed text-muted-foreground">
+                Kiểm tra camera, micro và trạng thái READY trước khi vào booth.
+              </p>
+            </FolderTabsContent>
+          </FolderTabs>
+        </CardContent>
+      </Card>
+
+      <Card>
+        <CardHeader>
           <CardTitle>Tabs</CardTitle>
           <CardDescription>Hỗ trợ điều hướng bàn phím bằng phím mũi tên trái/phải.</CardDescription>
         </CardHeader>
@@ -567,6 +641,135 @@ export function UiSandbox() {
               </div>
             </TabsContent>
           </Tabs>
+        </CardContent>
+      </Card>
+
+      <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
+        <Card>
+          <CardHeader>
+            <CardTitle>EmptyState</CardTitle>
+            <CardDescription>
+              Dùng chung cho gallery trống, danh sách room trống và các trang 404 / 500.
+            </CardDescription>
+          </CardHeader>
+          <CardContent>
+            <EmptyState
+              compact
+              tone="muted"
+              icon={<ImageOff className="size-6" />}
+              badge={<Badge variant="outline">Gallery trống</Badge>}
+              title="Chưa có strip nào được lưu"
+              description="Tạo room cùng nhóm bạn, chụp 4 shot và lưu strip đầu tiên vào gallery của bạn."
+              action={
+                <Button
+                  variant="pill"
+                  size="sm"
+                  onClick={() =>
+                    toast({
+                      title: "Hành động từ EmptyState",
+                      description: "Điều hướng tới sảnh tạo room.",
+                      variant: "accent",
+                    })
+                  }
+                >
+                  <Camera className="size-4" aria-hidden="true" />
+                  <span>Tạo room ngay</span>
+                </Button>
+              }
+            />
+          </CardContent>
+        </Card>
+
+        <Card>
+          <CardHeader>
+            <div className="flex flex-wrap items-start justify-between gap-2">
+              <div>
+                <CardTitle>OfflineBanner</CardTitle>
+                <CardDescription>
+                  Tự lắng nghe <code className="font-mono">window</code>{" "}
+                  <code className="font-mono">online</code>/
+                  <code className="font-mono">offline</code> và tích hợp sẵn trong{" "}
+                  <code className="font-mono">AppShell</code>.
+                </CardDescription>
+              </div>
+              <Button
+                variant="outline"
+                size="sm"
+                data-slot="ui-toggle-offline-preview"
+                onClick={() => setSimulateOffline((prev) => !prev)}
+              >
+                <WifiOff className="size-4" aria-hidden="true" />
+                <span>{simulateOffline ? "Ẩn preview" : "Giả lập mất mạng"}</span>
+              </Button>
+            </div>
+          </CardHeader>
+          <CardContent className="space-y-3">
+            <div className="overflow-hidden rounded-xl border border-border bg-background">
+              <OfflineBanner
+                forceVisible={simulateOffline}
+                onRetry={() =>
+                  toast({
+                    title: "Đang kiểm tra lại kết nối mạng",
+                    description: "Hoạt động bình thường khi thiết bị trở lại trực tuyến.",
+                  })
+                }
+              />
+              <div className="p-4 text-xs text-muted-foreground">
+                {simulateOffline
+                  ? 'Đang xem trước trạng thái ngoại tuyến với aria-live="polite".'
+                  : "Thiết bị đang trực tuyến — OfflineBanner tự ẩn."}
+              </div>
+            </div>
+          </CardContent>
+        </Card>
+      </div>
+
+      <Card>
+        <CardHeader>
+          <CardTitle>CameraPermissionGuide</CardTitle>
+          <CardDescription>
+            Hướng dẫn cấp quyền camera và micro cho Chrome (desktop, Android) và Safari (iOS,
+            macOS), tái sử dụng trong lobby và booth.
+          </CardDescription>
+        </CardHeader>
+        <CardContent className="space-y-4">
+          <div className="flex flex-wrap items-center gap-2">
+            {CAMERA_ERROR_REASONS.map((reason) => (
+              <Button
+                key={reason.value}
+                size="sm"
+                variant={cameraReason === reason.value ? "default" : "outline"}
+                data-slot={`ui-camera-reason-${reason.value}`}
+                onClick={() => setCameraReason(reason.value)}
+              >
+                {reason.label}
+              </Button>
+            ))}
+          </div>
+
+          <CameraPermissionGuide
+            errorReason={cameraReason}
+            onRetry={() => {
+              toast({
+                title: "Đã kích hoạt thử lại quyền camera",
+                description: `Trạng thái hiện tại: ${cameraReason}.`,
+                variant: "accent",
+              });
+            }}
+            secondaryAction={
+              <Button
+                variant="outline"
+                onClick={() =>
+                  toast({
+                    title: "Tiếp tục ở chế độ chỉ xem",
+                    description: "Bạn vẫn có thể vào lobby với camera tắt.",
+                  })
+                }
+              >
+                Vào lobby không bật cam
+              </Button>
+            }
+          />
         </CardContent>
       </Card>
     </main>

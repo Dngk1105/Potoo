@@ -8,13 +8,13 @@ Nguồn mã việc: Google Sheet "Checklist khung". Sheet và file này lệch n
 
 | Mã | Việc | Trạng thái | File | Ghi chú |
 |---|---|---|---|---|
-| K5-01 | Thư viện component, token, design system | [x] | `core/ui/`, `app/globals.css`, `app/layout.tsx`, `docs/design/ui.md` | Quân. Đã chốt shadcn/ui + Tailwind 4 + Editorial Navy & Ice |
-| K5-02 | Layout, navigation | [x] | `core/ui/theme.tsx`, `core/ui/app-shell.tsx`, `core/ui/index.ts`, `app/layout.tsx` | Quân. Đã dựng ThemeProvider, ThemeToggle, AppShell (Header, Mobile Drawer, Avatar menu, Footer) |
+| K5-01 | Thư viện component, token, design system | [x] | `core/ui/`, `app/globals.css`, `app/layout.tsx`, `docs/design/ui.md` | Quân. Đã chốt shadcn/ui + Tailwind 4 + Minimal Monochrome (Trắng – Đen – Xám, Light/Dark), font duy nhất `Montserrat`, `FolderTabs` và `StepBar` phẳng tối giản |
+| K5-02 | Layout, navigation | [x] | `core/ui/theme.tsx`, `core/ui/app-shell.tsx`, `core/ui/index.ts`, `app/layout.tsx` | Quân. Đã dựng ThemeProvider, ThemeToggle, AppShell (Header 3 mục `Trang chủ`/`Chụp ảnh`/`Thư viện`, Mobile Drawer, Avatar menu, Footer) |
 | K5-03 | Đăng nhập, đăng ký, route guard | [x] | `app/(auth)/`, `app/auth-port.ts`, `app/auth-shell.tsx`, `app/layout.tsx`, `proxy.ts`, `proxy.test.ts`, `docs/modules/ui-shell/screens.md` | Quân. Đã dựng `/login`, `/register` validate `react-hook-form` + `zod` nối `AuthPort`, nối `AuthShell` vào `AppShell` và mở rộng auth guard trong `proxy.ts` |
-| K5-04 | Sảnh tạo room, vào room | [ ] | `modules/room/` | |
+| K5-04 | Sảnh tạo room, vào room | [x] | `modules/room/` (`archive-lobby-hub.tsx`, `room-api.ts`, `room-auth.ts`, `qr-code.ts`, `qr-code-svg.tsx`, `archive-lobby-hub.test.tsx`, `index.ts`), `app/page.tsx`, `app/room/page.tsx`, `docs/modules/ui-shell/screens.md` | Quân. Đã dựng `ArchiveLobbyHub` (3 tab `Chụp đơn`/`Chụp đôi`/`Chụp nhóm` phẳng tối giản), tạo/vào room qua API + fallback mock offline, Copy + Toast, Dialog mã QR SVG, phân quyền `can()` |
 | K5-05 | Trang `/dev/*` chạy bằng mock | [x] | `app/dev/` (`layout.tsx`, `page.tsx`, `[module]/page.tsx`, `_lib/`, `_components/`, `dev-sandbox.test.tsx`) | Quân. Đã dựng Dev Sandbox `/dev`, `/dev/ui`, `/dev/room` (BroadcastChannel + `createMockMediaSource`), `/dev/canvas`, `/dev/filter` và guard ẩn trên `production` |
-| K5-06 | Lobby | [ ] | `app/room/` | Dựng bằng mock `RoomPort` |
-| K5-07 | Trang lỗi, hướng dẫn bật camera | [ ] | `app/not-found.tsx`, `app/error.tsx` | |
+| K5-06 | Lobby | [x] | `modules/room/` (`room-lobby-flow.tsx`, `frame-step.tsx`, `booth-step.tsx`, `result-step.tsx`, `strip-preview.tsx`, `mock-room-store.ts`, `types.ts`, `room-lobby-flow.test.tsx`), `app/room/[id]/lobby/` (`page.tsx`, `page.test.tsx`), `docs/modules/ui-shell/screens.md` | Quân. Đã dựng luồng 3 bước (`01 Chọn khung ảnh` → `02 Chụp ảnh` → `03 Tải về máy`) bằng mock `RoomPort`, `RoomBus`, `MediaSource` (qua `createAdapterSelector`) và phân quyền `host`/`member` bằng `can()` |
+| K5-07 | Trang lỗi, hướng dẫn bật camera | [x] | `app/not-found.tsx`, `app/error.tsx`, `app/_components/error-view.tsx`, `app/error-pages.test.tsx`, `core/ui/empty-state.tsx`, `core/ui/offline-banner.tsx`, `core/ui/camera-permission-guide.tsx`, `core/ui/status-states.test.tsx` | Quân. Đã dựng 404, 500, `OfflineBanner` (gắn trong `AppShell`), `EmptyState`, `CameraPermissionGuide` và preview `/dev/ui` |
 | K5-08 | Kiểm tra responsive mobile, laptop | [ ] | | |
 
 ## 2. Cần làm tiếp
@@ -24,9 +24,111 @@ Nguồn mã việc: Google Sheet "Checklist khung". Sheet và file này lệch n
 3. [x] Chốt các mục "Gói 5 tự quyết" trong `README.md` (đã ghi vào `docs/design/ui.md`)
 4. [x] K5-02 Layout, navigation
 5. [x] K5-03 Đăng nhập, đăng ký, route guard (`app/(auth)/`, `proxy.ts`)
-6. [ ] K5-04 Sảnh tạo room, vào room (`modules/room/`)
+6. [x] K5-04 Sảnh tạo room, vào room (`modules/room/`, `app/page.tsx`, `app/room/page.tsx`)
+7. [x] K5-06 Lobby và khung luồng chụp 3 bước (`modules/room/`, `app/room/[id]/lobby/page.tsx`)
+8. [ ] K5-08 Kiểm tra responsive mobile, laptop
 
 ## 3. Nhật ký phiên
+
+### 2026-12-01 (17:58): Dọn giao diện sang Minimal Monochrome (Trắng – Đen – Xám) và font `Montserrat`
+
+**Người / agent:** Quân / Antigravity
+
+| Việc | Trạng thái |
+|---|---|
+| Cập nhật bảng semantic token Minimal Monochrome (Light + Dark, `--radius: 0.5rem`) trong `app/globals.css`, xóa `.paper-ruled`, `.scrapbook-card-hover`, `.folder-panel-transition` và `--font-hand` | [x] |
+| Cập nhật `app/layout.tsx` chỉ nạp duy nhất font `Montserrat` (`latin`, `vietnamese`) qua `--font-montserrat`, ánh xạ cho cả `--font-sans` và `--font-display` | [x] |
+| Làm phẳng và tối giản `core/ui/` (`folder-tabs.tsx`, `step-bar.tsx`, `button.tsx`, `card.tsx`, `app-shell.tsx`), giữ nguyên toàn bộ props/exports và touch target tối thiểu `44×44 px` | [x] |
+| Bỏ toàn bộ trang trí scrapbook (`ScrapbookSideDecorations`, `rotate-*`, `✦`, `♡`, `✿`, `font-hand`, `.paper-ruled`) ở `modules/room/` (`archive-lobby-hub.tsx`, `frame-step.tsx`, `booth-step.tsx`, `result-step.tsx`, `strip-preview.tsx`, `room-lobby-flow.tsx`), `app/room/page.tsx` và `app/dev/_components/ui-sandbox.tsx`; giữ nguyên toàn bộ logic `port`, `can()` và luồng 3 tab / 3 bước | [x] |
+| Cập nhật `docs/design/ui.md`, `docs/modules/ui-shell/screens.md` và unit test (`core/ui/scrapbook-components.test.tsx`, `modules/room/archive-lobby-hub.test.tsx`, `modules/room/room-lobby-flow.test.tsx`) | [x] |
+
+**Kiểm chứng:**
+- `npm run format` và `npm run format:check`: pass (exit 0)
+- `npm run lint`: pass không lỗi (exit 0)
+- `npm run typecheck`: `next typegen && tsc --noEmit` — `✓ Types generated successfully` (exit 0)
+- `npm test`: `48 passed | 4 skipped (52)` test files, `429 passed | 4 skipped (433)` tests (6.60s)
+- `npm run build`: `✓ Compiled successfully in 1773ms`, `Finished TypeScript in 8.9s`, `✓ Generating static pages using 15 workers (17/17) in 1120ms` (exit 0)
+
+**Cần follow-up:** tiếp tục `K5-08` kiểm tra responsive mobile và laptop trên bộ giao diện Minimal Monochrome mới.
+
+### 2026-12-01 (12:01): K5-04 Sảnh tạo room, vào room ("Our Archive")
+
+**Người / agent:** Quân / Antigravity
+
+| Việc | Trạng thái |
+|---|---|
+| Xây dựng `ArchiveLobbyHub`, `ArchiveLobbyHubView`, bộ tạo QR SVG (`encodeQrMatrix`, `RoomQrCode`), action gọi `POST /api/rooms` và `POST /api/rooms/join` kèm fallback mock offline và kiểm tra quyền qua `can()` trong `modules/room/`, export qua `modules/room/index.ts` | [x] |
+| Gắn `ArchiveLobbyHub` vào `app/page.tsx` và `app/room/page.tsx` (chỉ import từ `@/modules/room` và `@/core/ui`), điều hướng vào `/room/[id]/lobby` | [x] |
+| Cập nhật `docs/modules/ui-shell/screens.md`, `docs/modules/ui-shell/README.md` và viết 13 unit test Vitest (`modules/room/archive-lobby-hub.test.tsx`) | [x] |
+
+**Kiểm chứng:**
+- `npm run format` và `npm run format:check`: `All matched files use Prettier code style!` (exit 0)
+- `npm run lint`: pass không lỗi (exit 0), tuân thủ `eslint-plugin-boundaries` và `react-hooks/set-state-in-effect`
+- `npm run typecheck`: `next typegen && tsc --noEmit` — `✓ Types generated successfully` (exit 0)
+- `npm test`: `48 passed | 4 skipped (52)` test files, `429 passed | 4 skipped (433)` tests (gồm 13 tests mới trong `modules/room/archive-lobby-hub.test.tsx`, 5.45s)
+- `npm run build`: `✓ Compiled successfully in 1963ms`, `Finished TypeScript in 5.8s`, `✓ Generating static pages using 15 workers (17/17) in 1220ms`, sinh static `/` (`○`) và `/room` (`○`) (exit 0)
+
+**Cần follow-up:** cập nhật trạng thái `K5-04` trên Google Sheet "Checklist khung".
+
+### 2026-12-01 (12:03): K5-06 Lobby và khung luồng chụp 3 bước (mock `RoomPort`, `RoomBus`, `MediaSource`)
+
+**Người / agent:** Quân / Antigravity
+
+| Việc | Trạng thái |
+|---|---|
+| Dựng các component luồng 3 bước (`01 Chọn khung ảnh` → `02 Chụp ảnh` → `03 Tải về máy`) trong `modules/room/`, export qua `modules/room/index.ts` | [x] |
+| Tạo route `app/room/[id]/lobby/page.tsx` nối mock `RoomPort`, `RoomBus`, `MediaSource` và `can()` | [x] |
+| Cập nhật `docs/modules/ui-shell/screens.md`, `docs/modules/ui-shell/README.md` và viết unit test Vitest (`modules/room/room-lobby-flow.test.tsx`, `app/room/[id]/lobby/page.test.tsx`) | [x] |
+
+**Kiểm chứng:**
+- `npm run format` và `npm run format:check`: `All matched files use Prettier code style!` (exit 0)
+- `npm run lint`: pass không lỗi (exit 0), tuân thủ `eslint-plugin-boundaries` và không gọi thẳng LiveKit SDK hay `navigator.mediaDevices`
+- `npm run typecheck`: `next typegen && tsc --noEmit` — `✓ Types generated successfully` (exit 0)
+- `npm test`: `48 passed | 4 skipped (52)` test files, `429 passed | 4 skipped (433)` tests (gồm 9 tests mới trong `modules/room/room-lobby-flow.test.tsx` và 1 test trong `app/room/[id]/lobby/page.test.tsx`, 5.42s)
+- `npm run build`: `✓ Compiled successfully in 3.7s`, `Finished TypeScript in 11.3s`, `✓ Generating static pages using 15 workers (17/17) in 1269ms`, sinh route `/room/[id]/lobby` (`◐` Partial Prerender) (exit 0)
+
+**Cần follow-up:** cập nhật trạng thái `K5-06` trên Google Sheet "Checklist khung".
+
+### 2026-12-01 (11:51): Chuyển Design System sang Scrapbook / Paper Archive (`FolderTabs`, `StepBar`, `AppShell`)
+
+**Người / agent:** Quân / Antigravity
+
+| Việc | Trạng thái |
+|---|---|
+| Cập nhật bảng semantic token Scrapbook / Paper Archive (Light + Dark), `--font-hand`, `.paper-ruled`, `.scrapbook-card-hover`, `.folder-panel-transition` trong `app/globals.css` | [x] |
+| Cập nhật `app/layout.tsx` nạp `Inter`, `Playfair_Display`, `Dancing_Script` (`latin`, `vietnamese`; chọn `Dancing_Script` vì `Caveat` trên Google Fonts không có subset `vietnamese`) | [x] |
+| Tạo `FolderTabs` (`core/ui/folder-tabs.tsx`) và `StepBar` (`core/ui/step-bar.tsx`), export qua `core/ui/index.ts` và bổ sung preview trong `/dev/ui` | [x] |
+| Cập nhật điều hướng `AppShell` (`core/ui/app-shell.tsx`) thành 3 mục `Trang chủ` (`/`), `Chụp ảnh` (`/room`), `Thư viện` (`/gallery`) | [x] |
+| Cập nhật `docs/design/ui.md`, `docs/modules/ui-shell/README.md` và bổ sung unit test (`core/ui/scrapbook-components.test.tsx`, `core/ui/app-shell.test.tsx`, `app/dev/dev-sandbox.test.tsx`) | [x] |
+
+**Kiểm chứng:**
+- `npm run format` và `npm run format:check`: `All matched files use Prettier code style!` (exit 0)
+- `npm run lint`: pass không lỗi (exit 0), tuân thủ `eslint-plugin-boundaries`
+- `npm run typecheck`: `next typegen && tsc --noEmit` — `✓ Types generated successfully` (exit 0)
+- `npm test`: `45 passed | 4 skipped (49)` test files, `406 passed | 4 skipped (410)` tests (gồm 5 tests mới trong `core/ui/scrapbook-components.test.tsx`, 6.42s)
+- `npm run build`: `✓ Compiled successfully in 1656ms`, `Finished TypeScript in 7.5s`, `✓ Generating static pages using 15 workers (15/15) in 1068ms` (exit 0)
+
+**Cần follow-up:** tiếp tục `K5-04` sảnh tạo room, vào room trên nền giao diện Scrapbook mới.
+
+### 2026-11-30 (22:52): K5-07 Trang lỗi, trạng thái mạng và hướng dẫn bật camera
+
+**Người / agent:** Quân / Antigravity
+
+| Việc | Trạng thái |
+|---|---|
+| Tạo `EmptyState`, `OfflineBanner` (tích hợp vào `AppShell`) và `CameraPermissionGuide` trong `core/ui/`, export qua `core/ui/index.ts` | [x] |
+| Dựng trang `app/not-found.tsx` (404) và `app/error.tsx` (500 runtime error boundary) | [x] |
+| Cập nhật `docs/design/ui.md`, `docs/modules/ui-shell/README.md` và bổ sung preview vào `/dev/ui` | [x] |
+| Viết unit test Vitest cho `core/ui/` mới và trang `not-found.tsx`, `error.tsx` | [x] |
+
+**Kiểm chứng:**
+- `npm run format` và `npm run format:check`: `All matched files use Prettier code style!` (exit 0)
+- `npm run lint`: pass không lỗi (exit 0), tuân thủ `eslint-plugin-boundaries`
+- `npm run typecheck`: `next typegen && tsc --noEmit` — `✓ Types generated successfully` (exit 0)
+- `npm test`: `44 passed | 4 skipped (48)` test files, `401 passed | 4 skipped (405)` tests (gồm 10 tests mới trong `core/ui/status-states.test.tsx` và 4 tests mới trong `app/error-pages.test.tsx`, 5.96s)
+- `npm run build`: `✓ Compiled successfully in 1994ms`, `Finished TypeScript in 11.2s`, `✓ Generating static pages using 15 workers (15/15) in 1675ms`, sinh static `/_not-found` (`○`) (exit 0)
+
+**Cần follow-up:** cập nhật trạng thái `K5-07` trên Google Sheet "Checklist khung".
 
 ### 2026-11-28 (23:52): K5-05 Trang `/dev/*` chạy bằng mock
 

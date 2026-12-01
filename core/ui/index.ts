@@ -64,6 +64,24 @@ export {
 } from "./dropdown-menu";
 export { Tabs, TabsContent, TabsList, TabsTrigger } from "./tabs";
 export {
+  FolderTabs,
+  FolderTabsContent,
+  FolderTabsList,
+  FolderTabsTrigger,
+  type FolderTabsContentProps,
+  type FolderTabsListProps,
+  type FolderTabsProps,
+  type FolderTabsSurface,
+  type FolderTabsTriggerProps,
+} from "./folder-tabs";
+export {
+  DEFAULT_STEP_BAR_ITEMS,
+  resolveActiveStepIndex,
+  StepBar,
+  type StepBarItem,
+  type StepBarProps,
+} from "./step-bar";
+export {
   applyThemeToDocument,
   readStoredTheme,
   resolveClientTheme,
@@ -89,3 +107,25 @@ export {
   type AppShellProps,
   type AppShellUser,
 } from "./app-shell";
+export { EmptyState, type EmptyStateProps, type EmptyStateTone } from "./empty-state";
+export {
+  OfflineBanner,
+  readNavigatorOnline,
+  subscribeNetworkStatus,
+  useNetworkStatus,
+  type NetworkNavigatorLike,
+  type NetworkWindowLike,
+  type OfflineBannerProps,
+} from "./offline-banner";
+export {
+  CAMERA_ERROR_COPY,
+  CAMERA_GUIDE_PLATFORMS,
+  CameraPermissionGuide,
+  detectCameraGuidePlatform,
+  mapMediaErrorToReason,
+  type CameraErrorCopy,
+  type CameraGuidePlatform,
+  type CameraGuidePlatformSpec,
+  type CameraPermissionErrorReason,
+  type CameraPermissionGuideProps,
+} from "./camera-permission-guide";
