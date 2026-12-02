@@ -13,7 +13,7 @@ Nguồn mã việc: Google Sheet "Checklist khung". Sheet và file này lệch n
 | K5-03 | Đăng nhập, đăng ký, route guard | [x] | `app/(auth)/`, `app/auth-port.ts`, `app/auth-shell.tsx`, `app/layout.tsx`, `proxy.ts`, `proxy.test.ts`, `docs/modules/ui-shell/screens.md` | Quân. Đã dựng `/login`, `/register` validate `react-hook-form` + `zod` nối `AuthPort`, nối `AuthShell` vào `AppShell` và mở rộng auth guard trong `proxy.ts` |
 | K5-04 | Sảnh tạo room, vào room | [x] | `modules/room/` (`archive-lobby-hub.tsx`, `room-api.ts`, `room-auth.ts`, `qr-code.ts`, `qr-code-svg.tsx`, `archive-lobby-hub.test.tsx`, `index.ts`), `app/page.tsx`, `app/room/page.tsx`, `docs/modules/ui-shell/screens.md` | Quân. Đã dựng `ArchiveLobbyHub` (3 tab `Chụp đơn`/`Chụp đôi`/`Chụp nhóm` phẳng tối giản), tạo/vào room qua API + fallback mock offline, Copy + Toast, Dialog mã QR SVG, phân quyền `can()` |
 | K5-05 | Trang `/dev/*` chạy bằng mock | [x] | `app/dev/` (`layout.tsx`, `page.tsx`, `[module]/page.tsx`, `_lib/`, `_components/`, `dev-sandbox.test.tsx`) | Quân. Đã dựng Dev Sandbox `/dev`, `/dev/ui`, `/dev/room` (BroadcastChannel + `createMockMediaSource`), `/dev/canvas`, `/dev/filter` và guard ẩn trên `production` |
-| K5-06 | Lobby | [x] | `modules/room/` (`room-lobby-flow.tsx`, `frame-step.tsx`, `booth-step.tsx`, `result-step.tsx`, `strip-preview.tsx`, `mock-room-store.ts`, `types.ts`, `room-lobby-flow.test.tsx`), `app/room/[id]/lobby/` (`page.tsx`, `page.test.tsx`), `docs/modules/ui-shell/screens.md` | Quân. Đã dựng luồng 3 bước (`01 Chọn khung ảnh` → `02 Chụp ảnh` → `03 Tải về máy`) bằng mock `RoomPort`, `RoomBus`, `MediaSource` (qua `createAdapterSelector`) và phân quyền `host`/`member` bằng `can()` |
+| K5-06 | Lobby | [~] | `modules/room/` (`room-lobby-flow.tsx`, `frame-step.tsx`, `booth-step.tsx`, `result-step.tsx`, `strip-preview.tsx`, `mock-room-store.ts`, `types.ts`, `room-lobby-flow.test.tsx`), `app/room/[id]/lobby/` (`page.tsx`, `page.test.tsx`), `docs/modules/ui-shell/screens.md` | Quân. UI 3 bước xong trên mock. Chưa nối adapter real: `createAdapterSelector` ghi cứng `realtime: "mock"`, role đọc từ `?role=`, lệnh host chưa gọi `/api/rooms/[roomId]/*`. Xem mục 2 |
 | K5-07 | Trang lỗi, hướng dẫn bật camera | [x] | `app/not-found.tsx`, `app/error.tsx`, `app/_components/error-view.tsx`, `app/error-pages.test.tsx`, `core/ui/empty-state.tsx`, `core/ui/offline-banner.tsx`, `core/ui/camera-permission-guide.tsx`, `core/ui/status-states.test.tsx` | Quân. Đã dựng 404, 500, `OfflineBanner` (gắn trong `AppShell`), `EmptyState`, `CameraPermissionGuide` và preview `/dev/ui` |
 | K5-08 | Kiểm tra responsive mobile, laptop | [ ] | | |
 
@@ -27,8 +27,34 @@ Nguồn mã việc: Google Sheet "Checklist khung". Sheet và file này lệch n
 6. [x] K5-04 Sảnh tạo room, vào room (`modules/room/`, `app/page.tsx`, `app/room/page.tsx`)
 7. [x] K5-06 Lobby và khung luồng chụp 3 bước (`modules/room/`, `app/room/[id]/lobby/page.tsx`)
 8. [ ] K5-08 Kiểm tra responsive mobile, laptop
+9. [ ] K5-06: bỏ `{ realtime: "mock", media: "mock" }` ghi cứng ở `modules/room/room-lobby-flow.tsx:276`, để `createAdapterSelector` đọc `REALTIME_ADAPTER`, `MEDIA_ADAPTER`
+10. [ ] K5-06: lấy token qua `/api/rooms/[roomId]/livekit-token`, đọc role từ attribute `role` của participant; bỏ query `?role=`
+11. [ ] K5-06: lệnh host gọi route của Gói 4: `kick`, `host`, `leave`, `end`, `start-shot`, `PATCH /api/rooms/[roomId]` (khoá phòng)
+12. [ ] K5-06: route `/room/[id]/lobby` dùng `roomId` (UUID) thay cho PIN
+13. [ ] K5-04: chỉ fallback room mock khi thiếu env Supabase; có env mà API trả 401 thì báo lỗi đăng nhập
+14. [ ] K5-04: hỏi Gói 4 cách gửi `mode` và số người tối đa (2, 8) lên `POST /api/rooms`
+15. [ ] K5-06 nghiệm thu: chạy `npm run dev:all`, 2 tài khoản seed (An, Bình) vào cùng room, thấy video nhau, An kick được Bình
 
 ## 3. Nhật ký phiên
+
+### 2026-12-02: Review K5-04, K5-06, K5-07 (commit `4499958`)
+
+**Người / agent:** Dũng / Claude
+
+| Việc | Trạng thái |
+|---|---|
+| Chạy lint, typecheck, Vitest trên `dev` | [x] |
+| Đọc `modules/room/` và `app/room/` | [x] |
+| Đổi K5-06 về `[~]`: UI xong trên mock, chưa nối adapter real | [x] |
+| Thêm việc 9 đến 15 vào mục 2 | [x] |
+
+**Kiểm chứng:**
+- `npm run lint`: exit 0
+- `npm run typecheck`: exit 0
+- `npx vitest run`: `52 passed | 4 skipped (56)` test file, `472 passed | 4 skipped (476)` test
+- `grep "fetch(\|/api/"` trong `room-lobby-flow.tsx`, `booth-step.tsx`, `frame-step.tsx`: không có kết quả
+
+**Cần follow-up:** K4-02, K4-03 đã qua trên local, Quân nối lobby vào adapter real được ngay.
 
 ### 2026-12-01 (17:58): Dọn giao diện sang Minimal Monochrome (Trắng – Đen – Xám) và font `Montserrat`
 

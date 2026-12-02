@@ -50,13 +50,13 @@ Nguồn mã việc: Google Sheet "Checklist khung". Sheet và file này lệch n
 | K6-03 | Clone mới chạy một lệnh | [ ] | `README.md` | |
 | K6-04 | Migration tự chạy lên `staging` | [x] | `.github/workflows/migrate.yml` | PR #13 đưa 9 migration mới lên staging; Migrate #6 xanh, gồm `db push` và kiểm tra lệch schema |
 | K6-05 | Đăng ký, đăng nhập thật trên demo | [x] | | Staging 2026-11-29: Google và email đều qua. Cần SMTP riêng trước khi mở cho người ngoài |
-| K6-06 | Cấp token LiveKit trên link preview | [~] | `app/api/rooms/[roomId]/livekit-token/route.ts` | Staging: token 200, nối LiveKit Cloud được. Còn 2 máy thấy nhau (chờ K5-04, K5-06) |
+| K6-06 | Cấp token LiveKit trên link preview | [~] | `app/api/rooms/[roomId]/livekit-token/route.ts` | Staging: token 200, nối LiveKit Cloud được. Còn 2 máy thấy nhau. K4-02, K4-03 đã qua trên local (2026-12-02). Chờ lobby nối adapter real (K5-06 đang chạy mock) |
 
 Việc thiếu so với sheet: Google OAuth, báo CI đỏ, giữ project Supabase không bị tạm dừng (đã làm, xem nhật ký 2026-11-20); job dọn shot (chờ bảng `shots` của Gói 2).
 
 ## 2. Cần làm tiếp
 
-1. [ ] K6-06: hai máy thấy video nhau trên staging, chờ UI lobby (K5-04, K5-06)
+1. [ ] K6-06: hai máy thấy video nhau trên staging, chờ lobby nối adapter real (K5-06)
 2. [ ] Trước khi merge lên `main`: cấp 2 key `START_SHOT_*` cho Vercel Production, đăng ký webhook LiveKit Cloud project main
 3. [ ] Cấu hình SMTP riêng cho Supabase staging và main
 4. [ ] Xem Keep alive chạy theo lịch lần đầu (08:23 giờ VN)
