@@ -8,12 +8,12 @@ Nguồn mã việc: Google Sheet "Checklist khung". Sheet và file này lệch n
 
 | Mã | Việc | Trạng thái | File | Ghi chú |
 |---|---|---|---|---|
-| K2-07 | Route Handler cấp token LiveKit có `role` | [~] | `app/api/` | Bảo. Chuyển từ Gói 2. Cấp token real TTL 5 phút, `role` trong attribute (2026-11-29). Đã test local và staging (LiveKit Cloud) |
+| K2-07 | Route Handler cấp token LiveKit có `role` | [~] | `app/api/` | Bảo. Chuyển từ Gói 2. Staging 2026-12-02: host, member nhận token real; kiểm tra từ chối qua. Chờ đối chiếu tiêu chí hoàn tất |
 | K4-01 | Real Supabase Auth | [x] | `core/adapters/real/` | Bảo. Staging 2026-11-29: Google qua `/auth/callback`, đăng ký email nhận mail xác nhận (K6-05) |
 | K4-02 | Real `RoomBus` bằng LiveKit data packet | [x] | `core/adapters/real/` | Bảo. Local 2026-12-02: `tests/livekit-browser.mjs` qua, 2 browser nhận reliable event. Kiểm chữ ký `START_SHOT` trong test này là mock |
 | K4-03 | Real `RoomPort` bằng LiveKit | [x] | `core/adapters/real/` | Bảo. Không có screen share. Local 2026-12-02: 2 browser thấy nhau, camera giả, remote video; `tests/login-room-livekit-local.mjs` 9/9 check |
 | K4-04 | Real Supabase Storage | [x] | `core/adapters/real/` | Bảo. Upload lỗi lưu IndexedDB, đồng bộ lại. Staging 2026-11-29: upload, signed URL, tải về qua |
-| K4-05 | Route Handler lệnh của host | [x] | `app/api/` | Bảo. Kick, chuyển host, leave gọi LiveKit server API. `tests/room-api-local.mjs` thay Postman: 31 check |
+| K4-05 | Route Handler lệnh của host | [x] | `app/api/` | Bảo. Local: `tests/room-api-local.mjs` 31 check. Staging: tạo, join, lock/unlock và quyền qua ngày 2026-12-02; người làm báo đã hoàn thành test kick, chuyển host và leave, chưa cung cấp kết quả chi tiết |
 | K4-06 | Route Handler shot, strip | [~] | `app/api/` | Bảo. Shared strip lấy owner từ `strip_shots` (2026-11-29). Chờ studio gửi `shotIds` và test trên staging |
 | K4-07 | Webhook LiveKit | [x] | `app/api/` | Bảo. `participant_joined`, `participant_left`, `room_finished` (room `ended`). Route kết thúc room, session; job dọn `k407_*`. Staging 2026-11-29: `room_finished` thật đổi room thành `ended`. Webhook đã đăng ký staging và main |
 | K4-08 | Test tích hợp adapter real | [x] | `tests/login-room-livekit-local.mjs` | Bảo. Đăng nhập → tạo room → token route → LiveKit local qua `createRealAdapterFactories`. Chưa chạy tự động trên staging |
@@ -23,8 +23,37 @@ Nguồn mã việc: Google Sheet "Checklist khung". Sheet và file này lệch n
 1. [ ] Bảo, Quân review chữ ký `core/contracts/` với Phú
 2. [ ] Thêm việc cho real `MediaSource` (webcam) vào sheet
 3. [ ] K4-02: test `START_SHOT` với verifier thật (không mock) trên 2 browser
+4. [ ] K2-07: người phụ trách đối chiếu tiêu chí hoàn tất với kết quả staging 2026-12-02
+5. [ ] K4-05: thu thập kết quả chi tiết test kick, chuyển host và leave trên staging, gồm role, participant attribute, trạng thái kết nối và kết thúc hai room test
+6. [ ] K4-07: thu thập chi tiết event `room_finished`, webhook delivery và trạng thái room từ người kiểm tra staging 2026-12-02
+7. [ ] K4-03, K4-08: kiểm tra video và kết nối qua adapter real trên staging; phối hợp Gói 5 khi lobby nối real
 
 ## 3. Nhật ký phiên
+
+### 2026-12-03: Ghi nhận test host command trên staging
+
+**Người / agent:** người yêu cầu / Claude (Bảo chưa xác nhận)
+
+- Người làm báo đã hoàn thành test theo `staging-host-command-tests.md`: chuyển host, kick và leave với hai participant LiveKit trên staging. Hướng dẫn dùng LiveKit client trực tiếp, không kiểm tra lobby hoặc adapter `RoomPort`.
+- Chưa có kết quả chi tiết từng bước, thời điểm test, commit staging hoặc trạng thái kết thúc hai room test. Chưa xác nhận các kết quả khớp kỳ vọng; chưa xác minh độc lập.
+- Hướng dẫn ghi nhận code và docs lệch nhau: route chuyển host có thể trả `200` khi cập nhật participant attribute thất bại. Cần đối chiếu kết quả token role và participant attribute; chưa xác nhận lỗi xảy ra trong lần test này.
+
+**Kiểm chứng:** theo báo cáo của người làm; không chạy lệnh test trong phiên này.
+
+**Cần follow-up:** thu thập kết quả chi tiết theo mẫu trong `staging-host-command-tests.md`. Chưa cập nhật Google Sheet.
+
+### 2026-12-02 18:11 +07:00: Ghi kết quả test staging
+
+**Người / agent:** người yêu cầu / Claude (Bảo chưa xác nhận)
+
+- Người làm báo tạo, join room; cấp token real cho host và member; kiểm tra từ chối đều qua. Lock/unlock, kiểm tra quyền và kết thúc room qua theo người làm.
+- Console staging cho thấy host kết nối LiveKit Cloud, thấy một participant khác và nhận remote video track. Host bật camera thành công; lần bật lại gặp `NotReadableError: Device in use`. Chưa xác nhận hai bên thấy hình; test dùng LiveKit client trực tiếp, không qua `RoomPort`.
+- Request webhook không có chữ ký trả `401`. Sau khi participant rời, route token trả `409 CONFLICT`. Hướng dẫn đối chiếu webhook và trạng thái room đã được gửi cho người có quyền.
+- Sau đó người yêu cầu báo phần đối chiếu webhook/trạng thái room và video hai chiều đều "ok"; chưa cung cấp log hoặc chi tiết từng kết quả. Chưa xác minh độc lập event, delivery, DB hoặc video hai chiều. Test LiveKit dùng client trực tiếp, không qua adapter.
+- `npm test`: `Test Files 52 passed | 4 skipped (56)`; `Tests 472 passed | 4 skipped (476)`.
+- `npm run test:rls`: `All 7 file(s) passed` trên Supabase local.
+
+**Cần follow-up:** mục 2. Chưa đổi trạng thái `[x]` theo các test từng phần. Chưa cập nhật Google Sheet vì phiên không có công cụ ghi sheet.
 
 ### 2026-12-02: Kiểm chứng K4-02, K4-03 trên local
 
