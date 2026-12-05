@@ -1,0 +1,710 @@
+<body data-view="grid">
+<header class="board-header">
+  <div class="board-id"><h1 class="board-title">Phô tô bút — wireframes</h1></div>
+  <div class="board-controls">
+    <nav class="view-toggle" aria-label="View">
+      <button data-setview="grid" aria-pressed="true" aria-label="Grid"></button>
+      <button data-setview="slides" aria-pressed="false" aria-label="Slides"></button>
+      <button data-setview="proto" aria-pressed="false" aria-label="Prototype"></button>
+    </nav>
+    <button class="theme-toggle" data-toggle-theme><span class="swatch" aria-hidden="true"></span></button>
+  </div>
+</header>
+<nav class="slide-nav">
+  <span class="slide-section">Vào room</span><span class="slide-pos">1/1</span>
+  <button data-prev aria-label="Previous"></button><button data-next aria-label="Next"></button>
+  <button data-restart>Restart</button>
+</nav>
+<div class="board-body">
+<main class="board-main">
+
+<!-- ═══════════════ VÀO ROOM ═══════════════ -->
+<section class="board-section" data-section="Vào room">
+<h2 class="section-label">Vào room</h2>
+<div class="frame-grid">
+
+<article class="frame m" id="scr-home-out" style="width: 390px">
+<h3 class="frame-plate"><span>Trang chủ — chưa đăng nhập</span></h3>
+<div class="wf" style="position: relative;">
+  <div class="appbar"><span class="icon"></span><span class="t-heading grow">Phô tô bút</span>
+    <button class="btn btn-secondary btn-sm" data-go="scr-login">Đăng nhập</button></div>
+  <div class="hero stack rel">
+    <p class="t-display">Chụp chung với bạn bè, ở đâu cũng được</p>
+    <p class="t-body muted">Gọi video, đếm ngược cùng nhau, ra strip chung trong vài phút.</p>
+    <div class="media vid-wide"></div>
+    <button class="btn btn-primary btn-lg btn-block" data-go="scr-login">Tạo room</button>
+    <div class="row"><input class="input grow" inputmode="numeric" placeholder="Nhập PIN 6 số" aria-label="PIN"><button class="btn btn-secondary" data-go="scr-login">Vào</button></div>
+    <div class="note-marker" style="top: var(--sp-2); right: var(--sp-2);">1</div>
+  </div>
+  <div class="screen-body steps-3">
+    <div class="step-row"><span class="icon icon-md"></span><div class="text-stack"><span class="t-body-strong">Tạo room, gửi link</span><span class="t-small muted">Bạn bè vào bằng link, QR hoặc PIN.</span></div></div>
+    <div class="step-row"><span class="icon icon-md"></span><div class="text-stack"><span class="t-body-strong">Nói chuyện, chọn frame</span><span class="t-small muted">Thấy trước strip sẽ ra thế nào.</span></div></div>
+    <div class="step-row"><span class="icon icon-md"></span><div class="text-stack"><span class="t-body-strong">Chụp cùng lúc, chỉnh chung</span><span class="t-small muted">Strip lưu trong gallery của mọi người.</span></div></div>
+  </div>
+</div>
+</article>
+
+<article class="frame m" id="scr-home" style="width: 390px">
+<h3 class="frame-plate"><span>Trang chủ — đã đăng nhập</span></h3>
+<div class="wf" style="position: relative;">
+  <div class="appbar"><span class="icon"></span><span class="t-heading grow">Phô tô bút</span>
+    <button class="btn btn-ghost btn-sm" data-go="scr-album">Gallery</button>
+    <button class="btn btn-ghost btn-sm" data-go="scr-album">Studio</button>
+    <button class="btn btn-icon" aria-label="Tài khoản"><span class="avatar avatar-sm"></span></button></div>
+  <div class="hero stack">
+    <p class="t-title">Chào Dũng</p>
+    <button class="btn btn-primary btn-lg btn-block" data-go="scr-create">Tạo room</button>
+    <div class="row"><input class="input grow" inputmode="numeric" placeholder="Nhập PIN 6 số" aria-label="PIN"><button class="btn btn-secondary" data-go="scr-prejoin-m">Vào</button></div>
+  </div>
+  <div class="screen-body stack fill rel">
+    <div class="row spread"><p class="t-heading">Strip gần đây</p><button class="link" data-go="scr-album">Xem trong Gallery</button></div>
+    <div class="grid-strips">
+      <div class="strip-card stack"><div class="media"></div><p class="t-small">Sinh nhật Lan · 2 ngày trước</p></div>
+      <div class="strip-card stack"><div class="media"></div><p class="t-small">Họp lớp K66 · 12/11</p></div>
+    </div>
+    <div class="note-marker" style="top: var(--sp-2); right: var(--sp-2);">1</div>
+  </div>
+</div>
+</article>
+
+<article class="frame m" id="scr-login" style="width: 390px">
+<h3 class="frame-plate"><span>Đăng nhập — mở từ link mời</span></h3>
+<div class="wf" style="position: relative;">
+  <div class="appbar"><button class="btn btn-icon" aria-label="Quay lại" data-go="scr-home-out"><span class="glyph gl-arrow-left"></span></button><span class="t-heading">Đăng nhập</span></div>
+  <div class="screen-body stack fill">
+    <div class="callout rel"><span class="avatar"></span><div class="callout-body">
+      <p class="callout-title">Minh mời bạn vào room</p><p class="callout-text">Đăng nhập để vào. 3 người đang trong room.</p></div>
+      <div class="note-marker" style="top: var(--sp-2); right: var(--sp-2);">1</div></div>
+    <button class="btn btn-secondary btn-lg btn-block" data-go="scr-prejoin-m"><span class="icon icon-sm"></span>Tiếp tục với Google</button>
+    <div class="divider"></div>
+    <div class="field"><label class="field-label" for="em">Email</label><input id="em" class="input" type="email" placeholder="ban@gmail.com"></div>
+    <div class="field"><label class="field-label" for="pw">Mật khẩu</label><input id="pw" class="input" type="password"></div>
+    <button class="btn btn-primary btn-lg btn-block" data-go="scr-prejoin-m">Đăng nhập</button>
+    <p class="t-small muted">Chưa có tài khoản? <button class="link">Đăng ký</button></p>
+  </div>
+</div>
+</article>
+
+<article class="frame m" id="scr-create" style="width: 390px">
+<h3 class="frame-plate"><span>Tạo room — settings</span></h3>
+<div class="wf" style="position: relative;">
+  <div class="appbar"><button class="btn btn-icon" aria-label="Quay lại" data-go="scr-home"><span class="glyph gl-arrow-left"></span></button><span class="t-heading">Tạo room</span></div>
+  <div class="screen-body stack fill rel">
+    <p class="t-small muted">Đổi được bất cứ lúc nào trong lobby.</p>
+    <div class="field"><span class="field-label">Chế độ ghép</span>
+      <div class="row wrap"><button class="chip active">Mỗi người một slot</button><button class="chip">Chung một slot</button></div></div>
+    <div class="field"><span class="field-label">Countdown</span>
+      <div class="row wrap"><button class="chip">3 giây</button><button class="chip active">5 giây</button><button class="chip">10 giây</button></div></div>
+    <div class="field"><label class="field-label" for="rd">Số round mỗi session</label>
+      <select id="rd" class="select"><option>4</option><option selected>6</option><option>8</option></select>
+      <span class="field-hint">Được chụp nhiều round hơn số slot. Chọn shot vào slot trong studio.</span></div>
+    <div class="field"><span class="field-label">Cách chụp</span>
+      <div class="row wrap"><button class="chip active">Tự động hết các round</button><button class="chip">Host bấm từng round</button></div></div>
+    <div class="field"><span class="field-label">Xem lại shot giữa các round</span>
+      <div class="row wrap"><button class="chip active">3 giây</button><button class="chip">5 giây</button><button class="chip">Tắt</button></div></div>
+    <div class="row spread"><span class="t-body">Member được đổi frame và chủ đề</span><button class="switch" role="switch" aria-checked="false" aria-label="Member được đổi frame"></button></div>
+    <div class="note-marker" style="top: var(--sp-2); right: var(--sp-2);">1</div>
+  </div>
+  <div class="dock"><button class="btn btn-primary btn-lg btn-block" data-go="scr-prejoin-m">Tạo room</button></div>
+</div>
+</article>
+
+<article class="frame m" id="scr-prejoin-m" style="width: 390px">
+<h3 class="frame-plate"><span>Pre-join — điện thoại</span></h3>
+<div class="wf" style="position: relative;">
+  <div class="appbar"><button class="btn btn-icon" aria-label="Quay lại" data-go="scr-home"><span class="glyph gl-arrow-left"></span></button><span class="t-heading">Room của Minh</span></div>
+  <div class="screen-body stack fill rel">
+    <div class="media vid rel"><div class="cam-ctrls">
+      <button class="btn btn-secondary btn-icon" aria-label="Tắt mic"><span class="icon icon-sm"></span></button>
+      <button class="btn btn-secondary btn-icon" aria-label="Tắt camera"><span class="glyph gl-camera"></span></button>
+      <button class="btn btn-secondary" data-go="scr-studio-cam">Chỉnh camera</button></div></div>
+    <div class="row wrap"><button class="chip active">Camera trước</button><button class="chip">Camera sau</button></div>
+    <div class="field"><label class="field-label" for="nm2">Tên trong room</label><input id="nm2" class="input" value="Dũng"><span class="field-hint">Chỉ đổi tên trong room này.</span></div>
+    <div class="note-marker" style="top: var(--sp-2); right: var(--sp-2);">1</div>
+  </div>
+  <div class="dock"><button class="btn btn-primary btn-lg btn-block" data-go="scr-lobby-host-m">Vào room</button></div>
+</div>
+</article>
+
+<article class="frame d" id="scr-prejoin" style="width: 1440px">
+<h3 class="frame-plate"><span>Pre-join — laptop, webcam rời</span></h3>
+<div class="wf" style="position: relative;">
+  <div class="appbar"><span class="icon"></span><span class="t-heading grow">Phô tô bút</span><span class="avatar avatar-sm"></span></div>
+  <div class="prejoin">
+    <div class="media vid-wide rel"><div class="cam-ctrls">
+      <button class="btn btn-secondary btn-icon" aria-label="Tắt mic"><span class="icon icon-sm"></span></button>
+      <button class="btn btn-secondary btn-icon" aria-label="Tắt camera"><span class="glyph gl-camera"></span></button>
+      <button class="btn btn-secondary" data-go="scr-lobby-member-d">Chỉnh camera</button></div></div>
+    <div class="stack rel">
+      <p class="t-display">Room của Minh</p>
+      <div class="row"><span class="avatar avatar-sm"></span><span class="avatar avatar-sm"></span><span class="avatar avatar-sm"></span><span class="t-small muted">Minh, Lan, An đang trong room</span></div>
+      <div class="field"><label class="field-label" for="nm">Tên trong room</label><input id="nm" class="input" value="Dũng"><span class="field-hint">Chỉ đổi tên trong room này, không đổi tên tài khoản.</span></div>
+      <div class="field"><label class="field-label" for="cam">Camera</label><select id="cam" class="select"><option>Logitech C920 (USB)</option><option>Camera tích hợp</option></select></div>
+      <div class="field"><label class="field-label" for="mic">Micro</label><select id="mic" class="select"><option>Micro mặc định</option></select></div>
+      <button class="btn btn-primary btn-lg btn-block" data-go="scr-lobby-member-d">Vào room</button>
+      <div class="note-marker" style="top: var(--sp-2); right: var(--sp-2);">1</div>
+    </div>
+  </div>
+</div>
+</article>
+
+</div>
+</section>
+
+<!-- ═══════════════ LOBBY ═══════════════ -->
+<section class="board-section" data-section="Lobby">
+<h2 class="section-label">Lobby</h2>
+<div class="frame-grid">
+
+<article class="frame m" id="scr-lobby-m" style="width: 390px">
+<h3 class="frame-plate"><span>Lobby — member, điện thoại</span></h3>
+<div class="wf" style="position: relative;">
+  <div class="appbar"><div class="text-stack grow"><span class="t-body-strong">Room của Minh</span><span class="t-caption muted">4 người · Frame "Hè 2026"</span></div>
+    <button class="btn btn-ghost btn-sm" data-go="scr-album">Gallery</button>
+    <button class="btn btn-icon" aria-label="Thêm: Mời, PIN, Settings, Chat, Rời room"><span class="icon icon-sm"></span></button></div>
+  <div class="screen-body fill stack rel">
+    <div class="slots">
+      <div class="media vid speaking"><span class="badge">Minh · đang nói</span></div>
+      <div class="media vid mine"><span class="badge">Bạn</span></div>
+      <div class="media vid"><span class="badge">Lan</span></div>
+      <div class="media vid"><span class="badge">An</span></div>
+    </div>
+    <p class="t-small muted">Bạn ở slot 2. Chạm một slot để xem to.</p>
+    <div class="note-marker" style="top: var(--sp-2); right: var(--sp-2);">1</div>
+  </div>
+  <div class="dock rel">
+    <button class="btn btn-secondary btn-icon" aria-label="Tắt mic"><span class="icon icon-sm"></span></button>
+    <button class="btn btn-secondary btn-icon" aria-label="Tắt camera"><span class="glyph gl-camera"></span></button>
+    <button class="btn btn-secondary" data-go="scr-studio-cam">Chỉnh</button>
+    <button class="btn btn-primary grow" aria-pressed="false">Sẵn sàng</button>
+    <div class="note-marker" style="top: calc(var(--sp-4) * -1); right: var(--sp-2);">2</div>
+  </div>
+</div>
+</article>
+
+<article class="frame m" id="scr-lobby-host-m" style="width: 390px">
+<h3 class="frame-plate"><span>Lobby — host, điện thoại</span></h3>
+<div class="wf" style="position: relative;">
+  <div class="appbar"><div class="text-stack grow"><span class="t-body-strong">Room của Minh</span><span class="t-caption muted">PIN 482 915 · 4 người</span></div>
+    <button class="btn btn-ghost btn-sm">Frame</button>
+    <button class="btn btn-icon" aria-label="Thêm: Mời, Settings, Lock, Kick, Chuyển host, Rời room"><span class="icon icon-sm"></span></button></div>
+  <div class="screen-body fill stack rel">
+    <div class="slots">
+      <div class="media vid mine"><span class="badge">Bạn · host</span></div>
+      <div class="media vid"><span class="badge">Dũng</span></div>
+      <div class="media vid"><span class="badge">Lan</span></div>
+      <div class="media vid empty-slot"><button class="btn btn-secondary btn-sm">Chọn người</button></div>
+    </div>
+    <div class="row wrap"><span class="badge badge-accent">Dũng sẵn sàng</span><span class="badge badge-muted">Lan đang chỉnh ảnh</span><span class="badge badge-muted">An chờ slot</span></div>
+    <div class="note-marker" style="top: var(--sp-2); right: var(--sp-2);">1</div>
+  </div>
+  <div class="dock">
+    <button class="btn btn-secondary btn-icon" aria-label="Tắt mic"><span class="icon icon-sm"></span></button>
+    <button class="btn btn-secondary btn-icon" aria-label="Tắt camera"><span class="glyph gl-camera"></span></button>
+    <button class="btn btn-secondary" data-go="scr-studio-cam">Chỉnh</button>
+    <button class="btn btn-primary grow" data-go="scr-confirm">Bắt đầu chụp · 2/4</button>
+  </div>
+</div>
+</article>
+
+<article class="frame m" id="scr-studio-cam" style="width: 390px">
+<h3 class="frame-plate"><span>Studio chỉnh camera — sheet trong lobby</span></h3>
+<div class="wf" style="position: relative;">
+  <div class="appbar"><span class="t-heading grow">Room của Minh</span></div>
+  <div class="screen-body fill"><div class="slots"><div class="media vid"></div><div class="media vid mine"></div><div class="media vid"></div><div class="media vid"></div></div></div>
+  <div class="over over-end scrim">
+    <div class="sheet sheet-box stack rel">
+      <div class="sheet-handle"></div>
+      <div class="row spread"><p class="t-heading">Camera của bạn</p><button class="btn btn-primary btn-sm" data-go="scr-lobby-m">Xong</button></div>
+      <div class="media vid-wide"></div>
+      <div class="tabs"><button class="tab-item active">Filter</button><button class="tab-item">Sticker</button><button class="tab-item">Màu</button><button class="tab-item">Nền</button></div>
+      <div class="row wrap"><button class="chip">Gốc</button><button class="chip active">Film ấm</button><button class="chip">Đen trắng</button><button class="chip">Hè 2026</button></div>
+      <div class="field"><label class="field-label" for="it">Độ đậm</label><input id="it" class="range" type="range" value="70"></div>
+      <p class="t-small muted">Mọi người thấy hiệu ứng này trong call. Shot vẫn lưu bản gốc. Bạn vẫn đang Sẵn sàng.</p>
+      <div class="note-marker" style="top: var(--sp-2); right: var(--sp-2);">1</div>
+    </div>
+  </div>
+</div>
+</article>
+
+<article class="frame d" id="scr-lobby-member-d" style="width: 1440px">
+<h3 class="frame-plate"><span>Lobby — member, laptop, panel chỉnh camera</span></h3>
+<div class="wf" style="position: relative;">
+  <div class="appbar"><span class="t-heading grow">Room của Minh</span>
+    <span class="badge badge-muted">PIN 482 915</span><button class="btn btn-ghost btn-sm">Mời</button>
+    <button class="btn btn-ghost btn-sm" data-go="scr-studio-d">Gallery</button>
+    <button class="btn btn-secondary btn-sm">Rời room</button></div>
+  <div class="cols-3">
+    <div class="pane pane-l stack">
+      <p class="t-heading">Mọi người · 4</p>
+      <div class="vgrid">
+        <div class="media vid speaking"><span class="badge">Minh · đang nói</span></div><div class="media vid"><span class="badge">Bạn</span></div>
+        <div class="media vid"><span class="badge">Lan</span></div><div class="media vid"><span class="badge">An</span></div>
+      </div>
+      <button class="btn btn-secondary btn-block">Chat</button>
+    </div>
+    <div class="pane-c">
+      <p class="t-small muted">Strip xem trước · Frame "Hè 2026" · Mỗi người một slot</p>
+      <div class="slots" style="width: calc(var(--sp-23) * 6);">
+        <div class="media vid"><span class="badge">Slot 1 · Minh</span></div><div class="media vid mine"><span class="badge">Slot 2 · Bạn</span></div>
+        <div class="media vid"><span class="badge">Slot 3 · Lan</span></div><div class="media vid"><span class="badge">Slot 4 · An</span></div>
+      </div>
+    </div>
+    <div class="pane pane-r stack rel">
+      <p class="t-heading">Camera của bạn</p>
+      <div class="tabs"><button class="tab-item active">Filter</button><button class="tab-item">Sticker</button><button class="tab-item">Màu</button><button class="tab-item">Nền</button></div>
+      <div class="row wrap"><button class="chip">Gốc</button><button class="chip active">Film ấm</button><button class="chip">Đen trắng</button><button class="chip">Hè 2026</button></div>
+      <div class="field"><label class="field-label" for="it2">Độ đậm</label><input id="it2" class="range" type="range" value="70"></div>
+      <div class="divider"></div>
+      <button class="btn btn-primary btn-lg btn-block" aria-pressed="true">Sẵn sàng</button>
+      <div class="note-marker" style="top: var(--sp-2); right: var(--sp-2);">1</div>
+    </div>
+  </div>
+  <div class="dock"><button class="btn btn-secondary btn-icon" aria-label="Tắt mic"><span class="icon icon-sm"></span></button>
+    <button class="btn btn-secondary btn-icon" aria-label="Tắt camera"><span class="glyph gl-camera"></span></button></div>
+</div>
+</article>
+
+<article class="frame d" id="scr-lobby-d" style="width: 1440px">
+<h3 class="frame-plate"><span>Lobby — host, laptop</span></h3>
+<div class="wf" style="position: relative;">
+  <div class="appbar"><span class="t-heading grow">Room của Minh</span>
+    <span class="badge badge-muted">PIN 482 915</span><button class="btn btn-ghost btn-sm">Mời</button>
+    <button class="btn btn-ghost btn-sm" data-go="scr-studio-d">Gallery</button>
+    <button class="btn btn-secondary btn-sm">Rời room</button></div>
+  <div class="cols-3">
+    <div class="pane pane-l stack rel">
+      <p class="t-heading">Mọi người · 5</p>
+      <div class="list">
+        <div class="list-row row spread"><span class="t-body">Minh · host</span><span class="badge badge-accent">Sẵn sàng</span></div>
+        <div class="list-row row spread"><span class="t-body">Dũng</span><span class="badge badge-accent">Sẵn sàng</span></div>
+        <div class="list-row row spread"><span class="t-body">Lan</span><span class="badge badge-muted">Đang chỉnh ảnh</span></div>
+        <div class="list-row row spread"><span class="t-body">An</span><span class="badge badge-accent">Sẵn sàng</span></div>
+        <div class="list-row row spread"><span class="t-body">Hà</span><span class="badge badge-muted">Chờ slot</span></div>
+      </div>
+      <div class="note-marker" style="top: var(--sp-2); right: var(--sp-2);">1</div>
+    </div>
+    <div class="pane-c rel">
+      <p class="t-small muted">Strip xem trước · Frame "Hè 2026" · Kéo người vào slot</p>
+      <div class="slots" style="width: calc(var(--sp-23) * 6);">
+        <div class="media vid"><span class="badge">Slot 1 · Minh</span></div><div class="media vid"><span class="badge">Slot 2 · Dũng</span></div>
+        <div class="media vid"><span class="badge">Slot 3 · Lan</span></div><div class="media vid"><span class="badge">Slot 4 · An</span></div>
+      </div>
+      <div class="note-marker" style="top: var(--sp-4); right: var(--sp-4);">2</div>
+    </div>
+    <div class="pane pane-r stack">
+      <div class="tabs"><button class="tab-item active">Frame</button><button class="tab-item">Settings</button></div>
+      <div class="grid-2">
+        <button class="card interactive"><div class="media vid-sq"></div><div class="card-body t-small">Hè 2026 · 4 slot</div></button>
+        <button class="card interactive"><div class="media vid-sq"></div><div class="card-body t-small">Film cổ · 3 slot</div></button>
+        <button class="card interactive"><div class="media vid-sq"></div><div class="card-body t-small">Sinh nhật · 6 slot</div></button>
+        <button class="card interactive"><div class="media vid-sq"></div><div class="card-body t-small">Chung khung · lưới</div></button>
+      </div>
+      <button class="btn btn-primary btn-lg btn-block" data-go="scr-confirm">Bắt đầu chụp · 3/4 sẵn sàng</button>
+    </div>
+  </div>
+  <div class="dock"><button class="btn btn-secondary btn-icon" aria-label="Tắt mic"><span class="icon icon-sm"></span></button>
+    <button class="btn btn-secondary btn-icon" aria-label="Tắt camera"><span class="glyph gl-camera"></span></button>
+    <button class="btn btn-secondary">Chỉnh camera</button><span class="grow"></span><button class="btn btn-secondary">Chat</button></div>
+</div>
+</article>
+
+</div>
+</section>
+
+<!-- ═══════════════ BOOTH ═══════════════ -->
+<section class="board-section" data-section="Booth">
+<h2 class="section-label">Booth</h2>
+<div class="frame-grid">
+
+<article class="frame m" id="scr-confirm" style="width: 390px">
+<h3 class="frame-plate"><span>Host xác nhận — còn người chưa sẵn sàng</span></h3>
+<div class="wf" style="position: relative;">
+  <div class="appbar"><span class="t-heading grow">Room của Minh</span></div>
+  <div class="screen-body fill"><div class="slots"><div class="media vid"></div><div class="media vid"></div><div class="media vid"></div><div class="media vid"></div></div></div>
+  <div class="over over-center scrim">
+    <div class="modal stack rel" role="dialog" aria-label="Xác nhận bắt đầu chụp">
+      <p class="t-title">2 người chưa sẵn sàng</p>
+      <div class="list">
+        <div class="list-row row spread"><span class="t-body">Lan</span><span class="badge badge-muted">Đang chỉnh ảnh</span></div>
+        <div class="list-row row spread"><span class="t-body">An</span><span class="badge badge-muted">Chưa bấm Sẵn sàng</span></div>
+      </div>
+      <p class="t-small muted">Họ nhận lời mời vào booth. Ai không vào thì ở lại lobby, vào được từ round sau.</p>
+      <div class="modal-actions"><button class="btn btn-secondary" data-go="scr-lobby-host-m">Chờ thêm</button><button class="btn btn-primary" data-go="scr-booth">Bắt đầu chụp</button></div>
+      <div class="note-marker" style="top: var(--sp-2); right: var(--sp-2);">1</div>
+    </div>
+  </div>
+</div>
+</article>
+
+<article class="frame m" id="scr-invite" style="width: 390px">
+<h3 class="frame-plate"><span>Member chưa sẵn sàng — lời mời vào booth</span></h3>
+<div class="wf" style="position: relative;">
+  <div class="appbar"><button class="btn btn-icon" aria-label="Quay lại"><span class="glyph gl-arrow-left"></span></button><span class="t-heading grow">Studio · Session 1</span></div>
+  <div class="pane-c fill"><div class="strip-v"><div class="media"></div><div class="media"></div><div class="media"></div></div></div>
+  <div class="over over-end scrim">
+    <div class="sheet sheet-box stack rel">
+      <div class="sheet-handle"></div>
+      <p class="t-title">Minh bắt đầu chụp</p>
+      <p class="t-body muted">Session 2 · 6 round. Bạn vào ngay, hoặc ở lại chỉnh tiếp.</p>
+      <button class="btn btn-primary btn-lg btn-block" data-go="scr-booth">Vào booth ngay</button>
+      <button class="btn btn-secondary btn-lg btn-block">Để sau</button>
+      <div class="note-marker" style="top: var(--sp-2); right: var(--sp-2);">1</div>
+    </div>
+  </div>
+</div>
+</article>
+
+<article class="frame m" id="scr-booth" style="width: 390px">
+<h3 class="frame-plate"><span>Booth — đang chụp, member</span></h3>
+<div class="wf" style="position: relative;">
+  <div class="media booth-cam rel">
+    <div class="row spread"><span class="badge">Round 2/6</span><span class="badge badge-muted">Lan ở lobby</span></div>
+    <p class="cd">3</p>
+    <div class="stack">
+      <div class="thumbs"><div class="media"></div><div class="media"></div><div class="media empty-slot"></div><div class="media empty-slot"></div></div>
+      <button class="btn btn-secondary btn-block" data-go="scr-booth-review">Rời sau round này</button>
+    </div>
+    <div class="note-marker" style="top: var(--sp-12); right: var(--sp-4);">1</div>
+  </div>
+</div>
+</article>
+
+<article class="frame m" id="scr-booth-review" style="width: 390px">
+<h3 class="frame-plate"><span>Booth — xem lại giữa round, host</span></h3>
+<div class="wf" style="position: relative;">
+  <div class="appbar"><span class="t-heading grow">Round 2/6 xong</span><span class="badge badge-muted">Round 3 sau 3 giây</span></div>
+  <div class="screen-body fill stack rel">
+    <div class="slots"><div class="media vid"><span class="badge">Minh</span></div><div class="media vid"><span class="badge">Dũng</span></div><div class="media vid"><span class="badge">An</span></div><div class="media vid empty-slot"><span class="t-small muted">Chưa có ai</span></div></div>
+    <div class="row"><button class="btn btn-secondary grow">Chỉnh frame, slot</button><button class="btn btn-secondary grow">Tạm dừng</button></div>
+    <div class="note-marker" style="top: var(--sp-2); right: var(--sp-2);">1</div>
+  </div>
+  <div class="dock"><button class="btn btn-secondary" data-go="scr-lobby-done">Dừng sau round này</button><button class="btn btn-primary grow" data-go="scr-booth">Chụp tiếp</button></div>
+</div>
+</article>
+
+</div>
+</section>
+
+<!-- ═══════════════ SAU KHI CHỤP ═══════════════ -->
+<section class="board-section" data-section="Sau khi chụp">
+<h2 class="section-label">Sau khi chụp</h2>
+<div class="frame-grid">
+
+<article class="frame m" id="scr-lobby-done" style="width: 390px">
+<h3 class="frame-plate"><span>Lobby — vừa chụp xong</span></h3>
+<div class="wf" style="position: relative;">
+  <div class="appbar"><div class="text-stack grow"><span class="t-body-strong">Room của Minh</span><span class="t-caption muted">4 người · Frame "Hè 2026"</span></div>
+    <button class="btn btn-ghost btn-sm" data-go="scr-album">Gallery</button>
+    <button class="btn btn-icon" aria-label="Thêm"><span class="icon icon-sm"></span></button></div>
+  <div class="screen-body fill"><div class="slots"><div class="media vid"></div><div class="media vid mine"></div><div class="media vid"></div><div class="media vid"></div></div></div>
+  <div class="toast-pos rel"><div class="toast"><span class="grow">Session 2 xong · 6 round</span><button class="btn btn-ghost btn-sm" data-go="scr-album">Mở Gallery</button></div>
+    <div class="note-marker" style="top: calc(var(--sp-4) * -1); right: var(--sp-2);">1</div></div>
+  <div class="dock"><button class="btn btn-secondary btn-icon" aria-label="Tắt mic"><span class="icon icon-sm"></span></button>
+    <button class="btn btn-secondary btn-icon" aria-label="Tắt camera"><span class="glyph gl-camera"></span></button>
+    <button class="btn btn-secondary" data-go="scr-studio-cam">Chỉnh</button><button class="btn btn-primary grow">Sẵn sàng</button></div>
+</div>
+</article>
+
+<article class="frame m" id="scr-album" style="width: 390px">
+<h3 class="frame-plate"><span>Gallery — album session, mỗi người một slot</span></h3>
+<div class="wf" style="position: relative;">
+  <div class="appbar"><button class="btn btn-icon" aria-label="Quay lại" data-go="scr-lobby-m"><span class="glyph gl-arrow-left"></span></button><span class="t-heading grow">Gallery</span><button class="btn btn-icon" aria-label="Tìm"><span class="glyph gl-search"></span></button></div>
+  <div class="screen-body stack fill rel pad-callbar">
+    <div class="row wrap"><button class="chip active">Room của Minh</button><button class="chip">Tất cả</button></div>
+    <div class="hscroll"><button class="chip active">Session 2 · vừa xong</button><button class="chip">Session 1 · 20:14</button></div>
+    <p class="t-small muted">6 round · 6 strip. Bấm Giữ để đưa strip vào gallery của bạn.</p>
+    <div class="grid-3">
+      <div class="strip-card stack"><div class="media" data-go="scr-studio-m"></div><div class="row spread"><span class="t-small">R1</span><button class="btn btn-ghost btn-sm" aria-pressed="false">Giữ</button></div></div>
+      <div class="strip-card stack"><div class="media"></div><div class="row spread"><span class="t-small">R2</span><span class="badge badge-accent">Đã giữ</span></div></div>
+      <div class="strip-card stack"><div class="media" data-go="scr-studio-m"></div><div class="row spread"><span class="t-small">R3</span><span class="badge badge-muted">Đang chỉnh</span></div></div>
+      <div class="strip-card stack"><div class="media"></div><div class="row spread"><span class="t-small">R4</span><button class="btn btn-ghost btn-sm" aria-pressed="false">Giữ</button></div></div>
+      <div class="strip-card stack"><div class="media"></div><div class="row spread"><span class="t-small">R5</span><button class="btn btn-ghost btn-sm" aria-pressed="false">Giữ</button></div></div>
+      <div class="strip-card stack"><div class="media"></div><div class="row spread"><span class="t-small">R6</span><button class="btn btn-ghost btn-sm" aria-pressed="false">Giữ</button></div></div>
+    </div>
+    <p class="t-small muted">Shot gốc còn 23 giờ. Sau đó chỉ chỉnh được strip đã xuất.</p>
+    <div class="note-marker" style="top: var(--sp-2); right: var(--sp-2);">1</div>
+  </div>
+  <div class="callbar rel"><span class="avatar avatar-sm"></span><span class="avatar avatar-sm"></span><span class="avatar avatar-sm"></span>
+    <span class="badge badge-accent">Đang phát hình</span><span class="grow"></span>
+    <button class="btn btn-ghost btn-icon btn-sm" aria-label="Tắt mic"><span class="icon icon-sm"></span></button>
+    <button class="btn btn-ghost btn-icon btn-sm" aria-label="Tắt camera"><span class="glyph gl-camera"></span></button>
+    <button class="btn btn-secondary btn-sm" data-go="scr-lobby-m">Về lobby</button>
+    <div class="note-marker" style="top: calc(var(--sp-4) * -1); right: var(--sp-2);">2</div></div>
+</div>
+</article>
+
+<article class="frame m" id="scr-album-shared" style="width: 390px">
+<h3 class="frame-plate"><span>Gallery — album session, chung một slot</span></h3>
+<div class="wf" style="position: relative;">
+  <div class="appbar"><button class="btn btn-icon" aria-label="Quay lại" data-go="scr-lobby-m"><span class="glyph gl-arrow-left"></span></button><span class="t-heading grow">Gallery</span></div>
+  <div class="screen-body stack fill rel">
+    <div class="hscroll"><button class="chip active">Session 3 · chung một slot</button><button class="chip">Session 2</button></div>
+    <div class="row gap4">
+      <div class="media" style="width: calc(var(--sp-20) + var(--sp-4)); height: calc(var(--sp-23) * 2);"></div>
+      <div class="stack grow"><p class="t-heading">Strip chung</p><p class="t-small muted">Frame 4 ô · đã xếp 4/6 ảnh nhóm</p>
+        <button class="btn btn-primary btn-block" data-go="scr-studio-shared-d">Mở studio</button><button class="btn btn-secondary btn-block" aria-pressed="false">Giữ</button></div>
+    </div>
+    <p class="t-heading">Ảnh nhóm theo round</p>
+    <div class="tray">
+      <div class="media"><span class="badge badge-accent">R1 · ô 1</span></div><div class="media"><span class="badge">R2</span></div>
+      <div class="media"><span class="badge badge-accent">R3 · ô 2</span></div><div class="media"><span class="badge badge-accent">R4 · ô 3</span></div>
+      <div class="media"><span class="badge">R5</span></div><div class="media"><span class="badge badge-accent">R6 · ô 4</span></div>
+    </div>
+    <div class="note-marker" style="top: var(--sp-2); right: var(--sp-2);">1</div>
+  </div>
+</div>
+</article>
+
+<article class="frame m" id="scr-studio-m" style="width: 390px">
+<h3 class="frame-plate"><span>Studio — điện thoại, mỗi người một slot</span></h3>
+<div class="wf" style="position: relative;">
+  <div class="appbar"><button class="btn btn-icon" aria-label="Quay lại" data-go="scr-album"><span class="glyph gl-arrow-left"></span></button>
+    <div class="text-stack grow"><span class="t-body-strong">Session 2 · strip R3</span><span class="t-caption muted">Lan, Minh đang chỉnh</span></div>
+    <button class="btn btn-primary btn-sm">Xuất</button></div>
+  <div class="callbar callbar-top"><span class="avatar avatar-sm"></span><span class="avatar avatar-sm"></span><span class="badge badge-accent">Đang phát hình</span><span class="grow"></span>
+    <button class="btn btn-ghost btn-icon btn-sm" aria-label="Tắt mic"><span class="icon icon-sm"></span></button>
+    <button class="btn btn-ghost btn-icon btn-sm" aria-label="Tắt camera"><span class="glyph gl-camera"></span></button></div>
+  <div class="pane-c fill rel"><div class="strip-v">
+    <div class="media"><span class="badge badge-muted" style="position: absolute; top: var(--sp-2); left: var(--sp-2);">Slot của Minh</span></div>
+    <div class="media mine"><span class="badge badge-accent" style="position: absolute; top: var(--sp-2); left: var(--sp-2);">Slot của bạn · R5</span></div>
+    <div class="media lockbox"><span class="badge" style="position: absolute; top: var(--sp-2); left: var(--sp-2);">Sticker · Lan đang giữ</span></div>
+  </div><div class="note-marker" style="top: var(--sp-2); right: var(--sp-2);">1</div></div>
+  <div class="sheet-box stack rel">
+    <div class="row spread"><p class="t-heading">Shot của bạn</p><span class="t-small muted">Chạm để thay</span></div>
+    <div class="tray">
+      <div class="media"><span class="badge">R1</span></div><div class="media"><span class="badge">R3</span></div>
+      <div class="media mine"><span class="badge badge-accent">R5 · đang dùng</span></div><div class="media"><span class="badge">R6</span></div>
+    </div>
+    <div class="note-marker" style="top: calc(var(--sp-4) * -1); right: var(--sp-2);">2</div>
+  </div>
+  <div class="toolbar-m rel"><button class="btn btn-ghost btn-sm" aria-pressed="true">Shot</button><button class="btn btn-ghost btn-sm">Frame</button><button class="btn btn-ghost btn-sm">Trang trí</button>
+    <div class="note-marker" style="top: calc(var(--sp-4) * -1); right: var(--sp-2);">3</div></div>
+</div>
+</article>
+
+<article class="frame d" id="scr-studio-d" style="width: 1440px">
+<h3 class="frame-plate"><span>Studio — laptop, mỗi người một slot</span></h3>
+<div class="wf" style="position: relative;">
+  <div class="appbar"><button class="btn btn-icon" aria-label="Quay lại" data-go="scr-lobby-d"><span class="glyph gl-arrow-left"></span></button>
+    <div class="text-stack grow"><span class="t-body-strong">Session 2 · strip R3</span><span class="t-caption muted">Đã lưu · bản 7</span></div>
+    <div class="row"><span class="avatar avatar-sm"></span><span class="avatar avatar-sm"></span><span class="t-small muted">Lan, Minh đang chỉnh</span></div>
+    <button class="btn btn-ghost btn-sm">Lịch sử</button><button class="btn btn-secondary btn-sm">Lưu bản riêng</button><button class="btn btn-primary btn-sm">Xuất PNG</button></div>
+  <div class="cols-3">
+    <div class="pane pane-l stack rel">
+      <div class="tabs"><button class="tab-item active">Shot</button><button class="tab-item">Frame</button><button class="tab-item">Trang trí</button></div>
+      <p class="t-heading">Slot 2 · của bạn</p>
+      <p class="t-small muted">Thay bằng shot của bạn ở round khác.</p>
+      <div class="tray">
+        <div class="media"><span class="badge">R1</span></div><div class="media"><span class="badge">R2</span></div><div class="media"><span class="badge">R3</span></div><div class="media"><span class="badge">R4</span></div>
+        <div class="media mine"><span class="badge badge-accent">R5 · đang dùng</span></div><div class="media"><span class="badge">R6</span></div>
+      </div>
+      <div class="divider"></div>
+      <p class="t-small muted">Frame: đổi layout, chọn nền. Trang trí: filter chung, sticker, text, vẽ tay.</p>
+      <div class="note-marker" style="top: var(--sp-2); right: var(--sp-2);">1</div>
+    </div>
+    <div class="pane-c rel">
+      <div class="strip-v">
+        <div class="media"><span class="badge badge-muted" style="position: absolute; top: var(--sp-2); left: var(--sp-2);">Slot của Minh · chỉ Minh chỉnh</span></div>
+        <div class="media mine"><span class="badge badge-accent" style="position: absolute; top: var(--sp-2); left: var(--sp-2);">Slot của bạn</span></div>
+        <div class="media lockbox"><span class="badge" style="position: absolute; top: var(--sp-2); left: var(--sp-2);">Sticker · Lan đang giữ</span></div>
+      </div>
+      <div class="note-marker" style="top: var(--sp-4); right: var(--sp-4);">2</div>
+    </div>
+    <div class="pane pane-r stack rel">
+      <p class="t-heading">Slot 2 · shot R5 của bạn</p>
+      <button class="btn btn-secondary btn-block">Cắt khung</button>
+      <div class="field"><label class="field-label" for="br">Sáng</label><input id="br" class="range" type="range" value="55"></div>
+      <div class="field"><label class="field-label" for="ct">Tương phản</label><input id="ct" class="range" type="range" value="50"></div>
+      <div class="field"><label class="field-label" for="wm">Ấm / lạnh</label><input id="wm" class="range" type="range" value="60"></div>
+      <div class="divider"></div>
+      <p class="t-body-strong">Hiệu ứng lúc chụp</p>
+      <div class="row wrap"><button class="chip active">Film ấm</button><button class="chip">Gỡ filter</button><button class="chip">Gỡ sticker trên mặt</button></div>
+      <div class="note-marker" style="top: var(--sp-2); right: var(--sp-2);">3</div>
+    </div>
+  </div>
+  <div class="callbar callbar-d rel"><span class="avatar avatar-sm"></span><span class="avatar avatar-sm"></span>
+    <span class="t-small grow">Mọi người đang chụp · round 2/6</span>
+    <button class="btn btn-ghost btn-icon btn-sm" aria-label="Tắt camera"><span class="glyph gl-camera"></span></button>
+    <button class="btn btn-primary btn-sm" data-go="scr-booth">Vào round sau</button>
+    <button class="btn btn-secondary btn-sm" data-go="scr-lobby-d">Về lobby</button>
+    <div class="note-marker" style="top: calc(var(--sp-4) * -1); right: var(--sp-2);">4</div></div>
+</div>
+</article>
+
+<article class="frame d" id="scr-studio-shared-d" style="width: 1440px">
+<h3 class="frame-plate"><span>Studio — laptop, chung một slot</span></h3>
+<div class="wf" style="position: relative;">
+  <div class="appbar"><button class="btn btn-icon" aria-label="Quay lại" data-go="scr-album-shared"><span class="glyph gl-arrow-left"></span></button>
+    <div class="text-stack grow"><span class="t-body-strong">Session 3 · strip chung</span><span class="t-caption muted">Đã lưu · bản 3</span></div>
+    <button class="btn btn-ghost btn-sm">Lịch sử</button><button class="btn btn-secondary btn-sm">Lưu bản riêng</button><button class="btn btn-primary btn-sm">Xuất PNG</button></div>
+  <div class="cols-3">
+    <div class="pane pane-l stack rel">
+      <div class="tabs"><button class="tab-item active">Round</button><button class="tab-item">Frame</button><button class="tab-item">Trang trí</button></div>
+      <p class="t-small muted">Kéo ảnh nhóm của một round vào một ô.</p>
+      <div class="tray">
+        <div class="media"><span class="badge badge-accent">R1 · ô 1</span></div><div class="media"><span class="badge">R2</span></div><div class="media"><span class="badge badge-accent">R3 · ô 2</span></div>
+        <div class="media"><span class="badge badge-accent">R4 · ô 3</span></div><div class="media"><span class="badge">R5</span></div><div class="media"><span class="badge badge-accent">R6 · ô 4</span></div>
+      </div>
+      <div class="divider"></div>
+      <div class="field"><span class="field-label">Cảnh nền</span>
+        <div class="row wrap"><button class="chip active">Chung cả strip</button><button class="chip">Riêng ô này</button></div></div>
+      <div class="grid-3"><button class="card interactive"><div class="media vid-sq"></div></button><button class="card interactive"><div class="media vid-sq"></div></button><button class="card interactive"><div class="media vid-sq"></div></button></div>
+      <div class="note-marker" style="top: var(--sp-2); right: var(--sp-2);">1</div>
+    </div>
+    <div class="pane-c rel">
+      <div class="slots slots-col" style="width: calc(var(--sp-23) * 3);">
+        <div class="media vid-wide"></div>
+        <div class="media vid-wide mine rel"><div class="row" style="position: absolute; left: var(--sp-2); bottom: var(--sp-2);"><span class="badge">Minh</span><span class="badge badge-accent">Bạn</span><span class="badge">Lan</span><span class="badge">An</span></div></div>
+        <div class="media vid-wide"></div>
+        <div class="media vid-wide"></div>
+      </div>
+      <div class="note-marker" style="top: var(--sp-4); right: var(--sp-4);">2</div>
+    </div>
+    <div class="pane pane-r stack rel">
+      <p class="t-heading">Ô 2 · round 3</p>
+      <div class="list">
+        <div class="list-row row spread"><span class="t-body">Bạn</span><span class="badge badge-accent">Bạn chỉnh màu</span></div>
+        <div class="list-row row spread"><span class="t-body">Minh</span><span class="badge badge-muted">Chỉ Minh chỉnh màu</span></div>
+        <div class="list-row row spread"><span class="t-body">Lan</span><span class="badge badge-muted">Chỉ Lan chỉnh màu</span></div>
+        <div class="list-row row spread"><span class="t-body">An</span><span class="badge badge-muted">Chỉ An chỉnh màu</span></div>
+      </div>
+      <p class="t-small muted">Vị trí trong lưới do host Minh xếp.</p>
+      <div class="field"><label class="field-label" for="br2">Sáng (của bạn)</label><input id="br2" class="range" type="range" value="55"></div>
+      <div class="field"><label class="field-label" for="wm2">Ấm / lạnh (của bạn)</label><input id="wm2" class="range" type="range" value="60"></div>
+      <div class="note-marker" style="top: var(--sp-2); right: var(--sp-2);">3</div>
+    </div>
+  </div>
+</div>
+</article>
+
+</div>
+</section>
+
+<!-- ═══════════════ TRẠNG THÁI ═══════════════ -->
+<section class="board-section" data-section="Lỗi và trống">
+<h2 class="section-label">Lỗi và trống</h2>
+<div class="frame-grid">
+
+<article class="frame m" id="scr-cam-denied" style="width: 390px">
+<h3 class="frame-plate"><span>Lobby — camera bị chặn</span></h3>
+<div class="wf" style="position: relative;">
+  <div class="appbar"><div class="text-stack grow"><span class="t-body-strong">Room của Minh</span><span class="t-caption muted">4 người</span></div><button class="btn btn-icon" aria-label="Thêm"><span class="icon icon-sm"></span></button></div>
+  <div class="screen-body fill stack rel">
+    <div class="callout error"><span class="glyph gl-alert"></span><div class="callout-body"><p class="callout-title">Trình duyệt đang chặn camera</p><p class="callout-text">Bạn vẫn nói chuyện được. Slot của bạn hiện ảnh đại diện và không chụp được.</p></div></div>
+    <button class="btn btn-secondary btn-block">Cách bật lại camera</button>
+    <div class="slots"><div class="media vid"></div><div class="media vid mine empty-slot"><span class="avatar avatar-lg"></span></div><div class="media vid"></div><div class="media vid"></div></div>
+    <div class="note-marker" style="top: var(--sp-2); right: var(--sp-2);">1</div>
+  </div>
+</div>
+</article>
+
+<article class="frame m" id="scr-room-error" style="width: 390px">
+<h3 class="frame-plate"><span>Không vào được room</span></h3>
+<div class="wf" style="position: relative;">
+  <div class="appbar"><span class="icon"></span><span class="t-heading grow">Phô tô bút</span></div>
+  <div class="empty rel">
+    <span class="icon icon-xl"></span>
+    <p class="t-title">Room đang khoá</p>
+    <p class="t-body muted">Minh đã khoá room nên người mới chưa vào được. Nhắn Minh mở khoá rồi thử lại.</p>
+    <button class="btn btn-primary btn-block">Thử lại</button>
+    <button class="btn btn-secondary btn-block" data-go="scr-home">Về trang chủ</button>
+    <div class="note-marker" style="top: var(--sp-2); right: var(--sp-2);">1</div>
+  </div>
+</div>
+</article>
+
+<article class="frame m" id="scr-gallery-empty" style="width: 390px">
+<h3 class="frame-plate"><span>Gallery — chưa có strip</span></h3>
+<div class="wf" style="position: relative;">
+  <div class="appbar"><button class="btn btn-icon" aria-label="Quay lại" data-go="scr-home"><span class="glyph gl-arrow-left"></span></button><span class="t-heading grow">Gallery</span></div>
+  <div class="empty rel">
+    <div class="media" style="width: calc(var(--sp-20) + var(--sp-4)); height: calc(var(--sp-23) * 2);"></div>
+    <p class="t-title">Chưa có strip nào</p>
+    <p class="t-body muted">Strip bạn chụp cùng bạn bè sẽ nằm ở đây.</p>
+    <button class="btn btn-primary btn-block" data-go="scr-create">Tạo room</button>
+    <div class="note-marker" style="top: var(--sp-2); right: var(--sp-2);">1</div>
+  </div>
+</div>
+</article>
+
+</div>
+</section>
+
+</main>
+<aside class="note-rail">
+<div class="note-section" data-section="Vào room">
+  <p class="note-section-label">Vào room</p>
+  <div class="note-group" data-for="scr-home-out"><p class="note-frame">Trang chủ — chưa đăng nhập</p>
+    <p><span class="note-num">1</span> Tạo room và nhập PIN vẫn hiện, bấm vào thì chuyển sang đăng nhập rồi quay lại đúng việc đó.</p></div>
+  <div class="note-group" data-for="scr-home"><p class="note-frame">Trang chủ — đã đăng nhập</p>
+    <p><span class="note-num">1</span> Strip gần đây là phần cá nhân. Gallery và Studio là 2 lối vào duy nhất trên appbar; Studio mở Gallery để chọn strip trước.</p></div>
+  <div class="note-group" data-for="scr-login"><p class="note-frame">Đăng nhập</p>
+    <p><span class="note-num">1</span> Không có tài khoản khách. Đăng nhập hoặc đăng ký xong quay thẳng về pre-join của room đó.</p></div>
+  <div class="note-group" data-for="scr-create"><p class="note-frame">Tạo room</p>
+    <p><span class="note-num">1</span> Settings cơ bản. Số round được lớn hơn số slot. Tính năng mới: dev hỏi nhóm có đưa vào settings không.</p></div>
+  <div class="note-group" data-for="scr-prejoin-m"><p class="note-frame">Pre-join — điện thoại</p>
+    <p><span class="note-num">1</span> Điện thoại chỉ chọn camera trước hoặc sau. Tên trong room lưu riêng cho room này.</p></div>
+  <div class="note-group" data-for="scr-prejoin"><p class="note-frame">Pre-join — laptop</p>
+    <p><span class="note-num">1</span> Chọn thiết bị để dùng webcam rời. Cần cột mới cho tên trong room, ví dụ <code>room_members.display_name</code>.</p></div>
+</div>
+<div class="note-section" data-section="Lobby">
+  <p class="note-section-label">Lobby</p>
+  <div class="note-group" data-for="scr-lobby-m"><p class="note-frame">Lobby — member</p>
+    <p><span class="note-num">1</span> Phương án B: strip xem trước là lưới video. Viền đậm là người đang nói. Frame 6 slot: chạm để xem to. Chế độ Chung một slot chuyển sang dạng D.</p>
+    <p><span class="note-num">2</span> Sẵn sàng là nút bật/tắt. Chỉnh camera không làm mất Sẵn sàng; rời lobby thì mất.</p></div>
+  <div class="note-group" data-for="scr-lobby-host-m"><p class="note-frame">Lobby — host, điện thoại</p>
+    <p><span class="note-num">1</span> Chạm slot để chọn người (không kéo thả trên điện thoại). Người dư hiện "Chờ slot", vẫn có video trong call.</p></div>
+  <div class="note-group" data-for="scr-studio-cam"><p class="note-frame">Studio chỉnh camera</p>
+    <p><span class="note-num">1</span> Sheet trên điện thoại, panel bên phải trên laptop. Không rời lobby.</p></div>
+  <div class="note-group" data-for="scr-lobby-member-d"><p class="note-frame">Lobby — member, laptop</p>
+    <p><span class="note-num">1</span> Panel chỉnh camera luôn mở bên phải, nút Sẵn sàng nằm ngay dưới.</p></div>
+  <div class="note-group" data-for="scr-lobby-d"><p class="note-frame">Lobby — host, laptop</p>
+    <p><span class="note-num">1</span> Trạng thái từng người: Sẵn sàng, Đang chỉnh ảnh, Chờ slot.</p>
+    <p><span class="note-num">2</span> Kéo người vào slot. Chế độ Chung một slot: một slot lớn, host chia lưới ảo.</p></div>
+</div>
+<div class="note-section" data-section="Booth">
+  <p class="note-section-label">Booth</p>
+  <div class="note-group" data-for="scr-confirm"><p class="note-frame">Host xác nhận</p>
+    <p><span class="note-num">1</span> Chỉ hiện khi còn người chưa sẵn sàng. Không bắt mọi người phải chụp mỗi session.</p></div>
+  <div class="note-group" data-for="scr-invite"><p class="note-frame">Lời mời vào booth</p>
+    <p><span class="note-num">1</span> Người chưa sẵn sàng nhận lời mời ở bất kỳ màn nào (lobby, gallery, studio). Bỏ qua thì chờ round sau.</p></div>
+  <div class="note-group" data-for="scr-booth"><p class="note-frame">Booth — đang chụp</p>
+    <p><span class="note-num">1</span> Lớp phủ lên lobby. Member có "Rời sau round này"; host có "Dừng sau round này".</p></div>
+  <div class="note-group" data-for="scr-booth-review"><p class="note-frame">Xem lại giữa round</p>
+    <p><span class="note-num">1</span> Host chỉnh frame, slot ở đây; bấm vào thì round sau tạm dừng. Member chỉ xem.</p></div>
+</div>
+<div class="note-section" data-section="Sau khi chụp">
+  <p class="note-section-label">Sau khi chụp</p>
+  <div class="note-group" data-for="scr-lobby-done"><p class="note-frame">Lobby — vừa chụp xong</p>
+    <p><span class="note-num">1</span> Không có màn chọn bắt buộc. Thông báo mở Gallery.</p></div>
+  <div class="note-group" data-for="scr-album"><p class="note-frame">Album — mỗi người một slot</p>
+    <p><span class="note-num">1</span> 1 round = 1 strip. Album giữ đủ strip của session. Chỉ strip bạn bấm Giữ, đã chỉnh hoặc đã xuất mới vào gallery của bạn. Chip lọc theo room chỉ hiện khi đang trong room.</p>
+    <p><span class="note-num">2</span> Thanh call nổi: có nút camera và nhãn "Đang phát hình".</p></div>
+  <div class="note-group" data-for="scr-album-shared"><p class="note-frame">Album — chung một slot</p>
+    <p><span class="note-num">1</span> Cả session ra 1 strip chung. Được chụp nhiều round hơn số ô; ảnh nhóm nào đã vào ô thì có nhãn.</p></div>
+  <div class="note-group" data-for="scr-studio-m"><p class="note-frame">Studio — điện thoại, mỗi người một slot</p>
+    <p><span class="note-num">1</span> Slot gán cho ai thì chỉ người đó chỉnh. Slot người khác có nhãn tên, không chạm được. Lớp chung (sticker, text) ai cũng chỉnh, lock theo object.</p>
+    <p><span class="note-num">2</span> Chỉ hiện shot của chính bạn. Chạm để thay shot trong slot của bạn bằng shot ở round khác.</p>
+    <p><span class="note-num">3</span> Công cụ nhóm theo lớp: Shot (nội dung slot), Frame (layout, nền), Trang trí (filter chung, sticker, text, vẽ tay).</p></div>
+  <div class="note-group" data-for="scr-studio-d"><p class="note-frame">Studio — laptop, mỗi người một slot</p>
+    <p><span class="note-num">1</span> Mục Shot luôn mở cho slot của bạn. Đổi frame theo công tắc "Member được đổi frame".</p>
+    <p><span class="note-num">2</span> Nhãn trên từng slot nói ai được chỉnh. Lock tự nhả khi người giữ rời hoặc không thao tác một lúc (thời gian: chưa chốt).</p>
+    <p><span class="note-num">3</span> Màu riêng và hiệu ứng lúc chụp chỉnh lại được vì shot lưu bản gốc kèm thông số. Filter có 2 mức: shot này và chung cả strip (trong Trang trí).</p>
+    <p><span class="note-num">4</span> Người đang chỉnh thấy mọi người đang chụp và vào được từ round sau. "Lịch sử" mở các bản <code>canvas_json</code> đã lưu.</p></div>
+  <div class="note-group" data-for="scr-studio-shared-d"><p class="note-frame">Studio — laptop, chung một slot</p>
+    <p><span class="note-num">1</span> Mục Round thay cho mục Shot. Cảnh nền mặc định chung theo chủ đề, đổi được cho từng ô.</p>
+    <p><span class="note-num">2</span> Mỗi ô là ảnh nhóm của một round. Bấm vào ô để chọn từng người trong ô.</p>
+    <p><span class="note-num">3</span> Mỗi người chỉnh màu, hiệu ứng của mình. Host xếp vị trí trong lưới ảo.</p></div>
+</div>
+<div class="note-section" data-section="Lỗi và trống">
+  <p class="note-section-label">Lỗi và trống</p>
+  <div class="note-group" data-for="scr-cam-denied"><p class="note-frame">Camera bị chặn</p>
+    <p><span class="note-num">1</span> Vẫn ở trong room. Không có camera thì không vào booth được.</p></div>
+  <div class="note-group" data-for="scr-room-error"><p class="note-frame">Không vào được room</p>
+    <p><span class="note-num">1</span> Cùng một bố cục cho: room khoá, PIN sai, room đã kết thúc, bị mời ra khỏi room. Chỉ đổi tiêu đề và câu giải thích.</p></div>
+  <div class="note-group" data-for="scr-gallery-empty"><p class="note-frame">Gallery trống</p>
+    <p><span class="note-num">1</span> Một hành động duy nhất: Tạo room.</p></div>
+</div>
+</aside>
+</div>

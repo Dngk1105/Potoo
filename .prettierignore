@@ -11,3 +11,5 @@ supabase/.temp
 # Markdown and YAML docs: tables are hand-aligned for Vietnamese text; Prettier padding breaks them.
 *.md
 *.yaml
+# Wireframes: generated HTML embedding the wireframe skill kit verbatim.
+wireframes
