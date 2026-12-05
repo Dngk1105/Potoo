@@ -13,3 +13,10 @@ supabase/.temp
 *.yaml
 # Wireframes: generated HTML embedding the wireframe skill kit verbatim.
 wireframes
+# Local-only UX skills and their outputs (listed in .git/info/exclude; Prettier does not read that file).
+.claude/skills/impeccable
+.claude/skills/intent
+.claude/skills/present
+.claude/skills/wireframe
+.impeccable
+.intent
