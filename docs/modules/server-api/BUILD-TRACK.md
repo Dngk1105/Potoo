@@ -10,8 +10,8 @@ Nguồn mã việc: Google Sheet "Checklist khung". Sheet và file này lệch n
 |---|---|---|---|---|
 | K2-07 | Route Handler cấp token LiveKit có `role` | [~] | `app/api/` | Bảo. Chuyển từ Gói 2. Cấp token real TTL 5 phút, `role` trong attribute (2026-11-29). Đã test local và staging (LiveKit Cloud) |
 | K4-01 | Real Supabase Auth | [x] | `core/adapters/real/` | Bảo. Staging 2026-11-29: Google qua `/auth/callback`, đăng ký email nhận mail xác nhận (K6-05) |
-| K4-02 | Real `RoomBus` bằng LiveKit data packet | [~] | `core/adapters/real/` | Bảo |
-| K4-03 | Real `RoomPort` bằng LiveKit | [~] | `core/adapters/real/` | Bảo. Không có screen share |
+| K4-02 | Real `RoomBus` bằng LiveKit data packet | [x] | `core/adapters/real/` | Bảo. Local 2026-12-02: `tests/livekit-browser.mjs` qua, 2 browser nhận reliable event. Kiểm chữ ký `START_SHOT` trong test này là mock |
+| K4-03 | Real `RoomPort` bằng LiveKit | [x] | `core/adapters/real/` | Bảo. Không có screen share. Local 2026-12-02: 2 browser thấy nhau, camera giả, remote video; `tests/login-room-livekit-local.mjs` 9/9 check |
 | K4-04 | Real Supabase Storage | [x] | `core/adapters/real/` | Bảo. Upload lỗi lưu IndexedDB, đồng bộ lại. Staging 2026-11-29: upload, signed URL, tải về qua |
 | K4-05 | Route Handler lệnh của host | [x] | `app/api/` | Bảo. Kick, chuyển host, leave gọi LiveKit server API. `tests/room-api-local.mjs` thay Postman: 31 check |
 | K4-06 | Route Handler shot, strip | [~] | `app/api/` | Bảo. Shared strip lấy owner từ `strip_shots` (2026-11-29). Chờ studio gửi `shotIds` và test trên staging |
@@ -22,8 +22,25 @@ Nguồn mã việc: Google Sheet "Checklist khung". Sheet và file này lệch n
 
 1. [ ] Bảo, Quân review chữ ký `core/contracts/` với Phú
 2. [ ] Thêm việc cho real `MediaSource` (webcam) vào sheet
+3. [ ] K4-02: test `START_SHOT` với verifier thật (không mock) trên 2 browser
 
 ## 3. Nhật ký phiên
+
+### 2026-12-02: Kiểm chứng K4-02, K4-03 trên local
+
+**Người / agent:** Dũng / Claude (Bảo chưa xác nhận)
+
+| Việc | Trạng thái |
+|---|---|
+| Chạy `tests/livekit-browser.mjs` với LiveKit local (`npm run livekit`) | [x] |
+| Chạy `tests/login-room-livekit-local.mjs` với Supabase local và LiveKit local | [x] |
+| Đổi K4-02, K4-03 thành `[x]` | [x] |
+
+**Kiểm chứng:**
+- `node tests/livekit-browser.mjs`: `PASS: two LiveKit participants, reliable events, fake camera and remote video; START_SHOT verifier mocked`
+- `node tests/login-room-livekit-local.mjs`: `PASS: 9 checks, sign-in -> room -> token route -> LiveKit local`. Check 5, 7: cả 2 browser thấy An là `host`, Bình là `member`. Check 8: LiveKit server trả đủ 2 identity có attribute `role`.
+
+**Cần follow-up:** test `START_SHOT` với verifier thật. Hai máy thấy nhau trên staging thuộc K6-06.
 
 ### 2026-11-29: Kiểm chứng K4-07 trên staging
 
