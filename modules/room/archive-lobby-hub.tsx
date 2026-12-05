@@ -51,10 +51,13 @@ import {
   joinRoomAction,
   parseRoomMode,
   resolveRoomLobbyPermissions,
+  updateRoomSettingsAction,
   type CreatedRoomInfo,
   type RoomMode,
 } from "./room-api";
+import { setMockRoomMode } from "./mock-room-store";
 import { getRoomBrowserAuthPort } from "./room-auth";
+import { normalizeRoomMode } from "./types";
 
 export type ActiveRoomSummary = {
   readonly roomId: string;
@@ -312,6 +315,14 @@ export function ArchiveLobbyHubView({
       }
 
       const created = result.data;
+      const normalizedRoomMode = normalizeRoomMode(mode);
+      setMockRoomMode(created.roomId, normalizedRoomMode);
+      // Persist host-chosen roomMode best-effort so joining members read it even without ?mode=
+      void updateRoomSettingsAction(
+        created.roomId,
+        { roomMode: normalizedRoomMode },
+        { fetchImpl },
+      ).catch(() => undefined);
       setCreatedRooms((prev) => ({ ...prev, [mode]: created }));
 
       if (mode === "solo") {
@@ -370,7 +381,6 @@ export function ArchiveLobbyHubView({
       navigateTo(
         buildRoomEnterHref({
           roomId: joined.roomId,
-          mode: selectedMode,
           displayName: displayNames[selectedMode],
         }),
       );

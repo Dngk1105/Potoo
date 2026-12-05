@@ -10,6 +10,7 @@ import {
   Crown,
   Frame,
   Lock,
+  Monitor,
   Play,
   RefreshCw,
   RotateCcw,
@@ -23,7 +24,6 @@ import type { RemoteMediaTrack, RoomParticipant } from "@/core/contracts";
 import {
   Badge,
   Button,
-  CameraPermissionGuide,
   Card,
   CardContent,
   CardDescription,
@@ -38,6 +38,7 @@ import {
   cn,
   type CameraPermissionErrorReason,
 } from "@/core/ui";
+import { CameraPermissionDialog } from "./camera-permission-dialog";
 import { StripPreview } from "./strip-preview";
 import {
   BOOTH_EFFECTS,
@@ -72,6 +73,70 @@ function getCameraGridRowsClass(rows: number): string {
   return rows >= 2 ? "grid-rows-2" : "grid-rows-1";
 }
 
+export interface RemoteVideoAttachment {
+  readonly element: HTMLVideoElement;
+  readonly trackId: string;
+  readonly mediaTrack: MediaStreamTrack;
+  readonly remoteTrack: RemoteMediaTrack;
+}
+
+/**
+ * Reconcile a LiveKit remote track with a `<video>` element without detaching/re-attaching
+ * when snapshot refreshes create a new wrapper object for the same `(trackId, mediaTrack)`.
+ */
+export function syncRemoteVideoAttachment(
+  current: RemoteVideoAttachment | null,
+  element: HTMLVideoElement | null,
+  track: RemoteMediaTrack | null,
+): RemoteVideoAttachment | null {
+  if (!element || !track) {
+    if (current) {
+      try {
+        current.remoteTrack.detach(current.element);
+      } catch {
+        // Ignore detach errors when LiveKit has already disposed the remote track.
+      }
+    }
+    return null;
+  }
+
+  if (
+    current &&
+    current.element === element &&
+    current.trackId === track.trackId &&
+    current.mediaTrack === track.track
+  ) {
+    if (element.paused && typeof element.play === "function") {
+      void element.play().catch(() => {
+        // Autoplay promise rejection is safe to ignore on muted inline previews.
+      });
+    }
+    return current;
+  }
+
+  if (current) {
+    try {
+      current.remoteTrack.detach(current.element);
+    } catch {
+      // Ignore detach errors when LiveKit has already disposed the remote track.
+    }
+  }
+
+  track.attach(element);
+  if (typeof element.play === "function") {
+    void element.play().catch(() => {
+      // Autoplay promise rejection is safe to ignore on muted inline previews.
+    });
+  }
+
+  return {
+    element,
+    trackId: track.trackId,
+    mediaTrack: track.track,
+    remoteTrack: track,
+  };
+}
+
 function RemoteParticipantVideo({
   identity,
   track,
@@ -84,15 +149,28 @@ function RemoteParticipantVideo({
   onRegisterVideo?: (identity: string, element: HTMLVideoElement | null) => void;
 }) {
   const localRef = React.useRef<HTMLVideoElement | null>(null);
+  const attachedRef = React.useRef<RemoteVideoAttachment | null>(null);
+  const latestTrackRef = React.useRef(track);
 
   React.useEffect(() => {
-    const element = localRef.current;
-    if (!element) return;
-    track.attach(element);
-    return () => {
-      track.detach(element);
-    };
+    latestTrackRef.current = track;
   }, [track]);
+
+  const { trackId, track: mediaTrack } = track;
+
+  React.useEffect(() => {
+    attachedRef.current = syncRemoteVideoAttachment(
+      attachedRef.current,
+      localRef.current,
+      latestTrackRef.current,
+    );
+  }, [trackId, mediaTrack]);
+
+  React.useEffect(() => {
+    return () => {
+      attachedRef.current = syncRemoteVideoAttachment(attachedRef.current, null, null);
+    };
+  }, []);
 
   const setRef = React.useCallback(
     (element: HTMLVideoElement | null) => {
@@ -140,19 +218,22 @@ export interface BoothCaptureStepProps {
   flashActive: boolean;
   cameraActive: boolean;
   cameraLoading: boolean;
+  isVirtualCamera?: boolean;
   cameraErrorReason: CameraPermissionErrorReason | null;
+  camEnabledByIdentity?: Readonly<Record<string, boolean>>;
   cameraActiveByIdentity?: Readonly<Record<string, boolean>>;
   remoteTracksByIdentity?: Readonly<Record<string, RemoteMediaTrack>>;
   videoRef: React.RefObject<HTMLVideoElement | null>;
   onRegisterTileVideo?: (identity: string, element: HTMLVideoElement | null) => void;
   onToggleCamera: () => void;
+  onStartVirtualCamera?: () => void;
   onRetryCamera: () => void;
+  onDismissCameraError?: () => void;
   onStartAutoCapture: () => void;
   onStartSingleCapture: () => void;
   onContinueToResult: () => void;
   onRetakeAll: () => void;
   onUndoLastShot?: () => void;
-  onDeleteSlot?: (slotIndex: number) => void;
   onChangeFrame: () => void;
 }
 
@@ -179,22 +260,26 @@ export function BoothCaptureStep({
   flashActive,
   cameraActive,
   cameraLoading,
+  isVirtualCamera = false,
   cameraErrorReason,
+  camEnabledByIdentity,
   cameraActiveByIdentity,
   remoteTracksByIdentity = {},
   videoRef,
   onRegisterTileVideo,
   onToggleCamera,
+  onStartVirtualCamera,
   onRetryCamera,
+  onDismissCameraError,
   onStartAutoCapture,
   onStartSingleCapture,
   onContinueToResult,
   onRetakeAll,
   onUndoLastShot,
-  onDeleteSlot,
   onChangeFrame,
 }: BoothCaptureStepProps) {
   const [retakeConfirmOpen, setRetakeConfirmOpen] = React.useState(false);
+  const providedCamMap = camEnabledByIdentity ?? cameraActiveByIdentity;
 
   const visibleParticipants = React.useMemo(
     () => participants.slice(0, MAX_ROOM_PARTICIPANTS),
@@ -207,9 +292,33 @@ export function BoothCaptureStep({
   const isCountingDown = countdown !== null;
   const nextSlotIndex = allSlotsFilled ? null : shots.length;
 
+  const isTileCameraOn = React.useCallback(
+    (identity: string): boolean => {
+      if (identity === currentIdentity) {
+        return cameraActive;
+      }
+      if (remoteTracksByIdentity[identity]) {
+        return true;
+      }
+      if (providedCamMap && identity in providedCamMap) {
+        return Boolean(providedCamMap[identity]);
+      }
+      return false;
+    },
+    [cameraActive, currentIdentity, providedCamMap, remoteTracksByIdentity],
+  );
+
+  const resolvedCamEnabledMap = React.useMemo(() => {
+    const map: Record<string, boolean> = {};
+    for (const participant of visibleParticipants) {
+      map[participant.identity] = isTileCameraOn(participant.identity);
+    }
+    return map;
+  }, [isTileCameraOn, visibleParticipants]);
+
   const cameraGrid = React.useMemo(
-    () => computeBoothCameraGrid(visibleParticipants, hostIdentity),
-    [hostIdentity, visibleParticipants],
+    () => computeBoothCameraGrid(visibleParticipants, hostIdentity, resolvedCamEnabledMap),
+    [hostIdentity, resolvedCamEnabledMap, visibleParticipants],
   );
 
   const canTriggerCapture = canHostStartCapture({
@@ -227,22 +336,10 @@ export function BoothCaptureStep({
     [currentIdentity, onRegisterTileVideo, videoRef],
   );
 
-  const isTileCameraOn = React.useCallback(
-    (identity: string): boolean => {
-      if (identity === currentIdentity) {
-        return cameraActive;
-      }
-      if (cameraActiveByIdentity && identity in cameraActiveByIdentity) {
-        return Boolean(cameraActiveByIdentity[identity]);
-      }
-      return Boolean(remoteTracksByIdentity[identity]);
-    },
-    [cameraActive, cameraActiveByIdentity, currentIdentity, remoteTracksByIdentity],
-  );
-
   return (
     <section
       data-slot="room-step-capture"
+      data-camera-error-dialog={cameraErrorReason ? "open" : "closed"}
       className="grid grid-cols-1 items-start gap-6 lg:grid-cols-12"
     >
       {showParticipantsColumn ? (
@@ -336,12 +433,12 @@ export function BoothCaptureStep({
                             {tileCamOn ? (
                               <>
                                 <Camera className="size-3" aria-hidden="true" />
-                                Cam bật
+                                Bật cam
                               </>
                             ) : (
                               <>
                                 <CameraOff className="size-3" aria-hidden="true" />
-                                Cam tắt
+                                Tắt cam
                               </>
                             )}
                           </Badge>
@@ -420,6 +517,14 @@ export function BoothCaptureStep({
         </aside>
       ) : null}
 
+      <CameraPermissionDialog
+        errorReason={cameraErrorReason}
+        isRetrying={cameraLoading}
+        onRetry={onRetryCamera}
+        onClose={onDismissCameraError ?? (() => {})}
+        onUseVirtualCamera={onStartVirtualCamera}
+      />
+
       <div
         data-slot="booth-stage-column"
         className={cn(
@@ -427,14 +532,6 @@ export function BoothCaptureStep({
           showParticipantsColumn ? "lg:col-span-6" : "lg:col-span-8",
         )}
       >
-        {cameraErrorReason ? (
-          <CameraPermissionGuide
-            errorReason={cameraErrorReason}
-            onRetry={onRetryCamera}
-            isRetrying={cameraLoading}
-          />
-        ) : null}
-
         <Card variant="photoFrame" className="overflow-hidden">
           <CardHeader className="px-3 pt-3 pb-2">
             <div className="flex flex-wrap items-center justify-between gap-2">
@@ -444,26 +541,46 @@ export function BoothCaptureStep({
                   {shots.length}/{totalSlots} shot
                 </Badge>
               </div>
-              <Button
-                type="button"
-                size="sm"
-                variant={cameraActive ? "secondary" : "outline"}
-                disabled={cameraLoading}
-                data-slot="booth-camera-toggle"
-                onClick={onToggleCamera}
-              >
-                {cameraActive ? (
-                  <>
-                    <CameraOff className="size-4" aria-hidden="true" />
-                    Tắt camera
-                  </>
-                ) : (
-                  <>
-                    <Camera className="size-4" aria-hidden="true" />
-                    {cameraLoading ? "Đang mở…" : "Bật camera"}
-                  </>
-                )}
-              </Button>
+              <div className="flex flex-wrap items-center gap-2">
+                {cameraActive && isVirtualCamera ? (
+                  <Badge variant="secondary" data-slot="booth-virtual-camera-badge">
+                    Test cam
+                  </Badge>
+                ) : null}
+                {onStartVirtualCamera && !cameraActive ? (
+                  <Button
+                    type="button"
+                    size="sm"
+                    variant="outline"
+                    disabled={cameraLoading}
+                    data-slot="booth-virtual-camera-button"
+                    onClick={onStartVirtualCamera}
+                  >
+                    <Monitor className="size-4" aria-hidden="true" />
+                    Camera giả lập (Test)
+                  </Button>
+                ) : null}
+                <Button
+                  type="button"
+                  size="sm"
+                  variant={cameraActive ? "secondary" : "outline"}
+                  disabled={cameraLoading}
+                  data-slot="booth-camera-toggle"
+                  onClick={onToggleCamera}
+                >
+                  {cameraActive ? (
+                    <>
+                      <CameraOff className="size-4" aria-hidden="true" />
+                      Tắt camera
+                    </>
+                  ) : (
+                    <>
+                      <Camera className="size-4" aria-hidden="true" />
+                      {cameraLoading ? "Đang mở…" : "Bật camera"}
+                    </>
+                  )}
+                </Button>
+              </div>
             </div>
           </CardHeader>
 
@@ -488,7 +605,6 @@ export function BoothCaptureStep({
                   const isSelf = identity === currentIdentity;
                   const remoteTrack = !isSelf ? remoteTracksByIdentity[identity] : undefined;
                   const tileCamOn = isTileCameraOn(identity);
-                  const isBlankWhiteMember = !tile.isHost && !tileCamOn;
 
                   return (
                     <div
@@ -500,13 +616,9 @@ export function BoothCaptureStep({
                       data-col-span={tile.colSpan}
                       data-row-span={tile.rowSpan}
                       data-camera-state={tileCamOn ? "on" : "off"}
-                      data-blank-white={isBlankWhiteMember ? "true" : "false"}
                       className={cn(
-                        "relative flex h-full w-full items-center justify-center overflow-hidden",
+                        "relative flex h-full w-full items-center justify-center overflow-hidden bg-muted text-foreground",
                         tile.rowSpan === 2 && "row-span-2",
-                        isBlankWhiteMember
-                          ? "bg-white text-foreground dark:text-background"
-                          : "bg-muted text-foreground",
                       )}
                     >
                       {isSelf ? (
@@ -532,41 +644,21 @@ export function BoothCaptureStep({
                       ) : null}
 
                       {!tileCamOn ? (
-                        isBlankWhiteMember ? (
-                          <div
-                            data-slot="booth-member-blank-tile"
-                            className="flex h-full w-full flex-col items-center justify-center gap-1 bg-white p-2 text-center text-foreground dark:text-background"
-                          >
-                            <CameraOff className="size-4 opacity-50" aria-hidden="true" />
-                            <span className="max-w-full truncate text-xs font-medium">
-                              {identity}
-                            </span>
-                            <span className="text-xs opacity-60">Cam tắt</span>
-                          </div>
-                        ) : (
-                          <div className="flex flex-col items-center justify-center gap-2 p-4 text-center text-muted-foreground">
-                            <Camera className="size-7 opacity-60" aria-hidden="true" />
-                            <p className="font-display text-sm font-semibold text-foreground sm:text-base">
-                              {isSelf ? "Camera của bạn đang tắt" : `${identity} chưa bật camera`}
+                        <div className="flex flex-col items-center justify-center gap-2 p-4 text-center text-muted-foreground">
+                          <Camera className="size-7 opacity-60" aria-hidden="true" />
+                          <p className="font-display text-sm font-semibold text-foreground sm:text-base">
+                            {isSelf ? "Camera của bạn đang tắt" : `${identity} chưa bật camera`}
+                          </p>
+                          {isSelf && permissions.canStartShot ? (
+                            <p className="max-w-xs text-xs leading-relaxed">
+                              Bấm <strong>Bật camera</strong> ở góc trên để bắt đầu chụp.
                             </p>
-                            {isSelf && permissions.canStartShot ? (
-                              <p className="max-w-xs text-xs leading-relaxed">
-                                Bấm <strong>Bật camera</strong> ở góc trên để bắt đầu chụp.
-                              </p>
-                            ) : null}
-                          </div>
-                        )
+                          ) : null}
+                        </div>
                       ) : null}
 
                       {cameraGrid.tiles.length > 1 ? (
-                        <span
-                          className={cn(
-                            "pointer-events-none absolute bottom-1.5 left-1.5 inline-flex max-w-5/6 items-center gap-1 truncate rounded-sm border border-border px-2 py-0.5 text-xs font-medium",
-                            isBlankWhiteMember
-                              ? "bg-white/90 text-foreground dark:text-background"
-                              : "bg-card/85 text-foreground",
-                          )}
-                        >
+                        <span className="pointer-events-none absolute bottom-1.5 left-1.5 inline-flex max-w-5/6 items-center gap-1 truncate rounded-sm border border-border bg-card/85 px-2 py-0.5 text-xs font-medium text-foreground">
                           {tile.isHost ? (
                             <Crown className="size-3 shrink-0" aria-hidden="true" />
                           ) : null}
@@ -643,7 +735,7 @@ export function BoothCaptureStep({
                       className="w-full sm:w-auto"
                     >
                       <RotateCcw className="size-4" aria-hidden="true" />
-                      Chụp lại
+                      Chụp lại tất cả
                     </Button>
                   ) : null}
                 </div>
@@ -681,7 +773,7 @@ export function BoothCaptureStep({
                       className="rounded-md border border-border bg-secondary px-3 py-2 text-xs text-foreground"
                     >
                       Hãy <strong>bật camera của host</strong> trước khi bấm chụp. Các member tắt
-                      cam vẫn chụp bình thường (ô ảnh hiển thị màu trắng).
+                      cam sẽ không xuất hiện trên lưới chụp.
                     </p>
                   ) : null}
 
@@ -782,8 +874,6 @@ export function BoothCaptureStep({
           effectId={activeEffectId}
           roomCode={mode === "solo" ? null : roomCode}
           activeSlotIndex={nextSlotIndex}
-          canDeleteSlot={permissions.canManageRoom && !isCountingDown && Boolean(onDeleteSlot)}
-          onDeleteSlot={onDeleteSlot}
           size="compact"
         />
 
@@ -816,7 +906,7 @@ export function BoothCaptureStep({
                 className="w-full"
               >
                 <RefreshCw className="size-3.5" aria-hidden="true" />
-                <span>Chụp lại từ đầu</span>
+                <span>Chụp lại tất cả</span>
               </Button>
             ) : null}
           </div>
@@ -827,7 +917,7 @@ export function BoothCaptureStep({
         <Dialog open={retakeConfirmOpen} onOpenChange={setRetakeConfirmOpen}>
           <DialogContent data-slot="retake-confirm-dialog">
             <DialogHeader>
-              <DialogTitle>Xác nhận chụp lại từ đầu?</DialogTitle>
+              <DialogTitle>Xác nhận chụp lại tất cả?</DialogTitle>
               <DialogDescription>
                 Toàn bộ {shots.length} shot đã chụp sẽ bị xóa khỏi strip của cả room. Thao tác này
                 không thể hoàn tác.

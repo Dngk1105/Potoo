@@ -101,7 +101,7 @@ async function RoomLobbyContent({
   const query = await searchParams;
 
   const rawRoomId = decodeURIComponent(id).trim();
-  const mode = normalizeRoomMode(readSingleQueryParam(query.mode));
+  const queryModeParam = readSingleQueryParam(query.mode);
   const identity = readSingleQueryParam(query.identity);
   const step = normalizeRoomFlowStep(readSingleQueryParam(query.step));
   const frameParam = readSingleQueryParam(query.frame);
@@ -228,6 +228,8 @@ async function RoomLobbyContent({
       : "open";
   const rawRoomSettings = sanitizeRoomSettingsRecord(room.settings);
   const syncedSettings = parseRoomSyncSettings(rawRoomSettings);
+  const resolvedMode =
+    syncedSettings.roomMode ?? (queryModeParam ? normalizeRoomMode(queryModeParam) : "group");
   const resolvedFrameId = frameParam
     ? frameId
     : getRoomFramePreset(syncedSettings.framePresetId).id;
@@ -236,7 +238,7 @@ async function RoomLobbyContent({
     <RoomLobbyFlow
       roomId={room.id}
       roomPin={room.pin}
-      mode={mode}
+      mode={resolvedMode}
       currentUserId={user.id}
       initialRole={serverRole}
       initialHostId={room.host_id}

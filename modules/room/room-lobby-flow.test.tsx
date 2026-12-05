@@ -3,11 +3,12 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { afterEach, describe, expect, test, vi } from "vitest";
 import { createMockRealtime } from "@/core/adapters";
 import { can } from "@/core/auth";
-import type { RoomParticipant } from "@/core/contracts";
+import type { RemoteMediaTrack, RoomParticipant } from "@/core/contracts";
 import { ToastProvider } from "@/core/ui";
 import {
   BOOTH_EFFECTS,
   BoothCaptureStep,
+  CameraPermissionDialogBody,
   LobbyFrameStep,
   ROOM_FLOW_STEPS,
   ROOM_FRAME_PRESETS,
@@ -21,17 +22,22 @@ import {
   canEnterResultStep,
   canHostStartCapture,
   canKickTargetParticipant,
+  canUseVirtualTestCamera,
   computeBoothCameraGrid,
-  deleteCapturedShotAt,
+  createVirtualCameraStream,
+  detectNewlyJoinedParticipantIds,
+  filterBoothGridParticipants,
   getMockRoomHostIdentity,
   getMockRoomMetadata,
   getNextRoomStep,
   getPreviousRoomStep,
   getRoomFramePreset,
+  hashIdentityToHue,
   isEffectSelectable,
   kickMockRoomParticipant,
   mergeMonotonicRoomSyncSettings,
   mergeRoomSettingsForPatch,
+  mergeStableRemoteVideoTracks,
   parseRoomSyncSettings,
   resetMockRoomStore,
   resetReadyMapForParticipants,
@@ -40,12 +46,16 @@ import {
   resolveStepAfterRemoteShotSync,
   retakeAllCapturedShots,
   sanitizeRoomSettingsRecord,
+  setMockRoomCamEnabled,
   setMockRoomEffectId,
   setMockRoomFrameId,
   setMockRoomHostIdentity,
   setMockRoomLocked,
+  setMockRoomMode,
+  setMockRoomReady,
   setMockRoomShotSync,
   subscribeMockRoomMetadata,
+  syncRemoteVideoAttachment,
   undoLastCapturedShot,
   type CapturedShot,
 } from "./index";
@@ -340,10 +350,19 @@ describe("3-step UI rendering, READY state, and CameraPermissionGuide", () => {
     expect(html).toContain("Đã READY");
     expect(html).toContain('data-slot="lobby-proceed-capture"');
     expect(html).toContain("Chụp ảnh");
-    expect(html).toContain('data-slot="camera-permission-guide"');
-    expect(html).toContain('data-error-reason="denied"');
+    expect(html).toContain('data-camera-error-dialog="open"');
+    expect(html).not.toContain('data-slot="camera-permission-guide"');
     expect(html).toContain("min-h-11");
     expect(html).not.toMatch(/#[0-9a-fA-F]{3,8}/);
+
+    const dialogBodyHtml = renderToStaticMarkup(
+      <CameraPermissionDialogBody errorReason="denied" onRetry={() => {}} onClose={() => {}} />,
+    );
+    expect(dialogBodyHtml).toContain('data-slot="camera-permission-guide"');
+    expect(dialogBodyHtml).toContain('data-error-reason="denied"');
+    expect(dialogBodyHtml).toContain('data-slot="camera-permission-close"');
+    expect(dialogBodyHtml).toContain("Thử lại");
+    expect(dialogBodyHtml).toContain("Đóng");
   });
 
   test("renders Step 03 result preview with 4 quick frame options and Download/Share/Retake buttons", () => {
@@ -393,7 +412,7 @@ describe("3-step UI rendering, READY state, and CameraPermissionGuide", () => {
 
     const soloStep2Html = renderToStaticMarkup(
       <ToastProvider>
-        <RoomLobbyFlow roomId="ABCxyz" mode="solo" initialStep="capture" />
+        <RoomLobbyFlow roomId="ABCxyz" mode="solo" initialRole="host" initialStep="capture" />
       </ToastProvider>,
     );
     expect(soloStep2Html).toContain(
@@ -759,19 +778,19 @@ describe("Symmetric camera grid (1-8 participants, even/odd) and white tiles for
         onContinueToResult={() => {}}
         onRetakeAll={() => {}}
         onUndoLastShot={() => {}}
-        onDeleteSlot={() => {}}
         onChangeFrame={() => {}}
       />,
     );
 
-    expect(hostCamOnHtml).toContain('data-grid-pattern="odd-3"');
+    expect(hostCamOnHtml).toContain('data-grid-pattern="1x2"');
     expect(hostCamOnHtml).toContain(
-      'data-identity="host-quan" data-role="host" data-featured-host="true"',
+      'data-identity="host-quan" data-role="host" data-featured-host="false"',
     );
-    expect(hostCamOnHtml).toContain(
-      'data-identity="member-2" data-role="member" data-featured-host="false" data-col-span="1" data-row-span="1" data-camera-state="off" data-blank-white="true"',
-    );
-    expect(hostCamOnHtml).toContain("bg-white");
+    expect(hostCamOnHtml).toContain('data-identity="member-3" data-role="member"');
+    // Camera-off member-2 does NOT occupy a grid tile, but stays in participants list as "Tắt cam".
+    expect(hostCamOnHtml).not.toContain('data-slot="booth-camera-tile" data-identity="member-2"');
+    expect(hostCamOnHtml).toContain('data-slot="booth-participant-row" data-identity="member-2"');
+    expect(hostCamOnHtml).toContain("Tắt cam");
     // Host camera is ON -> capture buttons are enabled and camera-required hint is absent.
     expect(hostCamOnHtml).not.toContain('data-slot="booth-host-camera-required-hint"');
     const autoOnBtns = findButtonTags(hostCamOnHtml, 'data-slot="booth-auto-capture"');
@@ -781,7 +800,7 @@ describe("Symmetric camera grid (1-8 participants, even/odd) and white tiles for
     expect(autoOnBtns[0]).not.toContain('disabled=""');
     expect(singleOnBtns[0]).not.toContain('disabled=""');
 
-    // Composite fallback in StripPreview also renders white cell for camera-off member.
+    // Composite fallback in StripPreview renders only camera-on tiles without per-slot delete button.
     const compositeShot: CapturedShot = {
       id: "shot-comp-1",
       round: 1,
@@ -789,25 +808,15 @@ describe("Symmetric camera grid (1-8 participants, even/odd) and white tiles for
       capturedAt: "12:00:00",
       effectId: "original",
       dataUrl: null,
-      participantCount: 3,
+      participantCount: 2,
       gridCols: 2,
-      gridRows: 2,
+      gridRows: 1,
       tiles: [
         {
           identity: "host-quan",
           role: "host",
           cameraActive: true,
           colStart: 0,
-          rowStart: 0,
-          colSpan: 1,
-          rowSpan: 2,
-          isFeaturedHost: true,
-        },
-        {
-          identity: "member-2",
-          role: "member",
-          cameraActive: false,
-          colStart: 1,
           rowStart: 0,
           colSpan: 1,
           rowSpan: 1,
@@ -818,7 +827,7 @@ describe("Symmetric camera grid (1-8 participants, even/odd) and white tiles for
           role: "member",
           cameraActive: true,
           colStart: 1,
-          rowStart: 1,
+          rowStart: 0,
           colSpan: 1,
           rowSpan: 1,
           isFeaturedHost: false,
@@ -830,16 +839,11 @@ describe("Symmetric camera grid (1-8 participants, even/odd) and white tiles for
         preset={getRoomFramePreset("vertical-4")}
         shots={[compositeShot]}
         effectId="original"
-        canDeleteSlot
-        onDeleteSlot={() => {}}
       />,
     );
     expect(stripHtml).toContain('data-slot="strip-shot-composite-grid"');
-    expect(stripHtml).toContain(
-      'data-identity="member-2" data-camera-state="off" data-blank-white="true"',
-    );
-    expect(stripHtml).toContain("bg-white");
-    expect(stripHtml).toContain('data-slot="strip-delete-slot-button"');
+    expect(stripHtml).not.toContain('data-slot="strip-delete-slot-button"');
+    expect(stripHtml).not.toContain("bg-white");
     expect(stripHtml).not.toMatch(/#[0-9a-fA-F]{3,8}/);
   });
 
@@ -908,6 +912,9 @@ describe("Symmetric camera grid (1-8 participants, even/odd) and white tiles for
   test("displays all 8 participants (3rd through 8th included) in scrollable list for both host and member", () => {
     const videoRef = React.createRef<HTMLVideoElement>();
     const eightParticipants = buildParticipants(8, 0);
+    const allEightCamOn = Object.fromEntries(
+      eightParticipants.map((participant) => [participant.identity, true]),
+    );
 
     for (const viewerIdentity of ["host-quan", "member-8"]) {
       const html = renderToStaticMarkup(
@@ -936,6 +943,7 @@ describe("Symmetric camera grid (1-8 participants, even/odd) and white tiles for
           cameraActive
           cameraLoading={false}
           cameraErrorReason={null}
+          camEnabledByIdentity={allEightCamOn}
           videoRef={videoRef}
           onToggleCamera={() => {}}
           onRetryCamera={() => {}}
@@ -1001,7 +1009,6 @@ describe("Host-only Booth controls (Merge, delete slot, retake confirm, Đổi F
         onContinueToResult={() => {}}
         onRetakeAll={() => {}}
         onUndoLastShot={() => {}}
-        onDeleteSlot={() => {}}
         onChangeFrame={() => {}}
       />,
     );
@@ -1048,16 +1055,15 @@ describe("Host-only Booth controls (Merge, delete slot, retake confirm, Đổi F
         onContinueToResult={() => {}}
         onRetakeAll={() => {}}
         onUndoLastShot={() => {}}
-        onDeleteSlot={() => {}}
         onChangeFrame={() => {}}
       />,
     );
 
-    // Host sees enabled Merge, delete-slot buttons, Đổi Frame, Undo, and dialog-gated Retake.
+    // Host sees enabled Merge, Đổi Frame, Undo, and dialog-gated Retake All (never per-slot delete).
     const hostMergeBtns = findButtonTags(hostHtml, 'data-effect-id="merge"');
     expect(hostMergeBtns).toHaveLength(1);
     expect(hostMergeBtns[0]).not.toContain('disabled=""');
-    expect(hostHtml).toContain('data-slot="strip-delete-slot-button"');
+    expect(hostHtml).not.toContain('data-slot="strip-delete-slot-button"');
     expect(hostHtml).toContain('data-slot="booth-change-frame"');
     const hostUndoBtns = findButtonTags(hostHtml, 'data-slot="booth-undo-last-shot"');
     expect(hostUndoBtns).toHaveLength(1);
@@ -1098,7 +1104,6 @@ describe("Host-only Booth controls (Merge, delete slot, retake confirm, Đổi F
         onContinueToResult={() => {}}
         onRetakeAll={() => {}}
         onUndoLastShot={() => {}}
-        onDeleteSlot={() => {}}
         onChangeFrame={() => {}}
       />,
     );
@@ -1164,14 +1169,9 @@ describe("Host-only Booth controls (Merge, delete slot, retake confirm, Đổi F
     expect(secondUndo).toBe(state);
     expect(secondUndo.shots).toHaveLength(1);
 
-    // Capturing shot 3 re-enables canUndoLastShot; deleting a slot resets canUndoLastShot to false.
+    // Capturing shot 3 re-enables canUndoLastShot.
     state = appendCapturedShot(state, SAMPLE_SHOTS[2], 4);
     expect(state.canUndoLastShot).toBe(true);
-    expect(deleteCapturedShotAt(state, 0, false)).toBe(state);
-    state = deleteCapturedShotAt(state, 0, true);
-    expect(state.shots).toHaveLength(1);
-    expect(state.shots[0].slotIndex).toBe(0);
-    expect(state.canUndoLastShot).toBe(false);
 
     // Frame change trims shots and resets canUndoLastShot.
     const fullState = { shots: SAMPLE_SHOTS, canUndoLastShot: true };
@@ -1186,7 +1186,7 @@ describe("Host-only Booth controls (Merge, delete slot, retake confirm, Đổi F
       canUndoLastShot: false,
     });
 
-    // Remote shot sync applies undo-last, delete-slot, and retake-all cleanly on peers.
+    // Remote shot sync applies undo-last and retake-all cleanly on peers.
     const afterRemoteUndo = applyRemoteShotSync(fullState, {
       revision: 1,
       kind: "undo-last",
@@ -1195,17 +1195,8 @@ describe("Host-only Booth controls (Merge, delete slot, retake confirm, Đổi F
     expect(afterRemoteUndo.shots).toHaveLength(3);
     expect(afterRemoteUndo.canUndoLastShot).toBe(false);
 
-    const afterRemoteDelete = applyRemoteShotSync(afterRemoteUndo, {
+    const afterRemoteRetake = applyRemoteShotSync(afterRemoteUndo, {
       revision: 2,
-      kind: "delete-slot",
-      slotIndex: 1,
-      shotCount: 2,
-    });
-    expect(afterRemoteDelete.shots.map((item) => item.id)).toEqual(["shot-1", "shot-3"]);
-    expect(afterRemoteDelete.shots.map((item) => item.slotIndex)).toEqual([0, 1]);
-
-    const afterRemoteRetake = applyRemoteShotSync(afterRemoteDelete, {
-      revision: 3,
       kind: "retake-all",
       shotCount: 0,
     });
@@ -1304,18 +1295,11 @@ describe("Host-only Booth controls (Merge, delete slot, retake confirm, Đổi F
       ),
     ).toBe("capture");
 
-    // Member on Step 03 receives undo-last or delete-slot that leaves fewer shots than required slots -> returns to capture.
+    // Member on Step 03 receives undo-last that leaves fewer shots than required slots -> returns to capture.
     expect(
       resolveStepAfterRemoteShotSync(
         "download",
         { revision: 2, kind: "undo-last", shotCount: 3 },
-        4,
-      ),
-    ).toBe("capture");
-    expect(
-      resolveStepAfterRemoteShotSync(
-        "download",
-        { revision: 3, kind: "delete-slot", slotIndex: 1, shotCount: 2 },
         4,
       ),
     ).toBe("capture");
@@ -1324,7 +1308,7 @@ describe("Host-only Booth controls (Merge, delete slot, retake confirm, Đổi F
     expect(
       resolveStepAfterRemoteShotSync(
         "download",
-        { revision: 4, kind: "delete-slot", slotIndex: 2, shotCount: 2 },
+        { revision: 3, kind: "undo-last", shotCount: 2 },
         2,
       ),
     ).toBe("download");
@@ -1412,7 +1396,7 @@ describe("Host-only Booth controls (Merge, delete slot, retake confirm, Đổi F
     expect(grid.tiles[2].participant.identity).toBe("member-3");
     expect(grid.tiles[2].isHost).toBe(false);
 
-    // BoothCaptureStep renders old-host (camera OFF) as white blank member tile and marks only new-host as host.
+    // BoothCaptureStep excludes old-host (camera OFF) from capture grid while keeping them in participant list.
     const videoRef = React.createRef<HTMLVideoElement>();
     const transferHtml = renderToStaticMarkup(
       <BoothCaptureStep
@@ -1437,7 +1421,7 @@ describe("Host-only Booth controls (Merge, delete slot, retake confirm, Đổi F
         cameraActive
         cameraLoading={false}
         cameraErrorReason={null}
-        cameraActiveByIdentity={{ "new-host": true, "old-host": false, "member-3": true }}
+        camEnabledByIdentity={{ "new-host": true, "old-host": false, "member-3": true }}
         videoRef={videoRef}
         onToggleCamera={() => {}}
         onRetryCamera={() => {}}
@@ -1448,12 +1432,13 @@ describe("Host-only Booth controls (Merge, delete slot, retake confirm, Đổi F
         onChangeFrame={() => {}}
       />,
     );
+    expect(transferHtml).toContain('data-grid-pattern="1x2"');
     expect(transferHtml).toContain(
-      'data-identity="new-host" data-role="host" data-featured-host="true"',
+      'data-identity="new-host" data-role="host" data-featured-host="false"',
     );
-    expect(transferHtml).toContain(
-      'data-identity="old-host" data-role="member" data-featured-host="false" data-col-span="1" data-row-span="1" data-camera-state="off" data-blank-white="true"',
-    );
+    expect(transferHtml).not.toContain('data-slot="booth-camera-tile" data-identity="old-host"');
+    expect(transferHtml).toContain('data-slot="booth-participant-row" data-identity="old-host"');
+    expect(transferHtml).toContain("Tắt cam");
 
     // Monotonic merge never regresses readyResetNonce or shotSync.revision on stale DB reads.
     const currentSync = {
@@ -1466,7 +1451,7 @@ describe("Host-only Booth controls (Merge, delete slot, retake confirm, Đổi F
       framePresetId: "grid-2x2" as const,
       effectId: "bw" as const,
       readyResetNonce: 2,
-      shotSync: { revision: 1, kind: "delete-slot" as const, slotIndex: 0, shotCount: 3 },
+      shotSync: { revision: 1, kind: "undo-last" as const, shotCount: 3 },
     };
     expect(mergeMonotonicRoomSyncSettings(currentSync, staleIncoming)).toEqual(currentSync);
 
@@ -1505,5 +1490,544 @@ describe("Host-only Booth controls (Merge, delete slot, retake confirm, Đổi F
       cursor = cursor.child as Record<string, unknown>;
     }
     expect(cursor.arr).toEqual(["keep", 42]);
+  });
+
+  test("syncs camera streams (RemoteMediaTrack + camEnabledByIdentity) and excludes camera-off members from grid", () => {
+    const roomId = "room-cam-sync";
+    setMockRoomCamEnabled(roomId, "host-quan", true);
+    setMockRoomCamEnabled(roomId, "member-cam-on", true);
+    setMockRoomCamEnabled(roomId, "member-cam-off", false);
+
+    expect(getMockRoomMetadata(roomId).camEnabledByIdentity).toEqual({
+      "host-quan": true,
+      "member-cam-on": true,
+      "member-cam-off": false,
+    });
+
+    const threePeers: readonly RoomParticipant[] = [
+      { identity: "host-quan", attributes: { role: "host" } },
+      { identity: "member-cam-on", attributes: { role: "member" } },
+      { identity: "member-cam-off", attributes: { role: "member" } },
+    ];
+
+    const gridFiltered = filterBoothGridParticipants(
+      threePeers,
+      "host-quan",
+      getMockRoomMetadata(roomId).camEnabledByIdentity,
+    );
+    expect(gridFiltered.map((p) => p.identity)).toEqual(["host-quan", "member-cam-on"]);
+
+    const gridLayout = computeBoothCameraGrid(
+      threePeers,
+      "host-quan",
+      getMockRoomMetadata(roomId).camEnabledByIdentity,
+    );
+    expect(gridLayout.pattern).toBe("1x2");
+    expect(gridLayout.tiles).toHaveLength(2);
+
+    const fakeRemoteTrack: RemoteMediaTrack = {
+      participantIdentity: "member-cam-on",
+      trackId: "trk-member-on",
+      track: {} as MediaStreamTrack,
+      attach: () => {},
+      detach: () => {},
+    };
+    const videoRef = React.createRef<HTMLVideoElement>();
+    const html = renderToStaticMarkup(
+      <BoothCaptureStep
+        mode="group"
+        roomCode="ABCxyz"
+        currentIdentity="host-quan"
+        hostIdentity="host-quan"
+        participants={threePeers}
+        readyByIdentity={{}}
+        localReady={false}
+        onToggleReady={() => {}}
+        isRoomLocked={false}
+        onToggleLockRoom={() => {}}
+        onKickParticipant={() => {}}
+        permissions={resolveRoomPermissions({ userId: "host-quan", hostId: "host-quan" })}
+        activeFrame={getRoomFramePreset("vertical-4")}
+        shots={[]}
+        activeEffectId="original"
+        onSelectEffect={() => {}}
+        countdown={null}
+        flashActive={false}
+        cameraActive
+        cameraLoading={false}
+        cameraErrorReason={null}
+        camEnabledByIdentity={{ "host-quan": true, "member-cam-on": true, "member-cam-off": false }}
+        remoteTracksByIdentity={{ "member-cam-on": fakeRemoteTrack }}
+        videoRef={videoRef}
+        onToggleCamera={() => {}}
+        onRetryCamera={() => {}}
+        onStartAutoCapture={() => {}}
+        onStartSingleCapture={() => {}}
+        onContinueToResult={() => {}}
+        onRetakeAll={() => {}}
+        onChangeFrame={() => {}}
+      />,
+    );
+    expect(html).toContain('data-slot="booth-remote-video" data-identity="member-cam-on"');
+    expect(html).not.toContain('data-slot="booth-camera-tile" data-identity="member-cam-off"');
+    expect(html).toContain('data-slot="booth-participant-row" data-identity="member-cam-off"');
+    expect(html).toContain("Tắt cam");
+    expect(html).toContain("Bật cam");
+  });
+
+  test("persists readyByIdentity for late joiners, syncs roomMode for members, and shows camera error only in popup state", () => {
+    const roomId = "room-late-ready";
+    setMockRoomReady(roomId, "host-quan", true);
+    setMockRoomReady(roomId, "member-early", true);
+    setMockRoomMode(roomId, "group");
+
+    expect(getMockRoomMetadata(roomId).readyByIdentity).toEqual({
+      "host-quan": true,
+      "member-early": true,
+    });
+    expect(getMockRoomMetadata(roomId).roomMode).toBe("group");
+
+    // Newly joined peer detection skips self & previously seen peers.
+    const newlyJoined = detectNewlyJoinedParticipantIds(
+      new Set(["host-quan", "member-early"]),
+      [
+        { identity: "host-quan", attributes: { role: "host" } },
+        { identity: "member-early", attributes: { role: "member" } },
+        { identity: "member-late", attributes: { role: "member" } },
+      ],
+      "host-quan",
+    );
+    expect(newlyJoined).toEqual(["member-late"]);
+
+    // readyReset clears persisted readyByIdentity.
+    bumpMockRoomReadyReset(roomId);
+    expect(getMockRoomMetadata(roomId).readyByIdentity).toEqual({});
+
+    // Member entering room with stale mode="solo" prop still displays "Chụp nhóm - member" when roomMode is synced.
+    expect(parseRoomSyncSettings({ roomMode: "group", framePresetId: "vertical-4" })).toEqual({
+      roomMode: "group",
+      framePresetId: "vertical-4",
+    });
+    const memberSyncedHtml = renderToStaticMarkup(
+      <ToastProvider>
+        <RoomLobbyFlow
+          roomId={roomId}
+          mode="solo"
+          currentUserId="member-late"
+          initialHostId="host-quan"
+          initialRole="member"
+          initialStep="frame"
+          initialRoomSettings={{ roomMode: "group", framePresetId: "vertical-4" }}
+        />
+      </ToastProvider>,
+    );
+    expect(memberSyncedHtml).toContain("Chụp nhóm - member");
+
+    // Camera error on BoothCaptureStep opens dialog state without inline permission box.
+    const videoRef = React.createRef<HTMLVideoElement>();
+    const boothErrHtml = renderToStaticMarkup(
+      <BoothCaptureStep
+        mode="group"
+        roomCode="ABCxyz"
+        currentIdentity="host-quan"
+        hostIdentity="host-quan"
+        participants={SAMPLE_PARTICIPANTS}
+        readyByIdentity={{}}
+        localReady={false}
+        onToggleReady={() => {}}
+        isRoomLocked={false}
+        onToggleLockRoom={() => {}}
+        onKickParticipant={() => {}}
+        permissions={resolveRoomPermissions({ userId: "host-quan", hostId: "host-quan" })}
+        activeFrame={getRoomFramePreset("vertical-4")}
+        shots={[]}
+        activeEffectId="original"
+        onSelectEffect={() => {}}
+        countdown={null}
+        flashActive={false}
+        cameraActive={false}
+        cameraLoading={false}
+        cameraErrorReason="in-use"
+        videoRef={videoRef}
+        onToggleCamera={() => {}}
+        onRetryCamera={() => {}}
+        onDismissCameraError={() => {}}
+        onStartAutoCapture={() => {}}
+        onStartSingleCapture={() => {}}
+        onContinueToResult={() => {}}
+        onRetakeAll={() => {}}
+        onChangeFrame={() => {}}
+      />,
+    );
+    expect(boothErrHtml).toContain('data-camera-error-dialog="open"');
+    expect(boothErrHtml).not.toContain('data-slot="camera-permission-guide"');
+
+    // Step 03 also omits per-slot delete buttons and renders Retake All label.
+    const hostResultHtml = renderToStaticMarkup(
+      <StripResultStep
+        mode="group"
+        roomCode="ABCxyz"
+        activeFrame={getRoomFramePreset("vertical-4")}
+        shots={SAMPLE_SHOTS}
+        activeEffectId="original"
+        canSelectFrame
+        canRetake
+        onSelectFrame={() => {}}
+        onDownload={() => {}}
+        onShare={() => {}}
+        onRetake={() => {}}
+      />,
+    );
+    expect(hostResultHtml).not.toContain('data-slot="strip-delete-slot-button"');
+    expect(hostResultHtml).toContain("Chụp lại tất cả");
+  });
+
+  test("stabilizes remote video track wrappers across snapshots and filters non-video/ended/self tracks", () => {
+    const liveTrackA = { id: "vid-a", kind: "video", readyState: "live" } as MediaStreamTrack;
+    const liveTrackB = { id: "vid-b", kind: "video", readyState: "live" } as MediaStreamTrack;
+    const liveTrackAReplaced = {
+      id: "vid-a-2",
+      kind: "video",
+      readyState: "live",
+    } as MediaStreamTrack;
+    const endedTrack = { id: "vid-ended", kind: "video", readyState: "ended" } as MediaStreamTrack;
+    const audioTrack = { id: "aud-1", kind: "audio", readyState: "live" } as MediaStreamTrack;
+
+    const firstWrapperA: RemoteMediaTrack = {
+      participantIdentity: "member-a",
+      trackId: "TR_A1",
+      track: liveTrackA,
+      attach: vi.fn(),
+      detach: vi.fn(),
+    };
+    const firstWrapperB: RemoteMediaTrack = {
+      participantIdentity: "member-b",
+      trackId: "TR_B1",
+      track: liveTrackB,
+      attach: vi.fn(),
+      detach: vi.fn(),
+    };
+    const selfWrapper: RemoteMediaTrack = {
+      participantIdentity: "host-quan",
+      trackId: "TR_SELF",
+      track: liveTrackA,
+      attach: vi.fn(),
+      detach: vi.fn(),
+    };
+    const audioWrapper: RemoteMediaTrack = {
+      participantIdentity: "member-c",
+      trackId: "TR_AUD",
+      track: audioTrack,
+      attach: vi.fn(),
+      detach: vi.fn(),
+    };
+    const endedWrapper: RemoteMediaTrack = {
+      participantIdentity: "member-d",
+      trackId: "TR_END",
+      track: endedTrack,
+      attach: vi.fn(),
+      detach: vi.fn(),
+    };
+
+    const initial = mergeStableRemoteVideoTracks(
+      {},
+      [firstWrapperA, firstWrapperB, selfWrapper, audioWrapper, endedWrapper],
+      "host-quan",
+    );
+    expect(Object.keys(initial)).toEqual(["member-a", "member-b"]);
+    expect(initial["member-a"]).toBe(firstWrapperA);
+    expect(initial["member-b"]).toBe(firstWrapperB);
+
+    // Passing brand-new wrapper objects with identical trackId & track returns the exact same map reference.
+    const refreshedSame = mergeStableRemoteVideoTracks(
+      initial,
+      [
+        { ...firstWrapperA, attach: vi.fn(), detach: vi.fn() },
+        { ...firstWrapperB, attach: vi.fn(), detach: vi.fn() },
+      ],
+      "host-quan",
+    );
+    expect(refreshedSame).toBe(initial);
+    expect(refreshedSame["member-a"]).toBe(firstWrapperA);
+    expect(refreshedSame["member-b"]).toBe(firstWrapperB);
+
+    // Replacing member-a with a new trackId keeps member-b's reference stable while updating member-a.
+    const replacedA: RemoteMediaTrack = {
+      participantIdentity: "member-a",
+      trackId: "TR_A2",
+      track: liveTrackAReplaced,
+      attach: vi.fn(),
+      detach: vi.fn(),
+    };
+    const afterReplace = mergeStableRemoteVideoTracks(
+      refreshedSame,
+      [replacedA, { ...firstWrapperB }],
+      "host-quan",
+    );
+    expect(afterReplace).not.toBe(refreshedSame);
+    expect(afterReplace["member-a"]).toBe(replacedA);
+    expect(afterReplace["member-b"]).toBe(firstWrapperB);
+
+    // Removing member-b prunes it cleanly.
+    const afterRemove = mergeStableRemoteVideoTracks(afterReplace, [replacedA], "host-quan");
+    expect(Object.keys(afterRemove)).toEqual(["member-a"]);
+  });
+
+  test("reconciles remote video attachment without re-attaching unchanged trackId and tolerates detach errors", () => {
+    const mediaTrack1 = { id: "m-1", kind: "video", readyState: "live" } as MediaStreamTrack;
+    const mediaTrack2 = { id: "m-2", kind: "video", readyState: "live" } as MediaStreamTrack;
+    const attach1 = vi.fn();
+    const detach1 = vi.fn();
+    const attach2 = vi.fn();
+    const detach2 = vi.fn(() => {
+      throw new Error("already disposed");
+    });
+
+    const play = vi.fn(() => Promise.reject(new Error("autoplay blocked")));
+    const fakeVideo = { paused: false, play } as unknown as HTMLVideoElement;
+
+    const wrapper1: RemoteMediaTrack = {
+      participantIdentity: "member-a",
+      trackId: "TR_1",
+      track: mediaTrack1,
+      attach: attach1,
+      detach: detach1,
+    };
+
+    const first = syncRemoteVideoAttachment(null, fakeVideo, wrapper1);
+    expect(first).not.toBeNull();
+    expect(attach1).toHaveBeenCalledExactlyOnceWith(fakeVideo);
+    expect(detach1).not.toHaveBeenCalled();
+    expect(play).toHaveBeenCalledTimes(1);
+
+    // Brand-new wrapper object with identical trackId & mediaTrack does not detach or re-attach.
+    const wrapper1Clone: RemoteMediaTrack = {
+      participantIdentity: "member-a",
+      trackId: "TR_1",
+      track: mediaTrack1,
+      attach: vi.fn(),
+      detach: vi.fn(),
+    };
+    const same = syncRemoteVideoAttachment(first, fakeVideo, wrapper1Clone);
+    expect(same).toBe(first);
+    expect(detach1).not.toHaveBeenCalled();
+    expect(wrapper1Clone.attach).not.toHaveBeenCalled();
+
+    // Switching to a new trackId detaches old track and attaches new track.
+    const wrapper2: RemoteMediaTrack = {
+      participantIdentity: "member-a",
+      trackId: "TR_2",
+      track: mediaTrack2,
+      attach: attach2,
+      detach: detach2,
+    };
+    const swapped = syncRemoteVideoAttachment(same, fakeVideo, wrapper2);
+    expect(detach1).toHaveBeenCalledExactlyOnceWith(fakeVideo);
+    expect(attach2).toHaveBeenCalledExactlyOnceWith(fakeVideo);
+    expect(swapped?.trackId).toBe("TR_2");
+
+    // Unmounting detaches and swallows errors thrown by disposed LiveKit tracks.
+    expect(() => syncRemoteVideoAttachment(swapped, null, null)).not.toThrow();
+    expect(detach2).toHaveBeenCalledExactlyOnceWith(fakeVideo);
+  });
+
+  test("gates virtual test camera to non-production, renders UI controls cleanly, and creates a 15fps canvas stream", () => {
+    expect(canUseVirtualTestCamera("development")).toBe(true);
+    expect(canUseVirtualTestCamera("test")).toBe(true);
+    expect(canUseVirtualTestCamera("production")).toBe(false);
+
+    expect(hashIdentityToHue("host-quan")).toBe(hashIdentityToHue("host-quan"));
+    expect(hashIdentityToHue("host-quan")).toBeGreaterThanOrEqual(0);
+    expect(hashIdentityToHue("host-quan")).toBeLessThan(360);
+
+    // Non-production UI renders Virtual Camera buttons when camera is OFF and Test cam badge when ON.
+    const videoRef = React.createRef<HTMLVideoElement>();
+    const boothVirtualOffHtml = renderToStaticMarkup(
+      <BoothCaptureStep
+        mode="group"
+        roomCode="ABCxyz"
+        currentIdentity="member-linh"
+        hostIdentity="host-quan"
+        participants={SAMPLE_PARTICIPANTS}
+        readyByIdentity={{}}
+        localReady={false}
+        onToggleReady={() => {}}
+        isRoomLocked={false}
+        onToggleLockRoom={() => {}}
+        onKickParticipant={() => {}}
+        permissions={resolveRoomPermissions({ userId: "member-linh", hostId: "host-quan" })}
+        activeFrame={getRoomFramePreset("vertical-4")}
+        shots={[]}
+        activeEffectId="original"
+        onSelectEffect={() => {}}
+        countdown={null}
+        flashActive={false}
+        cameraActive={false}
+        cameraLoading={false}
+        cameraErrorReason={null}
+        videoRef={videoRef}
+        onToggleCamera={() => {}}
+        onStartVirtualCamera={() => {}}
+        onRetryCamera={() => {}}
+        onStartAutoCapture={() => {}}
+        onStartSingleCapture={() => {}}
+        onContinueToResult={() => {}}
+        onRetakeAll={() => {}}
+        onChangeFrame={() => {}}
+      />,
+    );
+    expect(boothVirtualOffHtml).toContain('data-slot="booth-virtual-camera-button"');
+    expect(boothVirtualOffHtml).toContain("Camera giả lập (Test)");
+    expect(boothVirtualOffHtml).not.toMatch(/#[0-9a-fA-F]{3,8}/);
+
+    const boothVirtualOnHtml = renderToStaticMarkup(
+      <BoothCaptureStep
+        mode="group"
+        roomCode="ABCxyz"
+        currentIdentity="member-linh"
+        hostIdentity="host-quan"
+        participants={SAMPLE_PARTICIPANTS}
+        readyByIdentity={{}}
+        localReady={false}
+        onToggleReady={() => {}}
+        isRoomLocked={false}
+        onToggleLockRoom={() => {}}
+        onKickParticipant={() => {}}
+        permissions={resolveRoomPermissions({ userId: "member-linh", hostId: "host-quan" })}
+        activeFrame={getRoomFramePreset("vertical-4")}
+        shots={[]}
+        activeEffectId="original"
+        onSelectEffect={() => {}}
+        countdown={null}
+        flashActive={false}
+        cameraActive
+        isVirtualCamera
+        cameraLoading={false}
+        cameraErrorReason={null}
+        videoRef={videoRef}
+        onToggleCamera={() => {}}
+        onStartVirtualCamera={() => {}}
+        onRetryCamera={() => {}}
+        onStartAutoCapture={() => {}}
+        onStartSingleCapture={() => {}}
+        onContinueToResult={() => {}}
+        onRetakeAll={() => {}}
+        onChangeFrame={() => {}}
+      />,
+    );
+    expect(boothVirtualOnHtml).not.toContain('data-slot="booth-virtual-camera-button"');
+    expect(boothVirtualOnHtml).toContain('data-slot="booth-virtual-camera-badge"');
+    expect(boothVirtualOnHtml).toContain("Test cam");
+
+    // Production behavior: omitting onStartVirtualCamera hides virtual camera controls completely.
+    const dialogProdHtml = renderToStaticMarkup(
+      <CameraPermissionDialogBody errorReason="in-use" onRetry={() => {}} onClose={() => {}} />,
+    );
+    expect(dialogProdHtml).not.toContain('data-slot="camera-permission-virtual-cam"');
+
+    const dialogDevHtml = renderToStaticMarkup(
+      <CameraPermissionDialogBody
+        errorReason="in-use"
+        onRetry={() => {}}
+        onClose={() => {}}
+        onUseVirtualCamera={() => {}}
+      />,
+    );
+    expect(dialogDevHtml).toContain('data-slot="camera-permission-virtual-cam"');
+    expect(dialogDevHtml).toContain("Dùng Camera giả lập (Test)");
+    expect(dialogDevHtml).not.toMatch(/#[0-9a-fA-F]{3,8}/);
+
+    // Step 01 also exposes the virtual camera button when enabled.
+    const step1VirtualHtml = renderToStaticMarkup(
+      <LobbyFrameStep
+        mode="group"
+        selectedFrameId="vertical-4"
+        onSelectFrame={() => {}}
+        permissions={resolveRoomPermissions({ userId: "host-quan", hostId: "host-quan" })}
+        cameraActive={false}
+        cameraLoading={false}
+        cameraErrorReason={null}
+        onToggleCamera={() => {}}
+        onStartVirtualCamera={() => {}}
+        onRetryCamera={() => {}}
+        micEnabled
+        onToggleMic={() => {}}
+        isReady={false}
+        onToggleReady={() => {}}
+        readyCount={0}
+        participantCount={2}
+        onProceedToCapture={() => {}}
+      />,
+    );
+    expect(step1VirtualHtml).toContain('data-slot="lobby-virtual-camera-button"');
+    expect(step1VirtualHtml).toContain("Camera giả lập (Test)");
+
+    // Exercise createVirtualCameraStream with mocked browser canvas.captureStream(15).
+    const fillRect = vi.fn();
+    const fillText = vi.fn();
+    const mockContext = {
+      createLinearGradient: vi.fn(() => ({ addColorStop: vi.fn() })),
+      fillRect,
+      strokeRect: vi.fn(),
+      fillText,
+      save: vi.fn(),
+      restore: vi.fn(),
+      beginPath: vi.fn(),
+      arc: vi.fn(),
+      fill: vi.fn(),
+      stroke: vi.fn(),
+      fillStyle: "",
+      strokeStyle: "",
+      lineWidth: 1,
+      font: "",
+      textAlign: "left",
+      textBaseline: "middle",
+    };
+    let trackState: MediaStreamTrackState = "live";
+    const trackStop = vi.fn(() => {
+      trackState = "ended";
+    });
+    const fakeTrack = {
+      id: "virtual-track-1",
+      kind: "video",
+      get readyState() {
+        return trackState;
+      },
+      stop: trackStop,
+      addEventListener: vi.fn(),
+      removeEventListener: vi.fn(),
+    } as unknown as MediaStreamTrack;
+    const fakeStream = {
+      getVideoTracks: () => [fakeTrack],
+      getTracks: () => [fakeTrack],
+    } as unknown as MediaStream;
+    const captureStream = vi.fn(() => fakeStream);
+    const fakeCanvas = {
+      width: 0,
+      height: 0,
+      getContext: vi.fn(() => mockContext),
+      captureStream,
+    };
+    const clearIntervalSpy = vi.fn();
+    const setIntervalSpy = vi.fn(() => 99);
+
+    vi.stubGlobal("document", { createElement: vi.fn(() => fakeCanvas) });
+    vi.stubGlobal("window", { setInterval: setIntervalSpy, clearInterval: clearIntervalSpy });
+    try {
+      const handle = createVirtualCameraStream({ identity: "member-test", role: "member" });
+      expect(captureStream).toHaveBeenCalledWith(15);
+      expect(handle.stream).toBe(fakeStream);
+      expect(fillRect).toHaveBeenCalled();
+      expect(fillText).toHaveBeenCalledWith("member-test", expect.any(Number), expect.any(Number));
+      expect(setIntervalSpy).toHaveBeenCalledTimes(1);
+
+      handle.stop();
+      expect(clearIntervalSpy).toHaveBeenCalledWith(99);
+      expect(trackStop).toHaveBeenCalledTimes(1);
+      expect(fakeCanvas.width).toBe(0);
+      expect(fakeCanvas.height).toBe(0);
+    } finally {
+      vi.unstubAllGlobals();
+    }
   });
 });

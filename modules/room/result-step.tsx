@@ -194,7 +194,7 @@ export function StripResultStep({
                     onClick={() => setRetakeConfirmOpen(true)}
                   >
                     <RotateCcw className="size-4" aria-hidden="true" />
-                    <span>Chụp lại</span>
+                    <span>Chụp lại tất cả</span>
                   </Button>
                 ) : null}
               </div>
@@ -207,7 +207,7 @@ export function StripResultStep({
         <Dialog open={retakeConfirmOpen} onOpenChange={setRetakeConfirmOpen}>
           <DialogContent data-slot="retake-confirm-dialog">
             <DialogHeader>
-              <DialogTitle>Xác nhận chụp lại từ đầu?</DialogTitle>
+              <DialogTitle>Xác nhận chụp lại tất cả?</DialogTitle>
               <DialogDescription>
                 Toàn bộ {shots.length} shot đã chụp sẽ bị xóa để bắt đầu lượt chụp mới. Thao tác này
                 không thể hoàn tác.

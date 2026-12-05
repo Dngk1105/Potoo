@@ -11,8 +11,18 @@ class MockRoom extends EventEmitter {
   localParticipant = {
     identity: "local",
     attributes: { role: "host" },
+    trackPublications: new Map<
+      string,
+      {
+        trackSid: string;
+        kind?: string;
+        isMuted?: boolean;
+        track?: { mediaStreamTrack?: MediaStreamTrack };
+      }
+    >(),
     publishData: vi.fn().mockResolvedValue(undefined),
     publishTrack: vi.fn().mockResolvedValue(undefined),
+    unpublishTrack: vi.fn().mockResolvedValue(undefined),
   };
   remoteParticipants = new Map();
   connect = vi.fn().mockImplementation(async () => {
@@ -28,12 +38,32 @@ class MockRoom extends EventEmitter {
 }
 vi.doMock("livekit-client", () => ({
   Room: MockRoom,
+  Track: {
+    Kind: {
+      Audio: "audio",
+      Video: "video",
+      Unknown: "unknown",
+    },
+    Source: {
+      Camera: "camera",
+      Microphone: "microphone",
+      ScreenShare: "screen_share",
+      ScreenShareAudio: "screen_share_audio",
+      Unknown: "unknown",
+    },
+  },
   RoomEvent: {
     ParticipantConnected: "participantConnected",
     ParticipantDisconnected: "participantDisconnected",
     ParticipantAttributesChanged: "participantAttributesChanged",
     TrackSubscribed: "trackSubscribed",
     TrackUnsubscribed: "trackUnsubscribed",
+    TrackPublished: "trackPublished",
+    TrackUnpublished: "trackUnpublished",
+    TrackMuted: "trackMuted",
+    TrackUnmuted: "trackUnmuted",
+    LocalTrackPublished: "localTrackPublished",
+    LocalTrackUnpublished: "localTrackUnpublished",
     Reconnected: "reconnected",
     Disconnected: "disconnected",
     DataReceived: "dataReceived",
@@ -108,11 +138,19 @@ describe("real realtime", () => {
     const unsubscribe = room.onRemoteTracksChanged(listener);
     await room.join({ roomId: "one" });
     const connection = sdk.rooms[0];
-    const track = {} as MediaStreamTrack;
+    const track = { kind: "video", readyState: "live" } as MediaStreamTrack;
     const attach = vi.fn();
     const detach = vi.fn();
     const publications = new Map([
-      ["track-1", { trackSid: "track-1", track: { mediaStreamTrack: track, attach, detach } }],
+      [
+        "track-1",
+        {
+          trackSid: "track-1",
+          kind: "video",
+          isMuted: false,
+          track: { mediaStreamTrack: track, attach, detach },
+        },
+      ],
     ]);
     connection.remoteParticipants.set("peer", {
       identity: "peer",
@@ -133,6 +171,231 @@ describe("real realtime", () => {
     await room.leave();
     expect(listener).toHaveBeenCalledTimes(4);
     unsubscribe();
+  });
+
+  it("filters remoteTracks to live unmuted video tracks and notifies on all track lifecycle events", async () => {
+    const { room } = createRealRealtime({
+      getCredentials: async () => ({ url: "url", token: "token" }),
+    });
+    const listener = vi.fn();
+    const unsubscribe = room.onRemoteTracksChanged(listener);
+    await room.join({ roomId: "one" });
+    const connection = sdk.rooms[0];
+
+    const liveVideo = { kind: "video", readyState: "live" } as MediaStreamTrack;
+    const endedVideo = { kind: "video", readyState: "ended" } as MediaStreamTrack;
+    const mutedVideo = { kind: "video", readyState: "live" } as MediaStreamTrack;
+    const liveAudio = { kind: "audio", readyState: "live" } as MediaStreamTrack;
+    const videoByTrackKindOnly = { kind: "video", readyState: "live" } as MediaStreamTrack;
+
+    const publications = new Map([
+      [
+        "audio-1",
+        {
+          trackSid: "audio-1",
+          kind: "audio",
+          isMuted: false,
+          track: { mediaStreamTrack: liveAudio, attach: vi.fn(), detach: vi.fn() },
+        },
+      ],
+      [
+        "video-ended",
+        {
+          trackSid: "video-ended",
+          kind: "video",
+          isMuted: false,
+          track: { mediaStreamTrack: endedVideo, attach: vi.fn(), detach: vi.fn() },
+        },
+      ],
+      [
+        "video-muted",
+        {
+          trackSid: "video-muted",
+          kind: "video",
+          isMuted: true,
+          track: { mediaStreamTrack: mutedVideo, attach: vi.fn(), detach: vi.fn() },
+        },
+      ],
+      [
+        "video-live",
+        {
+          trackSid: "video-live",
+          kind: "video",
+          isMuted: false,
+          track: { mediaStreamTrack: liveVideo, attach: vi.fn(), detach: vi.fn() },
+        },
+      ],
+      [
+        "video-by-media-kind",
+        {
+          trackSid: "video-by-media-kind",
+          kind: "unknown",
+          isMuted: false,
+          track: { mediaStreamTrack: videoByTrackKindOnly, attach: vi.fn(), detach: vi.fn() },
+        },
+      ],
+    ]);
+
+    connection.remoteParticipants.set("peer", {
+      identity: "peer",
+      trackPublications: publications,
+    });
+
+    expect(room.remoteTracks().map((item) => item.trackId)).toEqual([
+      "video-live",
+      "video-by-media-kind",
+    ]);
+
+    const callsBefore = listener.mock.calls.length;
+    connection.emit("trackPublished");
+    connection.emit("trackUnpublished");
+    connection.emit("trackMuted");
+    connection.emit("trackUnmuted");
+    connection.emit("localTrackPublished");
+    connection.emit("localTrackUnpublished");
+    expect(listener.mock.calls.length - callsBefore).toBe(6);
+
+    // Unmuting a previously muted video track exposes it again.
+    publications.get("video-muted")!.isMuted = false;
+    expect(room.remoteTracks().map((item) => item.trackId)).toEqual([
+      "video-muted",
+      "video-live",
+      "video-by-media-kind",
+    ]);
+
+    unsubscribe();
+    await room.leave();
+  });
+
+  it("unpublishes stale local publications on stop or republish and republishes on reconnect", async () => {
+    const { room } = createRealRealtime({
+      getCredentials: async () => ({ url: "url", token: "token" }),
+    });
+    await room.join({ roomId: "one" });
+    const connection = sdk.rooms[0];
+
+    const makeMockTrack = (id: string, kind: "video" | "audio" = "video") => {
+      const target = new EventTarget();
+      let state: MediaStreamTrackState = "live";
+      const track = {
+        id,
+        kind,
+        get readyState() {
+          return state;
+        },
+        stop() {
+          state = "ended";
+        },
+        addEventListener: target.addEventListener.bind(target),
+        removeEventListener: target.removeEventListener.bind(target),
+        dispatchEvent: target.dispatchEvent.bind(target),
+      };
+      return track as unknown as MediaStreamTrack;
+    };
+
+    let pubSeq = 0;
+    const allowedSources = new Set(["camera", "microphone"]);
+    connection.localParticipant.publishTrack.mockImplementation(
+      async (t: MediaStreamTrack, options?: { source?: string }) => {
+        // Mirror LiveKit server token grant `canPublishSources: [CAMERA, MICROPHONE]`.
+        if (!options?.source || !allowedSources.has(options.source)) {
+          throw new Error("failed to publish track, insufficient permissions");
+        }
+        const sid = `local-pub-${++pubSeq}`;
+        const pub = {
+          trackSid: sid,
+          kind: t.kind,
+          isMuted: false,
+          track: { mediaStreamTrack: t },
+        };
+        connection.localParticipant.trackPublications.set(sid, pub);
+        return pub;
+      },
+    );
+    connection.localParticipant.unpublishTrack.mockImplementation(async (target: unknown) => {
+      for (const [sid, pub] of [...connection.localParticipant.trackPublications.entries()]) {
+        if (pub.track === target || pub.track?.mediaStreamTrack === target) {
+          connection.localParticipant.trackPublications.delete(sid);
+        }
+      }
+    });
+
+    const track1 = makeMockTrack("cam-1");
+    await room.publishTrack(track1);
+    expect(connection.localParticipant.publishTrack).toHaveBeenCalledTimes(1);
+    expect(connection.localParticipant.publishTrack).toHaveBeenLastCalledWith(track1, {
+      source: "camera",
+    });
+    expect(connection.localParticipant.trackPublications.size).toBe(1);
+
+    // Calling publishTrack with the exact same live unmuted track is idempotent.
+    await room.publishTrack(track1);
+    expect(connection.localParticipant.publishTrack).toHaveBeenCalledTimes(1);
+
+    // Stopping track1 automatically unpublishes it from LiveKit with stopOnUnpublish=false.
+    track1.stop();
+    await vi.waitFor(() => {
+      expect(connection.localParticipant.unpublishTrack).toHaveBeenCalledTimes(1);
+    });
+    expect(connection.localParticipant.unpublishTrack).toHaveBeenCalledWith(
+      expect.objectContaining({ mediaStreamTrack: track1 }),
+      false,
+    );
+    expect(connection.localParticipant.trackPublications.size).toBe(0);
+
+    // Explicitly passing the already-stopped track again is a safe idempotent no-op.
+    await room.publishTrack(track1);
+    expect(connection.localParticipant.unpublishTrack).toHaveBeenCalledTimes(1);
+
+    // Publishing track2 succeeds cleanly; replacing with track3 unpublishes track2 first.
+    const track2 = makeMockTrack("cam-2");
+    await room.publishTrack(track2);
+    expect(connection.localParticipant.publishTrack).toHaveBeenCalledTimes(2);
+    expect(connection.localParticipant.trackPublications.size).toBe(1);
+
+    const track3 = makeMockTrack("cam-3");
+    await room.publishTrack(track3);
+    expect(connection.localParticipant.unpublishTrack).toHaveBeenCalledTimes(2);
+    expect(connection.localParticipant.publishTrack).toHaveBeenCalledTimes(3);
+    expect(
+      [...connection.localParticipant.trackPublications.values()].map(
+        (p) => p.track?.mediaStreamTrack,
+      ),
+    ).toEqual([track3]);
+
+    // Audio tracks are published with Track.Source.Microphone and do not unpublish video tracks.
+    const micTrack = makeMockTrack("mic-1", "audio");
+    await room.publishTrack(micTrack);
+    expect(connection.localParticipant.publishTrack).toHaveBeenLastCalledWith(micTrack, {
+      source: "microphone",
+    });
+    expect(connection.localParticipant.trackPublications.size).toBe(2);
+
+    // If LiveKit reconnects and track3 was lost from localPublications, adapter automatically republishes it.
+    connection.localParticipant.trackPublications.clear();
+    connection.emit("reconnected");
+    await vi.waitFor(() => {
+      expect(connection.localParticipant.publishTrack).toHaveBeenCalledTimes(6);
+    });
+    expect(connection.localParticipant.publishTrack).toHaveBeenCalledWith(track3, {
+      source: "camera",
+    });
+    expect(connection.localParticipant.publishTrack).toHaveBeenCalledWith(micTrack, {
+      source: "microphone",
+    });
+
+    // Publishing an already-ended video track unpublishes only the video track and leaves audio intact.
+    const endedTrack = makeMockTrack("cam-ended");
+    endedTrack.stop();
+    await room.publishTrack(endedTrack);
+    expect(connection.localParticipant.publishTrack).toHaveBeenCalledTimes(6);
+    expect(
+      [...connection.localParticipant.trackPublications.values()].map(
+        (p) => p.track?.mediaStreamTrack,
+      ),
+    ).toEqual([micTrack]);
+
+    await room.leave();
   });
 
   it("issues, publishes and claims locally; receiver trusts only verification", async () => {

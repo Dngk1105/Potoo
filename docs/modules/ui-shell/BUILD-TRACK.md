@@ -30,6 +30,52 @@ Nguồn mã việc: Google Sheet "Checklist khung". Sheet và file này lệch n
 
 ## 3. Nhật ký phiên
 
+### 2026-12-05 (16:20): Sửa vòng đời track LiveKit, ổn định video remote và thêm Camera giả lập (Test)
+
+**Người / agent:** Quân / Antigravity
+
+| Việc | Trạng thái |
+|---|---|
+| Sửa `core/adapters/real/realtime.ts`: lọc `remoteTracks()` chỉ trả về track video còn `live` và không bị mute; lắng nghe thêm `TrackPublished`, `TrackUnpublished`, `TrackMuted`, `TrackUnmuted`, `LocalTrackPublished`, `LocalTrackUnpublished`; truyền `{ source: Track.Source.Camera \| Track.Source.Microphone }` khi gọi `localParticipant.publishTrack()` khớp quyền `canPublishSources` trong LiveKit token; tự `unpublishTrack(..., false)` khi dừng track hoặc re-publish track mới và tự publish lại khi `Reconnected` (giữ nguyên `core/contracts/`) | [x] |
+| Bổ sung unit test trong `core/adapters/real/realtime.test.ts` (22 tests) cho lọc track video/audio/ended/muted, đủ 6 sự kiện track mới, cổng quyền `canPublishSources` (`camera`/`microphone`), tự unpublish khi stop/re-publish và tự re-publish khi `Reconnected` | [x] |
+| Ổn định `RemoteParticipantVideo` trong `modules/room/booth-step.tsx` qua `syncRemoteVideoAttachment()` và `useEffect` phụ thuộc `[trackId, mediaTrack]` kèm gọi `element.play().catch(() => {})` an toàn và `try/catch` khi `detach`, tránh `detach`/`attach` lại liên tục khi `syncRemoteTracks()` chạy | [x] |
+| Sửa luồng publish/stop camera (tránh race khi `publishTrack` đang in-flight, báo toast khi publish lỗi trên `real`, gửi track đã `ended` để đảm bảo unpublish khi `stopCamera()`, không gán lại `srcObject` thừa) và thêm **Camera giả lập (Test)** (`modules/room/virtual-camera.ts` dùng `<canvas>.captureStream(15)`, chỉ bật ngoài `production`) trong `modules/room/room-lobby-flow.tsx`, `booth-step.tsx`, `frame-step.tsx`, `camera-permission-dialog.tsx`, `index.ts` | [x] |
+| Bổ sung unit test trong `modules/room/room-lobby-flow.test.tsx` (26 tests) cho `mergeStableRemoteVideoTracks`, `syncRemoteVideoAttachment`, `canUseVirtualTestCamera`, `createVirtualCameraStream` và nút Camera giả lập (Test) | [x] |
+
+**Kiểm chứng:**
+- `npm run format` và `npm run format:check`: `All matched files use Prettier code style!` (exit 0)
+- `npm run lint`: 0 errors (exit 0; 372 warnings từ file bên ngoài trong `.agent/skills/impeccable/scripts/`)
+- `npm run typecheck`: `next typegen && tsc --noEmit` — `✓ Types generated successfully` (exit 0)
+- `npm test`: `53 passed | 4 skipped (57)` test files, `492 passed | 4 skipped (496)` tests (5.68s; gồm `22 passed` trong `core/adapters/real/realtime.test.ts` và `26 passed` trong `modules/room/room-lobby-flow.test.tsx`, 4 integration test local skip)
+- `npm run build`: `✓ Compiled successfully in 5.1s`, `Finished TypeScript in 6.4s`, `✓ Generating static pages using 15 workers (17/17) in 1328ms` (exit 0)
+- `git diff --stat -- core/contracts/`: rỗng (không sửa `core/contracts/`)
+
+**Cần follow-up:** kiểm thử thực tế nhiều tab (2–8 tab) với `npm run livekit` + Supabase local dùng webcam thật kết hợp Camera giả lập (Test) và xác nhận `captureCompositeShot` ghép đúng khung hình từ các `<video>` remote, rồi hoàn tất `K5-08`.
+
+### 2026-12-05 (14:15): Đồng bộ camera hướng A, trạng thái `READY` cho người vào sau, `roomMode` và khóa xóa từng `slot`
+
+**Người / agent:** Quân / Antigravity
+
+| Việc | Trạng thái |
+|---|---|
+| Đồng bộ luồng camera (`RoomPort.publishTrack`, `RoomPort.remoteTracks()`, `onRemoteTracksChanged`, `camEnabledByIdentity`) giữa các peer trong `modules/room/room-lobby-flow.tsx`, `booth-step.tsx` và `mock-room-store.ts` | [x] |
+| Loại `member` tắt camera khỏi lưới camera chụp (`filterBoothGridParticipants`, `computeBoothCameraGrid`) và khỏi ảnh ghép `shot`/`strip`, giữ đầy đủ trong danh sách thành viên với trạng thái `Tắt cam` | [x] |
+| Lưu `readyByIdentity` trong `mock-room-store.ts` (reset khi đổi frame/session) và phát lại `READY` qua `RoomBus` khi `detectNewlyJoinedParticipantIds` thấy thành viên mới vào sau | [x] |
+| Lưu và đồng bộ `roomMode` (`solo` \| `couple` \| `group`) qua `ArchiveLobbyHub`, `rooms.settings`, `app/room/[id]/lobby/page.tsx` và `RoomLobbyFlow` để `member` luôn thấy đúng huy hiệu chế độ (ví dụ `Chụp nhóm - member`) | [x] |
+| Bọc `CameraPermissionGuide` trong popup `Dialog` (`modules/room/camera-permission-dialog.tsx`) có nút `×` / `Đóng` và `Thử lại`, bỏ hiển thị inline ở bước `01` và bước `02` | [x] |
+| Bỏ hoàn toàn nút xóa từng `slot` riêng lẻ (`StripPreview`, `BoothCaptureStep`, `StripResultStep`, `types.ts`), giữ cho `host` nút `Hoàn tác ảnh vừa chụp` (undo đúng 1 `shot` gần nhất qua `canUndoLastShot`) và `Chụp lại tất cả` (`Dialog` xác nhận) | [x] |
+| Bổ sung unit test Vitest trong `modules/room/room-lobby-flow.test.tsx` (23 tests) và cập nhật `docs/modules/ui-shell/README.md`, `docs/modules/ui-shell/screens.md` | [x] |
+
+**Kiểm chứng:**
+- `npm run format` và `npm run format:check`: `All matched files use Prettier code style!` (exit 0)
+- `npm run lint`: 0 errors (exit 0; 372 warnings từ file bên ngoài trong `.agent/skills/impeccable/scripts/`)
+- `npm run typecheck`: `next typegen && tsc --noEmit` — `✓ Types generated successfully` (exit 0)
+- `npm test`: `53 passed | 4 skipped (57)` test files, `487 passed | 4 skipped (491)` tests (6.02s; gồm `23 passed` trong `modules/room/room-lobby-flow.test.tsx`, 4 integration test local skip)
+- `npm run build`: `✓ Compiled successfully in 6.4s`, `Finished TypeScript in 9.9s`, `✓ Generating static pages using 15 workers (17/17) in 1824ms` (exit 0)
+- `git diff --stat -- core/contracts/ core/adapters/`: rỗng (không sửa `core/contracts/` và `core/adapters/`)
+
+**Cần follow-up:** kiểm thử thực tế 2–8 trình duyệt với LiveKit và Supabase local đang chạy, rồi tiếp tục `K5-08` responsive mobile/laptop.
+
 ### 2026-12-02 (21:55): Tách Trang chủ tối giản và hoàn thiện 16 điểm luồng `lobby` / `booth`
 
 **Người / agent:** Quân / Antigravity

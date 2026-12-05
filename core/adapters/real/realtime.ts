@@ -1,4 +1,4 @@
-import { Room, RoomEvent as LiveKitEvent, type Participant } from "livekit-client";
+import { Room, RoomEvent as LiveKitEvent, Track, type Participant } from "livekit-client";
 import type {
   RoomBus,
   RoomEvent,
@@ -58,6 +58,47 @@ function participantSnapshot(participant: Participant): RoomParticipant | undefi
   if (role !== "host" && role !== "member") return;
   return { identity: participant.identity, attributes: { ...participant.attributes, role } };
 }
+
+type TrackKindName = "audio" | "video";
+
+function isTrackEnded(track: MediaStreamTrack): boolean {
+  return track.readyState === "ended";
+}
+
+function resolveTrackKind(value: { kind?: string } | undefined): TrackKindName | undefined {
+  const kind = value?.kind;
+  if (!kind) return undefined;
+  const videoKind = Track?.Kind?.Video ?? "video";
+  const audioKind = Track?.Kind?.Audio ?? "audio";
+  if (kind === videoKind || kind === "video") return "video";
+  if (kind === audioKind || kind === "audio") return "audio";
+  return undefined;
+}
+
+function resolvePublishSource(kind: TrackKindName | undefined): Track.Source | undefined {
+  if (kind === "video") {
+    return (Track?.Source?.Camera ?? "camera") as Track.Source;
+  }
+  if (kind === "audio") {
+    return (Track?.Source?.Microphone ?? "microphone") as Track.Source;
+  }
+  return undefined;
+}
+
+type PublicationLike = {
+  kind?: string;
+  isMuted?: boolean;
+  track?: { mediaStreamTrack?: MediaStreamTrack };
+};
+
+type LocalParticipantWithTracks = {
+  trackPublications?: Map<string, PublicationLike>;
+  publishTrack: (
+    track: MediaStreamTrack,
+    options?: { source?: Track.Source },
+  ) => Promise<PublicationLike | undefined>;
+  unpublishTrack?: (track: unknown, stopOnUnpublish?: boolean) => Promise<unknown>;
+};
 
 /** Create a room and bus sharing one LiveKit connection. */
 export function createRealRealtime({
@@ -142,9 +183,12 @@ export function createRealRealtime({
     return pending;
   }
   let operations = Promise.resolve();
+  let trackOperations = Promise.resolve();
   const changes = new Set<() => void>();
   const trackChanges = new Set<() => void>();
   const deliveries = new EventTarget();
+  const localTrackWatchers = new WeakMap<Room, Map<MediaStreamTrack, () => void>>();
+  const desiredLocalTracks = new WeakMap<Room, Map<TrackKindName, MediaStreamTrack>>();
   const notify = () => changes.forEach((listener) => listener());
   const notifyTracks = () => trackChanges.forEach((listener) => listener());
   const enqueue = (operation: () => Promise<void>) => {
@@ -152,6 +196,189 @@ export function createRealRealtime({
     operations = result.catch(() => {});
     return result;
   };
+  const enqueueTrackOp = <T>(operation: () => Promise<T>): Promise<T> => {
+    const result = trackOperations.then(operation);
+    trackOperations = result.then(
+      () => undefined,
+      () => undefined,
+    );
+    return result;
+  };
+  function localParticipantOf(connection: Room): LocalParticipantWithTracks {
+    return connection.localParticipant as unknown as LocalParticipantWithTracks;
+  }
+  function releaseLocalTrackWatchers(connection: Room, targetTrack?: MediaStreamTrack) {
+    const watchers = localTrackWatchers.get(connection);
+    if (!watchers) return;
+    if (targetTrack) {
+      const cleanup = watchers.get(targetTrack);
+      if (cleanup) {
+        watchers.delete(targetTrack);
+        cleanup();
+      }
+      return;
+    }
+    for (const cleanup of watchers.values()) {
+      cleanup();
+    }
+    watchers.clear();
+    desiredLocalTracks.get(connection)?.clear();
+  }
+  function isTrackPublishedLive(connection: Room, track: MediaStreamTrack): boolean {
+    if (track.readyState === "ended") return false;
+    const publications = localParticipantOf(connection).trackPublications;
+    if (!publications || typeof publications.values !== "function") return false;
+    for (const publication of publications.values()) {
+      if (
+        publication.track?.mediaStreamTrack === track &&
+        !publication.isMuted &&
+        track.readyState === "live"
+      ) {
+        return true;
+      }
+    }
+    return false;
+  }
+  async function unpublishConflictingLocalTracks(
+    connection: Room,
+    kind: TrackKindName | undefined,
+    keepTrack?: MediaStreamTrack,
+  ) {
+    const localParticipant = localParticipantOf(connection);
+    const publications = localParticipant.trackPublications;
+    const unpublish = localParticipant.unpublishTrack;
+    if (
+      !publications ||
+      typeof publications.values !== "function" ||
+      typeof unpublish !== "function"
+    ) {
+      return;
+    }
+    for (const publication of [...publications.values()]) {
+      const pubMediaTrack = publication.track?.mediaStreamTrack;
+      const pubKind = resolveTrackKind(publication) ?? resolveTrackKind(pubMediaTrack);
+      const matchesKind = kind === undefined || pubKind === undefined || pubKind === kind;
+      const isKeptLive =
+        keepTrack !== undefined &&
+        pubMediaTrack === keepTrack &&
+        keepTrack.readyState === "live" &&
+        !publication.isMuted;
+      if (!matchesKind || isKeptLive) continue;
+      const target = publication.track ?? pubMediaTrack;
+      if (!target) continue;
+      if (pubMediaTrack) {
+        releaseLocalTrackWatchers(connection, pubMediaTrack);
+      }
+      try {
+        await unpublish.call(localParticipant, target, false);
+      } catch {
+        // Ignore unpublish errors from already-closed tracks or stale publications.
+      }
+    }
+  }
+  function watchLocalTrackLifecycle(
+    connection: Room,
+    track: MediaStreamTrack,
+    publishedTrack: unknown,
+  ) {
+    let watchers = localTrackWatchers.get(connection);
+    if (!watchers) {
+      watchers = new Map();
+      localTrackWatchers.set(connection, watchers);
+    }
+    if (watchers.has(track)) return;
+
+    const kind = resolveTrackKind(track);
+    let cleaned = false;
+    let restoreStop: (() => void) | undefined;
+
+    const cleanup = () => {
+      if (cleaned) return;
+      cleaned = true;
+      if (typeof track.removeEventListener === "function") {
+        track.removeEventListener("ended", onTrackStoppedOrEnded);
+      }
+      restoreStop?.();
+      restoreStop = undefined;
+      watchers?.delete(track);
+    };
+
+    const onTrackStoppedOrEnded = () => {
+      cleanup();
+      if (kind) {
+        const desired = desiredLocalTracks.get(connection);
+        if (desired?.get(kind) === track) {
+          desired.delete(kind);
+        }
+      }
+      if (active !== connection) return;
+      void enqueueTrackOp(async () => {
+        if (active !== connection) return;
+        const localParticipant = localParticipantOf(connection);
+        const unpublish = localParticipant.unpublishTrack;
+        if (typeof unpublish !== "function") return;
+        let matchingPubTrack: unknown;
+        const publications = localParticipant.trackPublications;
+        if (publications && typeof publications.values === "function") {
+          for (const publication of publications.values()) {
+            if (publication.track?.mediaStreamTrack === track) {
+              matchingPubTrack = publication.track;
+              break;
+            }
+          }
+          if (!matchingPubTrack) {
+            if (active === connection) notifyTracks();
+            return;
+          }
+        } else {
+          matchingPubTrack = publishedTrack ?? track;
+        }
+        try {
+          await unpublish.call(localParticipant, matchingPubTrack, false);
+        } catch {
+          // Track may already be unpublished.
+        }
+        if (active === connection) notifyTracks();
+      });
+    };
+
+    if (typeof track.addEventListener === "function") {
+      track.addEventListener("ended", onTrackStoppedOrEnded);
+    }
+
+    if (typeof track.stop === "function") {
+      const originalStop = track.stop;
+      const hadOwnStop = Object.prototype.hasOwnProperty.call(track, "stop");
+      const ownDescriptor = hadOwnStop ? Object.getOwnPropertyDescriptor(track, "stop") : undefined;
+      restoreStop = () => {
+        try {
+          if (hadOwnStop && ownDescriptor) {
+            Object.defineProperty(track, "stop", ownDescriptor);
+          } else {
+            delete (track as Partial<MediaStreamTrack>).stop;
+          }
+        } catch {
+          // Ignore non-configurable mock tracks.
+        }
+      };
+      try {
+        Object.defineProperty(track, "stop", {
+          configurable: true,
+          writable: true,
+          value: function wrappedStop(this: MediaStreamTrack) {
+            restoreStop?.();
+            restoreStop = undefined;
+            originalStop.call(this);
+            onTrackStoppedOrEnded();
+          },
+        });
+      } catch {
+        restoreStop = undefined;
+      }
+    }
+
+    watchers.set(track, cleanup);
+  }
   function requireRoom(): Room {
     if (!active) throw new Error("Join a room before using realtime.");
     return active;
@@ -165,26 +392,62 @@ export function createRealRealtime({
     const queuedEnvelopes = new Set<string>();
     const state = { pending: new Map<string, Promise<boolean>>(), delivered: new Set<string>() };
     claimStates.set(connection, state);
+    desiredLocalTracks.set(connection, new Map());
     const changed = () => {
       if (active === connection) notify();
+    };
+    const onTracksChanged = () => {
+      if (active === connection) notifyTracks();
     };
     connection.on(LiveKitEvent.ParticipantConnected, changed);
     connection.on(LiveKitEvent.ParticipantDisconnected, () => {
       changed();
-      if (active === connection) notifyTracks();
+      onTracksChanged();
     });
     connection.on(LiveKitEvent.ParticipantAttributesChanged, changed);
     connection.on(LiveKitEvent.Reconnected, () => {
       changed();
-      if (active === connection) notifyTracks();
+      if (active !== connection) return;
+      notifyTracks();
+      const desired = desiredLocalTracks.get(connection);
+      if (desired && desired.size > 0) {
+        for (const [kind, localTrack] of [...desired.entries()]) {
+          if (localTrack.readyState === "live") {
+            if (!isTrackPublishedLive(connection, localTrack)) {
+              void room.publishTrack(localTrack).catch(() => {});
+            }
+          } else {
+            desired.delete(kind);
+          }
+        }
+      }
     });
-    connection.on(LiveKitEvent.TrackSubscribed, () => {
-      if (active === connection) notifyTracks();
-    });
-    connection.on(LiveKitEvent.TrackUnsubscribed, () => {
-      if (active === connection) notifyTracks();
-    });
+    if (LiveKitEvent.TrackSubscribed) {
+      connection.on(LiveKitEvent.TrackSubscribed, onTracksChanged);
+    }
+    if (LiveKitEvent.TrackUnsubscribed) {
+      connection.on(LiveKitEvent.TrackUnsubscribed, onTracksChanged);
+    }
+    if (LiveKitEvent.TrackPublished) {
+      connection.on(LiveKitEvent.TrackPublished, onTracksChanged);
+    }
+    if (LiveKitEvent.TrackUnpublished) {
+      connection.on(LiveKitEvent.TrackUnpublished, onTracksChanged);
+    }
+    if (LiveKitEvent.TrackMuted) {
+      connection.on(LiveKitEvent.TrackMuted, onTracksChanged);
+    }
+    if (LiveKitEvent.TrackUnmuted) {
+      connection.on(LiveKitEvent.TrackUnmuted, onTracksChanged);
+    }
+    if (LiveKitEvent.LocalTrackPublished) {
+      connection.on(LiveKitEvent.LocalTrackPublished, onTracksChanged);
+    }
+    if (LiveKitEvent.LocalTrackUnpublished) {
+      connection.on(LiveKitEvent.LocalTrackUnpublished, onTracksChanged);
+    }
     connection.on(LiveKitEvent.Disconnected, () => {
+      releaseLocalTrackWatchers(connection);
       if (active !== connection) return;
       active = undefined;
       activeRoomId = undefined;
@@ -289,7 +552,10 @@ export function createRealRealtime({
         active = connection;
         activeRoomId = roomId;
         try {
-          if (previous) await previous.disconnect(false);
+          if (previous) {
+            releaseLocalTrackWatchers(previous);
+            await previous.disconnect(false);
+          }
         } finally {
           notify();
           notifyTracks();
@@ -307,6 +573,7 @@ export function createRealRealtime({
         if (!connection) return;
         active = undefined;
         activeRoomId = undefined;
+        releaseLocalTrackWatchers(connection);
         try {
           await connection.disconnect(false);
         } finally {
@@ -333,15 +600,24 @@ export function createRealRealtime({
     },
     remoteTracks() {
       if (!active) return [];
+      const videoKind = Track?.Kind?.Video ?? "video";
+      const audioKind = Track?.Kind?.Audio ?? "audio";
       return [...active.remoteParticipants.values()].flatMap((participant) =>
         [...participant.trackPublications.values()].flatMap((publication) => {
           const remoteTrack = publication.track;
           if (!remoteTrack) return [];
+          const mediaTrack = remoteTrack.mediaStreamTrack;
+          const isAudio = publication.kind === audioKind || mediaTrack?.kind === "audio";
+          const isVideo =
+            !isAudio && (publication.kind === videoKind || mediaTrack?.kind === "video");
+          if (!isVideo || publication.isMuted || mediaTrack?.readyState !== "live") {
+            return [];
+          }
           return [
             {
               participantIdentity: participant.identity,
               trackId: publication.trackSid,
-              track: remoteTrack.mediaStreamTrack,
+              track: mediaTrack,
               attach: (element: HTMLMediaElement) => {
                 remoteTrack.attach(element);
               },
@@ -357,8 +633,45 @@ export function createRealRealtime({
       trackChanges.add(listener);
       return () => trackChanges.delete(listener);
     },
-    async publishTrack(track) {
-      await requireRoom().localParticipant.publishTrack(track);
+    publishTrack(track) {
+      return enqueueTrackOp(async () => {
+        const connection = requireRoom();
+        const kind = resolveTrackKind(track);
+        if (isTrackEnded(track)) {
+          await unpublishConflictingLocalTracks(connection, kind);
+          if (kind) {
+            const desired = desiredLocalTracks.get(connection);
+            if (desired?.get(kind) === track) desired.delete(kind);
+          }
+          if (active === connection) notifyTracks();
+          return;
+        }
+        await unpublishConflictingLocalTracks(connection, kind, track);
+        if (isTrackPublishedLive(connection, track)) {
+          if (kind) desiredLocalTracks.get(connection)?.set(kind, track);
+          watchLocalTrackLifecycle(connection, track, undefined);
+          return;
+        }
+        const publishSource = resolvePublishSource(kind);
+        const publication = publishSource
+          ? await localParticipantOf(connection).publishTrack(track, { source: publishSource })
+          : await localParticipantOf(connection).publishTrack(track);
+        if (active !== connection || isTrackEnded(track)) {
+          const localParticipant = localParticipantOf(connection);
+          if (typeof localParticipant.unpublishTrack === "function") {
+            try {
+              await localParticipant.unpublishTrack(publication?.track ?? track, false);
+            } catch {
+              // Ignore teardown unpublish errors.
+            }
+          }
+          return;
+        }
+        if (kind) {
+          desiredLocalTracks.get(connection)?.set(kind, track);
+        }
+        watchLocalTrackLifecycle(connection, track, publication?.track);
+      });
     },
   };
   const bus: RoomBus = {

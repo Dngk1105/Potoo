@@ -96,15 +96,10 @@ export interface ShotHistoryState {
 
 export type RoomShotSyncAction =
   | { readonly revision: number; readonly kind: "undo-last"; readonly shotCount: number }
-  | {
-      readonly revision: number;
-      readonly kind: "delete-slot";
-      readonly slotIndex: number;
-      readonly shotCount: number;
-    }
   | { readonly revision: number; readonly kind: "retake-all"; readonly shotCount: 0 };
 
 export interface RoomSyncSettings {
+  readonly roomMode?: RoomMode;
   readonly framePresetId?: FrameLayoutKind;
   readonly effectId?: BoothEffectId;
   readonly readyResetNonce?: number;
@@ -218,6 +213,10 @@ export const BOOTH_EFFECTS: readonly BoothEffectOption[] = [
   },
 ] as const;
 
+export function isRoomMode(value: unknown): value is RoomMode {
+  return value === "solo" || value === "couple" || value === "group";
+}
+
 export function isFrameLayoutKind(value: unknown): value is FrameLayoutKind {
   return (
     value === "vertical-4" || value === "vertical-3" || value === "grid-2x2" || value === "duo-2"
@@ -316,7 +315,37 @@ export function canHostStartCapture(input: {
 }
 
 /**
- * Compute symmetric camera grid geometry for 1 to 8 participants:
+ * Filter room participants for the booth camera grid:
+ * - Always keeps the authoritative host (even if host camera is not enabled yet).
+ * - Excludes camera-off members when `camEnabledByIdentity` is provided so they occupy zero grid slots.
+ */
+export function filterBoothGridParticipants(
+  participants: readonly RoomParticipant[],
+  hostIdentity: string | null,
+  camEnabledByIdentity?: Readonly<Record<string, boolean>>,
+): readonly RoomParticipant[] {
+  const capped = participants.slice(0, MAX_ROOM_PARTICIPANTS);
+  if (capped.length === 0 || !camEnabledByIdentity) {
+    return capped;
+  }
+
+  const hostIndexById =
+    hostIdentity !== null
+      ? capped.findIndex((participant) => participant.identity === hostIdentity)
+      : -1;
+  const authoritativeHostIndex =
+    hostIndexById !== -1
+      ? hostIndexById
+      : capped.findIndex((participant) => participant.attributes.role === "host");
+
+  return capped.filter(
+    (participant, index) =>
+      index === authoritativeHostIndex || Boolean(camEnabledByIdentity[participant.identity]),
+  );
+}
+
+/**
+ * Compute symmetric camera grid geometry for 1 to 8 active-camera participants:
  * - 1: 1×1 full frame
  * - Even (2, 4, 6, 8): equal symmetric tiles (1×2, 2×2, 2×3, 2×4)
  * - Odd (3, 5, 7): host occupies the largest full-height featured tile (row-span-2);
@@ -325,8 +354,9 @@ export function canHostStartCapture(input: {
 export function computeBoothCameraGrid(
   participants: readonly RoomParticipant[],
   hostIdentity: string | null,
+  camEnabledByIdentity?: Readonly<Record<string, boolean>>,
 ): BoothCameraGridLayout {
-  const capped = participants.slice(0, MAX_ROOM_PARTICIPANTS);
+  const capped = filterBoothGridParticipants(participants, hostIdentity, camEnabledByIdentity);
   if (capped.length === 0) {
     return { cols: 1, rows: 1, pattern: "1x1", tiles: [] };
   }
@@ -442,6 +472,24 @@ export function appendCapturedShot(
 }
 
 /**
+ * Identify newly joined remote participant identities compared against the previously seen set.
+ * Used to re-broadcast local READY status so late joiners immediately see existing READY states.
+ */
+export function detectNewlyJoinedParticipantIds(
+  previousIds: ReadonlySet<string>,
+  nextParticipants: readonly RoomParticipant[],
+  selfIdentity: string,
+): readonly string[] {
+  const newlyJoined: string[] = [];
+  for (const participant of nextParticipants) {
+    if (participant.identity !== selfIdentity && !previousIds.has(participant.identity)) {
+      newlyJoined.push(participant.identity);
+    }
+  }
+  return newlyJoined;
+}
+
+/**
  * Undo ONLY the most recent captured shot for host.
  * Always resets `canUndoLastShot` to `false` so previous shots cannot be undone chained.
  */
@@ -454,24 +502,6 @@ export function undoLastCapturedShot(
   }
   return {
     shots: state.shots.slice(0, -1),
-    canUndoLastShot: false,
-  };
-}
-
-/** Delete a specific slot by index (host only), re-index remaining slots, and clear undo flag. */
-export function deleteCapturedShotAt(
-  state: ShotHistoryState,
-  slotIndex: number,
-  canManageRoom: boolean,
-): ShotHistoryState {
-  if (!canManageRoom || slotIndex < 0 || slotIndex >= state.shots.length) {
-    return state;
-  }
-  const nextShots = state.shots
-    .filter((_, index) => index !== slotIndex)
-    .map((shot, index) => ({ ...shot, slotIndex: index }));
-  return {
-    shots: nextShots,
     canUndoLastShot: false,
   };
 }
@@ -516,21 +546,6 @@ export function applyRemoteShotSync(
         canUndoLastShot: false,
       };
     }
-    case "delete-slot": {
-      if (action.slotIndex < 0 || action.slotIndex >= state.shots.length) {
-        return {
-          shots: state.shots.slice(0, Math.max(0, action.shotCount)),
-          canUndoLastShot: false,
-        };
-      }
-      const nextShots = state.shots
-        .filter((_, index) => index !== action.slotIndex)
-        .map((shot, index) => ({ ...shot, slotIndex: index }));
-      return {
-        shots: nextShots,
-        canUndoLastShot: false,
-      };
-    }
   }
 }
 
@@ -559,6 +574,8 @@ export function parseRoomSyncSettings(raw: unknown): RoomSyncSettings {
     return {};
   }
   const record = raw as Record<string, unknown>;
+  const rawRoomMode = record.roomMode === "duo" ? "couple" : record.roomMode;
+  const roomMode = isRoomMode(rawRoomMode) ? rawRoomMode : undefined;
   const framePresetId = isFrameLayoutKind(record.framePresetId) ? record.framePresetId : undefined;
   const effectId = isBoothEffectId(record.effectId) ? record.effectId : undefined;
   const readyResetNonce =
@@ -588,24 +605,12 @@ export function parseRoomSyncSettings(raw: unknown): RoomSyncSettings {
           kind: "undo-last",
           shotCount: Math.max(0, Math.floor(syncRecord.shotCount)),
         };
-      } else if (
-        syncRecord.kind === "delete-slot" &&
-        typeof syncRecord.slotIndex === "number" &&
-        Number.isFinite(syncRecord.slotIndex) &&
-        typeof syncRecord.shotCount === "number" &&
-        Number.isFinite(syncRecord.shotCount)
-      ) {
-        shotSync = {
-          revision,
-          kind: "delete-slot",
-          slotIndex: Math.max(0, Math.floor(syncRecord.slotIndex)),
-          shotCount: Math.max(0, Math.floor(syncRecord.shotCount)),
-        };
       }
     }
   }
 
   return {
+    ...(roomMode ? { roomMode } : {}),
     ...(framePresetId ? { framePresetId } : {}),
     ...(effectId ? { effectId } : {}),
     ...(readyResetNonce !== undefined ? { readyResetNonce } : {}),
@@ -661,6 +666,7 @@ export function mergeMonotonicRoomSyncSettings(
   current: RoomSyncSettings,
   incoming: RoomSyncSettings,
 ): RoomSyncSettings {
+  const roomMode = incoming.roomMode ?? current.roomMode;
   const framePresetId = incoming.framePresetId ?? current.framePresetId;
   const effectId = incoming.effectId ?? current.effectId;
   const readyResetNonce =
@@ -677,6 +683,7 @@ export function mergeMonotonicRoomSyncSettings(
   }
 
   return {
+    ...(roomMode ? { roomMode } : {}),
     ...(framePresetId ? { framePresetId } : {}),
     ...(effectId ? { effectId } : {}),
     ...(readyResetNonce !== undefined ? { readyResetNonce } : {}),
@@ -707,6 +714,9 @@ export function mergeRoomSettingsForPatch(
   syncSettings: RoomSyncSettings,
 ): Record<string, unknown> {
   const merged = sanitizeRoomSettingsRecord(baseRawSettings);
+  if (syncSettings.roomMode) {
+    merged.roomMode = syncSettings.roomMode;
+  }
   if (syncSettings.framePresetId) {
     merged.framePresetId = syncSettings.framePresetId;
   }

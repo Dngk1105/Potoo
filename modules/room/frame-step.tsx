@@ -12,11 +12,11 @@ import {
   FolderOpen,
   Mic,
   MicOff,
+  Monitor,
 } from "lucide-react";
 import {
   Badge,
   Button,
-  CameraPermissionGuide,
   Card,
   CardContent,
   CardDescription,
@@ -29,6 +29,7 @@ import {
   cn,
   type CameraPermissionErrorReason,
 } from "@/core/ui";
+import { CameraPermissionDialog } from "./camera-permission-dialog";
 import { FrameLayoutThumbnail } from "./strip-preview";
 import {
   ROOM_FRAME_PRESETS,
@@ -45,8 +46,10 @@ export interface LobbyFrameStepProps {
   permissions: RoomPermissions;
   cameraActive: boolean;
   cameraLoading: boolean;
+  isVirtualCamera?: boolean;
   cameraErrorReason: CameraPermissionErrorReason | null;
   onToggleCamera: () => void;
+  onStartVirtualCamera?: () => void;
   onRetryCamera: () => void;
   micEnabled: boolean;
   onToggleMic: () => void;
@@ -137,8 +140,10 @@ export function LobbyFrameStep({
   permissions,
   cameraActive,
   cameraLoading,
+  isVirtualCamera = false,
   cameraErrorReason,
   onToggleCamera,
+  onStartVirtualCamera,
   onRetryCamera,
   micEnabled,
   onToggleMic,
@@ -150,7 +155,11 @@ export function LobbyFrameStep({
   onDismissCameraError,
 }: LobbyFrameStepProps) {
   return (
-    <section data-slot="room-step-frame" className="flex flex-col gap-6">
+    <section
+      data-slot="room-step-frame"
+      data-camera-error-dialog={cameraErrorReason ? "open" : "closed"}
+      className="flex flex-col gap-6"
+    >
       <FolderTabs defaultValue="all" surface="folder">
         <FolderTabsList aria-label="Chọn khung ảnh">
           <FolderTabsTrigger value="all" icon={<FolderOpen className="size-4" />}>
@@ -195,20 +204,13 @@ export function LobbyFrameStep({
         </FolderTabsContent>
       </FolderTabs>
 
-      {cameraErrorReason ? (
-        <CameraPermissionGuide
-          errorReason={cameraErrorReason}
-          onRetry={onRetryCamera}
-          isRetrying={cameraLoading}
-          secondaryAction={
-            onDismissCameraError ? (
-              <Button variant="outline" onClick={onDismissCameraError}>
-                Đóng hướng dẫn
-              </Button>
-            ) : undefined
-          }
-        />
-      ) : null}
+      <CameraPermissionDialog
+        errorReason={cameraErrorReason}
+        isRetrying={cameraLoading}
+        onRetry={onRetryCamera}
+        onClose={onDismissCameraError ?? (() => {})}
+        onUseVirtualCamera={onStartVirtualCamera}
+      />
 
       <Card data-slot="lobby-readiness-card">
         <CardHeader className="pb-4">
@@ -240,7 +242,7 @@ export function LobbyFrameStep({
               {cameraActive ? (
                 <>
                   <Camera className="size-4" aria-hidden="true" />
-                  Camera đang bật
+                  {isVirtualCamera ? "Camera giả lập đang bật" : "Camera đang bật"}
                 </>
               ) : (
                 <>
@@ -249,6 +251,19 @@ export function LobbyFrameStep({
                 </>
               )}
             </Button>
+
+            {onStartVirtualCamera && !cameraActive ? (
+              <Button
+                type="button"
+                variant="outline"
+                disabled={cameraLoading}
+                data-slot="lobby-virtual-camera-button"
+                onClick={onStartVirtualCamera}
+              >
+                <Monitor className="size-4" aria-hidden="true" />
+                Camera giả lập (Test)
+              </Button>
+            ) : null}
 
             <Button
               type="button"

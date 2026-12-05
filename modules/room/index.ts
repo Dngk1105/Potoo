@@ -42,10 +42,35 @@ export {
 } from "./room-api";
 export { getRoomBrowserAuthPort, hasPublicSupabaseConfig } from "./room-auth";
 
-export { RoomLobbyFlow, type RoomLobbyFlowProps, type RoomStatusValue } from "./room-lobby-flow";
+export {
+  RoomLobbyFlow,
+  mergeStableRemoteVideoTracks,
+  type RoomLobbyFlowProps,
+  type RoomStatusValue,
+} from "./room-lobby-flow";
+export {
+  VIRTUAL_CAMERA_DEFAULT_FPS,
+  VIRTUAL_CAMERA_DEFAULT_HEIGHT,
+  VIRTUAL_CAMERA_DEFAULT_WIDTH,
+  canUseVirtualTestCamera,
+  createVirtualCameraStream,
+  hashIdentityToHue,
+  type VirtualCameraHandle,
+  type VirtualCameraOptions,
+} from "./virtual-camera";
 export { LobbyFrameStep, type LobbyFrameStepProps } from "./frame-step";
-export { BoothCaptureStep, type BoothCaptureStepProps } from "./booth-step";
+export {
+  BoothCaptureStep,
+  syncRemoteVideoAttachment,
+  type BoothCaptureStepProps,
+  type RemoteVideoAttachment,
+} from "./booth-step";
 export { StripResultStep, type StripResultStepProps } from "./result-step";
+export {
+  CameraPermissionDialog,
+  CameraPermissionDialogBody,
+  type CameraPermissionDialogProps,
+} from "./camera-permission-dialog";
 export {
   FrameLayoutThumbnail,
   StripPreview,
@@ -58,11 +83,14 @@ export {
   getMockRoomMetadata,
   kickMockRoomParticipant,
   resetMockRoomStore,
+  setMockRoomCamEnabled,
   setMockRoomEffectId,
   setMockRoomFrameId,
   setMockRoomHostIdentity,
   setMockRoomLocked,
   setMockRoomMetadata,
+  setMockRoomMode,
+  setMockRoomReady,
   setMockRoomShotSync,
   subscribeMockRoomMetadata,
   updateMockRoomMetadata,
@@ -80,7 +108,8 @@ export {
   canHostStartCapture,
   canKickTargetParticipant,
   computeBoothCameraGrid,
-  deleteCapturedShotAt,
+  detectNewlyJoinedParticipantIds,
+  filterBoothGridParticipants,
   formatRoomCode,
   getNextRoomStep,
   getPreviousRoomStep,
@@ -88,6 +117,7 @@ export {
   isBoothEffectId,
   isEffectSelectable,
   isFrameLayoutKind,
+  isRoomMode,
   mergeMonotonicRoomSyncSettings,
   mergeRoomSettingsForPatch,
   normalizeParticipantRole,
