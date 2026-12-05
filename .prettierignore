@@ -6,6 +6,7 @@ package-lock.json
 next-env.d.ts
 supabase/.temp
 .archify
+.impeccable
 .agents/skills/archify
 .claude/skills/archify
 # Markdown and YAML docs: tables are hand-aligned for Vietnamese text; Prettier padding breaks them.

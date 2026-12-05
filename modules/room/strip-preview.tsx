@@ -39,6 +39,23 @@ function getEffectFilterClass(effectId: BoothEffectId): string {
   return "";
 }
 
+function getShotGridColsClass(cols: number): string {
+  switch (cols) {
+    case 4:
+      return "grid-cols-4";
+    case 3:
+      return "grid-cols-3";
+    case 2:
+      return "grid-cols-2";
+    default:
+      return "grid-cols-1";
+  }
+}
+
+function getShotGridRowsClass(rows: number): string {
+  return rows >= 2 ? "grid-rows-2" : "grid-rows-1";
+}
+
 export interface FrameLayoutThumbnailProps {
   preset: RoomFramePreset;
   selected?: boolean;
@@ -175,6 +192,31 @@ export function StripPreview({
                       alt={`Shot ${index + 1}`}
                       className={cn("h-full w-full object-cover", getEffectFilterClass(slotEffect))}
                     />
+                  ) : shot.tiles && shot.tiles.length > 1 ? (
+                    <div
+                      data-slot="strip-shot-composite-grid"
+                      className={cn(
+                        "grid h-full w-full gap-px bg-border",
+                        getShotGridColsClass(shot.gridCols ?? 2),
+                        getShotGridRowsClass(shot.gridRows ?? 1),
+                        getEffectFilterClass(slotEffect),
+                      )}
+                    >
+                      {shot.tiles.map((tile) => (
+                        <div
+                          key={`${shot.id}-${tile.identity}`}
+                          data-slot="strip-shot-tile"
+                          data-identity={tile.identity}
+                          data-camera-state={tile.cameraActive ? "on" : "off"}
+                          className={cn(
+                            "flex items-center justify-center overflow-hidden bg-secondary px-1 text-center text-xs font-medium text-secondary-foreground",
+                            tile.rowSpan === 2 && "row-span-2",
+                          )}
+                        >
+                          <span className="truncate">{tile.identity}</span>
+                        </div>
+                      ))}
+                    </div>
                   ) : (
                     <div
                       className={cn(

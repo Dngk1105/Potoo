@@ -10,15 +10,13 @@ import {
   Circle,
   Crown,
   FolderOpen,
-  Grid2x2,
-  LayoutList,
   Mic,
   MicOff,
+  Monitor,
 } from "lucide-react";
 import {
   Badge,
   Button,
-  CameraPermissionGuide,
   Card,
   CardContent,
   CardDescription,
@@ -31,6 +29,7 @@ import {
   cn,
   type CameraPermissionErrorReason,
 } from "@/core/ui";
+import { CameraPermissionDialog } from "./camera-permission-dialog";
 import { FrameLayoutThumbnail } from "./strip-preview";
 import {
   ROOM_FRAME_PRESETS,
@@ -47,8 +46,10 @@ export interface LobbyFrameStepProps {
   permissions: RoomPermissions;
   cameraActive: boolean;
   cameraLoading: boolean;
+  isVirtualCamera?: boolean;
   cameraErrorReason: CameraPermissionErrorReason | null;
   onToggleCamera: () => void;
+  onStartVirtualCamera?: () => void;
   onRetryCamera: () => void;
   micEnabled: boolean;
   onToggleMic: () => void;
@@ -74,6 +75,7 @@ function FrameCardGrid({
   return (
     <div
       data-slot="lobby-frame-grid"
+      data-readonly={canSelectFrame ? "false" : "true"}
       className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4"
     >
       {presets.map((preset) => {
@@ -83,15 +85,19 @@ function FrameCardGrid({
             key={preset.id}
             type="button"
             disabled={!canSelectFrame}
+            aria-disabled={!canSelectFrame}
             aria-pressed={selected}
             data-slot="lobby-frame-option"
             data-frame-id={preset.id}
             data-selected={selected ? "true" : "false"}
-            onClick={() => onSelectFrame(preset.id)}
+            onClick={() => {
+              if (!canSelectFrame) return;
+              onSelectFrame(preset.id);
+            }}
             className={cn(
               "group relative flex min-h-11 w-full cursor-pointer flex-col justify-between gap-3 rounded-lg border p-4 text-left outline-none transition-colors",
               "focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background",
-              "disabled:cursor-not-allowed disabled:opacity-80",
+              "disabled:cursor-not-allowed disabled:opacity-75",
               selected
                 ? "border-2 border-primary bg-card text-card-foreground"
                 : "border-border bg-background text-foreground hover:border-foreground/40 hover:bg-secondary/40",
@@ -126,7 +132,7 @@ function FrameCardGrid({
   );
 }
 
-/** Step 01: Select a frame and check camera/mic + READY state before entering the booth. */
+/** Step 01: Select a frame (host-only, synced to members) and optionally check camera/mic + READY before entering the booth. */
 export function LobbyFrameStep({
   mode,
   selectedFrameId,
@@ -134,8 +140,10 @@ export function LobbyFrameStep({
   permissions,
   cameraActive,
   cameraLoading,
+  isVirtualCamera = false,
   cameraErrorReason,
   onToggleCamera,
+  onStartVirtualCamera,
   onRetryCamera,
   micEnabled,
   onToggleMic,
@@ -146,21 +154,16 @@ export function LobbyFrameStep({
   onProceedToCapture,
   onDismissCameraError,
 }: LobbyFrameStepProps) {
-  const verticalPresets = ROOM_FRAME_PRESETS.filter((preset) => preset.category === "vertical");
-  const gridPresets = ROOM_FRAME_PRESETS.filter((preset) => preset.category === "grid");
-
   return (
-    <section data-slot="room-step-frame" className="flex flex-col gap-6">
+    <section
+      data-slot="room-step-frame"
+      data-camera-error-dialog={cameraErrorReason ? "open" : "closed"}
+      className="flex flex-col gap-6"
+    >
       <FolderTabs defaultValue="all" surface="folder">
-        <FolderTabsList aria-label="Bộ lọc mẫu frame">
+        <FolderTabsList aria-label="Chọn khung ảnh">
           <FolderTabsTrigger value="all" icon={<FolderOpen className="size-4" />}>
             Chọn khung ảnh
-          </FolderTabsTrigger>
-          <FolderTabsTrigger value="vertical" icon={<LayoutList className="size-4" />}>
-            Dọc (3–4 slot)
-          </FolderTabsTrigger>
-          <FolderTabsTrigger value="grid" icon={<Grid2x2 className="size-4" />}>
-            Lưới &amp; 2 lớn
           </FolderTabsTrigger>
         </FolderTabsList>
 
@@ -171,19 +174,20 @@ export function LobbyFrameStep({
                 Bước 01
               </p>
               <h1 className="font-display text-2xl font-bold tracking-tight text-foreground sm:text-3xl">
-                Chọn khung ảnh cho buổi chụp
+                Chọn khung ảnh
               </h1>
               <p className="text-sm text-muted-foreground">
-                Chọn 1 trong 4 mẫu frame (4 dọc, 3 dọc, 2×2, 2 lớn), kiểm tra camera/micro và bấm{" "}
-                <strong>READY</strong> trước khi vào booth.
+                {permissions.canSelectFrame
+                  ? "Chọn 1 trong 4 mẫu frame (4 dọc, 3 dọc, 2×2, 2 lớn) để đồng bộ tới cả room. Có thể sang bước Chụp ảnh ngay cả khi chưa bật camera."
+                  : "Khung ảnh được đồng bộ theo lựa chọn của host (chỉ xem). Bạn có thể chuẩn bị mic/camera và sang bước Chụp ảnh bất cứ lúc nào."}
               </p>
             </div>
 
             <div className="flex flex-wrap items-center gap-2">
               {!permissions.canSelectFrame ? (
-                <Badge variant="outline">
+                <Badge variant="outline" data-slot="lobby-member-frame-readonly-badge">
                   <Crown className="size-3.5 text-foreground" aria-hidden="true" />
-                  Host đang chọn frame
+                  Host đang chọn frame · Chỉ xem
                 </Badge>
               ) : (
                 <Badge variant="secondary">4 mẫu sẵn sàng</Badge>
@@ -198,56 +202,15 @@ export function LobbyFrameStep({
             onSelectFrame={onSelectFrame}
           />
         </FolderTabsContent>
-
-        <FolderTabsContent value="vertical" className="space-y-5">
-          <div className="space-y-1">
-            <h2 className="font-display text-xl font-bold text-foreground">
-              Mẫu frame dọc (4 dọc, 3 dọc)
-            </h2>
-            <p className="text-sm text-muted-foreground">
-              Kiểu strip in dọc gọn gàng, 3 hoặc 4 slot.
-            </p>
-          </div>
-          <FrameCardGrid
-            presets={verticalPresets}
-            selectedFrameId={selectedFrameId}
-            canSelectFrame={permissions.canSelectFrame}
-            onSelectFrame={onSelectFrame}
-          />
-        </FolderTabsContent>
-
-        <FolderTabsContent value="grid" className="space-y-5">
-          <div className="space-y-1">
-            <h2 className="font-display text-xl font-bold text-foreground">
-              Mẫu frame lưới &amp; khổ lớn (2×2, 2 lớn)
-            </h2>
-            <p className="text-sm text-muted-foreground">
-              Không gian rộng cho ảnh chụp đôi hoặc chụp nhóm nhiều người.
-            </p>
-          </div>
-          <FrameCardGrid
-            presets={gridPresets}
-            selectedFrameId={selectedFrameId}
-            canSelectFrame={permissions.canSelectFrame}
-            onSelectFrame={onSelectFrame}
-          />
-        </FolderTabsContent>
       </FolderTabs>
 
-      {cameraErrorReason ? (
-        <CameraPermissionGuide
-          errorReason={cameraErrorReason}
-          onRetry={onRetryCamera}
-          isRetrying={cameraLoading}
-          secondaryAction={
-            onDismissCameraError ? (
-              <Button variant="outline" onClick={onDismissCameraError}>
-                Đóng hướng dẫn
-              </Button>
-            ) : undefined
-          }
-        />
-      ) : null}
+      <CameraPermissionDialog
+        errorReason={cameraErrorReason}
+        isRetrying={cameraLoading}
+        onRetry={onRetryCamera}
+        onClose={onDismissCameraError ?? (() => {})}
+        onUseVirtualCamera={onStartVirtualCamera}
+      />
 
       <Card data-slot="lobby-readiness-card">
         <CardHeader className="pb-4">
@@ -255,9 +218,8 @@ export function LobbyFrameStep({
             <div>
               <CardTitle className="text-lg">Kiểm tra thiết bị &amp; trạng thái READY</CardTitle>
               <CardDescription>
-                Camera kết nối qua <code className="font-mono">MediaSource</code> và đồng bộ{" "}
-                <code className="font-mono">READY</code> qua{" "}
-                <code className="font-mono">RoomBus</code>.
+                Không bắt buộc bật camera ở bước này — trạng thái bật/tắt camera được giữ nguyên khi
+                chuyển sang bước Chụp ảnh.
               </CardDescription>
             </div>
             {mode !== "solo" ? (
@@ -280,7 +242,7 @@ export function LobbyFrameStep({
               {cameraActive ? (
                 <>
                   <Camera className="size-4" aria-hidden="true" />
-                  Camera đang bật
+                  {isVirtualCamera ? "Camera giả lập đang bật" : "Camera đang bật"}
                 </>
               ) : (
                 <>
@@ -289,6 +251,19 @@ export function LobbyFrameStep({
                 </>
               )}
             </Button>
+
+            {onStartVirtualCamera && !cameraActive ? (
+              <Button
+                type="button"
+                variant="outline"
+                disabled={cameraLoading}
+                data-slot="lobby-virtual-camera-button"
+                onClick={onStartVirtualCamera}
+              >
+                <Monitor className="size-4" aria-hidden="true" />
+                Camera giả lập (Test)
+              </Button>
+            ) : null}
 
             <Button
               type="button"

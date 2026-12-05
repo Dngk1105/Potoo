@@ -1,14 +1,17 @@
 import * as React from "react";
 import { renderToStaticMarkup } from "react-dom/server";
-import { describe, expect, test } from "vitest";
+import { describe, expect, test, vi } from "vitest";
 import { ToastProvider } from "@/core/ui";
 import RoomLobbyPage from "./page";
+
+// Next.js supplies the server-only marker. Vitest runs these tests in Node.
+vi.mock("server-only", () => ({}));
 
 describe("app/room/[id]/lobby/page.tsx", () => {
   test("renders Suspense shell cleanly with semantic tokens and zero hardcoded hex colors", () => {
     const element = RoomLobbyPage({
-      params: Promise.resolve({ id: "ABCxyz" }),
-      searchParams: Promise.resolve({ mode: "group", role: "host", step: "frame" }),
+      params: Promise.resolve({ id: "12345678-1234-4234-8234-123456789abc" }),
+      searchParams: Promise.resolve({ mode: "group", step: "frame" }),
     });
     const html = renderToStaticMarkup(<ToastProvider>{element}</ToastProvider>);
 
