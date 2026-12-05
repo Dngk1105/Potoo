@@ -34,7 +34,7 @@ Ghi quyết định vào `docs/design/ui.md` (tạo khi chốt), rồi thêm dò
 |---|---|
 | Cả nhóm dùng gói Figma Education | Figma MCP: ghế Full hoặc Dev gọi tối đa 200 lần/ngày, 10 lần/phút. Ghế View, Collab: 20 lần/tháng |
 | Code Connect chỉ có ở gói Organization, Enterprise | Không dùng được; cần bảng ánh xạ trong docs |
-| UI gọi port, không gọi thẳng SDK LiveKit hay webcam | Dựng UI booth bằng mock `RoomPort`, `MediaSource` |
+| UI gọi port, không gọi thẳng SDK LiveKit hay webcam | Dựng `lobby` và `booth` qua `createAdapterSelector` (`real` mặc định, `/dev/*` dùng `mock`) |
 | Hiện hay ẩn nút theo quyền dùng `can()` | Bảng luật do Gói 4 viết |
 
 ## Sở hữu
@@ -66,9 +66,9 @@ Ghi quyết định vào `docs/design/ui.md` (tạo khi chốt), rồi thêm dò
 | `OfflineBanner`, `useNetworkStatus`, `readNavigatorOnline`, `subscribeNetworkStatus` | component, hook, hàm | `app/`, toàn bộ `modules/*` |
 | `CameraPermissionGuide`, `CAMERA_ERROR_COPY`, `CAMERA_GUIDE_PLATFORMS`, `detectCameraGuidePlatform`, `mapMediaErrorToReason` | component, hằng số, hàm | `app/`, `modules/room/`, `modules/booth/` |
 | `RoomLobbyFlow`, `LobbyFrameStep`, `BoothCaptureStep`, `StripResultStep`, `StripPreview`, `FrameLayoutThumbnail` (`modules/room/index.ts`) | component | `app/room/[id]/lobby/` |
-| `ROOM_FLOW_STEPS`, `ROOM_FRAME_PRESETS`, `BOOTH_EFFECTS`, `resolveRoomPermissions`, `canKickTargetParticipant`, `isEffectSelectable`, `resolveCameraErrorReason` (`modules/room/index.ts`) | hằng số, hàm | `app/room/`, `modules/room/` |
-| `ArchiveLobbyHub`, `ArchiveLobbyHubView`, `RoomQrCode` (`modules/room/index.ts`) | component | `app/page.tsx`, `app/room/page.tsx` |
-| `encodeQrMatrix`, `qrMatrixToSvgPath`, `ROOM_MODE_SPECS`, `createRoomAction`, `joinRoomAction`, `parseRoomJoinInput`, `parseRoomMode`, `buildRoomInviteUrl`, `buildRoomEnterHref`, `formatRoomPinDisplay`, `resolveRoomLobbyPermissions`, `getRoomBrowserAuthPort`, `hasPublicSupabaseConfig` (`modules/room/index.ts`) | hằng số, hàm | `app/`, `modules/room/` |
+| `ROOM_FLOW_STEPS`, `ROOM_FRAME_PRESETS`, `BOOTH_EFFECTS`, `resolveRoomPermissions`, `canKickTargetParticipant`, `isEffectSelectable`, `resolveCameraErrorReason`, `resolveStepAfterRemoteShotSync`, `sanitizeRoomSettingsRecord`, `mergeMonotonicRoomSyncSettings`, `mergeRoomSettingsForPatch` (`modules/room/index.ts`) | hằng số, hàm | `app/room/`, `modules/room/` |
+| `ArchiveLobbyHub`, `ArchiveLobbyHubView`, `RoomQrCode` (`modules/room/index.ts`) | component | `app/room/page.tsx` |
+| `encodeQrMatrix`, `qrMatrixToSvgPath`, `ROOM_MODE_SPECS`, `createRoomAction`, `joinRoomAction`, `fetchLiveKitTokenAction`, `toggleRoomLockAction`, `kickParticipantAction`, `transferHostAction`, `leaveRoomAction`, `endRoomAction`, `selectShotSessionAction`, `isRoomUuid`, `parseRoomJoinInput`, `parseRoomMode`, `buildRoomInviteUrl`, `buildRoomEnterHref`, `formatRoomPinDisplay`, `resolveRoomLobbyPermissions`, `getRoomBrowserAuthPort`, `hasPublicSupabaseConfig` (`modules/room/index.ts`) | hằng số, hàm | `app/`, `modules/room/` |
 
 ## Cần từ ai
 

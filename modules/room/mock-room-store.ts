@@ -1,9 +1,21 @@
 import type { Unsubscribe } from "@/core/contracts";
+import {
+  isBoothEffectId,
+  isFrameLayoutKind,
+  parseRoomSyncSettings,
+  type BoothEffectId,
+  type FrameLayoutKind,
+  type RoomShotSyncAction,
+} from "./types";
 
 export interface MockRoomMetadata {
   readonly hostIdentity: string | null;
   readonly isLocked: boolean;
   readonly kickedIdentities: readonly string[];
+  readonly selectedFrameId: FrameLayoutKind | null;
+  readonly activeEffectId: BoothEffectId;
+  readonly readyResetNonce: number;
+  readonly shotSync: RoomShotSyncAction | null;
 }
 
 const STORAGE_PREFIX = "potoo:room-lobby-state:";
@@ -17,6 +29,10 @@ const EMPTY_STATE: MockRoomMetadata = {
   hostIdentity: null,
   isLocked: false,
   kickedIdentities: [],
+  selectedFrameId: null,
+  activeEffectId: "original",
+  readyResetNonce: 0,
+  shotSync: null,
 };
 
 function storageKey(roomId: string): string {
@@ -42,7 +58,27 @@ function parseMetadata(raw: unknown): MockRoomMetadata {
         (item): item is string => typeof item === "string" && item.length > 0,
       )
     : [];
-  return { hostIdentity, isLocked, kickedIdentities };
+  const selectedFrameId = isFrameLayoutKind(record.selectedFrameId) ? record.selectedFrameId : null;
+  const activeEffectId = isBoothEffectId(record.activeEffectId)
+    ? record.activeEffectId
+    : "original";
+  const readyResetNonce =
+    typeof record.readyResetNonce === "number" &&
+    Number.isFinite(record.readyResetNonce) &&
+    record.readyResetNonce >= 0
+      ? record.readyResetNonce
+      : 0;
+  const parsedSync = parseRoomSyncSettings({ shotSync: record.shotSync });
+
+  return {
+    hostIdentity,
+    isLocked,
+    kickedIdentities,
+    selectedFrameId,
+    activeEffectId,
+    readyResetNonce,
+    shotSync: parsedSync.shotSync ?? null,
+  };
 }
 
 function notifyListeners(roomId: string): void {
@@ -74,14 +110,14 @@ export function getMockRoomHostIdentity(roomId: string): string | null {
   return getMockRoomMetadata(roomId).hostIdentity;
 }
 
-export function setMockRoomMetadata(roomId: string, next: MockRoomMetadata): void {
+export function setMockRoomMetadata(roomId: string, next: Partial<MockRoomMetadata>): void {
   if (!roomId) return;
-  const normalized = parseMetadata(next);
-  memoryState.set(roomId, normalized);
+  const merged = parseMetadata({ ...getMockRoomMetadata(roomId), ...next });
+  memoryState.set(roomId, merged);
 
   try {
     if (typeof window !== "undefined" && window.localStorage) {
-      window.localStorage.setItem(storageKey(roomId), JSON.stringify(normalized));
+      window.localStorage.setItem(storageKey(roomId), JSON.stringify(merged));
     }
   } catch {
     // Ignore quota/private-mode storage errors; BroadcastChannel still notifies peers.
@@ -90,7 +126,7 @@ export function setMockRoomMetadata(roomId: string, next: MockRoomMetadata): voi
   if (typeof BroadcastChannel !== "undefined") {
     try {
       const channel = new BroadcastChannel(channelName(roomId));
-      channel.postMessage({ type: "room-metadata-changed", state: normalized });
+      channel.postMessage({ type: "room-metadata-changed", state: merged });
       channel.close();
     } catch {
       // Ignore BroadcastChannel errors in constrained runtimes.
@@ -120,6 +156,35 @@ export function setMockRoomLocked(roomId: string, isLocked: boolean): void {
   updateMockRoomMetadata(roomId, (current) => ({
     ...current,
     isLocked,
+  }));
+}
+
+export function setMockRoomFrameId(roomId: string, frameId: FrameLayoutKind): void {
+  updateMockRoomMetadata(roomId, (current) => ({
+    ...current,
+    selectedFrameId: frameId,
+  }));
+}
+
+export function setMockRoomEffectId(roomId: string, effectId: BoothEffectId): void {
+  updateMockRoomMetadata(roomId, (current) => ({
+    ...current,
+    activeEffectId: effectId,
+  }));
+}
+
+export function bumpMockRoomReadyReset(roomId: string): number {
+  const next = updateMockRoomMetadata(roomId, (current) => ({
+    ...current,
+    readyResetNonce: current.readyResetNonce + 1,
+  }));
+  return next.readyResetNonce;
+}
+
+export function setMockRoomShotSync(roomId: string, shotSync: RoomShotSyncAction | null): void {
+  updateMockRoomMetadata(roomId, (current) => ({
+    ...current,
+    shotSync,
   }));
 }
 

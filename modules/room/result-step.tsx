@@ -1,7 +1,7 @@
 "use client";
 
 import * as React from "react";
-import { Check, Download, RotateCcw, Share2 } from "lucide-react";
+import { Check, Crown, Download, RotateCcw, Share2 } from "lucide-react";
 import {
   Badge,
   Button,
@@ -10,6 +10,12 @@ import {
   CardDescription,
   CardHeader,
   CardTitle,
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
   cn,
 } from "@/core/ui";
 import { FrameLayoutThumbnail, StripPreview } from "./strip-preview";
@@ -28,6 +34,8 @@ export interface StripResultStepProps {
   activeFrame: RoomFramePreset;
   shots: readonly CapturedShot[];
   activeEffectId: BoothEffectId;
+  canSelectFrame?: boolean;
+  canRetake?: boolean;
   onSelectFrame: (frameId: FrameLayoutKind) => void;
   onDownload: () => void;
   onShare: () => void;
@@ -35,19 +43,23 @@ export interface StripResultStepProps {
   isDownloading?: boolean;
 }
 
-/** Step 03: Preview finished strip on the left, quick 4-frame switcher and actions on the right. */
+/** Step 03: Preview finished strip on the left, quick 4-frame switcher (host-gated) and actions on the right. */
 export function StripResultStep({
   mode,
   roomCode,
   activeFrame,
   shots,
   activeEffectId,
+  canSelectFrame = true,
+  canRetake = true,
   onSelectFrame,
   onDownload,
   onShare,
   onRetake,
   isDownloading = false,
 }: StripResultStepProps) {
+  const [retakeConfirmOpen, setRetakeConfirmOpen] = React.useState(false);
+
   return (
     <section
       data-slot="room-step-download"
@@ -82,9 +94,19 @@ export function StripResultStep({
       <div data-slot="result-actions-column" className="flex flex-col gap-5 lg:col-span-6">
         <Card>
           <CardHeader>
-            <CardTitle className="text-lg">Đổi nhanh mẫu frame</CardTitle>
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <CardTitle className="text-lg">Đổi nhanh mẫu frame</CardTitle>
+              {!canSelectFrame ? (
+                <Badge variant="outline">
+                  <Crown className="size-3.5 text-foreground" aria-hidden="true" />
+                  Đồng bộ theo host
+                </Badge>
+              ) : null}
+            </div>
             <CardDescription>
-              Thử lại 4 bố cục khung ảnh trên cùng bộ shot vừa chụp trước khi tải về.
+              {canSelectFrame
+                ? "Thử lại 4 bố cục khung ảnh trên cùng bộ shot vừa chụp trước khi tải về."
+                : "Mẫu khung ảnh đang đồng bộ theo host (chỉ xem)."}
             </CardDescription>
           </CardHeader>
 
@@ -96,14 +118,20 @@ export function StripResultStep({
                   <button
                     key={preset.id}
                     type="button"
+                    disabled={!canSelectFrame}
+                    aria-disabled={!canSelectFrame}
                     aria-pressed={selected}
                     data-slot="result-frame-option"
                     data-frame-id={preset.id}
                     data-selected={selected ? "true" : "false"}
-                    onClick={() => onSelectFrame(preset.id)}
+                    onClick={() => {
+                      if (!canSelectFrame) return;
+                      onSelectFrame(preset.id);
+                    }}
                     className={cn(
                       "flex min-h-11 cursor-pointer flex-col items-center gap-2 rounded-lg border p-3 text-center outline-none transition-colors",
                       "focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background",
+                      "disabled:cursor-not-allowed disabled:opacity-75",
                       selected
                         ? "border-2 border-primary bg-card text-card-foreground"
                         : "border-border bg-background text-foreground hover:border-foreground/40 hover:bg-secondary/40",
@@ -144,7 +172,7 @@ export function StripResultStep({
                 <span>{isDownloading ? "Đang tạo ảnh…" : "Tải về"}</span>
               </Button>
 
-              <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
+              <div className={cn("grid grid-cols-1 gap-2.5", canRetake && "sm:grid-cols-2")}>
                 <Button
                   type="button"
                   variant="secondary"
@@ -156,21 +184,59 @@ export function StripResultStep({
                   <span>Chia sẻ</span>
                 </Button>
 
-                <Button
-                  type="button"
-                  variant="outline"
-                  size="lg"
-                  data-slot="result-retake-button"
-                  onClick={onRetake}
-                >
-                  <RotateCcw className="size-4" aria-hidden="true" />
-                  <span>Chụp lại</span>
-                </Button>
+                {canRetake ? (
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="lg"
+                    aria-haspopup="dialog"
+                    data-slot="result-retake-button"
+                    onClick={() => setRetakeConfirmOpen(true)}
+                  >
+                    <RotateCcw className="size-4" aria-hidden="true" />
+                    <span>Chụp lại</span>
+                  </Button>
+                ) : null}
               </div>
             </div>
           </CardContent>
         </Card>
       </div>
+
+      {canRetake ? (
+        <Dialog open={retakeConfirmOpen} onOpenChange={setRetakeConfirmOpen}>
+          <DialogContent data-slot="retake-confirm-dialog">
+            <DialogHeader>
+              <DialogTitle>Xác nhận chụp lại từ đầu?</DialogTitle>
+              <DialogDescription>
+                Toàn bộ {shots.length} shot đã chụp sẽ bị xóa để bắt đầu lượt chụp mới. Thao tác này
+                không thể hoàn tác.
+              </DialogDescription>
+            </DialogHeader>
+            <DialogFooter>
+              <Button
+                type="button"
+                variant="outline"
+                data-slot="retake-cancel-button"
+                onClick={() => setRetakeConfirmOpen(false)}
+              >
+                Hủy
+              </Button>
+              <Button
+                type="button"
+                variant="destructive"
+                data-slot="retake-confirm-button"
+                onClick={() => {
+                  setRetakeConfirmOpen(false);
+                  onRetake();
+                }}
+              >
+                Xác nhận chụp lại
+              </Button>
+            </DialogFooter>
+          </DialogContent>
+        </Dialog>
+      ) : null}
     </section>
   );
 }

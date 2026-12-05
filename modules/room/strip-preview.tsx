@@ -1,8 +1,8 @@
 "use client";
 
 import * as React from "react";
-import { Camera, Check, Sparkles } from "lucide-react";
-import { Badge, Card, cn } from "@/core/ui";
+import { Camera, Check, Sparkles, Trash2 } from "lucide-react";
+import { Badge, Button, Card, cn } from "@/core/ui";
 import type { BoothEffectId, CapturedShot, FrameLayoutKind, RoomFramePreset } from "./types";
 
 function getGridClass(layout: FrameLayoutKind): string {
@@ -37,6 +37,23 @@ function getEffectFilterClass(effectId: BoothEffectId): string {
     return "grayscale contrast-110";
   }
   return "";
+}
+
+function getShotGridColsClass(cols: number): string {
+  switch (cols) {
+    case 4:
+      return "grid-cols-4";
+    case 3:
+      return "grid-cols-3";
+    case 2:
+      return "grid-cols-2";
+    default:
+      return "grid-cols-1";
+  }
+}
+
+function getShotGridRowsClass(rows: number): string {
+  return rows >= 2 ? "grid-rows-2" : "grid-rows-1";
 }
 
 export interface FrameLayoutThumbnailProps {
@@ -111,6 +128,8 @@ export interface StripPreviewProps {
   caption?: string;
   size?: "compact" | "full";
   activeSlotIndex?: number | null;
+  canDeleteSlot?: boolean;
+  onDeleteSlot?: (slotIndex: number) => void;
   className?: string;
 }
 
@@ -123,6 +142,8 @@ export function StripPreview({
   caption = "Phô tô bút",
   size = "compact",
   activeSlotIndex = null,
+  canDeleteSlot = false,
+  onDeleteSlot,
   className,
 }: StripPreviewProps) {
   const totalSlots = preset.manifest.slots.length;
@@ -175,6 +196,40 @@ export function StripPreview({
                       alt={`Shot ${index + 1}`}
                       className={cn("h-full w-full object-cover", getEffectFilterClass(slotEffect))}
                     />
+                  ) : shot.tiles && shot.tiles.length > 1 ? (
+                    <div
+                      data-slot="strip-shot-composite-grid"
+                      className={cn(
+                        "grid h-full w-full gap-px bg-border",
+                        getShotGridColsClass(shot.gridCols ?? 2),
+                        getShotGridRowsClass(shot.gridRows ?? 1),
+                        getEffectFilterClass(slotEffect),
+                      )}
+                    >
+                      {shot.tiles.map((tile) => {
+                        const isBlankWhiteMember = !tile.cameraActive && tile.role !== "host";
+                        return (
+                          <div
+                            key={`${shot.id}-${tile.identity}`}
+                            data-slot="strip-shot-tile"
+                            data-identity={tile.identity}
+                            data-camera-state={tile.cameraActive ? "on" : "off"}
+                            data-blank-white={isBlankWhiteMember ? "true" : "false"}
+                            className={cn(
+                              "flex items-center justify-center overflow-hidden px-1 text-center text-xs font-medium",
+                              tile.rowSpan === 2 && "row-span-2",
+                              isBlankWhiteMember
+                                ? "bg-white text-foreground dark:text-background"
+                                : "bg-secondary text-secondary-foreground",
+                            )}
+                          >
+                            <span className="truncate">
+                              {isBlankWhiteMember ? "" : tile.identity}
+                            </span>
+                          </div>
+                        );
+                      })}
+                    </div>
                   ) : (
                     <div
                       className={cn(
@@ -195,6 +250,21 @@ export function StripPreview({
                     <span className="text-xs font-medium">Slot {index + 1}</span>
                   </div>
                 )}
+
+                {shot && canDeleteSlot && onDeleteSlot ? (
+                  <Button
+                    type="button"
+                    size="icon"
+                    variant="destructive"
+                    data-slot="strip-delete-slot-button"
+                    data-slot-index={index}
+                    aria-label={`Xóa slot ${index + 1}`}
+                    onClick={() => onDeleteSlot(index)}
+                    className="absolute top-1.5 right-1.5 z-10 min-h-11 min-w-11 sm:size-7 sm:min-h-0 sm:min-w-0"
+                  >
+                    <Trash2 className="size-3.5" aria-hidden="true" />
+                  </Button>
+                ) : null}
 
                 {shot && slotEffect === "merge" ? (
                   <span className="absolute right-1.5 bottom-1.5 inline-flex items-center gap-1 rounded-full bg-card/90 px-1.5 py-0.5 text-xs font-medium text-foreground shadow-xs">

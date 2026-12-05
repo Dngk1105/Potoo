@@ -30,6 +30,51 @@ Nguồn mã việc: Google Sheet "Checklist khung". Sheet và file này lệch n
 
 ## 3. Nhật ký phiên
 
+### 2026-12-02 (21:55): Tách Trang chủ tối giản và hoàn thiện 16 điểm luồng `lobby` / `booth`
+
+**Người / agent:** Quân / Antigravity
+
+| Việc | Trạng thái |
+|---|---|
+| Tách `app/page.tsx` khỏi `ArchiveLobbyHub` thành trang giới thiệu tối giản (tiêu đề, mô tả ngắn, tóm tắt 3 bước và 1 nút duy nhất tới `/room`); giữ `ArchiveLobbyHub` tại `/room` (`app/room/page.tsx`) | [x] |
+| Cập nhật bước `01 Chọn khung ảnh` (`modules/room/frame-step.tsx`, `modules/room/room-lobby-flow.tsx`): không bắt buộc bật camera ở bước `01`, giữ đúng trạng thái bật/tắt camera khi chuyển sang bước `02`, gộp 4 mẫu `frame` vào một lưới duy nhất dưới `Chọn khung ảnh`, khóa quyền chọn `frame` với `member` (`canSelectFrame` qua `can()`) và đồng bộ `frame` của `host` realtime qua `PATCH /api/rooms/{roomId}` (`settings`) / `mock-room-store` + `RoomBus` (`ROOM_CHANGED`) | [x] |
+| Cập nhật bước `02 Chụp ảnh` (`modules/room/booth-step.tsx`, `modules/room/strip-preview.tsx`, `modules/room/result-step.tsx`, `modules/room/types.ts`): lưới camera đối xứng 1–8 người (`1×1`, chẵn `1×2`/`2×2`/`2×3`/`2×4`, lẻ 3/5/7 `host` chiếm ô lớn `row-span-2`), ô `member` tắt cam hiển thị màu trắng cả trên preview lẫn ảnh ghép, danh sách tối đa 8 thành viên có cuộn gọn cho cả `host` và `member` | [x] |
+| Ràng buộc quyền `host` qua `can({ action: "manage-room" })`: chỉ `host` bật `Merge` (mặc định tắt, khóa ở chế độ `solo`), xóa `slot`, `Chụp lại` (có `Dialog` xác nhận từ `@/core/ui`), `Đổi Frame`, bắt buộc camera `host` bật mới bấm chụp, sửa bug kẹt state khi quay lại từ `Đổi Frame`, reset `READY` về `Chờ` (`ready: false`) qua `RoomBus`, và bổ sung `Hoàn tác ảnh vừa chụp` (chỉ undo đúng 1 `shot` gần nhất qua `canUndoLastShot`, đồng bộ cả `room`) | [x] |
+| Bổ sung unit test Vitest (`app/page.test.tsx`, `modules/room/room-lobby-flow.test.tsx`, `modules/room/archive-lobby-hub.test.tsx`) cho toàn bộ 16 yêu cầu và cập nhật `docs/modules/ui-shell/screens.md` | [x] |
+| Rà soát và sửa lỗi đồng bộ `real` (`endSessionAction` + tạo `session` mới khi `Chụp lại` tránh `409 CONFLICT` trên `(session_id, round)`, truyền `initialRoomSettings` từ `app/room/[id]/lobby/page.tsx` để giữ `readyResetNonce`/`shotSync.revision`/`effectId`, tuần tự hoá `PATCH /api/rooms/{roomId}`, tách `setShotHistory` khỏi updater `setSelectedFrameId`, giữ ổn định `setInterval` countdown, bỏ reset/hủy countdown khi bấm lại bước đang chọn trên `StepBar`, publish video track sau `join()`, cắt `object-cover` và bỏ áp `bw` hai lần khi xuất strip) | [x] |
+| Hoàn tất 3 điểm rà soát cuối: thêm `.impeccable` vào `.prettierignore` để `npm run format:check` pass (exit 0); chuyển `member` đang ở bước `03` (`download`) quay lại bước `02` (`capture`) qua `resolveStepAfterRemoteShotSync()` khi nhận `shotSync` (`retake-all` hoặc số `shot` còn lại không đủ `slot`); bảo toàn mọi key ngoại lai trong `rooms.settings` khi `PATCH /api/rooms/{roomId}` (`k405_patch_room`) qua `sanitizeRoomSettingsRecord()` + `mergeRoomSettingsForPatch()` + `initialRawRoomSettings`; bổ sung unit test cho cả 3 điểm | [x] |
+| Rà soát sâu và xử lý lỗi race/biên: thêm `mergeMonotonicRoomSyncSettings()` và cờ `pendingHostPersistCountRef` tránh snapshot DB cũ ghi đè thao tác đang gửi của `host` hoặc tụt ngược `readyResetNonce`/`shotSync.revision`; đọc lại `rooms.settings` mới nhất trước khi `PATCH` và khóa cập nhật `rawRoomSettingsRef` khi `toggleRoomLock` chạy song song; ưu tiên `hostIdentity` trước `attributes.role` trong `computeBoothCameraGrid()` và `BoothCaptureStep`; hủy `autoTimerRef` khi `host` hoàn tác hoặc xóa `slot`; loại phần tử `undefined` và số không hữu hạn trong `sanitizeRoomSettingsRecord()`; bỏ class tuỳ ý `max-w-[85%]` sang `max-w-5/6`; đồng bộ lại `README.md` và `screens.md` | [x] |
+
+**Kiểm chứng:**
+- `npm run format` và `npm run format:check`: `All matched files use Prettier code style!` (exit 0)
+- `npm run lint`: 0 errors (exit 0; 372 warnings từ file bên ngoài trong `.agent/skills/impeccable/scripts/`)
+- `npm run typecheck`: `next typegen && tsc --noEmit` — `✓ Types generated successfully` (exit 0)
+- `npm test`: `53 passed | 4 skipped (57)` test files, `485 passed | 4 skipped (489)` tests (6.58s; gồm 21 tests trong `modules/room/room-lobby-flow.test.tsx`)
+- `npm run build`: `✓ Compiled successfully in 4.1s`, `Finished TypeScript in 8.9s`, `✓ Generating static pages using 15 workers (17/17) in 1521ms` (exit 0)
+
+**Cần follow-up:** kiểm thử end-to-end 2–8 trình duyệt với LiveKit và Supabase local đang chạy, rồi hoàn tất `K5-08` responsive mobile/laptop.
+
+### 2026-12-02 (16:08): Nối adapter `real`, gọi API Gói 4, lấy `role` từ server và sửa route `roomId`
+
+**Người / agent:** Quân / Antigravity
+
+| Việc | Trạng thái |
+|---|---|
+| Cập nhật `modules/room/room-api.ts` bỏ mock fallback, bắt lỗi theo HTTP status (`400`/`401`/`403`/`404`/`409`/`500`/`503`), bổ sung action gọi đủ API Gói 4 (`livekit-token`, `PATCH /api/rooms/[roomId]`, `kick`, `host`, `leave`, `end`, `shot-session`), sửa `buildRoomEnterHref` dùng `roomId` UUID thay cho PIN và bỏ `?role=` khỏi URL | [x] |
+| Cập nhật `modules/room/archive-lobby-hub.tsx` bỏ `DEV_LOCAL_USER_ID` và chế độ mock offline, dùng link mời chứa `roomId` và hiển thị lỗi theo HTTP status | [x] |
+| Cập nhật `app/room/[id]/lobby/page.tsx` xác thực UUID, đọc `readAdapterConfig()`, xác thực user Supabase, đọc `rooms`/`room_members`/`sessions` và lấy `role` từ server (`rooms.host_id === user.id`) | [x] |
+| Cập nhật `modules/room/room-lobby-flow.tsx` dùng `createAdapterSelector(adapterConfig, createRealAdapterFactories())` (`real` mặc định), đồng bộ `ROOM_CHANGED` từ Supabase DB + participant attribute `role`, gọi API thật khi lock/kick/`START_SHOT` (tạo/chọn `session` và dùng `requestId` UUID), và hiển thị `EmptyState` lỗi theo status khi kết nối thất bại | [x] |
+| Cập nhật unit test (`modules/room/archive-lobby-hub.test.tsx`, `modules/room/room-lobby-flow.test.tsx`, `app/room/[id]/lobby/page.test.tsx`) và docs (`docs/modules/ui-shell/screens.md`, `docs/modules/ui-shell/README.md`) | [x] |
+
+**Kiểm chứng:**
+- `npx prettier --check "modules/room/**/*.{ts,tsx}" "app/room/**/*.{ts,tsx}"`: `All matched files use Prettier code style!` (exit 0)
+- `npm run lint`: 0 errors (exit 0; 372 warnings từ file bên ngoài trong `.agent/skills/impeccable/scripts/`)
+- `npm run typecheck`: `next typegen && tsc --noEmit` — `✓ Types generated successfully` (exit 0)
+- `npm test`: `52 passed | 4 skipped (56)` test files, `472 passed | 4 skipped (476)` tests (4 integration test local skip)
+- `npm run build`: `✓ Compiled successfully in 3.6s`, `Finished TypeScript in 4.9s`, `✓ Generating static pages using 15 workers (17/17) in 1375ms` (exit 0)
+
+**Cần follow-up:** kiểm thử end-to-end 2 trình duyệt với Supabase và LiveKit local đang chạy, và tiếp tục `K5-08` kiểm tra responsive mobile/laptop.
+
 ### 2026-12-01 (17:58): Dọn giao diện sang Minimal Monochrome (Trắng – Đen – Xám) và font `Montserrat`
 
 **Người / agent:** Quân / Antigravity

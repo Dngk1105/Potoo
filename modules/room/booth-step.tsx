@@ -14,11 +14,12 @@ import {
   RefreshCw,
   RotateCcw,
   Sparkles,
+  Undo2,
   Unlock,
   UserMinus,
   Users,
 } from "lucide-react";
-import type { RoomParticipant } from "@/core/contracts";
+import type { RemoteMediaTrack, RoomParticipant } from "@/core/contracts";
 import {
   Badge,
   Button,
@@ -28,14 +29,23 @@ import {
   CardDescription,
   CardHeader,
   CardTitle,
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
   cn,
   type CameraPermissionErrorReason,
 } from "@/core/ui";
 import { StripPreview } from "./strip-preview";
 import {
   BOOTH_EFFECTS,
+  MAX_ROOM_PARTICIPANTS,
   canEnterResultStep,
+  canHostStartCapture,
   canKickTargetParticipant,
+  computeBoothCameraGrid,
   isEffectSelectable,
   type ActiveCountdownState,
   type BoothEffectId,
@@ -44,6 +54,69 @@ import {
   type RoomMode,
   type RoomPermissions,
 } from "./types";
+
+function getCameraGridColsClass(cols: number): string {
+  switch (cols) {
+    case 4:
+      return "grid-cols-4";
+    case 3:
+      return "grid-cols-3";
+    case 2:
+      return "grid-cols-2";
+    default:
+      return "grid-cols-1";
+  }
+}
+
+function getCameraGridRowsClass(rows: number): string {
+  return rows >= 2 ? "grid-rows-2" : "grid-rows-1";
+}
+
+function RemoteParticipantVideo({
+  identity,
+  track,
+  effectId,
+  onRegisterVideo,
+}: {
+  identity: string;
+  track: RemoteMediaTrack;
+  effectId: BoothEffectId;
+  onRegisterVideo?: (identity: string, element: HTMLVideoElement | null) => void;
+}) {
+  const localRef = React.useRef<HTMLVideoElement | null>(null);
+
+  React.useEffect(() => {
+    const element = localRef.current;
+    if (!element) return;
+    track.attach(element);
+    return () => {
+      track.detach(element);
+    };
+  }, [track]);
+
+  const setRef = React.useCallback(
+    (element: HTMLVideoElement | null) => {
+      localRef.current = element;
+      onRegisterVideo?.(identity, element);
+    },
+    [identity, onRegisterVideo],
+  );
+
+  return (
+    <video
+      ref={setRef}
+      autoPlay
+      muted
+      playsInline
+      data-slot="booth-remote-video"
+      data-identity={identity}
+      className={cn(
+        "h-full w-full object-cover transition-all",
+        effectId === "bw" && "grayscale contrast-110",
+      )}
+    />
+  );
+}
 
 export interface BoothCaptureStepProps {
   mode: RoomMode;
@@ -60,6 +133,7 @@ export interface BoothCaptureStepProps {
   permissions: RoomPermissions;
   activeFrame: RoomFramePreset;
   shots: readonly CapturedShot[];
+  canUndoLastShot?: boolean;
   activeEffectId: BoothEffectId;
   onSelectEffect: (effectId: BoothEffectId) => void;
   countdown: ActiveCountdownState | null;
@@ -67,17 +141,22 @@ export interface BoothCaptureStepProps {
   cameraActive: boolean;
   cameraLoading: boolean;
   cameraErrorReason: CameraPermissionErrorReason | null;
+  cameraActiveByIdentity?: Readonly<Record<string, boolean>>;
+  remoteTracksByIdentity?: Readonly<Record<string, RemoteMediaTrack>>;
   videoRef: React.RefObject<HTMLVideoElement | null>;
+  onRegisterTileVideo?: (identity: string, element: HTMLVideoElement | null) => void;
   onToggleCamera: () => void;
   onRetryCamera: () => void;
   onStartAutoCapture: () => void;
   onStartSingleCapture: () => void;
   onContinueToResult: () => void;
   onRetakeAll: () => void;
+  onUndoLastShot?: () => void;
+  onDeleteSlot?: (slotIndex: number) => void;
   onChangeFrame: () => void;
 }
 
-/** Step 02: Mock booth capture with participant list, countdown video stage, effects, and realtime strip preview. */
+/** Step 02: Booth capture with symmetric camera grid (1-8), participant list, effects, single-shot undo, and realtime strip preview. */
 export function BoothCaptureStep({
   mode,
   roomCode,
@@ -93,6 +172,7 @@ export function BoothCaptureStep({
   permissions,
   activeFrame,
   shots,
+  canUndoLastShot = false,
   activeEffectId,
   onSelectEffect,
   countdown,
@@ -100,21 +180,65 @@ export function BoothCaptureStep({
   cameraActive,
   cameraLoading,
   cameraErrorReason,
+  cameraActiveByIdentity,
+  remoteTracksByIdentity = {},
   videoRef,
+  onRegisterTileVideo,
   onToggleCamera,
   onRetryCamera,
   onStartAutoCapture,
   onStartSingleCapture,
   onContinueToResult,
   onRetakeAll,
+  onUndoLastShot,
+  onDeleteSlot,
   onChangeFrame,
 }: BoothCaptureStepProps) {
-  const showParticipantsColumn = mode !== "solo";
+  const [retakeConfirmOpen, setRetakeConfirmOpen] = React.useState(false);
+
+  const visibleParticipants = React.useMemo(
+    () => participants.slice(0, MAX_ROOM_PARTICIPANTS),
+    [participants],
+  );
+  const showParticipantsColumn = mode !== "solo" || visibleParticipants.length > 1;
   const totalSlots = activeFrame.manifest.slots.length;
   const allSlotsFilled = canEnterResultStep(shots.length, totalSlots);
   const countdownSeconds = countdown ? Math.max(1, Math.ceil(countdown.remainingMs / 1000)) : null;
   const isCountingDown = countdown !== null;
   const nextSlotIndex = allSlotsFilled ? null : shots.length;
+
+  const cameraGrid = React.useMemo(
+    () => computeBoothCameraGrid(visibleParticipants, hostIdentity),
+    [hostIdentity, visibleParticipants],
+  );
+
+  const canTriggerCapture = canHostStartCapture({
+    canStartShot: permissions.canStartShot,
+    cameraActive,
+    isCountingDown,
+    allSlotsFilled,
+  });
+
+  const setLocalVideoRef = React.useCallback(
+    (element: HTMLVideoElement | null) => {
+      videoRef.current = element;
+      onRegisterTileVideo?.(currentIdentity, element);
+    },
+    [currentIdentity, onRegisterTileVideo, videoRef],
+  );
+
+  const isTileCameraOn = React.useCallback(
+    (identity: string): boolean => {
+      if (identity === currentIdentity) {
+        return cameraActive;
+      }
+      if (cameraActiveByIdentity && identity in cameraActiveByIdentity) {
+        return Boolean(cameraActiveByIdentity[identity]);
+      }
+      return Boolean(remoteTracksByIdentity[identity]);
+    },
+    [cameraActive, cameraActiveByIdentity, currentIdentity, remoteTracksByIdentity],
+  );
 
   return (
     <section
@@ -128,23 +252,31 @@ export function BoothCaptureStep({
               <div className="flex items-center justify-between gap-2">
                 <CardTitle className="flex items-center gap-2 text-base">
                   <Users className="size-4 text-foreground" aria-hidden="true" />
-                  <span>Người chụp ({participants.length})</span>
+                  <span>Người chụp ({visibleParticipants.length})</span>
                 </CardTitle>
                 <Badge variant={isRoomLocked ? "destructive" : "outline"}>
                   {isRoomLocked ? "Đã khóa" : "Đang mở"}
                 </Badge>
               </div>
               <CardDescription>
-                Danh sách từ <code className="font-mono">RoomPort.participants()</code>.
+                Hiển thị tối đa {MAX_ROOM_PARTICIPANTS} thành viên trong room.
               </CardDescription>
             </CardHeader>
 
             <CardContent className="space-y-3">
-              <ul className="space-y-2" data-slot="booth-participants-list">
-                {participants.map((participant) => {
+              <ul
+                className="max-h-80 space-y-2 overflow-y-auto pr-1"
+                data-slot="booth-participants-list"
+                data-participant-count={visibleParticipants.length}
+              >
+                {visibleParticipants.map((participant) => {
                   const isSelf = participant.identity === currentIdentity;
-                  const isHost = participant.attributes.role === "host";
+                  const isHost =
+                    hostIdentity !== null
+                      ? participant.identity === hostIdentity
+                      : participant.attributes.role === "host";
                   const isParticipantReady = Boolean(readyByIdentity[participant.identity]);
+                  const tileCamOn = isTileCameraOn(participant.identity);
                   const canKickThis = canKickTargetParticipant({
                     userId: currentIdentity,
                     hostId: hostIdentity,
@@ -178,23 +310,42 @@ export function BoothCaptureStep({
                       </div>
 
                       <div className="flex flex-wrap items-center justify-between gap-2">
-                        <Badge
-                          variant={isParticipantReady ? "accent" : "outline"}
-                          data-slot="booth-participant-ready-badge"
-                          data-ready={isParticipantReady ? "true" : "false"}
-                        >
-                          {isParticipantReady ? (
-                            <>
-                              <CheckCircle2 className="size-3" aria-hidden="true" />
-                              READY
-                            </>
-                          ) : (
-                            <>
-                              <Circle className="size-3" aria-hidden="true" />
-                              Chờ
-                            </>
-                          )}
-                        </Badge>
+                        <div className="flex flex-wrap items-center gap-1.5">
+                          <Badge
+                            variant={isParticipantReady ? "accent" : "outline"}
+                            data-slot="booth-participant-ready-badge"
+                            data-ready={isParticipantReady ? "true" : "false"}
+                          >
+                            {isParticipantReady ? (
+                              <>
+                                <CheckCircle2 className="size-3" aria-hidden="true" />
+                                READY
+                              </>
+                            ) : (
+                              <>
+                                <Circle className="size-3" aria-hidden="true" />
+                                Chờ
+                              </>
+                            )}
+                          </Badge>
+                          <Badge
+                            variant="outline"
+                            data-slot="booth-participant-camera-badge"
+                            data-camera-state={tileCamOn ? "on" : "off"}
+                          >
+                            {tileCamOn ? (
+                              <>
+                                <Camera className="size-3" aria-hidden="true" />
+                                Cam bật
+                              </>
+                            ) : (
+                              <>
+                                <CameraOff className="size-3" aria-hidden="true" />
+                                Cam tắt
+                              </>
+                            )}
+                          </Badge>
+                        </div>
 
                         {canKickThis ? (
                           <Button
@@ -319,32 +470,116 @@ export function BoothCaptureStep({
           <CardContent className="space-y-4 px-3 pb-3">
             <div
               data-slot="booth-video-viewport"
-              className="relative flex aspect-video w-full items-center justify-center overflow-hidden rounded-lg border border-border bg-muted"
+              className="relative aspect-video w-full overflow-hidden rounded-lg border border-border bg-muted"
             >
-              <video
-                ref={videoRef}
-                autoPlay
-                muted
-                playsInline
+              <div
+                data-slot="booth-camera-grid"
+                data-grid-pattern={cameraGrid.pattern}
+                data-grid-cols={cameraGrid.cols}
+                data-grid-rows={cameraGrid.rows}
                 className={cn(
-                  "h-full w-full object-cover transition-all",
-                  activeEffectId === "bw" && "grayscale contrast-110",
-                  !cameraActive && "hidden",
+                  "grid h-full w-full gap-1 bg-border",
+                  getCameraGridColsClass(cameraGrid.cols),
+                  getCameraGridRowsClass(cameraGrid.rows),
                 )}
-              />
+              >
+                {cameraGrid.tiles.map((tile) => {
+                  const identity = tile.participant.identity;
+                  const isSelf = identity === currentIdentity;
+                  const remoteTrack = !isSelf ? remoteTracksByIdentity[identity] : undefined;
+                  const tileCamOn = isTileCameraOn(identity);
+                  const isBlankWhiteMember = !tile.isHost && !tileCamOn;
 
-              {!cameraActive ? (
-                <div className="flex flex-col items-center justify-center gap-2 p-6 text-center text-muted-foreground">
-                  <Camera className="size-8 opacity-60" aria-hidden="true" />
-                  <p className="font-display text-base font-semibold text-foreground">
-                    Khung xem trước từ MediaSource
-                  </p>
-                  <p className="max-w-sm text-xs leading-relaxed">
-                    Bấm <strong>Bật camera</strong> để phát luồng video mock hoặc chụp trực tiếp với
-                    khung xem trước.
-                  </p>
-                </div>
-              ) : null}
+                  return (
+                    <div
+                      key={identity}
+                      data-slot="booth-camera-tile"
+                      data-identity={identity}
+                      data-role={tile.isHost ? "host" : "member"}
+                      data-featured-host={tile.isFeaturedHost ? "true" : "false"}
+                      data-col-span={tile.colSpan}
+                      data-row-span={tile.rowSpan}
+                      data-camera-state={tileCamOn ? "on" : "off"}
+                      data-blank-white={isBlankWhiteMember ? "true" : "false"}
+                      className={cn(
+                        "relative flex h-full w-full items-center justify-center overflow-hidden",
+                        tile.rowSpan === 2 && "row-span-2",
+                        isBlankWhiteMember
+                          ? "bg-white text-foreground dark:text-background"
+                          : "bg-muted text-foreground",
+                      )}
+                    >
+                      {isSelf ? (
+                        <video
+                          ref={setLocalVideoRef}
+                          autoPlay
+                          muted
+                          playsInline
+                          data-slot="booth-local-video"
+                          className={cn(
+                            "h-full w-full object-cover transition-all",
+                            activeEffectId === "bw" && "grayscale contrast-110",
+                            !cameraActive && "hidden",
+                          )}
+                        />
+                      ) : remoteTrack && tileCamOn ? (
+                        <RemoteParticipantVideo
+                          identity={identity}
+                          track={remoteTrack}
+                          effectId={activeEffectId}
+                          onRegisterVideo={onRegisterTileVideo}
+                        />
+                      ) : null}
+
+                      {!tileCamOn ? (
+                        isBlankWhiteMember ? (
+                          <div
+                            data-slot="booth-member-blank-tile"
+                            className="flex h-full w-full flex-col items-center justify-center gap-1 bg-white p-2 text-center text-foreground dark:text-background"
+                          >
+                            <CameraOff className="size-4 opacity-50" aria-hidden="true" />
+                            <span className="max-w-full truncate text-xs font-medium">
+                              {identity}
+                            </span>
+                            <span className="text-xs opacity-60">Cam tắt</span>
+                          </div>
+                        ) : (
+                          <div className="flex flex-col items-center justify-center gap-2 p-4 text-center text-muted-foreground">
+                            <Camera className="size-7 opacity-60" aria-hidden="true" />
+                            <p className="font-display text-sm font-semibold text-foreground sm:text-base">
+                              {isSelf ? "Camera của bạn đang tắt" : `${identity} chưa bật camera`}
+                            </p>
+                            {isSelf && permissions.canStartShot ? (
+                              <p className="max-w-xs text-xs leading-relaxed">
+                                Bấm <strong>Bật camera</strong> ở góc trên để bắt đầu chụp.
+                              </p>
+                            ) : null}
+                          </div>
+                        )
+                      ) : null}
+
+                      {cameraGrid.tiles.length > 1 ? (
+                        <span
+                          className={cn(
+                            "pointer-events-none absolute bottom-1.5 left-1.5 inline-flex max-w-5/6 items-center gap-1 truncate rounded-sm border border-border px-2 py-0.5 text-xs font-medium",
+                            isBlankWhiteMember
+                              ? "bg-white/90 text-foreground dark:text-background"
+                              : "bg-card/85 text-foreground",
+                          )}
+                        >
+                          {tile.isHost ? (
+                            <Crown className="size-3 shrink-0" aria-hidden="true" />
+                          ) : null}
+                          <span className="truncate">
+                            {identity}
+                            {isSelf ? " (Bạn)" : ""}
+                          </span>
+                        </span>
+                      ) : null}
+                    </div>
+                  );
+                })}
+              </div>
 
               {activeEffectId === "merge" ? (
                 <div
@@ -352,7 +587,7 @@ export function BoothCaptureStep({
                   className="pointer-events-none absolute top-3 left-3 inline-flex items-center gap-1.5 rounded-full border border-border bg-card/90 px-3 py-1 text-xs font-medium text-foreground shadow-xs"
                 >
                   <Sparkles className="size-3.5 text-primary" aria-hidden="true" />
-                  <span>Chế độ Merge ({participants.length} người)</span>
+                  <span>Chế độ Merge ({visibleParticipants.length} người)</span>
                 </div>
               ) : null}
 
@@ -398,16 +633,19 @@ export function BoothCaptureStep({
                     <span>Tiếp tục chọn ảnh</span>
                     <ArrowRight className="size-4" aria-hidden="true" />
                   </Button>
-                  <Button
-                    type="button"
-                    variant="outline"
-                    data-slot="booth-retake-button"
-                    onClick={onRetakeAll}
-                    className="w-full sm:w-auto"
-                  >
-                    <RotateCcw className="size-4" aria-hidden="true" />
-                    Chụp lại
-                  </Button>
+                  {permissions.canManageRoom ? (
+                    <Button
+                      type="button"
+                      variant="outline"
+                      aria-haspopup="dialog"
+                      data-slot="booth-retake-button"
+                      onClick={() => setRetakeConfirmOpen(true)}
+                      className="w-full sm:w-auto"
+                    >
+                      <RotateCcw className="size-4" aria-hidden="true" />
+                      Chụp lại
+                    </Button>
+                  ) : null}
                 </div>
               ) : (
                 <div className="space-y-2">
@@ -416,7 +654,7 @@ export function BoothCaptureStep({
                       type="button"
                       variant="default"
                       size="lg"
-                      disabled={isCountingDown || !permissions.canStartShot}
+                      disabled={!canTriggerCapture}
                       data-slot="booth-auto-capture"
                       onClick={onStartAutoCapture}
                     >
@@ -427,7 +665,7 @@ export function BoothCaptureStep({
                       type="button"
                       variant="secondary"
                       size="lg"
-                      disabled={isCountingDown || !permissions.canStartShot}
+                      disabled={!canTriggerCapture}
                       data-slot="booth-single-capture"
                       onClick={onStartSingleCapture}
                     >
@@ -435,6 +673,17 @@ export function BoothCaptureStep({
                       <span>Chụp 1 lượt</span>
                     </Button>
                   </div>
+
+                  {permissions.canStartShot && !cameraActive ? (
+                    <p
+                      role="status"
+                      data-slot="booth-host-camera-required-hint"
+                      className="rounded-md border border-border bg-secondary px-3 py-2 text-xs text-foreground"
+                    >
+                      Hãy <strong>bật camera của host</strong> trước khi bấm chụp. Các member tắt
+                      cam vẫn chụp bình thường (ô ảnh hiển thị màu trắng).
+                    </p>
+                  ) : null}
 
                   {!permissions.canStartShot ? (
                     <p
@@ -465,7 +714,12 @@ export function BoothCaptureStep({
                 <div className="flex flex-wrap gap-2" role="group" aria-label="Chọn hiệu ứng chụp">
                   {BOOTH_EFFECTS.map((effect) => {
                     const selected = effect.id === activeEffectId;
-                    const selectable = isEffectSelectable(effect, mode, participants.length);
+                    const selectable = isEffectSelectable(
+                      effect,
+                      mode,
+                      visibleParticipants.length,
+                      permissions.canManageRoom,
+                    );
                     return (
                       <Button
                         key={effect.id}
@@ -476,7 +730,10 @@ export function BoothCaptureStep({
                         aria-pressed={selected}
                         data-slot="booth-effect-option"
                         data-effect-id={effect.id}
-                        onClick={() => onSelectEffect(effect.id)}
+                        onClick={() => {
+                          if (!selectable) return;
+                          onSelectEffect(effect.id);
+                        }}
                       >
                         {effect.id === "merge" ? (
                           <Sparkles className="size-3.5" aria-hidden="true" />
@@ -504,17 +761,19 @@ export function BoothCaptureStep({
             <p className="font-display text-sm font-semibold text-foreground">Preview strip</p>
             <p className="text-xs text-muted-foreground">Cập nhật theo từng shot</p>
           </div>
-          <Button
-            type="button"
-            size="sm"
-            variant="outline"
-            disabled={isCountingDown}
-            data-slot="booth-change-frame"
-            onClick={onChangeFrame}
-          >
-            <Frame className="size-3.5" aria-hidden="true" />
-            Đổi Frame
-          </Button>
+          {permissions.canSelectFrame ? (
+            <Button
+              type="button"
+              size="sm"
+              variant="outline"
+              disabled={isCountingDown}
+              data-slot="booth-change-frame"
+              onClick={onChangeFrame}
+            >
+              <Frame className="size-3.5" aria-hidden="true" />
+              Đổi Frame
+            </Button>
+          ) : null}
         </div>
 
         <StripPreview
@@ -523,23 +782,81 @@ export function BoothCaptureStep({
           effectId={activeEffectId}
           roomCode={mode === "solo" ? null : roomCode}
           activeSlotIndex={nextSlotIndex}
+          canDeleteSlot={permissions.canManageRoom && !isCountingDown && Boolean(onDeleteSlot)}
+          onDeleteSlot={onDeleteSlot}
           size="compact"
         />
 
-        {shots.length > 0 && !allSlotsFilled ? (
-          <Button
-            type="button"
-            size="sm"
-            variant="ghost"
-            disabled={isCountingDown}
-            onClick={onRetakeAll}
-            className="w-full max-w-xs"
-          >
-            <RefreshCw className="size-3.5" aria-hidden="true" />
-            Xóa shot và chụp lại từ đầu
-          </Button>
+        {permissions.canManageRoom && shots.length > 0 ? (
+          <div className="flex w-full max-w-xs flex-col gap-2">
+            {onUndoLastShot ? (
+              <Button
+                type="button"
+                size="sm"
+                variant="outline"
+                disabled={!canUndoLastShot || isCountingDown}
+                data-slot="booth-undo-last-shot"
+                onClick={onUndoLastShot}
+                className="w-full"
+              >
+                <Undo2 className="size-3.5" aria-hidden="true" />
+                <span>Hoàn tác ảnh vừa chụp</span>
+              </Button>
+            ) : null}
+
+            {!allSlotsFilled ? (
+              <Button
+                type="button"
+                size="sm"
+                variant="ghost"
+                aria-haspopup="dialog"
+                disabled={isCountingDown}
+                data-slot="booth-retake-all-button"
+                onClick={() => setRetakeConfirmOpen(true)}
+                className="w-full"
+              >
+                <RefreshCw className="size-3.5" aria-hidden="true" />
+                <span>Chụp lại từ đầu</span>
+              </Button>
+            ) : null}
+          </div>
         ) : null}
       </aside>
+
+      {permissions.canManageRoom ? (
+        <Dialog open={retakeConfirmOpen} onOpenChange={setRetakeConfirmOpen}>
+          <DialogContent data-slot="retake-confirm-dialog">
+            <DialogHeader>
+              <DialogTitle>Xác nhận chụp lại từ đầu?</DialogTitle>
+              <DialogDescription>
+                Toàn bộ {shots.length} shot đã chụp sẽ bị xóa khỏi strip của cả room. Thao tác này
+                không thể hoàn tác.
+              </DialogDescription>
+            </DialogHeader>
+            <DialogFooter>
+              <Button
+                type="button"
+                variant="outline"
+                data-slot="retake-cancel-button"
+                onClick={() => setRetakeConfirmOpen(false)}
+              >
+                Hủy
+              </Button>
+              <Button
+                type="button"
+                variant="destructive"
+                data-slot="retake-confirm-button"
+                onClick={() => {
+                  setRetakeConfirmOpen(false);
+                  onRetakeAll();
+                }}
+              >
+                Xác nhận chụp lại
+              </Button>
+            </DialogFooter>
+          </DialogContent>
+        </Dialog>
+      ) : null}
     </section>
   );
 }

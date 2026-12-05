@@ -1,6 +1,6 @@
 import * as React from "react";
 import { renderToStaticMarkup } from "react-dom/server";
-import { beforeEach, describe, expect, test, vi } from "vitest";
+import { describe, expect, test, vi } from "vitest";
 import { ToastProvider } from "@/core/ui";
 import {
   ArchiveLobbyHubView,
@@ -10,43 +10,47 @@ import {
   buildRoomInviteUrl,
   createRoomAction,
   encodeQrMatrix,
+  endRoomAction,
+  endSessionAction,
+  fetchLiveKitTokenAction,
   formatRoomPinDisplay,
+  isRoomUuid,
   joinRoomAction,
+  kickParticipantAction,
+  leaveRoomAction,
   parseRoomJoinInput,
   parseRoomMode,
   qrMatrixToSvgPath,
-  resetMockRoomsForTest,
   resolveRoomLobbyPermissions,
+  selectShotSessionAction,
+  toggleRoomLockAction,
+  transferHostAction,
+  updateRoomSettingsAction,
 } from "./index";
 
-beforeEach(() => {
-  resetMockRoomsForTest();
-});
+const SAMPLE_ROOM_ID = "12345678-1234-4234-8234-123456789abc";
+const SAMPLE_USER_ID = "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa";
+const SAMPLE_SESSION_ID = "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb";
 
 describe("QR code generator", () => {
   test("encodes invite URL into a valid QR matrix with finder, timing, and dark module", () => {
-    const url = "https://potoo.app/room?pin=482910";
+    const url = `https://potoo.app/room?roomId=${SAMPLE_ROOM_ID}`;
     const matrix = encodeQrMatrix(url);
 
     expect(matrix.version).toBeGreaterThanOrEqual(2);
     expect(matrix.size).toBe(matrix.version * 4 + 17);
     expect(matrix.modules).toHaveLength(matrix.size);
 
-    // Top-left 7x7 finder corners and 3x3 center.
     expect(matrix.modules[0][0]).toBe(true);
     expect(matrix.modules[0][6]).toBe(true);
     expect(matrix.modules[6][0]).toBe(true);
     expect(matrix.modules[3][3]).toBe(true);
     expect(matrix.modules[1][1]).toBe(false);
 
-    // Top-right and bottom-left finder centers.
     expect(matrix.modules[3][matrix.size - 4]).toBe(true);
     expect(matrix.modules[matrix.size - 4][3]).toBe(true);
-
-    // Fixed dark module at (4*version + 9, 8) === (size - 8, 8).
     expect(matrix.modules[matrix.size - 8][8]).toBe(true);
 
-    // Timing pattern alternates on row 6 and column 6.
     expect(matrix.modules[6][8]).toBe(true);
     expect(matrix.modules[6][9]).toBe(false);
     expect(matrix.modules[8][6]).toBe(true);
@@ -86,44 +90,55 @@ describe("room helpers and permissions via can()", () => {
       payload: { kind: "pin", pin: "482910" },
     });
 
-    const roomId = "12345678-1234-4234-8234-123456789abc";
-    expect(parseRoomJoinInput(roomId)).toEqual({
+    expect(parseRoomJoinInput(SAMPLE_ROOM_ID)).toEqual({
       ok: true,
-      payload: { kind: "roomId", roomId },
+      payload: { kind: "roomId", roomId: SAMPLE_ROOM_ID },
     });
     expect(parseRoomJoinInput("https://potoo.app/room?pin=012345")).toEqual({
       ok: true,
       payload: { kind: "pin", pin: "012345" },
     });
-    expect(parseRoomJoinInput(`/room?roomId=${roomId}`)).toEqual({
+    expect(parseRoomJoinInput(`/room?roomId=${SAMPLE_ROOM_ID}`)).toEqual({
       ok: true,
-      payload: { kind: "roomId", roomId },
+      payload: { kind: "roomId", roomId: SAMPLE_ROOM_ID },
     });
+    expect(parseRoomJoinInput(`https://potoo.app/room/${SAMPLE_ROOM_ID}/lobby?mode=group`)).toEqual(
+      {
+        ok: true,
+        payload: { kind: "roomId", roomId: SAMPLE_ROOM_ID },
+      },
+    );
 
+    expect(isRoomUuid(SAMPLE_ROOM_ID)).toBe(true);
+    expect(isRoomUuid("482910")).toBe(false);
     expect(parseRoomJoinInput("").ok).toBe(false);
     expect(parseRoomJoinInput("12345").ok).toBe(false);
     expect(parseRoomJoinInput("ABCxyz").ok).toBe(false);
   });
 
-  test("builds invite URLs, room entry links, mode parsing, and PIN display formatting", () => {
+  test("builds invite URLs and room entry hrefs strictly by roomId UUID without PIN or role query", () => {
     expect(ROOM_MODE_SPECS).toHaveLength(3);
     expect(parseRoomMode("duo")).toBe("duo");
     expect(parseRoomMode("couple")).toBe("duo");
     expect(parseRoomMode("group")).toBe("group");
     expect(parseRoomMode("invalid", "solo")).toBe("solo");
 
+    expect(
+      buildRoomInviteUrl("https://potoo.app/", { roomId: SAMPLE_ROOM_ID, pin: "482910" }),
+    ).toBe(`https://potoo.app/room?roomId=${SAMPLE_ROOM_ID}`);
     expect(buildRoomInviteUrl("https://potoo.app/", { pin: "482910" })).toBe(
       "https://potoo.app/room?pin=482910",
     );
-    expect(
-      buildRoomEnterHref({
-        roomId: "room-1",
-        pin: "482910",
-        mode: "group",
-        role: "host",
-        displayName: "Quân",
-      }),
-    ).toBe("/room/482910/lobby?mode=group&role=host&identity=Qu%C3%A2n&step=frame");
+
+    const enterHref = buildRoomEnterHref({
+      roomId: SAMPLE_ROOM_ID,
+      mode: "group",
+      displayName: "Quân",
+    });
+    expect(enterHref).toBe(
+      `/room/${SAMPLE_ROOM_ID}/lobby?mode=group&identity=Qu%C3%A2n&step=frame`,
+    );
+    expect(enterHref).not.toContain("role=");
     expect(formatRoomPinDisplay("482910")).toBe("482 910");
   });
 
@@ -147,10 +162,10 @@ describe("room helpers and permissions via can()", () => {
   });
 });
 
-describe("room API actions and offline mock fallback", () => {
-  test("createRoomAction calls POST /api/rooms with strict empty JSON body", async () => {
-    const fetchMock = vi.fn<typeof fetch>(async () => {
-      return new Response(JSON.stringify({ roomId: "room-uuid-1", pin: "048291" }), {
+describe("real Gói 4 room API actions and HTTP status error handling", () => {
+  test("createRoomAction calls POST /api/rooms and surfaces HTTP status errors without mock fallback", async () => {
+    const okFetch = vi.fn<typeof fetch>(async () => {
+      return new Response(JSON.stringify({ roomId: SAMPLE_ROOM_ID, pin: "048291" }), {
         status: 201,
         headers: { "content-type": "application/json" },
       });
@@ -159,103 +174,224 @@ describe("room API actions and offline mock fallback", () => {
     const result = await createRoomAction({
       mode: "duo",
       displayName: "Quân",
-      fetchImpl: fetchMock,
+      fetchImpl: okFetch,
     });
 
-    expect(fetchMock).toHaveBeenCalledWith("/api/rooms", {
-      method: "POST",
-      headers: { "content-type": "application/json" },
-      body: "{}",
-    });
+    expect(okFetch).toHaveBeenCalledWith(
+      "/api/rooms",
+      expect.objectContaining({
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: "{}",
+      }),
+    );
     expect(result).toEqual({
       ok: true,
       data: {
-        roomId: "room-uuid-1",
+        roomId: SAMPLE_ROOM_ID,
         pin: "048291",
         mode: "duo",
         displayName: "Quân",
-        source: "api",
       },
     });
-  });
 
-  test("createRoomAction falls back to mock offline when allowed, and surfaces error when disabled", async () => {
-    const failingFetch = vi.fn<typeof fetch>(async () => {
+    for (const [status, expectedCode] of [
+      [401, "UNAUTHORIZED"],
+      [400, "INVALID_REQUEST"],
+      [503, "SERVICE_UNAVAILABLE"],
+    ] as const) {
+      const errFetch = vi.fn<typeof fetch>(async () => new Response("{}", { status }));
+      const failed = await createRoomAction({ mode: "group", fetchImpl: errFetch });
+      expect(failed.ok).toBe(false);
+      if (!failed.ok) {
+        expect(failed.status).toBe(status);
+        expect(failed.code).toBe(expectedCode);
+      }
+    }
+
+    const networkErrFetch = vi.fn<typeof fetch>(async () => {
       throw new Error("Network down");
     });
-
-    const strictResult = await createRoomAction({
-      mode: "group",
-      allowMockFallback: false,
-      fetchImpl: failingFetch,
-    });
-    expect(strictResult.ok).toBe(false);
-    if (!strictResult.ok) {
-      expect(strictResult.code).toBe("SERVICE_UNAVAILABLE");
-    }
-
-    const mockResult = await createRoomAction({
-      mode: "group",
-      displayName: "Hội bạn",
-      allowMockFallback: true,
-      fetchImpl: failingFetch,
-    });
-    expect(mockResult.ok).toBe(true);
-    if (mockResult.ok) {
-      expect(mockResult.data.source).toBe("mock");
-      expect(mockResult.data.pin).toMatch(/^\d{6}$/);
-      expect(mockResult.data.displayName).toBe("Hội bạn");
+    const networkFailed = await createRoomAction({ mode: "group", fetchImpl: networkErrFetch });
+    expect(networkFailed.ok).toBe(false);
+    if (!networkFailed.ok) {
+      expect(networkFailed.status).toBe(503);
+      expect(networkFailed.code).toBe("SERVICE_UNAVAILABLE");
     }
   });
 
-  test("joinRoomAction sends PIN/UUID to POST /api/rooms/join, maps domain errors, and supports mock fallback", async () => {
+  test("joinRoomAction calls POST /api/rooms/join and maps 401/403/404/409/503 without mock fallback", async () => {
     const okFetch = vi.fn<typeof fetch>(async () => {
-      return new Response(JSON.stringify({ roomId: "room-uuid-2" }), {
+      return new Response(JSON.stringify({ roomId: SAMPLE_ROOM_ID }), {
         status: 200,
         headers: { "content-type": "application/json" },
       });
     });
 
     const joined = await joinRoomAction("482 910", { fetchImpl: okFetch });
-    expect(okFetch).toHaveBeenCalledWith("/api/rooms/join", {
-      method: "POST",
-      headers: { "content-type": "application/json" },
-      body: JSON.stringify({ pin: "482910" }),
-    });
+    expect(okFetch).toHaveBeenCalledWith(
+      "/api/rooms/join",
+      expect.objectContaining({
+        method: "POST",
+        body: JSON.stringify({ pin: "482910" }),
+      }),
+    );
     expect(joined).toEqual({
       ok: true,
-      data: { roomId: "room-uuid-2", pin: "482910", source: "api" },
+      data: { roomId: SAMPLE_ROOM_ID, pin: "482910" },
     });
 
     for (const [status, expectedCode] of [
+      [401, "UNAUTHORIZED"],
       [403, "FORBIDDEN"],
       [404, "NOT_FOUND"],
       [409, "CONFLICT"],
+      [503, "SERVICE_UNAVAILABLE"],
     ] as const) {
       const errorFetch = vi.fn<typeof fetch>(async () => new Response("{}", { status }));
-      const failed = await joinRoomAction("482910", {
-        allowMockFallback: true,
-        fetchImpl: errorFetch,
-      });
+      const failed = await joinRoomAction("482910", { fetchImpl: errorFetch });
       expect(failed.ok).toBe(false);
       if (!failed.ok) {
+        expect(failed.status).toBe(status);
         expect(failed.code).toBe(expectedCode);
       }
     }
+  });
 
-    // Offline mock round-trip: create mock room then join using its generated PIN.
-    const createdMock = await createRoomAction({ mode: "duo", forceMock: true });
-    expect(createdMock.ok).toBe(true);
-    if (createdMock.ok) {
-      const joinedMock = await joinRoomAction(createdMock.data.pin, { forceMock: true });
-      expect(joinedMock).toEqual({
-        ok: true,
-        data: {
-          roomId: createdMock.data.roomId,
-          pin: createdMock.data.pin,
-          source: "mock",
+  test("host & lifecycle API actions call Gói 4 endpoints and map HTTP statuses", async () => {
+    const tokenFetch = vi.fn<typeof fetch>(async () =>
+      Response.json({ url: "ws://localhost:7880", token: "jwt", role: "host" }, { status: 200 }),
+    );
+    const tokenRes = await fetchLiveKitTokenAction(SAMPLE_ROOM_ID, { fetchImpl: tokenFetch });
+    expect(tokenRes).toEqual({
+      ok: true,
+      data: { url: "ws://localhost:7880", token: "jwt", role: "host" },
+    });
+
+    const lockFetch = vi.fn<typeof fetch>(async () =>
+      Response.json(
+        { roomId: SAMPLE_ROOM_ID, status: "locked", frameId: null, settings: {} },
+        { status: 200 },
+      ),
+    );
+    const lockRes = await toggleRoomLockAction(SAMPLE_ROOM_ID, true, { fetchImpl: lockFetch });
+    expect(lockFetch).toHaveBeenCalledWith(
+      `/api/rooms/${SAMPLE_ROOM_ID}`,
+      expect.objectContaining({ method: "PATCH", body: JSON.stringify({ locked: true }) }),
+    );
+    expect(lockRes.ok).toBe(true);
+
+    const kickFetch = vi.fn<typeof fetch>(async () =>
+      Response.json({ userId: SAMPLE_USER_ID, kicked: true }, { status: 200 }),
+    );
+    const kickRes = await kickParticipantAction(SAMPLE_ROOM_ID, SAMPLE_USER_ID, {
+      fetchImpl: kickFetch,
+    });
+    expect(kickFetch).toHaveBeenCalledWith(
+      `/api/rooms/${SAMPLE_ROOM_ID}/kick`,
+      expect.objectContaining({ method: "POST", body: JSON.stringify({ userId: SAMPLE_USER_ID }) }),
+    );
+    expect(kickRes.ok).toBe(true);
+
+    const hostFetch = vi.fn<typeof fetch>(async () =>
+      Response.json({ hostId: SAMPLE_USER_ID }, { status: 200 }),
+    );
+    const hostRes = await transferHostAction(SAMPLE_ROOM_ID, SAMPLE_USER_ID, {
+      fetchImpl: hostFetch,
+    });
+    expect(hostRes).toEqual({ ok: true, data: { hostId: SAMPLE_USER_ID } });
+
+    const leaveFetch = vi.fn<typeof fetch>(async () =>
+      Response.json({ left: true }, { status: 200 }),
+    );
+    expect(await leaveRoomAction(SAMPLE_ROOM_ID, { fetchImpl: leaveFetch })).toEqual({
+      ok: true,
+      data: { left: true },
+    });
+
+    const endFetch = vi.fn<typeof fetch>(async () =>
+      Response.json({ roomId: SAMPLE_ROOM_ID, status: "ended" }, { status: 200 }),
+    );
+    expect(await endRoomAction(SAMPLE_ROOM_ID, { fetchImpl: endFetch })).toEqual({
+      ok: true,
+      data: { roomId: SAMPLE_ROOM_ID, status: "ended" },
+    });
+
+    const sessionFetch = vi.fn<typeof fetch>(async () =>
+      Response.json({ sessionId: SAMPLE_SESSION_ID }, { status: 200 }),
+    );
+    expect(
+      await selectShotSessionAction(SAMPLE_ROOM_ID, SAMPLE_SESSION_ID, { fetchImpl: sessionFetch }),
+    ).toEqual({ ok: true, data: { sessionId: SAMPLE_SESSION_ID } });
+
+    const forbiddenFetch = vi.fn<typeof fetch>(async () => new Response("{}", { status: 403 }));
+    const deniedLock = await toggleRoomLockAction(SAMPLE_ROOM_ID, true, {
+      fetchImpl: forbiddenFetch,
+    });
+    expect(deniedLock.ok).toBe(false);
+    if (!deniedLock.ok) {
+      expect(deniedLock.status).toBe(403);
+      expect(deniedLock.code).toBe("FORBIDDEN");
+    }
+
+    const settingsFetch = vi.fn<typeof fetch>(async () =>
+      Response.json(
+        {
+          roomId: SAMPLE_ROOM_ID,
+          status: "open",
+          frameId: null,
+          settings: { framePresetId: "grid-2x2", readyResetNonce: 1 },
         },
-      });
+        { status: 200 },
+      ),
+    );
+    const settingsRes = await updateRoomSettingsAction(
+      SAMPLE_ROOM_ID,
+      { framePresetId: "grid-2x2", readyResetNonce: 1 },
+      { fetchImpl: settingsFetch },
+    );
+    expect(settingsFetch).toHaveBeenCalledWith(
+      `/api/rooms/${SAMPLE_ROOM_ID}`,
+      expect.objectContaining({
+        method: "PATCH",
+        body: JSON.stringify({ settings: { framePresetId: "grid-2x2", readyResetNonce: 1 } }),
+      }),
+    );
+    expect(settingsRes.ok).toBe(true);
+
+    const invalidSettingsRes = await updateRoomSettingsAction("not-a-uuid", {
+      framePresetId: "duo-2",
+    });
+    expect(invalidSettingsRes.ok).toBe(false);
+    if (!invalidSettingsRes.ok) {
+      expect(invalidSettingsRes.status).toBe(400);
+    }
+
+    const endSessionFetch = vi.fn<typeof fetch>(async () =>
+      Response.json(
+        { sessionId: SAMPLE_SESSION_ID, endedAt: "2026-12-02T15:00:00.000Z" },
+        { status: 200 },
+      ),
+    );
+    const endSessionRes = await endSessionAction(SAMPLE_SESSION_ID, {
+      fetchImpl: endSessionFetch,
+    });
+    expect(endSessionFetch).toHaveBeenCalledWith(
+      `/api/sessions/${SAMPLE_SESSION_ID}/end`,
+      expect.objectContaining({
+        method: "POST",
+        body: JSON.stringify({}),
+      }),
+    );
+    expect(endSessionRes).toEqual({
+      ok: true,
+      data: { sessionId: SAMPLE_SESSION_ID, endedAt: "2026-12-02T15:00:00.000Z" },
+    });
+
+    const invalidEndSessionRes = await endSessionAction("bad-session-id");
+    expect(invalidEndSessionRes.ok).toBe(false);
+    if (!invalidEndSessionRes.ok) {
+      expect(invalidEndSessionRes.status).toBe(400);
     }
   });
 });
@@ -277,18 +413,14 @@ describe("ArchiveLobbyHubView rendering", () => {
     expect(html).toContain("hoặc vào phòng có sẵn");
     expect(html).toContain("Mã phòng");
     expect(html).toContain('data-slot="join-room-button-solo"');
+    expect(html).not.toContain("Chế độ mock offline");
     expect(html).not.toContain("font-hand");
     expect(html).not.toContain("paper-ruled");
-    expect(html).not.toContain("✦");
-    expect(html).not.toContain("♡");
-    expect(html).not.toContain("✿");
-    expect(html).not.toContain('data-slot="scrapbook-decor-left"');
-    expect(html).not.toContain('data-slot="scrapbook-decor-right"');
     expect(html).toContain("min-h-11");
     expect(html).not.toMatch(/#[0-9a-fA-F]{3,8}/);
   });
 
-  test("renders duo tab with name input, create button, and created room card (Copy + QR)", () => {
+  test("renders duo tab with name input, create button, and created room card with roomId invite URL", () => {
     const html = renderToStaticMarkup(
       <ToastProvider>
         <ArchiveLobbyHubView
@@ -296,11 +428,10 @@ describe("ArchiveLobbyHubView rendering", () => {
           defaultMode="duo"
           origin="https://potoo.app"
           initialCreatedRoom={{
-            roomId: "room-duo-1",
+            roomId: SAMPLE_ROOM_ID,
             pin: "482910",
             mode: "duo",
             displayName: "Quân",
-            source: "api",
           }}
         />
       </ToastProvider>,
@@ -312,7 +443,7 @@ describe("ArchiveLobbyHubView rendering", () => {
     expect(html).toContain("482 910");
     expect(html).toContain('data-slot="copy-room-code-button"');
     expect(html).toContain('data-slot="open-qr-dialog-button"');
-    expect(html).toContain("https://potoo.app/room?pin=482910");
+    expect(html).toContain(`https://potoo.app/room?roomId=${SAMPLE_ROOM_ID}`);
     expect(html).not.toMatch(/#[0-9a-fA-F]{3,8}/);
   });
 
@@ -349,7 +480,7 @@ describe("ArchiveLobbyHubView rendering", () => {
         <ArchiveLobbyHubView
           userId="user-1"
           activeRoom={{
-            roomId: "room-solo-1",
+            roomId: SAMPLE_ROOM_ID,
             pin: "123456",
             mode: "solo",
             displayName: "Quân",

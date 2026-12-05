@@ -65,73 +65,80 @@
 
 ## Lobby và luồng chụp 3 bước
 
-**Route:** `/room/[id]/lobby` · **Ai vào được:** user đã đăng nhập (`proxy.ts` chặn khách về `/login?next=/room/[id]/lobby`). Hỗ trợ query mock `?mode=solo|duo|group` (nhận thêm alias `couple`), `?role=host|member`, `?identity=<id>`, `?step=frame|capture|download`, `?frame=vertical-4|vertical-3|grid-2x2|duo-2`.
+**Route:** `/room/[id]/lobby` (với `[id]` là UUID của `room`, không dùng mã PIN 6 số) · **Ai vào được:** user đã đăng nhập và là thành viên chưa bị kick của `room` (`proxy.ts` chặn khách về `/login?next=/room/[id]/lobby`; Server Component kiểm tra UUID, xác thực user, đọc `rooms`, `room_members`, `sessions` từ Supabase và lấy `role` trực tiếp từ `rooms.host_id === user.id`, không đọc `role` từ query string).
 
-**Mục đích:** dựng giao diện `lobby` và khung `booth` 3 bước (`01 Chọn khung ảnh` → `02 Chụp ảnh` → `03 Tải về máy`) bằng `mock` `RoomPort`, `RoomBus`, `MediaSource` (qua `createAdapterSelector`) và phân quyền `host`/`member` bằng `can()`. Không gọi thẳng LiveKit SDK hay `navigator.mediaDevices`.
+**Mục đích:** chạy giao diện `lobby` và khung `booth` 3 bước (`01 Chọn khung ảnh` → `02 Chụp ảnh` → `03 Tải về máy`) bằng adapter `real` mặc định (`createAdapterSelector` + `createRealAdapterFactories()`), gọi các Route Handler của Gói 4 và phân quyền `host`/`member` bằng `can()`. Không fallback về `mock` khi lỗi.
 
 | Thành phần | Mô tả | Hiện khi |
 |---|---|---|
 | Thanh `StepBar` | Nút `← Trang chủ`, 3 bước `01 Chọn khung ảnh` → `02 Chụp ảnh` → `03 Tải về máy` (bước hiện tại nổi bật, 2 bước còn lại mờ đi), huy hiệu chế độ và vai trò | Luôn hiện |
-| Ô `Mã phòng` + `[Copy]` | Hiển thị mã `room` dạng monospace và nút sao chép nhanh | Chế độ đôi (`couple`) hoặc nhóm (`group`) |
-| Bước `01 Chọn khung ảnh` | `FolderTabs` chứa lưới 4 mẫu `frame` (`4 dọc`, `3 dọc`, `2×2`, `2 lớn`); `frame` đang chọn viền `border-primary`; thanh kiểm tra camera (`MediaSource`), micro, nút `READY` và nút `Chụp ảnh →` | `step === "frame"` |
+| Ô `Mã phòng` + `[Copy]` | Hiển thị mã PIN 6 số của `room` dạng monospace và nút sao chép nhanh | Chế độ đôi (`couple`) hoặc nhóm (`group`) |
+| Bước `01 Chọn khung ảnh` | `FolderTabs` một mục `Chọn khung ảnh` gộp cả 4 mẫu `frame` (`4 dọc`, `3 dọc`, `2×2`, `2 lớn`) vào một lưới; chỉ `host` (`canSelectFrame`) đổi được `frame` và đồng bộ realtime tới `member`; không bắt buộc bật camera và giữ nguyên trạng thái camera khi chuyển sang bước `02` | `step === "frame"` |
 | `CameraPermissionGuide` | Hướng dẫn bật quyền camera/micro theo trình duyệt kèm nút thử lại `MediaSource.getStream()` | `MediaSource` trả lỗi quyền, thiếu thiết bị hoặc thiết bị đang bận |
-| Bước `02 Chụp ảnh` — cột trái | Danh sách người chụp từ `RoomPort.participants()` (tên, role `host`/`member`, trạng thái `READY`), nút `Báo READY`, nút `Khóa phòng` và `Kick` bọc trong `can({ action: "manage-room", ... })` | `step === "capture"` và chế độ đôi/nhóm (`mode !== "solo"`) |
-| Bước `02 Chụp ảnh` — cột giữa | Khung video preview từ `MediaSource`, lớp overlay countdown (`3, 2, 1`) ngay trên màn chụp, nút `Chụp tự động` / `Chụp 1 lượt` (đổi sang `Tiếp tục chọn ảnh →` khi đủ `slot`), thanh `Hiệu ứng` (`Gốc`, `Trắng đen`, `Merge (từ 2 người)`) | `step === "capture"` |
-| Bước `02 Chụp ảnh` — cột phải | Preview `strip` realtime điền từng `shot` vào `slot` tương ứng + nút `Đổi Frame` quay về bước `01` | `step === "capture"` |
-| Bước `03 Tải về máy` | Cột trái: preview `strip` thành phẩm; cột phải: lưới đổi nhanh 4 mẫu `frame` và 3 nút `Tải về`, `Chia sẻ`, `Chụp lại` | `step === "download"` |
+| Bước `02 Chụp ảnh` — cột trái | Danh sách đầy đủ tối đa 8 thành viên từ `RoomPort.participants()` có cuộn gọn cho cả `host` và `member` (identity, `role`, `READY`, trạng thái camera), nút `Báo READY`, nút `Khóa phòng` và `Kick` bọc trong `can({ action: "manage-room", ... })` | `step === "capture"` và chế độ đôi/nhóm hoặc từ 2 người trở lên |
+| Bước `02 Chụp ảnh` — cột giữa | Lưới camera đối xứng 1–8 người (`1×1`, chẵn `1×2`/`2×2`/`2×3`/`2×4`, lẻ 3/5/7 `host` chiếm ô lớn nhất `row-span-2`; ô `member` tắt camera hiển thị màu trắng cả trên preview lẫn ảnh ghép), overlay `countdown`, nút `Chụp tự động` / `Chụp 1 lượt` (bắt buộc camera `host` bật), thanh `Hiệu ứng` (`Gốc`, `Trắng đen`, `Merge` mặc định tắt và chỉ `host` bật được khi không ở chế độ `solo` và có từ 2 người) | `step === "capture"` |
+| Bước `02 Chụp ảnh` — cột phải | Preview `strip` realtime điền từng `shot` vào `slot`; các nút chỉ hiện cho `host`: xóa từng `slot`, `Hoàn tác ảnh vừa chụp` (undo đúng 1 `shot` gần nhất qua `canUndoLastShot`), `Chụp lại từ đầu` (mở `Dialog` xác nhận trước khi xóa), và `Đổi Frame` (reset `READY` về `Chờ` qua `RoomBus`, quay lại bước `02` không kẹt state) | `step === "capture"` |
+| Bước `03 Tải về máy` | Cột trái: preview `strip` thành phẩm; cột phải: lưới 4 mẫu `frame` (chỉ `host` đổi được, `member` chỉ xem) và các nút `Tải về`, `Chia sẻ`, `Chụp lại` (chỉ `host`, có `Dialog` xác nhận) | `step === "download"` |
 
 ### Sự kiện
 
 | Khi | Gọi | Ghi chú |
 |---|---|---|
-| Vào màn `/room/[id]/lobby` | `createAdapterSelector({ realtime: "mock", media: "mock" })` → `RoomPort.join({ roomId })` | Đăng ký `onParticipantsChanged` và lắng nghe `READY`, `START_SHOT`, `SHOT_UPLOADED`, `ROOM_CHANGED` trên `RoomBus` |
-| Bật camera hoặc bấm `Chụp ảnh →` | `MediaSource.getStream({ video: { width: 640, height: 360, frameRate: 24 } })` và `RoomPort.publishTrack(track)` | Lỗi quyền camera chuyển sang `resolveCameraErrorReason()` để hiện `CameraPermissionGuide` |
-| Bấm `Báo READY` / `Đã READY` | `RoomBus.send({ type: "READY", payload: { ready } })` | Cập nhật huy hiệu `READY` đồng bộ giữa các tab |
-| Host bấm `Khóa phòng` hoặc `Kick` | Cập nhật mock room metadata và `RoomBus.send({ type: "ROOM_CHANGED" })` | Hai nút chỉ hiện khi `can({ action: "manage-room", userId, hostId })` trả `true` |
-| Host bấm `Chụp tự động` hoặc `Chụp 1 lượt` | `RoomBus.send({ type: "START_SHOT", payload: { sessionId, requestId, round, delayMs: 3000 } })` | Chạy countdown `3 → 2 → 1`; chụp xong mỗi `round` ghi `shot` vào `slot` kế tiếp và gửi `SHOT_UPLOADED` |
+| Vào màn `/room/[id]/lobby` | Server Component đọc `readAdapterConfig()` và `role` từ Supabase DB; client gọi `createAdapterSelector(adapterConfig, createRealAdapterFactories())` → `RoomPort.join({ roomId })` | `RoomPort.join` gọi `POST /api/rooms/{roomId}/livekit-token` lấy token + `role` theo DB, đăng ký `onParticipantsChanged` và lắng nghe `READY`, `START_SHOT`, `SHOT_UPLOADED`, `ROOM_CHANGED` trên `RoomBus` |
+| Bấm `Bật camera` | `MediaSource.getStream({ video: { width: 640, height: 360, frameRate: 24 } })` và `RoomPort.publishTrack(track)` | Không bắt buộc bật camera ở bước `01`; bấm `Chụp ảnh →` giữ nguyên trạng thái bật/tắt camera hiện tại. Lỗi quyền camera chuyển sang `resolveCameraErrorReason()` để hiện `CameraPermissionGuide` |
+| Bấm `Báo READY` / `Đã READY` | `RoomBus.send({ type: "READY", payload: { ready } })` | Cập nhật huy hiệu `READY` đồng bộ qua LiveKit; lỗi kết nối hoàn tác trạng thái và hiện `Toast` |
+| Host bấm `Khóa phòng` | `PATCH /api/rooms/{roomId}` (`{ locked }`), rồi `RoomBus.send({ type: "ROOM_CHANGED" })` | Hai nút chỉ hiện khi `can({ action: "manage-room", userId, hostId })` trả `true`; lỗi HTTP `401`/`403`/`404`/`409`/`503` hiện `Toast` kèm mã trạng thái |
+| Host bấm `Kick` | `POST /api/rooms/{roomId}/kick` (`{ userId }`), rồi `RoomBus.send({ type: "ROOM_CHANGED" })` | Lỗi HTTP `400`/`401`/`403`/`404`/`409`/`503` hiện `Toast` kèm mã trạng thái, không xóa giả khỏi UI |
+| Host bấm `Chụp tự động` hoặc `Chụp 1 lượt` | Tạo/chọn `session` qua `PUT /api/rooms/{roomId}/shot-session`, rồi `RoomBus.send({ type: "START_SHOT", payload: { sessionId, requestId, round, delayMs: 3000 } })` | `requestId` dùng UUID chuẩn; `createRealRealtime` ký và xác minh `START_SHOT` qua server trước khi chạy countdown `3 → 2 → 1` |
 | Bấm `Tải về`, `Chia sẻ`, `Chụp lại` | Vẽ `strip` ra canvas PNG tải về máy, chia sẻ hoặc copy link, hoặc xóa `shot` quay lại bước `02` | Hiện `Toast` xác nhận từng thao tác |
 
 ### Trạng thái lỗi
 
 | Tình huống | Màn hiện |
 |---|---|
+| `[id]` trên URL không phải UUID hợp lệ (`400`) | `EmptyState` báo định dạng Room ID không hợp lệ kèm nút về `/room` |
+| User chưa join `room` (`403`/`404`), bị kick (`403`), hoặc `room` đã `ended` | `EmptyState` thông báo lý do cụ thể và nút tham gia lại hoặc về `/room` |
+| `POST /api/rooms/{roomId}/livekit-token` hoặc LiveKit trả lỗi `401`, `403`, `404`, `409`, `503` | `EmptyState` kèm mã HTTP status, mô tả lỗi và nút `Thử kết nối lại` / `Quay về sảnh phòng` |
 | `MediaSource.getStream()` bị từ chối quyền, không thấy camera hoặc thiết bị đang bận | `CameraPermissionGuide` (`errorReason`: `denied`, `not-found`, `in-use`, `unknown`) kèm nút `Thử lại quyền camera` |
 | Member mở màn `booth` hoặc `lobby` | Nút `Khóa phòng` và `Kick` không hiện; nút đổi `frame` và nút bắt đầu `START_SHOT` bị khóa kèm ghi chú chỉ `host` điều khiển |
-| Chế độ `solo` hoặc room dưới 2 người | Tùy chọn `Merge (từ 2 người)` trong thanh `Hiệu ứng` bị vô hiệu hóa |
-| User bị host kick khỏi room | `EmptyState` (`tone="destructive"`) thông báo đã rời room kèm nút quay về `/` |
+| Chế độ `solo` hoặc `room` dưới 2 người | Tùy chọn `Merge (từ 2 người)` trong thanh `Hiệu ứng` bị vô hiệu hóa |
+
+## Trang chủ giới thiệu
+
+**Route:** `/` · **Ai vào được:** mọi người (khách và user đã đăng nhập).
+
+**Mục đích:** giới thiệu ngắn gọn Phô tô bút, tóm tắt luồng 3 bước (`01 Chọn khung ảnh` → `02 Chụp ảnh` → `03 Tải về máy`) và điều hướng bằng 1 nút duy nhất tới `/room`.
 
 ## Sảnh tạo room và vào room
 
-**Route:** `/` và `/room` · **Ai vào được:** khách xem được sảnh tại `/`, nhưng nút tạo room và nút vào room chỉ hiện khi `can()` cho phép (user đã đăng nhập, hoặc chế độ mock offline ở môi trường dev khi chưa có cấu hình Supabase). Route `/room` do `proxy.ts` bảo vệ khi bật Supabase.
+**Route:** `/room` · **Ai vào được:** user đã đăng nhập (`proxy.ts` bảo vệ `/room`; nút tạo `room` và nút vào `room` kiểm tra thêm qua `can()`).
 
-**Mục đích:** cho phép user chọn chế độ chụp (`Chụp đơn`, `Chụp đôi`, `Chụp nhóm`), tạo room mới lấy mã PIN 6 số, sao chép link mời hoặc mở mã QR, và nhập mã phòng có sẵn để tham gia room.
+**Mục đích:** cho phép user chọn chế độ chụp (`Chụp đơn`, `Chụp đôi`, `Chụp nhóm`), tạo `room` mới lấy mã PIN 6 số và UUID `roomId`, sao chép link mời (`/room?roomId=<uuid>`) hoặc mở mã QR, và nhập mã phòng có sẵn để tham gia `room`.
 
 | Thành phần | Mô tả | Hiện khi |
 |---|---|---|
 | Tiêu đề `Phô tô bút` | Tiêu đề `font-display` phẳng tối giản kèm mô tả ngắn hướng dẫn chọn chế độ chụp | Luôn hiện |
 | Khối `FolderTabs` 3 tab | 3 tab phẳng `Chụp đơn`, `Chụp đôi`, `Chụp nhóm` viền `border-border` trên nền trung tính | Luôn hiện |
-| Tab `Chụp đơn` | Nút `Vào phòng chụp ngay` tạo room và đi thẳng vào bước `01 Chọn khung ảnh` tại `/room/[id]/lobby`, bên dưới là khối `hoặc vào phòng có sẵn` | Chọn tab `Chụp đơn` |
+| Tab `Chụp đơn` | Nút `Vào phòng chụp ngay` tạo `room` và đi thẳng vào `/room/[roomId]/lobby`, bên dưới là khối `hoặc vào phòng có sẵn` | Chọn tab `Chụp đơn` |
 | Tab `Chụp đôi` | Ô `Nhập tên` + nút `Tạo phòng`; khi tạo xong hiện thẻ mã phòng (PIN 6 số) kèm nút `Copy`, `Copy link`, `QR` và `Vào phòng chọn khung ảnh` | Chọn tab `Chụp đôi` |
 | Tab `Chụp nhóm` | Dòng chú thích `Tạo phòng tối đa 8 người`, ô `Nhập tên` + nút `Tạo phòng` (sinh mã phòng + `Copy` + `QR`) | Chọn tab `Chụp nhóm` |
 | Form vào phòng có sẵn | Ô `Mã phòng` (nhận PIN 6 số, UUID `roomId` hoặc dán link mời) + nút `Vào` | `can({ action: "join-room", ... })` trả về `true` |
-| Hộp chặn quyền | Thông báo và nút chuyển sang `/login?next=...` (hoặc lý do room khóa / bị kick) | `can()` trả về `false` |
-| Hộp thoại mã QR (`Dialog`) | Hiển thị `RoomQrCode` (SVG sinh trực tiếp bằng semantic token), mã PIN 6 số, link mời `/room?pin=<pin>`, nút `Copy mã phòng` và `Copy link mời` | Bấm nút `QR` / `Mã QR` |
-| Khung room đang mở (`StepBar`) | Thanh 3 bước tại bước `01 Chọn khung ảnh`, mã phòng hiện tại, nút `Copy`, `Mã QR` và `Đổi phòng khác` | URL `/room` có tham số `roomId` |
+| Hộp chặn quyền | Thông báo và nút chuyển sang `/login?next=...` (hoặc lý do `room` khóa / bị kick) | `can()` trả về `false` |
+| Hộp thoại mã QR (`Dialog`) | Hiển thị `RoomQrCode` (SVG sinh trực tiếp bằng semantic token), mã PIN 6 số, link mời `/room?roomId=<uuid>`, nút `Copy mã phòng` và `Copy link mời` | Bấm nút `QR` / `Mã QR` |
+| Khung `room` đang mở (`StepBar`) | Thanh 3 bước tại bước `01 Chọn khung ảnh`, mã phòng hiện tại, nút `Copy`, `Mã QR`, `Vào phòng` và `Đổi phòng khác` | URL `/room` có tham số `roomId` |
 
 ### Sự kiện
 
 | Khi | Gọi | Ghi chú |
 |---|---|---|
-| Bấm `Vào phòng chụp ngay` hoặc `Tạo phòng` | `createRoomAction()` → `POST /api/rooms` (body `{}`) | Nhận `{ roomId, pin }` trạng thái `201`; ở môi trường dev/offline chưa có server sẽ fallback sang mock room lưu trong `sessionStorage` |
-| Submit form `Mã phòng` (`Vào`) | `joinRoomAction()` → `POST /api/rooms/join` (body `{ pin }` hoặc `{ roomId }`) | Chuẩn hóa khoảng trắng/gạch nối và tách tự động `?pin=` từ link dán vào; thành công thì chuyển tới `/room/[id]/lobby?mode=...&role=member&step=frame` |
+| Bấm `Vào phòng chụp ngay` hoặc `Tạo phòng` | `createRoomAction()` → `POST /api/rooms` (body `{}`) | Nhận `{ roomId, pin }` trạng thái `201`; không fallback sang mock khi lỗi |
+| Submit form `Mã phòng` (`Vào`) hoặc bấm `Vào phòng` từ link mời | `joinRoomAction()` → `POST /api/rooms/join` (body `{ pin }` hoặc `{ roomId }`) | Chuẩn hóa khoảng trắng/gạch nối và tách tự động `?roomId=` / `?pin=` từ link dán vào; thành công chuyển tới `/room/[roomId]/lobby?mode=...&step=frame` (không truyền `pin` làm `[id]`, không truyền `role`) |
 | Bấm `Copy`, `Copy mã phòng` hoặc `Copy link mời` | `navigator.clipboard.writeText()` (fallback `textarea`) | Hiện `Toast` (`variant="accent"`) xác nhận đã sao chép |
-| Bấm `QR` / `Mã QR` | Mở `Dialog` hiển thị `RoomQrCode` cho URL `${origin}/room?pin=${pin}` | Quét QR đưa thẳng tới `/room?pin=<pin>` và tự điền sẵn ô `Mã phòng` |
+| Bấm `QR` / `Mã QR` | Mở `Dialog` hiển thị `RoomQrCode` cho URL `${origin}/room?roomId=${roomId}` | Quét QR đưa thẳng tới `/room?roomId=<uuid>` |
 
 ### Trạng thái lỗi
 
 | Tình huống | Màn hiện |
 |---|---|
 | Mã phòng trống hoặc không đúng 6 chữ số / UUID / link mời | Lỗi inline dưới ô `Mã phòng` (`aria-invalid="true"`) và `Toast` (`variant="destructive"`) |
-| `POST /api/rooms/join` trả về `403`, `404` hoặc `409` | Thông báo tiếng Việt phân biệt không có quyền, không tìm thấy room, hoặc room đang khóa/đã đóng |
-| `401` khi chưa đăng nhập | Thông báo yêu cầu đăng nhập; UI ẩn nút tạo/vào phòng theo `can()` |
-| Mất mạng hoặc `503` | Tự fallback mock ở chế độ dev/offline; ở production hiện `Toast` (`variant="destructive"`) báo máy chủ bận hoặc mất mạng |
+| `POST /api/rooms` hoặc `POST /api/rooms/join` trả `400`, `401`, `403`, `404`, `409`, `500`, `503` | Lỗi inline và `Toast` (`variant="destructive"`) kèm mã HTTP status và lý do cụ thể; không fallback về mock |
