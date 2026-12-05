@@ -51,10 +51,13 @@ import {
   joinRoomAction,
   parseRoomMode,
   resolveRoomLobbyPermissions,
+  updateRoomSettingsAction,
   type CreatedRoomInfo,
   type RoomMode,
 } from "./room-api";
-import { getRoomBrowserAuthPort, hasPublicSupabaseConfig } from "./room-auth";
+import { setMockRoomMode } from "./mock-room-store";
+import { getRoomBrowserAuthPort } from "./room-auth";
+import { normalizeRoomMode } from "./types";
 
 export type ActiveRoomSummary = {
   readonly roomId: string;
@@ -66,15 +69,15 @@ export type ActiveRoomSummary = {
 export type ArchiveLobbyHubViewProps = {
   /** Initial folder tab selected on mount. */
   defaultMode?: RoomMode;
-  /** Optional pre-filled PIN from an invite link (`/room?pin=482910`). */
+  /** Optional pre-filled PIN or roomId from an invite link (`/room?roomId=...` or `/room?pin=...`). */
   initialPin?: string;
-  /** Active room loaded on `/room?roomId=...` after entering a room. */
+  /** Active room loaded on `/room?roomId=...` from an invite link. */
   activeRoom?: ActiveRoomSummary | null;
   /** Optional pre-populated created room card (useful for previews and SSR tests). */
   initialCreatedRoom?: CreatedRoomInfo | null;
   /**
    * Explicit userId override for permission evaluation via `can()`.
-   * When omitted, resolves automatically from browser AuthPort (or local dev mock offline).
+   * When omitted, resolves automatically from browser AuthPort.
    */
   userId?: string | null;
   /** Optional AuthPort injection for testing or custom wiring. */
@@ -82,8 +85,6 @@ export type ArchiveLobbyHubViewProps = {
   /** Optional room lock/kick state forwarded to `can({ action: "join-room" })`. */
   isRoomLocked?: boolean;
   isUserKicked?: boolean;
-  /** Enables local mock fallback when Supabase/API is offline in dev. */
-  allowMockFallback?: boolean;
   /** Explicit origin for invite URL & QR generation (defaults to window.location.origin). */
   origin?: string;
   /** Navigation callback when entering a room (defaults to router.push). */
@@ -93,12 +94,6 @@ export type ArchiveLobbyHubViewProps = {
   /** Current path hint for `/login?next=...` redirect when signed out. */
   currentPath?: string;
 };
-
-const DEV_LOCAL_USER_ID = "dev-local-user";
-
-function isNonProductionRuntime(): boolean {
-  return process.env.NODE_ENV !== "production";
-}
 
 function getModeLabel(mode: RoomMode): string {
   return ROOM_MODE_SPECS.find((spec) => spec.id === mode)?.label ?? "Chụp ảnh";
@@ -159,7 +154,6 @@ export function ArchiveLobbyHubView({
   authPort: injectedAuthPort,
   isRoomLocked = false,
   isUserKicked = false,
-  allowMockFallback,
   origin: explicitOrigin,
   onNavigate,
   fetchImpl,
@@ -202,8 +196,6 @@ export function ArchiveLobbyHubView({
     () => (hasExplicitUser ? null : (injectedAuthPort ?? getRoomBrowserAuthPort())),
     [hasExplicitUser, injectedAuthPort],
   );
-  const isOfflineDevSession =
-    !hasExplicitUser && !resolvedAuthPort && !hasPublicSupabaseConfig() && isNonProductionRuntime();
   const [subscribedUserId, setSubscribedUserId] = React.useState<string | null>(null);
 
   React.useEffect(() => {
@@ -238,14 +230,7 @@ export function ArchiveLobbyHubView({
     };
   }, [hasExplicitUser, resolvedAuthPort]);
 
-  const authUserId = hasExplicitUser
-    ? explicitUserId
-    : isOfflineDevSession
-      ? DEV_LOCAL_USER_ID
-      : subscribedUserId;
-
-  const effectiveAllowMockFallback =
-    allowMockFallback ?? (isOfflineDevSession || isNonProductionRuntime());
+  const authUserId = hasExplicitUser ? explicitUserId : subscribedUserId;
 
   const permissions = React.useMemo(
     () =>
@@ -259,11 +244,13 @@ export function ArchiveLobbyHubView({
   );
 
   const loginHref = React.useMemo(() => {
-    const nextTarget = initialPin
-      ? `/room?pin=${encodeURIComponent(initialPin)}`
-      : currentPath || "/room";
+    const nextTarget = activeRoom?.roomId
+      ? `/room?roomId=${encodeURIComponent(activeRoom.roomId)}`
+      : initialPin
+        ? `/room?pin=${encodeURIComponent(initialPin)}`
+        : currentPath || "/room";
     return `/login?next=${encodeURIComponent(nextTarget)}`;
-  }, [currentPath, initialPin]);
+  }, [activeRoom, currentPath, initialPin]);
 
   const navigateTo = React.useCallback(
     (href: string) => {
@@ -312,8 +299,6 @@ export function ArchiveLobbyHubView({
       const result = await createRoomAction({
         mode,
         displayName,
-        allowMockFallback: effectiveAllowMockFallback,
-        forceMock: isOfflineDevSession && !fetchImpl,
         fetchImpl,
       });
 
@@ -322,7 +307,7 @@ export function ArchiveLobbyHubView({
       if (!result.ok) {
         setCreateError(result.message);
         toast({
-          title: "Chưa tạo được room",
+          title: `Chưa tạo được room (${result.status})`,
           description: result.message,
           variant: "destructive",
         });
@@ -330,23 +315,26 @@ export function ArchiveLobbyHubView({
       }
 
       const created = result.data;
+      const normalizedRoomMode = normalizeRoomMode(mode);
+      setMockRoomMode(created.roomId, normalizedRoomMode);
+      // Persist host-chosen roomMode best-effort so joining members read it even without ?mode=
+      void updateRoomSettingsAction(
+        created.roomId,
+        { roomMode: normalizedRoomMode },
+        { fetchImpl },
+      ).catch(() => undefined);
       setCreatedRooms((prev) => ({ ...prev, [mode]: created }));
 
       if (mode === "solo") {
         toast({
           title: "Đã mở room chụp đơn",
-          description:
-            created.source === "mock"
-              ? `Đang dùng mã mock ${formatRoomPinDisplay(created.pin)} để chọn frame.`
-              : `Mã phòng ${formatRoomPinDisplay(created.pin)}. Đang chuyển vào bước chọn frame.`,
+          description: `Mã phòng ${formatRoomPinDisplay(created.pin)}. Đang chuyển vào bước chọn frame.`,
           variant: "accent",
         });
         navigateTo(
           buildRoomEnterHref({
             roomId: created.roomId,
-            pin: created.pin,
             mode: "solo",
-            role: "host",
             displayName: created.displayName,
           }),
         );
@@ -355,44 +343,27 @@ export function ArchiveLobbyHubView({
 
       toast({
         title: `Đã tạo phòng ${getModeLabel(mode).toLowerCase()}`,
-        description:
-          created.source === "mock"
-            ? `Mã phòng mock: ${formatRoomPinDisplay(created.pin)}. Copy mã hoặc mở QR để chia sẻ.`
-            : `Mã phòng ${formatRoomPinDisplay(created.pin)} đã sẵn sàng để mời bạn bè.`,
+        description: `Mã phòng ${formatRoomPinDisplay(created.pin)} đã sẵn sàng để mời bạn bè.`,
         variant: "accent",
       });
     },
-    [
-      displayNames,
-      effectiveAllowMockFallback,
-      fetchImpl,
-      isCreating,
-      isOfflineDevSession,
-      navigateTo,
-      permissions.canCreateRoom,
-      toast,
-    ],
+    [displayNames, fetchImpl, isCreating, navigateTo, permissions.canCreateRoom, toast],
   );
 
-  const handleJoinRoom = React.useCallback(
-    async (event: React.FormEvent) => {
-      event.preventDefault();
+  const executeJoinRoom = React.useCallback(
+    async (rawTarget: string) => {
       if (!permissions.canJoinRoom || isJoining) return;
       setJoinError(null);
       setIsJoining(true);
 
-      const result = await joinRoomAction(joinCode, {
-        allowMockFallback: effectiveAllowMockFallback,
-        forceMock: isOfflineDevSession && !fetchImpl,
-        fetchImpl,
-      });
+      const result = await joinRoomAction(rawTarget, { fetchImpl });
 
       setIsJoining(false);
 
       if (!result.ok) {
         setJoinError(result.message);
         toast({
-          title: "Chưa thể vào room",
+          title: `Chưa thể vào room (${result.status})`,
           description: result.message,
           variant: "destructive",
         });
@@ -410,29 +381,25 @@ export function ArchiveLobbyHubView({
       navigateTo(
         buildRoomEnterHref({
           roomId: joined.roomId,
-          pin: joined.pin,
-          mode: selectedMode,
-          role: "member",
           displayName: displayNames[selectedMode],
         }),
       );
     },
-    [
-      displayNames,
-      effectiveAllowMockFallback,
-      fetchImpl,
-      isJoining,
-      isOfflineDevSession,
-      joinCode,
-      navigateTo,
-      permissions.canJoinRoom,
-      selectedMode,
-      toast,
-    ],
+    [displayNames, fetchImpl, isJoining, navigateTo, permissions.canJoinRoom, selectedMode, toast],
+  );
+
+  const handleJoinRoom = React.useCallback(
+    async (event: React.FormEvent) => {
+      event.preventDefault();
+      await executeJoinRoom(joinCode);
+    },
+    [executeJoinRoom, joinCode],
   );
 
   const showActiveRoomPanel = Boolean(activeRoom && dismissedRoomId !== activeRoom.roomId);
-  const qrInviteUrl = qrRoom ? buildRoomInviteUrl(resolvedOrigin, { pin: qrRoom.pin }) : "";
+  const qrInviteUrl = qrRoom
+    ? buildRoomInviteUrl(resolvedOrigin, { roomId: qrRoom.roomId, pin: qrRoom.pin })
+    : "";
 
   return (
     <section
@@ -453,7 +420,10 @@ export function ArchiveLobbyHubView({
               activeRoom.pin
                 ? () =>
                     void handleCopy(
-                      buildRoomInviteUrl(resolvedOrigin, { pin: activeRoom.pin! }),
+                      buildRoomInviteUrl(resolvedOrigin, {
+                        roomId: activeRoom.roomId,
+                        pin: activeRoom.pin,
+                      }),
                       `step-${activeRoom.pin}`,
                       "Đã sao chép link mời room",
                       `Mã phòng ${formatRoomPinDisplay(activeRoom.pin!)} đã được lưu vào clipboard.`,
@@ -530,6 +500,21 @@ export function ArchiveLobbyHubView({
                     </Button>
                   </>
                 ) : null}
+                {permissions.canJoinRoom ? (
+                  <Button
+                    type="button"
+                    variant="default"
+                    disabled={isJoining}
+                    onClick={() => void executeJoinRoom(activeRoom.roomId)}
+                  >
+                    {isJoining ? (
+                      <Loader2 className="size-4 animate-spin" aria-hidden="true" />
+                    ) : (
+                      <ArrowRight className="size-4" aria-hidden="true" />
+                    )}
+                    <span>Vào phòng</span>
+                  </Button>
+                ) : null}
                 <Button variant="ghost" onClick={() => setDismissedRoomId(activeRoom.roomId)}>
                   Đổi phòng khác
                 </Button>
@@ -551,18 +536,11 @@ export function ArchiveLobbyHubView({
           <p className="mx-auto mt-2.5 max-w-md text-sm text-muted-foreground sm:text-base">
             Chọn chế độ chụp, tạo room mới lấy mã mời hoặc nhập mã phòng để vào chụp cùng bạn bè.
           </p>
-          {isOfflineDevSession || initialPin ? (
+          {initialPin ? (
             <div className="mt-3 flex flex-wrap items-center justify-center gap-2">
-              {isOfflineDevSession ? (
-                <Badge data-slot="offline-dev-badge" variant="outline">
-                  Chế độ mock offline (dev)
-                </Badge>
-              ) : null}
-              {initialPin ? (
-                <Badge data-slot="invite-prefill-badge" variant="secondary">
-                  Đã điền sẵn mã phòng {formatRoomPinDisplay(initialPin)}
-                </Badge>
-              ) : null}
+              <Badge data-slot="invite-prefill-badge" variant="secondary">
+                Đã điền sẵn mã phòng {formatRoomPinDisplay(initialPin)}
+              </Badge>
             </div>
           ) : null}
         </header>
@@ -593,7 +571,10 @@ export function ArchiveLobbyHubView({
           {ROOM_MODE_SPECS.map((spec) => {
             const createdRoom = createdRooms[spec.id];
             const inviteUrl = createdRoom
-              ? buildRoomInviteUrl(resolvedOrigin, { pin: createdRoom.pin })
+              ? buildRoomInviteUrl(resolvedOrigin, {
+                  roomId: createdRoom.roomId,
+                  pin: createdRoom.pin,
+                })
               : "";
 
             return (
@@ -736,9 +717,7 @@ export function ArchiveLobbyHubView({
                       <CardHeader className="pb-3">
                         <div className="flex flex-wrap items-center justify-between gap-2">
                           <CardTitle className="text-base">Mã phòng của bạn</CardTitle>
-                          <Badge variant={createdRoom.source === "mock" ? "outline" : "secondary"}>
-                            {createdRoom.source === "mock" ? "Mock offline" : "Room đang mở"}
-                          </Badge>
+                          <Badge variant="secondary">Room đang mở</Badge>
                         </div>
                         <CardDescription>
                           {createdRoom.displayName
@@ -819,9 +798,7 @@ export function ArchiveLobbyHubView({
                             navigateTo(
                               buildRoomEnterHref({
                                 roomId: createdRoom.roomId,
-                                pin: createdRoom.pin,
                                 mode: createdRoom.mode,
-                                role: "host",
                                 displayName: createdRoom.displayName,
                               }),
                             )

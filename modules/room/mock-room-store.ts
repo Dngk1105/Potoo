@@ -1,13 +1,31 @@
 import type { Unsubscribe } from "@/core/contracts";
+import {
+  isBoothEffectId,
+  isFrameLayoutKind,
+  isRoomMode,
+  parseRoomSyncSettings,
+  type BoothEffectId,
+  type FrameLayoutKind,
+  type RoomMode,
+  type RoomShotSyncAction,
+} from "./types";
 
 export interface MockRoomMetadata {
   readonly hostIdentity: string | null;
+  readonly roomMode: RoomMode | null;
   readonly isLocked: boolean;
   readonly kickedIdentities: readonly string[];
+  readonly selectedFrameId: FrameLayoutKind | null;
+  readonly activeEffectId: BoothEffectId;
+  readonly readyResetNonce: number;
+  readonly readyByIdentity: Readonly<Record<string, boolean>>;
+  readonly camEnabledByIdentity: Readonly<Record<string, boolean>>;
+  readonly shotSync: RoomShotSyncAction | null;
 }
 
 const STORAGE_PREFIX = "potoo:room-lobby-state:";
 const CHANNEL_PREFIX = "potoo:room-lobby-state-channel:";
+const FORBIDDEN_RECORD_KEYS = new Set(["__proto__", "constructor", "prototype"]);
 
 // In-memory fallback used when localStorage is unavailable (SSR or Node test runtimes).
 const memoryState = new Map<string, MockRoomMetadata>();
@@ -15,8 +33,15 @@ const memoryListeners = new Map<string, Set<() => void>>();
 
 const EMPTY_STATE: MockRoomMetadata = {
   hostIdentity: null,
+  roomMode: null,
   isLocked: false,
   kickedIdentities: [],
+  selectedFrameId: null,
+  activeEffectId: "original",
+  readyResetNonce: 0,
+  readyByIdentity: {},
+  camEnabledByIdentity: {},
+  shotSync: null,
 };
 
 function storageKey(roomId: string): string {
@@ -25,6 +50,20 @@ function storageKey(roomId: string): string {
 
 function channelName(roomId: string): string {
   return `${CHANNEL_PREFIX}${roomId}`;
+}
+
+function parseBooleanRecord(raw: unknown): Readonly<Record<string, boolean>> {
+  if (!raw || typeof raw !== "object" || Array.isArray(raw)) {
+    return {};
+  }
+  const clean: Record<string, boolean> = {};
+  for (const [key, value] of Object.entries(raw)) {
+    if (!key || FORBIDDEN_RECORD_KEYS.has(key) || typeof value !== "boolean") {
+      continue;
+    }
+    clean[key] = value;
+  }
+  return clean;
 }
 
 function parseMetadata(raw: unknown): MockRoomMetadata {
@@ -36,13 +75,40 @@ function parseMetadata(raw: unknown): MockRoomMetadata {
     typeof record.hostIdentity === "string" && record.hostIdentity.trim().length > 0
       ? record.hostIdentity.trim()
       : null;
+  const rawRoomMode = record.roomMode === "duo" ? "couple" : record.roomMode;
+  const roomMode = isRoomMode(rawRoomMode) ? rawRoomMode : null;
   const isLocked = Boolean(record.isLocked);
   const kickedIdentities = Array.isArray(record.kickedIdentities)
     ? record.kickedIdentities.filter(
         (item): item is string => typeof item === "string" && item.length > 0,
       )
     : [];
-  return { hostIdentity, isLocked, kickedIdentities };
+  const selectedFrameId = isFrameLayoutKind(record.selectedFrameId) ? record.selectedFrameId : null;
+  const activeEffectId = isBoothEffectId(record.activeEffectId)
+    ? record.activeEffectId
+    : "original";
+  const readyResetNonce =
+    typeof record.readyResetNonce === "number" &&
+    Number.isFinite(record.readyResetNonce) &&
+    record.readyResetNonce >= 0
+      ? record.readyResetNonce
+      : 0;
+  const readyByIdentity = parseBooleanRecord(record.readyByIdentity);
+  const camEnabledByIdentity = parseBooleanRecord(record.camEnabledByIdentity);
+  const parsedSync = parseRoomSyncSettings({ shotSync: record.shotSync });
+
+  return {
+    hostIdentity,
+    roomMode,
+    isLocked,
+    kickedIdentities,
+    selectedFrameId,
+    activeEffectId,
+    readyResetNonce,
+    readyByIdentity,
+    camEnabledByIdentity,
+    shotSync: parsedSync.shotSync ?? null,
+  };
 }
 
 function notifyListeners(roomId: string): void {
@@ -74,14 +140,14 @@ export function getMockRoomHostIdentity(roomId: string): string | null {
   return getMockRoomMetadata(roomId).hostIdentity;
 }
 
-export function setMockRoomMetadata(roomId: string, next: MockRoomMetadata): void {
+export function setMockRoomMetadata(roomId: string, next: Partial<MockRoomMetadata>): void {
   if (!roomId) return;
-  const normalized = parseMetadata(next);
-  memoryState.set(roomId, normalized);
+  const merged = parseMetadata({ ...getMockRoomMetadata(roomId), ...next });
+  memoryState.set(roomId, merged);
 
   try {
     if (typeof window !== "undefined" && window.localStorage) {
-      window.localStorage.setItem(storageKey(roomId), JSON.stringify(normalized));
+      window.localStorage.setItem(storageKey(roomId), JSON.stringify(merged));
     }
   } catch {
     // Ignore quota/private-mode storage errors; BroadcastChannel still notifies peers.
@@ -90,7 +156,7 @@ export function setMockRoomMetadata(roomId: string, next: MockRoomMetadata): voi
   if (typeof BroadcastChannel !== "undefined") {
     try {
       const channel = new BroadcastChannel(channelName(roomId));
-      channel.postMessage({ type: "room-metadata-changed", state: normalized });
+      channel.postMessage({ type: "room-metadata-changed", state: merged });
       channel.close();
     } catch {
       // Ignore BroadcastChannel errors in constrained runtimes.
@@ -116,10 +182,71 @@ export function setMockRoomHostIdentity(roomId: string, hostIdentity: string | n
   }));
 }
 
+export function setMockRoomMode(roomId: string, roomMode: RoomMode): void {
+  updateMockRoomMetadata(roomId, (current) => ({
+    ...current,
+    roomMode,
+  }));
+}
+
 export function setMockRoomLocked(roomId: string, isLocked: boolean): void {
   updateMockRoomMetadata(roomId, (current) => ({
     ...current,
     isLocked,
+  }));
+}
+
+export function setMockRoomFrameId(roomId: string, frameId: FrameLayoutKind): void {
+  updateMockRoomMetadata(roomId, (current) => ({
+    ...current,
+    selectedFrameId: frameId,
+  }));
+}
+
+export function setMockRoomEffectId(roomId: string, effectId: BoothEffectId): void {
+  updateMockRoomMetadata(roomId, (current) => ({
+    ...current,
+    activeEffectId: effectId,
+  }));
+}
+
+export function setMockRoomReady(roomId: string, identity: string, ready: boolean): void {
+  const normalized = identity.trim();
+  if (!normalized || FORBIDDEN_RECORD_KEYS.has(normalized)) return;
+  updateMockRoomMetadata(roomId, (current) => ({
+    ...current,
+    readyByIdentity: {
+      ...current.readyByIdentity,
+      [normalized]: ready,
+    },
+  }));
+}
+
+export function setMockRoomCamEnabled(roomId: string, identity: string, enabled: boolean): void {
+  const normalized = identity.trim();
+  if (!normalized || FORBIDDEN_RECORD_KEYS.has(normalized)) return;
+  updateMockRoomMetadata(roomId, (current) => ({
+    ...current,
+    camEnabledByIdentity: {
+      ...current.camEnabledByIdentity,
+      [normalized]: enabled,
+    },
+  }));
+}
+
+export function bumpMockRoomReadyReset(roomId: string): number {
+  const next = updateMockRoomMetadata(roomId, (current) => ({
+    ...current,
+    readyResetNonce: current.readyResetNonce + 1,
+    readyByIdentity: {},
+  }));
+  return next.readyResetNonce;
+}
+
+export function setMockRoomShotSync(roomId: string, shotSync: RoomShotSyncAction | null): void {
+  updateMockRoomMetadata(roomId, (current) => ({
+    ...current,
+    shotSync,
   }));
 }
 
