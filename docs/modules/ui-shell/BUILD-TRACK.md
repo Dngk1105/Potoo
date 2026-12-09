@@ -27,8 +27,32 @@ Nguồn mã việc: Google Sheet "Checklist khung". Sheet và file này lệch n
 6. [x] K5-04 Sảnh tạo room, vào room (`modules/room/`, `app/page.tsx`, `app/room/page.tsx`)
 7. [x] K5-06 Lobby và khung luồng chụp 3 bước (`modules/room/`, `app/room/[id]/lobby/page.tsx`)
 8. [ ] K5-08 Kiểm tra responsive mobile, laptop
+9. [x] Tái cấu trúc luồng UI theo bản chốt `docs/ideas/room-3-apps-waiting-lobby.md` (1 form tạo room tối đa 4 người, sửa QR quét được, khóa điều hướng 2 app khi đang chụp, màn chờ duyệt Teams/Zoom cho member, chọn frame `2/3/4/6/8` sau khi mọi người sẵn sàng theo `slot % x === 0`, số round = số slot, lưu nháp phiên về Gallery hoặc xóa luôn, chỉnh ảnh riêng)
 
 ## 3. Nhật ký phiên
+
+### 2026-12-09 (17:25): Tách 3 app, gộp form tạo phòng (tối đa 4 người), sửa QR ISO, màn chờ duyệt, 5 frame `2/3/4/6/8` và chỉnh ảnh riêng (`feat/redesign-ui`)
+
+**Người / agent:** Quân / Antigravity
+
+| Việc | Trạng thái |
+|---|---|
+| Tách 3 app trên `AppShell` (`Chụp ảnh` `/room`, `Thư viện ảnh` `/gallery`, `Chỉnh ảnh` `/studio`), thêm `RoomNavigationLockContext` / `useRoomNavigationLock()` khóa 2 mục `Thư viện ảnh` & `Chỉnh ảnh` khi đang ở `/room/[id]/lobby` kèm nút `Rời phòng` (`POST /api/rooms/[roomId]/leave`), bảo vệ `/studio` trong `proxy.ts` và dựng route `/gallery`, `/studio` (`modules/gallery/`, `modules/studio/`) | [x] |
+| Gộp `ArchiveLobbyHub` thành 1 form tạo `room` duy nhất (tối đa 4 người, chọn giới hạn số `session`) + 1 form vào `room` (PIN 6 số / UUID / link mời); sửa lỗi đặt bit format ISO/IEC 18004 trong `modules/room/qr-code.ts` và thêm token `--qr-surface` (`#ffffff`) / `--qr-ink` (`#000000`) + quiet zone tối thiểu 4 module trong `RoomQrCode` | [x] |
+| Thêm màn chờ duyệt kiểu Teams/Zoom (`WaitingRoomScreen`) giữ camera tắt cho `member` chưa có trong `rooms.settings.admittedIdentities` và bước `01 Lobby` (`LobbyStep`) cho `host` bấm `Accept` (`PATCH /api/rooms/{roomId}` + `ROOM_CHANGED`) hoặc `Từ chối` (`POST /api/rooms/[roomId]/kick` + `ROOM_CHANGED`) | [x] |
+| Đổi thứ tự luồng thành `01 Lobby → 02 Chọn khung ảnh → 03 Chụp ảnh → 04 Kết quả phiên`, cố định 5 preset `frame` (`2, 3, 4, 6, 8` `slot`), áp dụng quy tắc lọc `slot % x === 0` (`x > 1`, `1 <= x <= 4`), cố định `round = slot` và đồng bộ cấu hình giới hạn `maxSessions` | [x] |
+| Cập nhật `StripResultStep` (`Lưu để chỉnh sau` vào `gallery`, `Xóa luôn` có `Dialog`, `Chụp phiên tiếp theo` tôn trọng `maxSessions`, `Kết thúc` mở khóa `AppShell` sang `/gallery` hoặc `/studio`) và trình chỉnh sửa cá nhân `/studio` có 2 nút `Lưu để sửa` (`canvas_json`) và `Xuất ảnh` (`Dialog` xác nhận không lưu nháp rồi tải PNG) | [x] |
+| Bổ sung và cập nhật unit test (`core/ui/app-shell.test.tsx`, `app/page.test.tsx`, `proxy.test.ts`, `modules/gallery/gallery-studio.test.tsx`, `modules/room/archive-lobby-hub.test.tsx`, `modules/room/waiting-lobby.test.tsx`, `modules/room/room-lobby-flow.test.tsx`) và cập nhật `docs/modules/ui-shell/screens.md`, `README.md` | [x] |
+
+**Kiểm chứng:**
+- `npm run format`: pass (exit 0)
+- `npm run lint`: 0 errors (exit 0; 372 warnings từ file bên ngoài trong `.agent/skills/impeccable/scripts/`)
+- `npm run typecheck`: `next typegen && tsc --noEmit` — `✓ Types generated successfully` (exit 0)
+- `npm test`: `55 passed | 4 skipped (59)` test files, `505 passed | 4 skipped (509)` tests (5.65s; 4 integration test local skip)
+- `npm run build`: `✓ Compiled successfully in 8.2s`, `Finished TypeScript in 14.3s`, `✓ Generating static pages using 15 workers (19/19) in 1193ms` (gồm `/gallery`, `/studio`, `/room`, `/room/[id]/lobby`, exit 0)
+- `git diff --stat -- core/contracts/ app/api/ supabase/`: rỗng (không sửa `core/contracts/`, migration hay Route Handler Gói 4)
+
+**Cần follow-up:** quét thử `RoomQrCode` bằng camera điện thoại thật trên cả Light/Dark mode, test đa tab/đa thiết bị luồng chờ duyệt (`WaitingRoomScreen` → `Accept` → `Lobby` → `Frame` → `Capture` → `Result` → `/studio`) với Supabase + LiveKit local và hoàn tất `K5-08`.
 
 ### 2026-12-05 (16:20): Sửa vòng đời track LiveKit, ổn định video remote và thêm Camera giả lập (Test)
 
