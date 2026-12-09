@@ -34,7 +34,6 @@ import {
   useToast,
 } from "@/core/ui";
 import {
-  getPersonalStripDraft,
   listPersonalStripDrafts,
   subscribePersonalStripDrafts,
   updatePersonalStripCanvas,
@@ -157,21 +156,29 @@ async function exportPersonalStripPng(
   if (!context) return;
 
   const styles = window.getComputedStyle(document.documentElement);
-  const cardColor = styles.getPropertyValue("--card").trim() || "Canvas";
-  const secondaryColor = styles.getPropertyValue("--secondary").trim() || "Canvas";
-  const primaryColor = styles.getPropertyValue("--primary").trim() || "CanvasText";
-  const primaryFg = styles.getPropertyValue("--primary-foreground").trim() || "Canvas";
-  const fgColor = styles.getPropertyValue("--foreground").trim() || "CanvasText";
+  const lightSurface = styles.getPropertyValue("--strip-light-surface").trim() || "Canvas";
+  const lightInk = styles.getPropertyValue("--strip-light-ink").trim() || "CanvasText";
+  const mutedSurface = styles.getPropertyValue("--strip-muted-surface").trim() || "Canvas";
+  const mutedInk = styles.getPropertyValue("--strip-muted-ink").trim() || "CanvasText";
+  const darkSurface = styles.getPropertyValue("--strip-dark-surface").trim() || "CanvasText";
+  const darkInk = styles.getPropertyValue("--strip-dark-ink").trim() || "Canvas";
   const mutedColor = styles.getPropertyValue("--muted").trim() || "Canvas";
   const borderColor = styles.getPropertyValue("--border").trim() || "CanvasText";
 
   const surfaceColor =
     canvasJson.frameTone === "dark"
-      ? primaryColor
+      ? darkSurface
       : canvasJson.frameTone === "muted"
-        ? secondaryColor
-        : cardColor;
-  const textColor = canvasJson.frameTone === "dark" ? primaryFg : fgColor;
+        ? mutedSurface
+        : lightSurface;
+  const textColor =
+    canvasJson.frameTone === "dark"
+      ? darkInk
+      : canvasJson.frameTone === "muted"
+        ? mutedInk
+        : lightInk;
+  const stickerBgColor = canvasJson.frameTone === "dark" ? lightSurface : darkSurface;
+  const stickerFgColor = canvasJson.frameTone === "dark" ? lightInk : darkInk;
 
   context.fillStyle = surfaceColor;
   context.fillRect(0, 0, width, height);
@@ -221,9 +228,9 @@ async function exportPersonalStripPng(
     const metrics = context.measureText(sticker.label);
     const pillWidth = metrics.width + 28;
     const pillHeight = 38;
-    context.fillStyle = primaryColor;
+    context.fillStyle = stickerBgColor;
     context.fillRect(sx - pillWidth / 2, sy - pillHeight / 2, pillWidth, pillHeight);
-    context.fillStyle = primaryFg;
+    context.fillStyle = stickerFgColor;
     context.textAlign = "center";
     context.textBaseline = "middle";
     context.fillText(sticker.label, sx, sy);
@@ -245,25 +252,23 @@ async function exportPersonalStripPng(
 export function StudioEditorView({ initialStripId = null, initialDrafts }: StudioEditorViewProps) {
   const { toast } = useToast();
   const [drafts, setDrafts] = React.useState<readonly PersonalStripDraft[]>(
-    () => initialDrafts ?? listPersonalStripDrafts(),
+    () => initialDrafts ?? [],
   );
 
-  const [selectedStripId, setSelectedStripId] = React.useState<string | null>(() => {
-    if (initialStripId) {
-      return initialStripId;
-    }
-    const list = initialDrafts ?? listPersonalStripDrafts();
-    return list[0]?.id ?? null;
-  });
+  // Track manual strip selection scoped to the current URL `initialStripId` so query param changes take effect immediately.
+  const [manualSelection, setManualSelection] = React.useState<{
+    readonly forInitialId: string | null;
+    readonly stripId: string;
+  } | null>(null);
+
+  const selectedStripId =
+    manualSelection && manualSelection.forInitialId === initialStripId
+      ? manualSelection.stripId
+      : (initialStripId ?? drafts[0]?.id ?? null);
 
   const activeDraft = React.useMemo(() => {
     if (!selectedStripId) return drafts[0] ?? null;
-    return (
-      drafts.find((item) => item.id === selectedStripId) ??
-      getPersonalStripDraft(selectedStripId) ??
-      drafts[0] ??
-      null
-    );
+    return drafts.find((item) => item.id === selectedStripId) ?? drafts[0] ?? null;
   }, [drafts, selectedStripId]);
 
   const [editedCanvasById, setEditedCanvasById] = React.useState<
@@ -293,6 +298,7 @@ export function StudioEditorView({ initialStripId = null, initialDrafts }: Studi
     const refresh = () => {
       setDrafts(listPersonalStripDrafts());
     };
+    refresh();
     return subscribePersonalStripDrafts(refresh);
   }, [initialDrafts]);
 
@@ -462,7 +468,9 @@ export function StudioEditorView({ initialStripId = null, initialDrafts }: Studi
                 type="button"
                 size="sm"
                 variant={isSelected ? "default" : "outline"}
-                onClick={() => setSelectedStripId(item.id)}
+                onClick={() =>
+                  setManualSelection({ forInitialId: initialStripId, stripId: item.id })
+                }
               >
                 {item.title}
               </Button>
@@ -486,10 +494,10 @@ export function StudioEditorView({ initialStripId = null, initialDrafts }: Studi
               className={cn(
                 "relative space-y-3 rounded-md border border-border p-3.5 transition-colors",
                 canvasDraft.frameTone === "dark"
-                  ? "bg-primary text-primary-foreground"
+                  ? "bg-strip-dark-surface text-strip-dark-ink"
                   : canvasDraft.frameTone === "muted"
-                    ? "bg-secondary text-secondary-foreground"
-                    : "bg-card text-card-foreground",
+                    ? "bg-strip-muted-surface text-strip-muted-ink"
+                    : "bg-strip-light-surface text-strip-light-ink",
               )}
             >
               <div className="flex items-center justify-between gap-2 text-xs">

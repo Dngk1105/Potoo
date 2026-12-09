@@ -91,6 +91,216 @@ describe("QR code generator", () => {
     expect(splitCopyBits).toBe(topLeftBits);
   });
 
+  test("round-trip decodes ISO/IEC 18004 QR matrices (Versions 1..10) with zero Reed-Solomon syndrome errors", () => {
+    const gfExp = new Uint8Array(512);
+    const gfLog = new Uint8Array(256);
+    let value = 1;
+    for (let i = 0; i < 255; i++) {
+      gfExp[i] = value;
+      gfLog[value] = i;
+      value <<= 1;
+      if (value & 0x100) value ^= 0x11d;
+    }
+    for (let i = 255; i < 512; i++) gfExp[i] = gfExp[i - 255];
+    const gfMul = (a: number, b: number) => (a === 0 || b === 0 ? 0 : gfExp[gfLog[a] + gfLog[b]]);
+
+    const specs = [
+      null,
+      { dc: 16, ec: 10, g1: 1, d1: 16, g2: 0, d2: 0, align: [] as number[] },
+      { dc: 28, ec: 16, g1: 1, d1: 28, g2: 0, d2: 0, align: [6, 18] },
+      { dc: 44, ec: 26, g1: 1, d1: 44, g2: 0, d2: 0, align: [6, 22] },
+      { dc: 64, ec: 18, g1: 2, d1: 32, g2: 0, d2: 0, align: [6, 26] },
+      { dc: 86, ec: 24, g1: 2, d1: 43, g2: 0, d2: 0, align: [6, 30] },
+      { dc: 108, ec: 16, g1: 4, d1: 27, g2: 0, d2: 0, align: [6, 34] },
+      { dc: 124, ec: 18, g1: 4, d1: 31, g2: 0, d2: 0, align: [6, 22, 38] },
+      { dc: 154, ec: 22, g1: 2, d1: 38, g2: 2, d2: 39, align: [6, 24, 42] },
+      { dc: 182, ec: 22, g1: 3, d1: 36, g2: 2, d2: 37, align: [6, 26, 46] },
+      { dc: 216, ec: 26, g1: 4, d1: 43, g2: 1, d2: 44, align: [6, 28, 50] },
+    ];
+
+    const maskPredicate = (mask: number, r: number, c: number) =>
+      [
+        (r + c) % 2 === 0,
+        r % 2 === 0,
+        c % 3 === 0,
+        (r + c) % 3 === 0,
+        (Math.floor(r / 2) + Math.floor(c / 3)) % 2 === 0,
+        ((r * c) % 2) + ((r * c) % 3) === 0,
+        (((r * c) % 2) + ((r * c) % 3)) % 2 === 0,
+        (((r + c) % 2) + ((r * c) % 3)) % 2 === 0,
+      ][mask];
+
+    const decodeAndVerify = (input: string) => {
+      const mat = encodeQrMatrix(input);
+      const { size, version, modules: m } = mat;
+      const spec = specs[version]!;
+      expect(size).toBe(version * 4 + 17);
+
+      let fmt1 = 0;
+      for (let i = 0; i <= 5; i++) fmt1 |= (m[i][8] ? 1 : 0) << i;
+      fmt1 |= (m[7][8] ? 1 : 0) << 6;
+      fmt1 |= (m[8][8] ? 1 : 0) << 7;
+      fmt1 |= (m[8][7] ? 1 : 0) << 8;
+      for (let i = 9; i < 15; i++) fmt1 |= (m[8][14 - i] ? 1 : 0) << i;
+
+      let fmt2 = 0;
+      for (let i = 0; i < 8; i++) fmt2 |= (m[8][size - 1 - i] ? 1 : 0) << i;
+      for (let i = 8; i < 15; i++) fmt2 |= (m[size - 15 + i][8] ? 1 : 0) << i;
+
+      expect(fmt1).toBe(fmt2);
+      expect(m[size - 8][8]).toBe(true);
+
+      const unmaskedFmt = fmt1 ^ 0x5412;
+      const ecLevel = (unmaskedFmt >>> 13) & 3;
+      const mask = (unmaskedFmt >>> 10) & 7;
+      expect(ecLevel).toBe(0);
+      expect(fmt1).toBe(computeQrFormatBits(mask));
+
+      if (version >= 7) {
+        let v1 = 0;
+        let v2 = 0;
+        for (let i = 0; i < 18; i++) {
+          const a = size - 11 + (i % 3);
+          const b = Math.floor(i / 3);
+          v1 |= (m[a][b] ? 1 : 0) << i;
+          v2 |= (m[b][a] ? 1 : 0) << i;
+        }
+        expect(v1).toBe(v2);
+        expect(v1 >>> 12).toBe(version);
+      }
+
+      const isFunc = Array.from({ length: size }, () => Array<boolean>(size).fill(false));
+      const mark = (r: number, c: number) => {
+        if (r >= 0 && r < size && c >= 0 && c < size) isFunc[r][c] = true;
+      };
+      for (const [tr, tc] of [
+        [0, 0],
+        [0, size - 7],
+        [size - 7, 0],
+      ]) {
+        for (let dy = -1; dy <= 7; dy++) {
+          for (let dx = -1; dx <= 7; dx++) mark(tr + dy, tc + dx);
+        }
+      }
+      for (let i = 0; i < size; i++) {
+        mark(6, i);
+        mark(i, 6);
+      }
+      for (let i = 0; i < spec.align.length; i++) {
+        for (let j = 0; j < spec.align.length; j++) {
+          const skip =
+            (i === 0 && j === 0) ||
+            (i === 0 && j === spec.align.length - 1) ||
+            (i === spec.align.length - 1 && j === 0);
+          if (skip) continue;
+          for (let dy = -2; dy <= 2; dy++) {
+            for (let dx = -2; dx <= 2; dx++) mark(spec.align[i] + dy, spec.align[j] + dx);
+          }
+        }
+      }
+      for (let i = 0; i <= 8; i++) {
+        mark(8, i);
+        mark(i, 8);
+      }
+      for (let i = size - 8; i < size; i++) {
+        mark(8, i);
+        mark(i, 8);
+      }
+      if (version >= 7) {
+        for (let i = 0; i < 18; i++) {
+          const a = size - 11 + (i % 3);
+          const b = Math.floor(i / 3);
+          mark(a, b);
+          mark(b, a);
+        }
+      }
+
+      const bits: number[] = [];
+      for (let right = size - 1; right >= 1; right -= 2) {
+        if (right === 6) right = 5;
+        const upward = ((right + 1) & 2) === 0;
+        for (let vert = 0; vert < size; vert++) {
+          const r = upward ? size - 1 - vert : vert;
+          for (let dx = 0; dx < 2; dx++) {
+            const c = right - dx;
+            if (!isFunc[r][c]) {
+              bits.push(m[r][c] !== maskPredicate(mask, r, c) ? 1 : 0);
+            }
+          }
+        }
+      }
+
+      const totalBlocks = spec.g1 + spec.g2;
+      const totalBytes = spec.dc + totalBlocks * spec.ec;
+      const codewords = new Uint8Array(totalBytes);
+      for (let i = 0; i < totalBytes; i++) {
+        let b = 0;
+        for (let j = 0; j < 8; j++) b = (b << 1) | bits[i * 8 + j];
+        codewords[i] = b;
+      }
+
+      const blocks: Uint8Array[] = [];
+      for (let i = 0; i < spec.g1; i++) blocks.push(new Uint8Array(spec.d1 + spec.ec));
+      for (let i = 0; i < spec.g2; i++) blocks.push(new Uint8Array(spec.d2 + spec.ec));
+      const maxD = Math.max(spec.d1, spec.d2);
+      let idx = 0;
+      for (let col = 0; col < maxD; col++) {
+        for (let b = 0; b < totalBlocks; b++) {
+          const dLen = b < spec.g1 ? spec.d1 : spec.d2;
+          if (col < dLen) blocks[b][col] = codewords[idx++];
+        }
+      }
+      for (let col = 0; col < spec.ec; col++) {
+        for (let b = 0; b < totalBlocks; b++) {
+          const dLen = b < spec.g1 ? spec.d1 : spec.d2;
+          blocks[b][dLen + col] = codewords[idx++];
+        }
+      }
+
+      for (let b = 0; b < totalBlocks; b++) {
+        const blk = blocks[b];
+        for (let s = 0; s < spec.ec; s++) {
+          let syn = 0;
+          const root = gfExp[s];
+          for (let k = 0; k < blk.length; k++) syn = gfMul(syn, root) ^ blk[k];
+          expect(syn).toBe(0);
+        }
+      }
+
+      const dataBits: number[] = [];
+      for (let b = 0; b < totalBlocks; b++) {
+        const dLen = b < spec.g1 ? spec.d1 : spec.d2;
+        for (let k = 0; k < dLen; k++) {
+          for (let bit = 7; bit >= 0; bit--) dataBits.push((blocks[b][k] >>> bit) & 1);
+        }
+      }
+      const readBits = (pos: number, len: number) => {
+        let val = 0;
+        for (let i = 0; i < len; i++) val = (val << 1) | dataBits[pos + i];
+        return val;
+      };
+      expect(readBits(0, 4)).toBe(0b0100);
+      const countBits = version >= 10 ? 16 : 8;
+      const len = readBits(4, countBits);
+      const out = new Uint8Array(len);
+      for (let i = 0; i < len; i++) out[i] = readBits(4 + countBits + i * 8, 8);
+      expect(new TextDecoder().decode(out)).toBe(input);
+    };
+
+    const payloads = [
+      "482910",
+      `https://potoo.app/room?roomId=${SAMPLE_ROOM_ID}`,
+      `https://potoo-staging.vercel.app/room?roomId=${SAMPLE_ROOM_ID}&from=qr`,
+      "Phô tô bút · Phòng chụp 4 người",
+      `https://example.com/${"a".repeat(110)}`,
+      `https://example.com/${"b".repeat(160)}`,
+      `https://example.com/${"c".repeat(190)}`,
+    ];
+    for (const payload of payloads) {
+      decodeAndVerify(payload);
+    }
+  });
+
   test("renders RoomQrCode SVG on fixed white surface with pure black ink and >=4-module quiet zone", () => {
     const html = renderToStaticMarkup(
       <RoomQrCode
@@ -520,6 +730,9 @@ describe("ArchiveLobbyHubView rendering (unified 1-create + 1-join max 4 people)
 
     expect(html).toContain('data-slot="active-room-banner"');
     expect(html).toContain('data-slot="step-bar"');
+    expect(html).toContain('data-step-id="lobby"');
+    expect(html).toContain("01");
+    expect(html).toContain("Kết quả phiên");
     expect(html).toContain("123 456");
     expect(html).not.toMatch(/#[0-9a-fA-F]{3,8}/);
   });

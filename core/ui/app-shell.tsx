@@ -79,6 +79,21 @@ export function useRoomNavigationLock(): RoomNavigationLockContextValue {
   return React.useContext(RoomNavigationLockContext);
 }
 
+/**
+ * Helper mounted by server-rendered error states on `/room/[id]/lobby` so AppShell
+ * immediately unlocks navigation when no active capture flow is running.
+ */
+export function RoomNavigationUnlock(): null {
+  const { setLockConfig, resetLockConfig } = useRoomNavigationLock();
+  React.useEffect(() => {
+    setLockConfig({ locked: false });
+    return () => {
+      resetLockConfig();
+    };
+  }, [resetLockConfig, setLockConfig]);
+  return null;
+}
+
 /** Detect whether the current pathname is inside an active room capture flow (`/room/[id]/lobby`). */
 export function isActiveRoomCapturePath(pathname: string | null | undefined): boolean {
   if (!pathname) {
@@ -202,6 +217,27 @@ function NavLinkList({
           );
         }
 
+        if (captureLocked && active) {
+          return (
+            <span
+              key={item.href}
+              aria-current="page"
+              data-active="true"
+              data-slot="app-shell-nav-active-locked"
+              title={lockNotice}
+              className={cn(
+                "inline-flex items-center gap-2 rounded-lg bg-secondary text-sm font-semibold text-foreground",
+                variant === "desktop"
+                  ? "min-h-11 px-3.5 sm:min-h-9"
+                  : "min-h-11 w-full justify-start px-3.5 py-2.5 text-base",
+              )}
+            >
+              <NavIcon icon={item.icon} />
+              <span>{item.label}</span>
+            </span>
+          );
+        }
+
         return (
           <Link
             key={item.href}
@@ -289,17 +325,21 @@ function RouterNavLinks({
   navItems,
   variant,
   captureLocked,
+  lockOverridden,
   lockNotice,
   onNavigate,
 }: {
   navItems: readonly AppShellNavItem[];
   variant: "desktop" | "drawer";
   captureLocked: boolean;
+  lockOverridden: boolean;
   lockNotice: string;
   onNavigate?: () => void;
 }) {
   const pathname = usePathname();
-  const effectiveLocked = captureLocked || isActiveRoomCapturePath(pathname);
+  const effectiveLocked = lockOverridden
+    ? captureLocked
+    : captureLocked || isActiveRoomCapturePath(pathname);
   return (
     <NavLinkList
       navItems={navItems}
@@ -317,6 +357,7 @@ function ShellNavLinks({
   activePath,
   variant,
   captureLocked,
+  lockOverridden,
   lockNotice,
   onNavigate,
 }: {
@@ -324,6 +365,7 @@ function ShellNavLinks({
   activePath?: string | null;
   variant: "desktop" | "drawer";
   captureLocked: boolean;
+  lockOverridden: boolean;
   lockNotice: string;
   onNavigate?: () => void;
 }) {
@@ -357,6 +399,7 @@ function ShellNavLinks({
         navItems={navItems}
         variant={variant}
         captureLocked={captureLocked}
+        lockOverridden={lockOverridden}
         lockNotice={lockNotice}
         onNavigate={onNavigate}
       />
@@ -502,6 +545,7 @@ function AppShell({
 
   const resolvedPath = activePath !== undefined ? activePath : routerPathname;
   const pathIsCaptureFlow = isActiveRoomCapturePath(resolvedPath);
+  const isLockOverridden = captureLocked !== undefined || lockConfig !== null;
   const isCaptureLocked =
     captureLocked !== undefined
       ? captureLocked
@@ -605,6 +649,7 @@ function AppShell({
                         activePath={activePath}
                         variant="drawer"
                         captureLocked={isCaptureLocked}
+                        lockOverridden={isLockOverridden}
                         lockNotice={effectiveLockNotice}
                         onNavigate={closeMobileMenu}
                       />
@@ -728,6 +773,7 @@ function AppShell({
                 activePath={activePath}
                 variant="desktop"
                 captureLocked={isCaptureLocked}
+                lockOverridden={isLockOverridden}
                 lockNotice={effectiveLockNotice}
               />
             </nav>
@@ -773,14 +819,15 @@ function AppShell({
               </div>
 
               <nav aria-label="Liên kết cuối trang" className="flex flex-wrap items-center gap-1">
-                <Link
-                  href="/room"
-                  className="inline-flex min-h-11 items-center rounded-md px-2.5 text-muted-foreground transition-colors hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none sm:min-h-9"
-                >
-                  Chụp ảnh
-                </Link>
                 {isCaptureLocked ? (
                   <>
+                    <span
+                      aria-current="page"
+                      title={effectiveLockNotice}
+                      className="inline-flex min-h-11 items-center rounded-md px-2.5 font-medium text-foreground sm:min-h-9"
+                    >
+                      Chụp ảnh
+                    </span>
                     <span
                       aria-disabled="true"
                       title={effectiveLockNotice}
@@ -800,6 +847,12 @@ function AppShell({
                   </>
                 ) : (
                   <>
+                    <Link
+                      href="/room"
+                      className="inline-flex min-h-11 items-center rounded-md px-2.5 text-muted-foreground transition-colors hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none sm:min-h-9"
+                    >
+                      Chụp ảnh
+                    </Link>
                     <Link
                       href="/gallery"
                       className="inline-flex min-h-11 items-center rounded-md px-2.5 text-muted-foreground transition-colors hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none sm:min-h-9"

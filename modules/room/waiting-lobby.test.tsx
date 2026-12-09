@@ -60,6 +60,28 @@ describe("Waiting Room & Lobby admission logic (Slice 3)", () => {
     expect(canAdmitMoreParticipants(1)).toBe(true);
     expect(canAdmitMoreParticipants(3)).toBe(true);
     expect(canAdmitMoreParticipants(4)).toBe(false);
+
+    // Host is always prioritized into admitted even when listed last, and overflow participants stay pending (never dropped).
+    const fiveParticipants: readonly RoomParticipant[] = [
+      { identity: "member-1", attributes: { role: "member" } },
+      { identity: "member-2", attributes: { role: "member" } },
+      { identity: "member-3", attributes: { role: "member" } },
+      { identity: "member-4", attributes: { role: "member" } },
+      { identity: "host-quan", attributes: { role: "host" } },
+    ];
+    const capped = partitionRoomParticipants(fiveParticipants, "host-quan", [
+      "member-1",
+      "member-2",
+      "member-3",
+      "member-4",
+    ]);
+    expect(capped.admitted.map((p) => p.identity)).toEqual([
+      "host-quan",
+      "member-1",
+      "member-2",
+      "member-3",
+    ]);
+    expect(capped.pending.map((p) => p.identity)).toEqual(["member-4"]);
   });
 
   test("renders WaitingRoomScreen for non-admitted member and blocks lobby/capture UI", () => {

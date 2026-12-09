@@ -70,7 +70,7 @@ function formatDraftDate(iso: string): string {
 export function GalleryView({ initialDrafts, ownerId = null }: GalleryViewProps) {
   const { toast } = useToast();
   const [drafts, setDrafts] = React.useState<readonly PersonalStripDraft[]>(
-    () => initialDrafts ?? listPersonalStripDrafts(ownerId),
+    () => initialDrafts ?? [],
   );
   const [pendingDelete, setPendingDelete] = React.useState<PersonalStripDraft | null>(null);
 
@@ -173,10 +173,10 @@ export function GalleryView({ initialDrafts, ownerId = null }: GalleryViewProps)
                     className={cn(
                       "rounded-lg border border-border p-2.5",
                       draft.canvasJson.frameTone === "dark"
-                        ? "bg-primary text-primary-foreground"
+                        ? "bg-strip-dark-surface text-strip-dark-ink"
                         : draft.canvasJson.frameTone === "muted"
-                          ? "bg-secondary text-secondary-foreground"
-                          : "bg-card text-card-foreground",
+                          ? "bg-strip-muted-surface text-strip-muted-ink"
+                          : "bg-strip-light-surface text-strip-light-ink",
                     )}
                   >
                     <div className={getPreviewGridClass(draft.slotCount)}>

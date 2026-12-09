@@ -363,15 +363,24 @@ export function partitionRoomParticipants(
   const admitted: RoomParticipant[] = [];
   const pending: RoomParticipant[] = [];
 
-  for (const participant of participants) {
-    const isHost =
-      hostIdentity !== null
-        ? participant.identity === hostIdentity
-        : participant.attributes.role === "host";
-    if (isHost || isParticipantAdmitted(participant.identity, hostIdentity, admittedIdentities)) {
-      if (admitted.length < MAX_ROOM_PARTICIPANTS) {
-        admitted.push(participant);
-      }
+  const isHostParticipant = (participant: RoomParticipant) =>
+    hostIdentity !== null
+      ? participant.identity === hostIdentity
+      : participant.attributes.role === "host";
+
+  // Ensure the authoritative host is always admitted first before applying the 4-person cap.
+  const ordered = [
+    ...participants.filter(isHostParticipant),
+    ...participants.filter((participant) => !isHostParticipant(participant)),
+  ];
+
+  for (const participant of ordered) {
+    if (
+      (isHostParticipant(participant) ||
+        isParticipantAdmitted(participant.identity, hostIdentity, admittedIdentities)) &&
+      admitted.length < MAX_ROOM_PARTICIPANTS
+    ) {
+      admitted.push(participant);
     } else {
       pending.push(participant);
     }

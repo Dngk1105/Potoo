@@ -205,7 +205,10 @@ describe("AppShell helpers and layout rendering", () => {
 
     const html = renderToStaticMarkup(
       <ThemeProvider>
-        <AppShell activePath="/room/12345678-1234-4234-8234-123456789abc/lobby">
+        <AppShell
+          activePath="/room/12345678-1234-4234-8234-123456789abc/lobby"
+          onLeaveRoom={() => {}}
+        >
           <main>Phòng chụp</main>
         </AppShell>
       </ThemeProvider>,
@@ -220,9 +223,31 @@ describe("AppShell helpers and layout rendering", () => {
     expect(html).toContain(DEFAULT_CAPTURE_LOCK_NOTICE);
     expect(html).toContain('data-slot="app-shell-leave-room-button"');
     expect(html).toContain("Rời phòng");
+    expect(html).toContain('data-slot="app-shell-nav-active-locked"');
+    expect(html).not.toContain('href="/room"');
     expect(html).not.toContain('href="/gallery"');
     expect(html).not.toContain('href="/studio"');
     expect(html).not.toMatch(/#[0-9a-fA-F]{3,8}/);
+  });
+
+  test("unlocks header navigation when captureLocked is explicitly false on /room/[id]/lobby (ended/kicked/error)", () => {
+    const html = renderToStaticMarkup(
+      <ThemeProvider>
+        <AppShell
+          activePath="/room/12345678-1234-4234-8234-123456789abc/lobby"
+          captureLocked={false}
+        >
+          <main>Phòng đã kết thúc</main>
+        </AppShell>
+      </ThemeProvider>,
+    );
+
+    expect(html).toContain('data-capture-locked="false"');
+    expect(html).toContain('href="/gallery"');
+    expect(html).toContain('href="/studio"');
+    expect(html).not.toContain('data-slot="app-shell-nav-locked"');
+    expect(html).not.toContain('data-slot="app-shell-leave-room-button"');
+    expect(html).not.toContain('data-slot="app-shell-lock-notice"');
   });
 
   test("renders user avatar menu trigger instead of login CTA when user is provided", () => {

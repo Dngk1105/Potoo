@@ -8,7 +8,15 @@ import { AlertTriangle, ShieldAlert } from "lucide-react";
 import { createSupabaseServerAuthClient } from "@/core/adapters";
 import { readAdapterConfig } from "@/core/config";
 import type { ParticipantRole } from "@/core/contracts";
-import { Badge, Button, Card, CardContent, CardHeader, EmptyState } from "@/core/ui";
+import {
+  Badge,
+  Button,
+  Card,
+  CardContent,
+  CardHeader,
+  EmptyState,
+  RoomNavigationUnlock,
+} from "@/core/ui";
 import {
   RoomLobbyFlow,
   getRoomFramePreset,
@@ -23,7 +31,7 @@ import {
 export const metadata: Metadata = {
   title: "Lobby · Phô tô bút",
   description:
-    "Luồng chụp ảnh 3 bước (Chọn khung ảnh, Chụp ảnh, Tải về máy) kết nối LiveKit và Supabase.",
+    "Phòng chờ duyệt và luồng chụp ảnh 4 bước (Lobby, Chọn khung ảnh, Chụp ảnh, Kết quả phiên) kết nối LiveKit và Supabase.",
 };
 
 function readSingleQueryParam(value: string | string[] | undefined): string | undefined {
@@ -73,6 +81,7 @@ function RoomLobbyAccessError({
       data-slot="room-lobby-error"
       className="mx-auto flex w-full max-w-2xl flex-1 items-center justify-center px-4 py-12"
     >
+      <RoomNavigationUnlock />
       <EmptyState
         headingAs="h1"
         tone="destructive"
@@ -126,6 +135,7 @@ async function RoomLobbyContent({
   if (!supabaseUrl || !supabaseKey) {
     return (
       <main className="mx-auto flex w-full max-w-2xl flex-1 items-center justify-center px-4 py-12">
+        <RoomNavigationUnlock />
         <EmptyState
           headingAs="h1"
           tone="destructive"

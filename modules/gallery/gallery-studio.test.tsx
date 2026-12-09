@@ -125,6 +125,28 @@ describe("PersonalStripDraft store, GalleryView, and StudioEditorView", () => {
     expect(editorHtml).toContain("Lưu để sửa");
     expect(editorHtml).toContain('data-slot="studio-export-button"');
     expect(editorHtml).toContain("Xuất ảnh");
+    expect(editorHtml).toContain("bg-strip-light-surface");
     expect(editorHtml).not.toMatch(/#[0-9a-fA-F]{3,8}/);
+
+    // Dark frame tone uses fixed strip dark tokens (never theme-inverted bg-primary).
+    const darkDraft = updatePersonalStripCanvas(draft.id, {
+      ...draft.canvasJson,
+      frameTone: "dark",
+    })!;
+    const darkEditorHtml = renderToStaticMarkup(
+      <ToastProvider>
+        <StudioEditorView initialDrafts={[darkDraft]} initialStripId={darkDraft.id} />
+      </ToastProvider>,
+    );
+    expect(darkEditorHtml).toContain("bg-strip-dark-surface");
+    expect(darkEditorHtml).toContain("text-strip-dark-ink");
+
+    // SSR render without initialDrafts stays empty deterministically to avoid hydration mismatch.
+    const ssrGalleryHtml = renderToStaticMarkup(
+      <ToastProvider>
+        <GalleryView />
+      </ToastProvider>,
+    );
+    expect(ssrGalleryHtml).toContain("Chưa có strip nào được lưu");
   });
 });

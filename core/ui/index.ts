@@ -102,6 +102,7 @@ export {
   DEFAULT_APP_SHELL_NAV_ITEMS,
   DEFAULT_CAPTURE_LOCK_NOTICE,
   RoomNavigationLockContext,
+  RoomNavigationUnlock,
   getUserInitials,
   isActiveRoomCapturePath,
   isNavHrefActive,

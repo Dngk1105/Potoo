@@ -22,6 +22,12 @@
   --ring: #111111;
   --qr-surface: #ffffff;
   --qr-ink: #000000;
+  --strip-light-surface: #ffffff;
+  --strip-light-ink: #111111;
+  --strip-muted-surface: #e4e4e7;
+  --strip-muted-ink: #111111;
+  --strip-dark-surface: #111111;
+  --strip-dark-ink: #fafafa;
   --radius: 0.5rem;
 }
 
@@ -44,6 +50,12 @@
   --ring: #d4d4d8;
   --qr-surface: #ffffff;
   --qr-ink: #000000;
+  --strip-light-surface: #ffffff;
+  --strip-light-ink: #111111;
+  --strip-muted-surface: #e4e4e7;
+  --strip-muted-ink: #111111;
+  --strip-dark-surface: #111111;
+  --strip-dark-ink: #fafafa;
 }
 
 @theme inline {
@@ -65,6 +77,12 @@
   --color-ring: var(--ring);
   --color-qr-surface: var(--qr-surface);
   --color-qr-ink: var(--qr-ink);
+  --color-strip-light-surface: var(--strip-light-surface);
+  --color-strip-light-ink: var(--strip-light-ink);
+  --color-strip-muted-surface: var(--strip-muted-surface);
+  --color-strip-muted-ink: var(--strip-muted-ink);
+  --color-strip-dark-surface: var(--strip-dark-surface);
+  --color-strip-dark-ink: var(--strip-dark-ink);
 
   --radius-sm: calc(var(--radius) - 4px);
   --radius-md: calc(var(--radius) - 2px);

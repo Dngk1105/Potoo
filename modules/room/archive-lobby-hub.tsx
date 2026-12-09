@@ -39,8 +39,9 @@ import {
   type CreatedRoomInfo,
   type RoomMode,
 } from "./room-api";
-import { setMockRoomMode } from "./mock-room-store";
+import { setMockRoomMaxSessions, setMockRoomMode } from "./mock-room-store";
 import { getRoomBrowserAuthPort } from "./room-auth";
+import { ROOM_FLOW_STEPS } from "./types";
 
 export type ActiveRoomSummary = {
   readonly roomId: string;
@@ -263,9 +264,8 @@ export function ArchiveLobbyHubView({
         fetchImpl,
       });
 
-      setIsCreating(false);
-
       if (!result.ok) {
+        setIsCreating(false);
         setCreateError(result.message);
         toast({
           title: `Chưa tạo được room (${result.status})`,
@@ -277,14 +277,17 @@ export function ArchiveLobbyHubView({
 
       const created = result.data;
       setMockRoomMode(created.roomId, "group");
+      setMockRoomMaxSessions(created.roomId, maxSessions);
       const initialSettings: Record<string, unknown> = {
         roomMode: "group",
         maxSessions,
         ...(authUserId ? { admittedIdentities: [authUserId] } : {}),
       };
-      void updateRoomSettingsAction(created.roomId, initialSettings, { fetchImpl }).catch(
+      // Await initial settings PATCH so maxSessions & host admission persist before user enters lobby.
+      await updateRoomSettingsAction(created.roomId, initialSettings, { fetchImpl }).catch(
         () => undefined,
       );
+      setIsCreating(false);
       setCreatedRoom(created);
 
       toast({
@@ -360,7 +363,8 @@ export function ArchiveLobbyHubView({
       {showActiveRoomPanel && activeRoom ? (
         <div data-slot="active-room-banner" className="mb-8 flex w-full max-w-2xl flex-col gap-4">
           <StepBar
-            currentStep={1}
+            steps={ROOM_FLOW_STEPS}
+            currentStep="lobby"
             backHref="/"
             backLabel="Trang chủ"
             roomCode={
