@@ -10,13 +10,11 @@ import type {
 import type { CameraPermissionErrorReason } from "@/core/ui";
 import type { RoomInfo } from "../data/room-info";
 import { moveTo, UNKNOWN_PRESENCE, withReady } from "../logic/presence";
-import { resolveCameraErrorReason } from "../types";
+import { createDevices, DEVICES_OFF, type Device, type DeviceStatus } from "./devices";
 import type { MediaElements } from "./media-elements";
 
 /** `lost`: LiveKit gave up, or another device took over. `gone`: no longer a member of the room. */
 export type CallStatus = "connecting" | "connected" | "lost" | "gone";
-export type DeviceStatus = "off" | "starting" | "on";
-type Device = "camera" | "mic";
 
 export type RoomSnapshot = {
   status: CallStatus;
@@ -30,19 +28,8 @@ export type RoomSnapshot = {
   deviceError: CameraPermissionErrorReason | null;
 };
 
-/** The same stream feeds the call and the shots, so it is asked for at shot size. */
-const CONSTRAINTS: Record<Device, MediaStreamConstraints> = {
-  camera: {
-    audio: false,
-    video: {
-      facingMode: "user",
-      width: { ideal: 1280 },
-      height: { ideal: 720 },
-      frameRate: { ideal: 30, max: 30 },
-    },
-  },
-  mic: { audio: { echoCancellation: true, noiseSuppression: true }, video: false },
-};
+/** How often a host who lets people in by hand looks for new requests. */
+const REQUESTS_POLL_MS = 4000;
 
 export type RoomConnectionOptions = {
   userId: string;
@@ -76,11 +63,11 @@ export function createRoomConnection({
     online: new Set(),
     presence: { [userId]: UNKNOWN_PRESENCE },
     withVideo: new Set(),
-    devices: { camera: "off", mic: "off" },
+    devices: DEVICES_OFF.status,
     deviceError: null,
   };
   const listeners = new Set<() => void>();
-  const streams: Partial<Record<Device, MediaStream>> = {};
+  const arrivalListeners = new Set<(names: string[]) => void>();
   /** Grows on every start and stop, so answers to an earlier run are ignored. */
   let run = 0;
   let reloading: Promise<void> | null = null;
@@ -111,11 +98,12 @@ export function createRoomConnection({
       const info = await fetchInfo();
       if (run !== currentRun) return;
       if (info) {
-        set({ info });
+        // Polling mostly brings the same thing again; that is no reason to render.
+        if (JSON.stringify(info) !== JSON.stringify(snapshot.info)) set({ info });
         return;
       }
       set({ status: "gone" });
-      stopDevices();
+      devices.stopAll();
       await room.leave();
     } catch {
       // Keep what we have; the next ROOM_CHANGED or reconnect reads again.
@@ -155,18 +143,26 @@ export function createRoomConnection({
       set({ status: "lost", online, presence: onlyOnline(snapshot.presence, online) });
       return;
     }
-    const arrived = [...online].some((id) => !snapshot.online.has(id));
+    const arrived = [...online].filter((id) => !snapshot.online.has(id));
+    // On our own arrival everybody looks new; that is nothing to announce.
+    const announce = snapshot.online.size > 0;
     const left = [...snapshot.online].some((id) => !online.has(id));
-    if (arrived || left) set({ online, presence: onlyOnline(snapshot.presence, online) });
-    if (arrived) sendPresence();
+    if (arrived.length > 0 || left)
+      set({ online, presence: onlyOnline(snapshot.presence, online) });
+    if (arrived.length > 0) sendPresence();
     // Names of newcomers, and a possible new host.
-    void reload();
+    void reload().then(() => {
+      const names = snapshot.info.members
+        .filter((member) => arrived.includes(member.userId))
+        .map((member) => member.name);
+      if (announce && names.length > 0) for (const tell of arrivalListeners) tell(names);
+    });
   }
   function onTracks() {
     const videos = room.remoteTracks();
     elements.sync(videos, room.remoteAudioTracks());
     const withVideo = new Set(videos.map((track) => track.participantIdentity));
-    if (streams.camera) withVideo.add(userId);
+    if (devices.stream("camera")) withVideo.add(userId);
     const same =
       withVideo.size === snapshot.withVideo.size &&
       [...withVideo].every((id) => snapshot.withVideo.has(id));
@@ -174,53 +170,21 @@ export function createRoomConnection({
   }
 
   // Devices ------------------------------------------------------------------------------------
-  const deviceStatus = (device: Device): DeviceStatus => snapshot.devices[device];
-  function setDevice(device: Device, status: DeviceStatus) {
-    set({ devices: { ...snapshot.devices, [device]: status } });
-  }
-  function publish(device: Device) {
-    const track = streams[device]?.getTracks()[0];
-    if (track && isConnected()) void room.publishTrack(track).catch(() => {});
-  }
-  function stopDevice(device: Device) {
-    const stream = streams[device];
-    delete streams[device];
-    if (device === "camera") elements.setLocal(userId, null);
-    // Stopping a published track also takes it off LiveKit (core/adapters/real/realtime.ts).
-    for (const track of stream?.getTracks() ?? []) track.stop();
-    if (snapshot.devices[device] !== "off") setDevice(device, "off");
-    if (device === "camera") onTracks();
-  }
-  function stopDevices() {
-    stopDevice("camera");
-    stopDevice("mic");
-  }
-  async function startDevice(device: Device) {
-    if (deviceStatus(device) !== "off") return;
-    const currentRun = run;
-    set({ devices: { ...snapshot.devices, [device]: "starting" }, deviceError: null });
-    try {
-      const stream = await mediaSource.getStream(CONSTRAINTS[device]);
-      if (run !== currentRun || deviceStatus(device) !== "starting") {
-        for (const track of stream.getTracks()) track.stop();
-        return;
+  const devices = createDevices({
+    mediaSource,
+    onState: ({ status, error }) => set({ devices: status, deviceError: error }),
+    onStream(device, stream) {
+      if (device === "camera") {
+        elements.setLocal(userId, stream);
+        onTracks();
       }
-      streams[device] = stream;
-      // Unplugged, or taken back by the browser.
-      stream.getTracks()[0]?.addEventListener("ended", () => {
-        if (streams[device] === stream) stopDevice(device);
-      });
-      if (device === "camera") elements.setLocal(userId, stream);
-      setDevice(device, "on");
-      if (device === "camera") onTracks();
-      publish(device);
-    } catch (error) {
-      if (run !== currentRun) return;
-      set({
-        devices: { ...snapshot.devices, [device]: "off" },
-        deviceError: resolveCameraErrorReason(error),
-      });
-    }
+      // Stopping a published track takes it off LiveKit (core/adapters/real/realtime.ts).
+      if (stream) publish(device);
+    },
+  });
+  function publish(device: Device) {
+    const track = devices.stream(device)?.getTracks()[0];
+    if (track && isConnected()) void room.publishTrack(track).catch(() => {});
   }
 
   // Connection ---------------------------------------------------------------------------------
@@ -262,11 +226,16 @@ export function createRoomConnection({
           if (ask) sendPresence();
         }),
       ];
+      const poll = setInterval(() => {
+        const { info } = snapshot;
+        if (isConnected() && info.hostId === userId && info.settings.approveJoins) void reload();
+      }, REQUESTS_POLL_MS);
       void connect();
       return () => {
         run++;
+        clearInterval(poll);
         for (const unsubscribe of unsubscribers) unsubscribe();
-        stopDevices();
+        devices.stopAll();
         elements.clear();
         void room.leave().catch(() => {});
         set({
@@ -277,16 +246,21 @@ export function createRoomConnection({
         });
       };
     },
+    /** Someone else came into the call. */
+    onArrival(listener: (names: string[]) => void): Unsubscribe {
+      arrivalListeners.add(listener);
+      return () => arrivalListeners.delete(listener);
+    },
     /** After `lost`. */
     rejoin: () => void connect(),
     goTo: (place: RoomPlace) => setOwnPresence(moveTo(own(), place)),
     setReady: (ready: boolean) =>
       setOwnPresence(withReady(own(), ready, snapshot.info.boothVersion)),
-    startDevice,
-    stopDevice,
-    dismissDeviceError: () => set({ deviceError: null }),
+    startDevice: devices.start,
+    stopDevice: devices.stop,
+    dismissDeviceError: devices.dismissError,
     /** For shots: the camera at full size, or undefined when it is off. */
-    cameraTrack: () => streams.camera?.getVideoTracks()[0],
+    cameraTrack: () => devices.stream("camera")?.getVideoTracks()[0],
     /** Call after changing the room on the server: everyone, this device included, reads it again. */
     async roomChanged() {
       if (isConnected()) await bus.send({ type: "ROOM_CHANGED" }).catch(() => {});

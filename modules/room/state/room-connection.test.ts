@@ -2,6 +2,7 @@ import { beforeEach, describe, expect, test, vi } from "vitest";
 import type { RoomBus, RoomEvent, RoomPort } from "@/core/contracts";
 import type { RoomInfo } from "../data/room-info";
 import { isReady } from "../logic/presence";
+import { DEFAULT_SETTINGS } from "../logic/settings";
 import { createRoomConnection } from "./room-connection";
 
 const info = (change: Partial<RoomInfo> = {}): RoomInfo => ({
@@ -14,6 +15,8 @@ const info = (change: Partial<RoomInfo> = {}): RoomInfo => ({
   mode: "per-person",
   boothVersion: 1,
   stripDraft: null,
+  settings: DEFAULT_SETTINGS,
+  requests: [],
   members: [{ userId: "me", name: "Me" }],
   ...change,
 });
@@ -148,6 +151,60 @@ describe("joining", () => {
     await settle();
     expect(fresh.get().status).toBe("connecting");
     expect(fresh.sent).toEqual([]);
+  });
+});
+
+describe("arrivals", () => {
+  const withBo = info({
+    members: [
+      { userId: "me", name: "Me" },
+      { userId: "bo", name: "Bo" },
+    ],
+  });
+
+  test("a newcomer is announced by name, once", async () => {
+    const told = vi.fn();
+    t.connection.onArrival(told);
+    t.server(withBo);
+    t.people("me", "bo");
+    t.people("me", "bo");
+    await settle();
+    expect(told.mock.calls).toEqual([[["Bo"]]]);
+  });
+
+  test("those already there are not announced to someone who just came", async () => {
+    const fresh = setup();
+    const told = vi.fn();
+    fresh.connection.onArrival(told);
+    fresh.server(withBo);
+    fresh.room.join.mockImplementation(async () => fresh.people("me", "bo"));
+    fresh.connection.start();
+    await settle();
+    expect(told).not.toHaveBeenCalled();
+  });
+});
+
+describe("people waiting for the host", () => {
+  test.each([
+    ["the host of an approval room looks again and again", "me", true, 3],
+    ["a member does not", "bo", true, 0],
+    ["nor the host of an open room", "me", false, 0],
+  ])("%s", async (_name, hostId, approveJoins, reads) => {
+    t.server(info({ hostId, settings: { ...DEFAULT_SETTINGS, approveJoins } }));
+    t.receive("ROOM_CHANGED");
+    await settle();
+    stop();
+    vi.useFakeTimers();
+    try {
+      stop = t.connection.start();
+      await vi.advanceTimersByTimeAsync(0);
+      t.fetchInfo.mockClear();
+      await vi.advanceTimersByTimeAsync(12_500);
+      expect(t.fetchInfo).toHaveBeenCalledTimes(reads);
+      stop();
+    } finally {
+      vi.useRealTimers();
+    }
   });
 });
 

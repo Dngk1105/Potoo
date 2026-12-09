@@ -37,6 +37,24 @@ describe("create room", () => {
     expect(rpc).toHaveBeenCalledWith("k405_create_room", { p_actor: "actor", p_pin: result.pin });
   });
 
+  it("passes the name and settings on", async () => {
+    rpc.mockResolvedValue({ data: "room-id", error: null });
+    const settings = { approveJoins: true, maxSessions: null, countdownSeconds: 5 };
+    expect((await POST(request(JSON.stringify({ name: " Tiec ", settings })))).status).toBe(201);
+    expect(rpc.mock.calls[0]?.[1]).toMatchObject({ p_name: "Tiec", p_settings: settings });
+  });
+
+  it.each([
+    { name: "x".repeat(61) },
+    { settings: { approveJoins: true } },
+    { settings: { approveJoins: true, maxSessions: 0, countdownSeconds: 5 } },
+    { settings: { approveJoins: true, maxSessions: 1, countdownSeconds: 4 } },
+    { settings: { approveJoins: "yes", maxSessions: 1, countdownSeconds: 3 } },
+  ])("refuses %j", async (body) => {
+    expect((await POST(request(JSON.stringify(body)))).status).toBe(400);
+    expect(rpc).not.toHaveBeenCalled();
+  });
+
   it("retries PIN collisions and fails closed for database errors", async () => {
     rpc.mockResolvedValueOnce({ data: null, error: { code: "23505" } });
     rpc.mockResolvedValueOnce({ data: "room-id", error: null });

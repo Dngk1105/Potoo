@@ -103,7 +103,7 @@ begin
   end if;
   if exists (
     select 1 from unnest(array['anon', 'authenticated']) role_name
-    cross join unnest(array['public.k405_create_room(uuid,text,text,text)', 'public.k405_join_room(uuid,uuid,text,text)',
+    cross join unnest(array['public.k405_create_room(uuid,text,text,text,jsonb)', 'public.k405_join_room(uuid,uuid,text,text)',
       'public.k405_kick(uuid,uuid,uuid)', 'public.k405_block(uuid,uuid,uuid)', 'public.k405_drop_member(uuid,uuid)']) fn
     where has_function_privilege(role_name, fn, 'execute')
   ) or has_table_privilege('authenticated', 'public.k405_pin_failures', 'select') then

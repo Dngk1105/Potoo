@@ -1,0 +1,64 @@
+import { expect, type Browser, type Page } from "@playwright/test";
+
+const USERS = { an: "An (host)", binh: "Binh", chi: "Chi", duy: "Duy" } as const;
+export type User = keyof typeof USERS;
+
+export async function newPage(browser: Browser): Promise<Page> {
+  const context = await browser.newContext({ permissions: ["camera", "microphone"] });
+  return context.newPage();
+}
+
+/** On the login page already. */
+export async function pickUser(page: Page, user: User) {
+  await page.locator('[data-slot="sample-signin-button"]', { hasText: USERS[user] }).click();
+}
+
+export async function signInAs(browser: Browser, user: User, landOn = "/room/new") {
+  const page = await newPage(browser);
+  await page.goto(`/login?next=${landOn}`);
+  await pickUser(page, user);
+  // A glob would also match /login?next=...
+  await page.waitForURL((url) => url.pathname === landOn);
+  return page;
+}
+
+/** Host, on /room/new. Ends in the prejoin of the new room. */
+export async function createRoom(page: Page, options: { name?: string; approve?: boolean } = {}) {
+  if (options.name) await page.getByLabel("Tên room").fill(options.name);
+  if (options.approve) await page.getByRole("button", { name: "Chờ host duyệt" }).click();
+  await page.locator('[data-slot="create-room"]').click();
+  await page.waitForURL(/\/room\/[0-9a-f-]{36}$/);
+  return new URL(page.url()).pathname.split("/")[2]!;
+}
+
+/** From prejoin to the lobby, waiting until the camera is on so that it is on there too. */
+export async function enterFromPrejoin(page: Page, name?: string) {
+  await expect(page.locator('[data-slot="preview-video"]')).toBeVisible();
+  if (name) await page.getByLabel("Tên hiển thị").fill(name);
+  await page.locator('[data-slot="prejoin-enter"]').click();
+}
+
+export async function chooseFrame(page: Page, name: string) {
+  await page.locator('[data-slot="frame-option"]', { hasText: name }).click();
+  await page.getByRole("button", { name: "Xong" }).click();
+  await expectInLobby(page);
+}
+
+export async function expectInLobby(page: Page) {
+  await page.waitForURL(/\/lobby-next$/);
+  // While a page streams in, React keeps a hidden copy of it for a moment.
+  const status = page.locator('[data-slot="call-status"]').filter({ visible: true });
+  await expect(status).toHaveText("Đã kết nối", { timeout: 20_000 });
+}
+
+/** A member arriving in the lobby first reads what the booth is. */
+export async function dismissIntro(page: Page, title = "Booth của room") {
+  await expect(page.getByRole("dialog", { name: title })).toBeVisible();
+  await page.getByRole("button", { name: "Đã hiểu" }).click();
+}
+
+/** The PIN shown in the lobby. */
+export async function readPin(page: Page) {
+  const badge = page.getByText(/^PIN \d{6}$/).filter({ visible: true });
+  return (await badge.innerText()).replace(/\D/g, "");
+}

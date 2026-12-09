@@ -375,6 +375,46 @@ export type Database = {
           },
         ];
       };
+      room_requests: {
+        Row: {
+          created_at: string;
+          display_name: string;
+          room_id: string;
+          seen_at: string;
+          user_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          created_at?: string;
+          display_name?: string;
+          room_id: string;
+          seen_at?: string;
+          user_id: string;
+        };
+        Update: {
+          created_at?: string;
+          display_name?: string;
+          room_id?: string;
+          seen_at?: string;
+          user_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "room_requests_room_id_fkey";
+            columns: ["room_id"];
+            isOneToOne: false;
+            referencedRelation: "rooms";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "room_requests_user_id_fkey";
+            columns: ["user_id"];
+            isOneToOne: false;
+            referencedRelation: "profiles";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
       rooms: {
         Row: {
           booth_version: number;
@@ -716,12 +756,26 @@ export type Database = {
       is_room_member: { Args: { p_room_id: string; p_user_id?: string }; Returns: boolean };
       is_session_member: { Args: { p_session_id: string; p_user_id?: string }; Returns: boolean };
       is_strip_owner: { Args: { p_strip_id: string; p_user_id?: string }; Returns: boolean };
+      k405_answer_request: {
+        Args: { p_actor: string; p_admit: boolean; p_room_id: string; p_target: string };
+        Returns: Json;
+      };
       k405_block: { Args: { p_actor: string; p_room_id: string; p_target: string }; Returns: Json };
       k405_create_room: {
-        Args: { p_actor: string; p_display_name?: string; p_name?: string; p_pin: string };
+        Args: {
+          p_actor: string;
+          p_display_name?: string;
+          p_name?: string;
+          p_pin: string;
+          p_settings?: Json;
+        };
         Returns: string;
       };
       k405_drop_member: { Args: { p_room_id: string; p_user: string }; Returns: Json };
+      k405_find_room: {
+        Args: { p_actor: string; p_pin: string; p_room_id: string };
+        Returns: Json;
+      };
       k405_join_room: {
         Args: { p_actor: string; p_display_name?: string; p_pin: string; p_room_id: string };
         Returns: Json;
@@ -730,6 +784,10 @@ export type Database = {
       k405_leave_room: { Args: { p_actor: string; p_room_id: string }; Returns: Json };
       k405_patch_room: {
         Args: { p_actor: string; p_patch: Json; p_room_id: string };
+        Returns: Json;
+      };
+      k405_peek_room: {
+        Args: { p_actor: string; p_pin: string; p_room_id: string };
         Returns: Json;
       };
       k405_set_slots: {

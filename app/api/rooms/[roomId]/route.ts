@@ -27,7 +27,11 @@ export async function PATCH(
       !uuid(roomId) ||
       !body ||
       !Object.keys(body).length ||
-      Object.keys(body).some((key) => !["locked", "frameId", "settings"].includes(key)) ||
+      Object.keys(body).some(
+        (key) => !["locked", "frameId", "settings", "name", "mode"].includes(key),
+      ) ||
+      ("name" in body && typeof body.name !== "string") ||
+      ("mode" in body && body.mode !== "per-person" && body.mode !== "shared") ||
       ("locked" in body && typeof body.locked !== "boolean") ||
       ("frameId" in body && body.frameId !== null && !uuid(body.frameId)) ||
       ("settings" in body && !validSettings(body.settings))

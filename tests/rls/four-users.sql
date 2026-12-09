@@ -162,7 +162,7 @@ select pg_temp.check_read('C09 comments ' || u, u, 'select 1 from public.comment
 -- friendships: only your own rows. assets: public ones plus your own private ones.
 select pg_temp.check_read('C10 friendships ' || u, u, 'select 1 from public.friendships', e)
   from (values ('AN',2),('BINH',0),('CHI',1),('DUY',1)) v(u,e);
-select pg_temp.check_read('C11 assets ' || u, u, 'select 1 from public.assets', e)
+select pg_temp.check_read('C11 assets ' || u, u, $q$select 1 from public.assets where id::text like '5eed%'$q$, e)
   from (values ('AN',3),('BINH',2),('CHI',2),('DUY',2)) v(u,e);
 select pg_temp.check_read('C12 private asset hidden', 'BINH', $q$select 1 from public.assets where id = pg_temp.id('ST2')$q$, 0);
 

@@ -1,5 +1,6 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { StripDoc, StripMode } from "@/modules/strip";
+import { parseSettings, type RoomSettings } from "../logic/settings";
 
 export type RoomMember = { userId: string; name: string };
 
@@ -14,8 +15,11 @@ export type RoomInfo = {
   mode: StripMode;
   boothVersion: number;
   stripDraft: StripDoc | null;
+  settings: RoomSettings;
   /** In joining order, host included, blocked people excluded. */
   members: RoomMember[];
+  /** People waiting to be let in. Always empty for anyone but the host. */
+  requests: RoomMember[];
 };
 
 type MemberRow = {
@@ -29,10 +33,10 @@ export async function fetchRoomInfo(
   client: SupabaseClient,
   roomId: string,
 ): Promise<RoomInfo | null> {
-  const [room, members, auth] = await Promise.all([
+  const [room, members, requests, auth] = await Promise.all([
     client
       .from("rooms")
-      .select("id,name,pin,host_id,status,frame_id,mode,booth_version,strip_draft")
+      .select("id,name,pin,host_id,status,frame_id,mode,booth_version,strip_draft,settings")
       .eq("id", roomId)
       .maybeSingle(),
     client
@@ -43,10 +47,16 @@ export async function fetchRoomInfo(
       .order("created_at")
       .order("user_id")
       .overrideTypes<MemberRow[], { merge: false }>(),
+    client
+      .from("room_requests")
+      .select("user_id,display_name")
+      .eq("room_id", roomId)
+      .order("created_at"),
     client.auth.getClaims(),
   ]);
   if (room.error) throw room.error;
   if (members.error) throw members.error;
+  if (requests.error) throw requests.error;
   if (auth.error) throw auth.error;
   const userId = auth.data?.claims.sub;
   if (!room.data || !members.data.some((member) => member.user_id === userId)) return null;
@@ -61,9 +71,14 @@ export async function fetchRoomInfo(
     mode: room.data.mode,
     boothVersion: room.data.booth_version,
     stripDraft: room.data.strip_draft,
+    settings: parseSettings(room.data.settings),
     members: members.data.map(({ user_id, display_name, profiles }) => ({
       userId: user_id,
       name: display_name || profiles?.display_name || profiles?.username || "Thành viên",
+    })),
+    requests: requests.data.map(({ user_id, display_name }) => ({
+      userId: user_id,
+      name: display_name || "Một người",
     })),
   };
 }

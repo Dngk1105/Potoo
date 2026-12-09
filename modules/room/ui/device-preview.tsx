@@ -1,0 +1,77 @@
+"use client";
+
+import * as React from "react";
+import { CameraOff } from "lucide-react";
+import { CameraPermissionDialog } from "../camera-permission-dialog";
+import type { useDevicePreview } from "../state/use-device-preview";
+import { DeviceButtons } from "./device-buttons";
+
+function CameraPreview({ stream }: { stream: MediaStream }) {
+  const video = React.useRef<HTMLVideoElement>(null);
+  React.useLayoutEffect(() => {
+    if (video.current) video.current.srcObject = stream;
+  }, [stream]);
+  return (
+    <video
+      ref={video}
+      autoPlay
+      muted
+      playsInline
+      data-slot="preview-video"
+      className="size-full -scale-x-100 object-cover"
+    />
+  );
+}
+
+/** Moves while the person speaks, so they can see that the mic works. */
+function MicLevel({ stream }: { stream: MediaStream }) {
+  const meter = React.useRef<HTMLMeterElement>(null);
+  React.useEffect(() => {
+    const context = new AudioContext();
+    const analyser = context.createAnalyser();
+    context.createMediaStreamSource(stream).connect(analyser);
+    const samples = new Float32Array(analyser.fftSize);
+    let frame = requestAnimationFrame(function draw() {
+      analyser.getFloatTimeDomainData(samples);
+      const loudest = samples.reduce((max, sample) => Math.max(max, Math.abs(sample)), 0);
+      if (meter.current) meter.current.value = loudest;
+      frame = requestAnimationFrame(draw);
+    });
+    return () => {
+      cancelAnimationFrame(frame);
+      void context.close();
+    };
+  }, [stream]);
+  return <meter ref={meter} min={0} max={0.5} aria-label="Âm lượng mic" className="w-full" />;
+}
+
+/** Camera picture, mic level and their switches. */
+export function DevicePreview({ preview }: { preview: ReturnType<typeof useDevicePreview> }) {
+  const { status, streams, error } = preview;
+  return (
+    <div className="flex flex-col gap-3">
+      <div className="flex aspect-video items-center justify-center overflow-hidden rounded-lg border border-border bg-muted">
+        {streams.camera ? (
+          <CameraPreview stream={streams.camera} />
+        ) : (
+          <p className="flex items-center gap-2 text-sm text-muted-foreground">
+            <CameraOff className="size-5" aria-hidden="true" />
+            {status.camera === "starting" ? "Đang mở cam…" : "Cam đang tắt"}
+          </p>
+        )}
+      </div>
+      <div className="flex flex-wrap items-center gap-2">
+        <DeviceButtons status={status} onToggle={preview.toggle} />
+        <div className="min-w-24 flex-1">
+          {streams.mic ? <MicLevel stream={streams.mic} /> : null}
+        </div>
+      </div>
+      <CameraPermissionDialog
+        errorReason={error}
+        isRetrying={status.camera === "starting"}
+        onRetry={preview.retry}
+        onClose={preview.dismissError}
+      />
+    </div>
+  );
+}

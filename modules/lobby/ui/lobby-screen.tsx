@@ -1,9 +1,19 @@
 "use client";
 
+import * as React from "react";
 import Link from "next/link";
-import { Camera, CameraOff, Images, Mic, MicOff, Pencil } from "lucide-react";
+import { Images, LayoutGrid, Pencil } from "lucide-react";
 import { Badge, Button } from "@/core/ui";
-import { CameraPermissionDialog, isReady, ParticipantTile, useRoom } from "@/modules/room";
+import {
+  CameraPermissionDialog,
+  DeviceButtons,
+  InviteDialog,
+  isReady,
+  ParticipantTile,
+  useRoom,
+} from "@/modules/room";
+import { BoothIntro } from "./booth-intro";
+import { BoothSetup } from "./booth-setup";
 
 const STATUS_LABELS = {
   connecting: "Đang kết nối",
@@ -12,16 +22,20 @@ const STATUS_LABELS = {
   gone: "Bạn không còn trong room",
 } as const;
 
-/** The call and READY. Frame, strip preview, people list and the start button come in C7. */
+/** The call, READY, and choosing the frame. Strip preview, people list and start come in C7. */
 export function LobbyScreen() {
-  const { status, info, presence, devices, deviceError, userId, connection } = useRoom();
+  const room = useRoom();
+  const { status, info, isHost, presence, devices, deviceError, userId, connection } = room;
+  const [choosing, setChoosing] = React.useState(false);
   const ready = isReady(presence[userId], info.boothVersion);
   const connected = status === "connected";
-  const cameraOn = devices.camera === "on";
-  const micOn = devices.mic === "on";
+
+  if (isHost && (choosing || !info.frameId))
+    return <BoothSetup onDone={() => setChoosing(false)} />;
 
   return (
     <main className="mx-auto flex w-full max-w-6xl flex-1 flex-col gap-4 px-4 py-5 sm:px-6">
+      <BoothIntro />
       <div className="flex flex-wrap items-center gap-2">
         <h1 className="font-display text-xl font-semibold">{info.name || "Lobby"}</h1>
         <Badge variant="outline">PIN {info.pin}</Badge>
@@ -33,7 +47,18 @@ export function LobbyScreen() {
             Vào lại
           </Button>
         ) : null}
+        <InviteDialog />
+        {isHost ? (
+          <Button type="button" size="sm" variant="outline" onClick={() => setChoosing(true)}>
+            <LayoutGrid aria-hidden="true" />
+            Đổi frame
+          </Button>
+        ) : null}
       </div>
+
+      {info.frameId ? null : (
+        <p className="text-sm text-muted-foreground">Host đang chọn frame. Chờ một chút nhé.</p>
+      )}
 
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
         {info.members.map((member) => (
@@ -42,39 +67,12 @@ export function LobbyScreen() {
       </div>
 
       <div className="flex flex-wrap items-center gap-2">
-        <Button
-          type="button"
-          variant="outline"
-          aria-pressed={cameraOn}
-          disabled={devices.camera === "starting"}
-          data-slot="camera-toggle"
-          onClick={() => {
-            if (cameraOn) connection.stopDevice("camera");
-            else void connection.startDevice("camera");
-          }}
-        >
-          {cameraOn ? <Camera aria-hidden="true" /> : <CameraOff aria-hidden="true" />}
-          {cameraOn ? "Tắt cam" : "Bật cam"}
-        </Button>
-        <Button
-          type="button"
-          variant="outline"
-          aria-pressed={micOn}
-          disabled={devices.mic === "starting"}
-          data-slot="mic-toggle"
-          onClick={() => {
-            if (micOn) connection.stopDevice("mic");
-            else void connection.startDevice("mic");
-          }}
-        >
-          {micOn ? <Mic aria-hidden="true" /> : <MicOff aria-hidden="true" />}
-          {micOn ? "Tắt mic" : "Bật mic"}
-        </Button>
+        <DeviceButtons status={devices} onToggle={room.toggleDevice} />
         {/* No camera, no shot: such a person cannot be READY. */}
         <Button
           type="button"
           aria-pressed={ready}
-          disabled={!connected || !cameraOn}
+          disabled={!connected || devices.camera !== "on" || !info.frameId}
           data-slot="ready-toggle"
           onClick={() => connection.setReady(!ready)}
         >

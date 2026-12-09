@@ -2,12 +2,19 @@ import * as React from "react";
 import { io } from "next/cache";
 import { cookies } from "next/headers";
 import Link from "next/link";
-import { redirect } from "next/navigation";
+import { notFound, redirect } from "next/navigation";
 import { ShieldAlert } from "lucide-react";
 import { createSupabaseServerAuthClient } from "@/core/adapters";
 import { readAdapterConfig } from "@/core/config";
 import { Button, EmptyState } from "@/core/ui";
-import { CallDock, fetchRoomInfo, isRoomUuid, RoomProvider, type RoomInfo } from "@/modules/room";
+import {
+  CallDock,
+  fetchRoomInfo,
+  isRoomUuid,
+  JoinRequests,
+  RoomProvider,
+  type RoomInfo,
+} from "@/modules/room";
 
 type CallLayoutProps = { children: React.ReactNode; params: Promise<{ id: string }> };
 type Access = { userId: string; info: RoomInfo };
@@ -23,7 +30,7 @@ function AccessError({ title, description }: { title: string; description: strin
         description={description}
         action={
           <Button asChild variant="pill">
-            <Link href="/room">Quay về sảnh phòng</Link>
+            <Link href="/room/new">Vào room khác</Link>
           </Button>
         }
       />
@@ -46,7 +53,7 @@ async function checkAccess(roomId: string): Promise<Access | null> {
   );
   const { data } = await supabase.auth.getUser();
   if (!data.user) {
-    const next = encodeURIComponent(`/room/${roomId}/lobby-next`);
+    const next = encodeURIComponent(`/room/${roomId}`);
     redirect(`/login?next=${next}`);
   }
   const info = await fetchRoomInfo(supabase, roomId);
@@ -56,18 +63,12 @@ async function checkAccess(roomId: string): Promise<Access | null> {
 async function Call({ children, params }: CallLayoutProps) {
   const roomId = (await params).id.toLowerCase();
   await io();
-  const access = isRoomUuid(roomId) ? await checkAccess(roomId) : null;
-  if (!access || access.info.status === "ended")
-    return (
-      <AccessError
-        title={access ? "Room đã kết thúc" : "Bạn chưa vào room này"}
-        description={
-          access
-            ? "Tạo room mới để chụp tiếp."
-            : "Vào bằng mã PIN hoặc link mời trước, hoặc room không còn tồn tại."
-        }
-      />
-    );
+  if (!isRoomUuid(roomId)) notFound();
+  const access = await checkAccess(roomId);
+  // Not in yet, or kicked: the door says what is possible.
+  if (!access) redirect(`/room/${roomId}`);
+  if (access.info.status === "ended")
+    return <AccessError title="Room đã kết thúc" description="Tạo room mới để chụp tiếp." />;
 
   return (
     <RoomProvider
@@ -76,6 +77,7 @@ async function Call({ children, params }: CallLayoutProps) {
       initialInfo={access.info}
       media={readAdapterConfig().media}
     >
+      <JoinRequests />
       {children}
       <CallDock lobbyHref={`/room/${access.info.id}/lobby-next`} />
     </RoomProvider>

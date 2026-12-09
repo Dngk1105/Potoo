@@ -71,7 +71,7 @@ describe("Button", () => {
   test("supports asChild and icon size", () => {
     const html = renderToStaticMarkup(
       <Button asChild size="icon">
-        <a href="/room">Vào room</a>
+        <a href="#room">Vào room</a>
       </Button>,
     );
     expect(html).toContain("<a");

@@ -27,6 +27,8 @@ describe("join room", () => {
       { roomId: "bad" },
       { roomId, pin: "012345" },
       { other: roomId },
+      { roomId, displayName: " " },
+      { roomId, displayName: "x".repeat(41) },
       null,
     ]) {
       expect((await POST(request(body))).status).toBe(400);
@@ -43,6 +45,17 @@ describe("join room", () => {
       p_room_id: "roomId" in body ? roomId : null,
       p_pin: "pin" in body ? "012345" : null,
     });
+  });
+  it("passes the name on, trimmed", async () => {
+    rpc.mockResolvedValue({ data: { roomId }, error: null });
+    await POST(request({ roomId, displayName: " Binh " }));
+    expect(rpc.mock.calls[0]?.[1]).toMatchObject({ p_display_name: "Binh" });
+  });
+  it("says when the host still has to let them in", async () => {
+    rpc.mockResolvedValue({ data: { code: "PENDING", roomId }, error: null });
+    const response = await POST(request({ roomId }));
+    expect(response.status).toBe(202);
+    expect(await response.json()).toEqual({ roomId, pending: true });
   });
   it.each([
     ["NOT_FOUND", 404],

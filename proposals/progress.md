@@ -4,7 +4,7 @@ Cập nhật sau mỗi việc. Session mới đọc file này để biết làm 
 
 **Commit:** được commit trên `feat/photobooth-core` (Dũng cho phép 2026-12-10). Không push. Không ghi Co-Authored-By.
 
-**Đang ở:** xong chặng A, B. C1–C5 xong. Việc tiếp theo: C6.
+**Đang ở:** xong chặng A, B. C1–C6 xong. Việc tiếp theo: C7.
 
 `[ ]` chưa, `[~]` đang làm, `[x]` xong và đã kiểm, `[!]` kẹt, `[?]` xong phần máy, chờ Dũng thử.
 
@@ -17,7 +17,7 @@ Cập nhật sau mỗi việc. Session mới đọc file này để biết làm 
 | A3 Chỉ Google | [x] | B3 Import một chiều | [x] | C3 Database session | [x] |
 | A4 Xoá social | [x] | B4 Bảng màu | [x] | C4 Database strip | [x] |
 | A5 knip | [x] | B5 Thư mục module | [x] | C5 Kết nối room | [x] |
-| | | B6 Playwright | [x] | C6 Vào room | [ ] |
+| | | B6 Playwright | [x] | C6 Vào room | [x] |
 | | | B7 Sổ lệch docs | [x] | C7 Lobby | [ ] |
 | | | | | C8 Booth | [ ] |
 | | | | | C9 Gallery | [ ] |
@@ -53,6 +53,11 @@ Chi tiết chưa chốt mà AI tự chọn. Dũng thấy sai thì sửa.
 | Ngày | Việc | Chọn gì, vì sao |
 |---|---|---|
 | 2026-12-10 | C1 sửa | Mode chung một slot: khi chưa có theme thì chia đều mọi người theo chiều ngang, cỡ 1, hàng trước, soi gương. Mode mỗi người một slot không soi gương |
+| 2026-12-10 | C6 | Trang vào chụp mới tạm ở `/room/new`, màn cũ `/room` giữ tới C11. Link mời là `/room/{id}`, cũng là trang prejoin |
+| 2026-12-10 | C6 | Người chờ duyệt nằm ở bảng riêng `room_requests`, chưa phải member, không chiếm chỗ. Host hỏi lại mỗi 4 giây, người chờ mỗi 3 giây |
+| 2026-12-10 | C6 | Nhập PIN chỉ tìm room; bấm "Vào lobby" ở prejoin mới thành member, để bỏ ngang không chiếm chỗ |
+| 2026-12-10 | C6 | Migration thêm 5 frame hệ thống (2, 3, 4, 6, 8 slot) theo khung cũ của Quân; `overlay` rỗng nghĩa là không có ảnh viền, C8 và C9 phải xử lý |
+| 2026-12-10 | C6 | Mode chung một slot hiện nhưng chưa bấm được, chờ E5 |
 | 2026-12-10 | C5 | `RoomProvider` nằm ở `app/room/[id]/(call)/layout.tsx`, chưa phải `app/room/[id]/layout.tsx`: màn cũ `/room/{id}/lobby` tự kết nối LiveKit, hai kết nối cùng tài khoản sẽ đá nhau. Lobby mới tạm ở `/room/{id}/lobby-next`, C7 đổi về `/lobby` |
 | 2026-12-10 | C5 | Mỗi người một thẻ `<video>` giữ suốt cuộc gọi, các trang chỉ dời nó vào chỗ của mình. Ở gallery và studio có dải video nhỏ dưới đáy |
 | 2026-12-10 | C5 | Thêm gói tin `PRESENCE` (đang ở đâu, READY phiên bản nào); gói `READY` cũ giữ cho màn cũ tới C11 |
@@ -83,6 +88,7 @@ Mới nhất ở trên. Mỗi dòng: ngày giờ, việc, kết quả kiểm tra
 
 | Lúc | Việc | Kết quả |
 |---|---|---|
+| 2026-12-10 | C6: tạo room, nhập PIN, prejoin, duyệt người vào, chọn frame, giới thiệu booth | `e2e/entry.spec.ts` qua (link mời lúc chưa đăng nhập; duyệt người vào, token bị chặn 403); 12 file test RLS qua. Chưa thử điện thoại thật |
 | 2026-12-10 | C5: `RoomProvider`, cam 1280×720, tiếng, vị trí và READY của từng người; lobby mới tối giản ở `/room/{id}/lobby-next` | `e2e/call.spec.ts` trên Edge, cam giả: đi lobby, gallery, lobby, studio, lobby thì hình bạn không đổi thẻ, khung hình cách nhau lâu nhất khoảng 150 ms; `npm run check` và `next build` qua. B6 chạy qua. Chưa thử điện thoại thật |
 | 2026-12-10 | C4 migration `20261210110000_c4_strip.sql`: xoá room hay tài khoản vẫn còn strip, chỉ người có mặt xem được, lưu riêng dùng chung shot, khoá chia sẻ, job dọn | 11 file test RLS qua, đã chạy thử script xoá file trên máy; `npm run check`: 523 test qua, 3 bỏ qua |
 | 2026-12-10 | C3 migration `20261210100000_c3_session.sql`: trạng thái session, `session_members`, số lần thử, tự tạo strip khi đủ shot, người mới vào không làm hỏng round | 10 file test RLS qua, có test hai shot cuối tới cùng lúc ra đúng 1 strip; `npm run check` qua |

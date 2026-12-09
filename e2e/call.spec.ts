@@ -1,35 +1,12 @@
-import { expect, test, type Browser, type Locator, type Page } from "@playwright/test";
-
-const USERS = { an: "An (host)", binh: "Binh" } as const;
-
-async function signInAs(browser: Browser, user: keyof typeof USERS) {
-  const context = await browser.newContext({ permissions: ["camera", "microphone"] });
-  const page = await context.newPage();
-  await page.goto("/login?next=/room");
-  await page.locator('[data-slot="sample-signin-button"]', { hasText: USERS[user] }).click();
-  // A glob would also match /login?next=/room.
-  await page.waitForURL((url) => url.pathname === "/room");
-  return page;
-}
-
-/** From inside the page: the API refuses cookie requests without a same-origin Origin header. */
-function post(page: Page, url: string, body: unknown) {
-  return page.evaluate(
-    async ([target, json]) => {
-      const headers = { "content-type": "application/json" };
-      return (await fetch(target!, { method: "POST", headers, body: json })).json();
-    },
-    [url, JSON.stringify(body)],
-  );
-}
-
-async function enter(page: Page, roomId: string) {
-  await page.goto(`/room/${roomId}/lobby-next`);
-  const status = page.locator('[data-slot="call-status"]').filter({ visible: true });
-  await expect(status).toHaveText("Đã kết nối", { timeout: 20_000 });
-  await page.locator('[data-slot="camera-toggle"]').click();
-  await expect(tiles(page).locator("video")).not.toHaveCount(0);
-}
+import { expect, test, type Locator, type Page } from "@playwright/test";
+import {
+  chooseFrame,
+  createRoom,
+  dismissIntro,
+  enterFromPrejoin,
+  expectInLobby,
+  signInAs,
+} from "./helpers";
 
 // Pages left behind stay in the DOM, hidden (cacheComponents), so look at visible tiles only.
 const tiles = (page: Page): Locator =>
@@ -54,10 +31,14 @@ async function watchFrames(page: Page) {
 }
 
 test("the call keeps running through lobby, gallery, studio, lobby", async ({ browser }) => {
-  const [an, binh] = await Promise.all([signInAs(browser, "an"), signInAs(browser, "binh")]);
-  const { roomId, pin } = await post(an, "/api/rooms", {});
-  expect(await post(binh, "/api/rooms/join", { pin })).toEqual({ roomId });
-  await Promise.all([enter(an, roomId), enter(binh, roomId)]);
+  const an = await signInAs(browser, "an");
+  const roomId = await createRoom(an);
+  await enterFromPrejoin(an);
+  await chooseFrame(an, "4 ảnh");
+  const binh = await signInAs(browser, "binh", `/room/${roomId}`);
+  await enterFromPrejoin(binh);
+  await expectInLobby(binh);
+  await dismissIntro(binh);
 
   // Own camera at shot size; the friend arrives in the small version.
   const width = (tile: Locator) =>
@@ -67,7 +48,6 @@ test("the call keeps running through lobby, gallery, studio, lobby", async ({ br
   await an.waitForTimeout(3000);
   expect(await width(friend(an))).toBeLessThanOrEqual(640);
 
-  await binh.locator('[data-slot="mic-toggle"]').click();
   const heard = () =>
     an.evaluate(() => [...document.querySelectorAll("audio")].map((audio) => !audio.paused));
   await expect.poll(heard).toEqual([true]);

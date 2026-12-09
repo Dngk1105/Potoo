@@ -25,6 +25,8 @@ describe("patch room", () => {
       {},
       { locked: null },
       { frameId: "bad" },
+      { name: 1 },
+      { mode: "solo" },
       { settings: [] },
       { settings: { text: "x".repeat(16 * 1024) } },
       { settings: { nested: { constructor: { test: 1 } } } },

@@ -7,12 +7,21 @@ import {
   createRealAdapterFactories,
   createSupabaseBrowserAuthClient,
 } from "@/core/adapters";
-import type { RoomPlace } from "@/core/contracts";
+import type { MediaSource, RoomPlace } from "@/core/contracts";
+import { toast } from "@/core/ui";
 import { fetchRoomInfo, type RoomInfo } from "../data/room-info";
+import { readDeviceChoice, saveDeviceChoice } from "./device-choice";
+import type { Device } from "./devices";
 import { createMediaElements } from "./media-elements";
 import { createRoomConnection, type RoomConnection, type RoomSnapshot } from "./room-connection";
 
-type RoomContextValue = RoomSnapshot & { userId: string; connection: RoomConnection };
+type RoomContextValue = RoomSnapshot & {
+  userId: string;
+  isHost: boolean;
+  connection: RoomConnection;
+  /** Turn the camera or mic on or off, and remember it for after F5. */
+  toggleDevice: (device: Device) => void;
+};
 
 const RoomContext = React.createContext<RoomContextValue | null>(null);
 
@@ -23,15 +32,22 @@ export function useRoom(): RoomContextValue {
   return value;
 }
 
+/** Real webcam, or the sample video when MEDIA_ADAPTER=mock. */
+export function createMediaSource(media: "real" | "mock"): MediaSource {
+  return createAdapterSelector(
+    { realtime: "real", media },
+    createRealAdapterFactories(),
+  ).getMediaSource();
+}
+
 function connectTo(userId: string, initialInfo: RoomInfo, media: "real" | "mock"): RoomConnection {
-  const factories = createRealAdapterFactories();
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL ?? "";
   const key = process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY ?? "";
   return createRoomConnection({
     userId,
     initialInfo,
-    ...factories.realRealtime(),
-    mediaSource: createAdapterSelector({ realtime: "real", media }, factories).getMediaSource(),
+    ...createRealAdapterFactories().realRealtime(),
+    mediaSource: createMediaSource(media),
     elements: createMediaElements(),
     fetchInfo: () => fetchRoomInfo(createSupabaseBrowserAuthClient(url, key), initialInfo.id),
   });
@@ -59,11 +75,35 @@ export function RoomProvider({ userId, initialInfo, media, children }: RoomProvi
   );
   const place = PLACES[useSelectedLayoutSegment() ?? ""] ?? "lobby";
 
-  React.useEffect(() => connection.start(), [connection]);
+  React.useEffect(() => {
+    const stop = connection.start();
+    const wanted = readDeviceChoice();
+    if (wanted.camera) void connection.startDevice("camera");
+    if (wanted.mic) void connection.startDevice("mic");
+    return stop;
+  }, [connection]);
+  React.useEffect(
+    () =>
+      connection.onArrival((names) => {
+        toast({ title: `${names.join(", ")} đã vào room` });
+      }),
+    [connection],
+  );
   React.useEffect(() => connection.goTo(place), [connection, place]);
 
   const value = React.useMemo(
-    () => ({ ...snapshot, userId, connection }),
+    () => ({
+      ...snapshot,
+      userId,
+      isHost: snapshot.info.hostId === userId,
+      connection,
+      toggleDevice(device: Device) {
+        const turnOn = snapshot.devices[device] === "off";
+        saveDeviceChoice({ [device]: turnOn });
+        if (turnOn) void connection.startDevice(device);
+        else connection.stopDevice(device);
+      },
+    }),
     [snapshot, userId, connection],
   );
   return <RoomContext.Provider value={value}>{children}</RoomContext.Provider>;

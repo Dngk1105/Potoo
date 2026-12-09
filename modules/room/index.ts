@@ -1,8 +1,14 @@
 // Public API of modules/room. Other modules import only from this file.
 export { fetchRoomInfo, type RoomInfo, type RoomMember } from "./data/room-info";
+export { roomClient } from "./data/room-client";
 export { isReady } from "./logic/presence";
 export { RoomProvider, useRoom, type RoomProviderProps } from "./state/room-provider";
 export { CallDock } from "./ui/call-dock";
+export { DeviceButtons } from "./ui/device-buttons";
+export { InviteDialog } from "./ui/invite-dialog";
+export { JoinRequests } from "./ui/join-requests";
+export { NewRoomScreen } from "./ui/new-room-screen";
+export { PrejoinScreen } from "./ui/prejoin-screen";
 export { ParticipantTile, type ParticipantTileProps } from "./ui/participant-tile";
 export {
   ArchiveLobbyHub,
