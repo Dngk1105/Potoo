@@ -14,10 +14,21 @@ const bytes = (value: unknown) => new TextEncoder().encode(JSON.stringify(value)
 describe("room packet codec", () => {
   it.each<RoomEvent>([
     { type: "READY", payload: { ready: true } },
+    { type: "PRESENCE", payload: { place: "lobby", readyVersion: 3, ask: true } },
+    { type: "PRESENCE", payload: { place: "gallery", readyVersion: null, ask: false } },
     { type: "SHOT_UPLOADED", payload: { round: 2 } },
     { type: "ROOM_CHANGED" },
   ])("round trips $type", (event) => {
     expect(decodeRoomPacket(encodeRoomPacket(event), host)).toEqual(event);
+  });
+
+  it.each([
+    { place: "kitchen", readyVersion: null, ask: false },
+    { place: "lobby", readyVersion: "3", ask: false },
+    { place: "lobby", readyVersion: 1.5, ask: false },
+    { place: "lobby", readyVersion: 1 },
+  ])("rejects malformed presence %j", (payload) => {
+    expect(decodeRoomPacket(bytes({ type: "PRESENCE", payload }), member)).toBeUndefined();
   });
 
   it("rejects legacy START_SHOT and accepts only a bounded signed envelope", () => {

@@ -18,6 +18,7 @@ function realFactories() {
       participants: vi.fn(() => []),
       onParticipantsChanged: vi.fn(() => () => {}),
       remoteTracks: vi.fn(() => []),
+      remoteAudioTracks: vi.fn(() => []),
       onRemoteTracksChanged: vi.fn(() => () => {}),
       publishTrack: vi.fn(),
     },

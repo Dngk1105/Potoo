@@ -14,3 +14,4 @@ Không sửa `docs/` trên nhánh này. Mỗi chỗ lệch ghi một dòng. Sử
 | 2026-12-10 | `docs/design/permissions.md`, quyền xem strip theo `private`, `session`, `friends`, `link` | Chỉ người có mặt trong strip xem được; `strip_owners.visibility` không còn mở thêm quyền (C4) | Viết lại bảng quyền |
 | 2026-12-10 | `docs/design/permissions.md`, `docs/modules/server-api/api.md` có API chia sẻ link | Hai API chia sẻ trả 403 `SHARING_DISABLED` (C4) | Ghi là chưa mở |
 | 2026-12-10 | `docs/design/database.md`, `realtime.md` | Thêm `session_members`, `sessions.status`, số lần thử; kick khác block; xoá room không xoá strip; job dọn 24 giờ (C2–C4) | Viết lại theo migration |
+| 2026-12-10 | `docs/design/contracts.md`, `realtime.md` | Thêm gói tin `PRESENCE`, `RoomPort.remoteAudioTracks()` (C5) | Thêm vào contracts |

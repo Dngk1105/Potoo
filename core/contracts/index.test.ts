@@ -9,6 +9,7 @@ import type {
   RoomEventSender,
   RoomParticipant,
   RoomPort,
+  RoomPresence,
   StoragePort,
 } from "./index";
 
@@ -20,7 +21,7 @@ test("participant roles match the realtime design", () => {
 
 test("room events expose only the documented payloads", () => {
   expectTypeOf<keyof RoomEventPayloads>().toEqualTypeOf<
-    "START_SHOT" | "READY" | "SHOT_UPLOADED" | "ROOM_CHANGED"
+    "START_SHOT" | "READY" | "PRESENCE" | "SHOT_UPLOADED" | "ROOM_CHANGED"
   >();
   expectTypeOf<RoomEventPayloads["START_SHOT"]>().toEqualTypeOf<{
     sessionId: string;
@@ -29,6 +30,7 @@ test("room events expose only the documented payloads", () => {
     delayMs: number;
   }>();
   expectTypeOf<RoomEventPayloads["READY"]>().toEqualTypeOf<{ ready: boolean }>();
+  expectTypeOf<RoomEventPayloads["PRESENCE"]>().toEqualTypeOf<RoomPresence & { ask: boolean }>();
   expectTypeOf<RoomEventPayloads["SHOT_UPLOADED"]>().toEqualTypeOf<{ round: number }>();
   expectTypeOf<RoomEventPayloads["ROOM_CHANGED"]>().toEqualTypeOf<undefined>();
 });

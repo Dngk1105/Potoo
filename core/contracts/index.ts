@@ -82,13 +82,27 @@ export interface RoomPort {
   remoteTracks(): readonly RemoteMediaTrack[];
   /** Subscribe to remote track changes, then read the latest snapshot. */
   onRemoteTracksChanged(listener: () => void): Unsubscribe;
+  /** Like remoteTracks(), for microphones. Changes are reported by onRemoteTracksChanged too. */
+  remoteAudioTracks(): readonly RemoteMediaTrack[];
   /** The caller retains ownership of the track and stops it when finished. */
   publishTrack(track: MediaStreamTrack): Promise<void>;
 }
 
+/** Which screen of the room someone is looking at. */
+export type RoomPlace = "lobby" | "booth" | "gallery" | "studio";
+
+export type RoomPresence = {
+  place: RoomPlace;
+  /** `rooms.booth_version` the person said READY to; null when not READY. An older one is void. */
+  readyVersion: number | null;
+};
+
 export type RoomEventPayloads = {
   START_SHOT: { sessionId: string; requestId: string; round: number; delayMs: number };
+  /** Old screens only (until C11). New screens use PRESENCE. */
   READY: { ready: boolean };
+  /** `ask`: the sender just arrived and wants everyone's presence in return. */
+  PRESENCE: RoomPresence & { ask: boolean };
   SHOT_UPLOADED: { round: number };
   ROOM_CHANGED: undefined;
 };

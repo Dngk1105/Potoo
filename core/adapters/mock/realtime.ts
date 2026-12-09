@@ -233,6 +233,9 @@ export function createMockRealtime({
       // BroadcastChannel does not transfer media between tabs.
       return [];
     },
+    remoteAudioTracks() {
+      return [];
+    },
     onRemoteTracksChanged() {
       return () => {};
     },

@@ -1,0 +1,24 @@
+import type { RoomPlace, RoomPresence } from "@/core/contracts";
+
+/** Nothing heard from this person yet. */
+export const UNKNOWN_PRESENCE: RoomPresence = { place: "lobby", readyVersion: null };
+
+/** Only the lobby keeps a READY: opening the gallery or the studio drops it. */
+export function moveTo(presence: RoomPresence, place: RoomPlace): RoomPresence {
+  if (presence.place === place) return presence;
+  return { place, readyVersion: null };
+}
+
+export function withReady(
+  presence: RoomPresence,
+  ready: boolean,
+  boothVersion: number,
+): RoomPresence {
+  const readyVersion = ready && presence.place === "lobby" ? boothVersion : null;
+  return { ...presence, readyVersion };
+}
+
+/** A READY given to an earlier frame, mode or theme does not count. */
+export function isReady(presence: RoomPresence | undefined, boothVersion: number): boolean {
+  return presence?.place === "lobby" && presence.readyVersion === boothVersion;
+}

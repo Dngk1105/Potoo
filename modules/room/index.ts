@@ -1,4 +1,9 @@
 // Public API of modules/room. Other modules import only from this file.
+export { fetchRoomInfo, type RoomInfo, type RoomMember } from "./data/room-info";
+export { isReady } from "./logic/presence";
+export { RoomProvider, useRoom, type RoomProviderProps } from "./state/room-provider";
+export { CallDock } from "./ui/call-dock";
+export { ParticipantTile, type ParticipantTileProps } from "./ui/participant-tile";
 export {
   ArchiveLobbyHub,
   ArchiveLobbyHubView,

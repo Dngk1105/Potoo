@@ -1,0 +1,69 @@
+import type { SupabaseClient } from "@supabase/supabase-js";
+import type { StripDoc, StripMode } from "@/modules/strip";
+
+export type RoomMember = { userId: string; name: string };
+
+/** The room as the database has it. Everything the call and the lobby need to show. */
+export type RoomInfo = {
+  id: string;
+  name: string;
+  pin: string;
+  hostId: string | null;
+  status: "open" | "locked" | "editing" | "ended";
+  frameId: string | null;
+  mode: StripMode;
+  boothVersion: number;
+  stripDraft: StripDoc | null;
+  /** In joining order, host included, blocked people excluded. */
+  members: RoomMember[];
+};
+
+type MemberRow = {
+  user_id: string;
+  display_name: string;
+  profiles: { display_name: string; username: string } | null;
+};
+
+/** Null when the room does not exist or the signed-in user is not in it. Throws on a failed query. */
+export async function fetchRoomInfo(
+  client: SupabaseClient,
+  roomId: string,
+): Promise<RoomInfo | null> {
+  const [room, members, auth] = await Promise.all([
+    client
+      .from("rooms")
+      .select("id,name,pin,host_id,status,frame_id,mode,booth_version,strip_draft")
+      .eq("id", roomId)
+      .maybeSingle(),
+    client
+      .from("room_members")
+      .select("user_id,display_name,profiles(display_name,username)")
+      .eq("room_id", roomId)
+      .is("kicked_at", null)
+      .order("created_at")
+      .order("user_id")
+      .overrideTypes<MemberRow[], { merge: false }>(),
+    client.auth.getClaims(),
+  ]);
+  if (room.error) throw room.error;
+  if (members.error) throw members.error;
+  if (auth.error) throw auth.error;
+  const userId = auth.data?.claims.sub;
+  if (!room.data || !members.data.some((member) => member.user_id === userId)) return null;
+
+  return {
+    id: room.data.id,
+    name: room.data.name,
+    pin: room.data.pin,
+    hostId: room.data.host_id,
+    status: room.data.status,
+    frameId: room.data.frame_id,
+    mode: room.data.mode,
+    boothVersion: room.data.booth_version,
+    stripDraft: room.data.strip_draft,
+    members: members.data.map(({ user_id, display_name, profiles }) => ({
+      userId: user_id,
+      name: display_name || profiles?.display_name || profiles?.username || "Thành viên",
+    })),
+  };
+}

@@ -4,7 +4,7 @@ Cập nhật sau mỗi việc. Session mới đọc file này để biết làm 
 
 **Commit:** được commit trên `feat/photobooth-core` (Dũng cho phép 2026-12-10). Không push. Không ghi Co-Authored-By.
 
-**Đang ở:** xong chặng A, B (B6 chờ Dũng chạy). C1–C4 xong. Việc tiếp theo: C5.
+**Đang ở:** xong chặng A, B. C1–C5 xong. Việc tiếp theo: C6.
 
 `[ ]` chưa, `[~]` đang làm, `[x]` xong và đã kiểm, `[!]` kẹt, `[?]` xong phần máy, chờ Dũng thử.
 
@@ -16,8 +16,8 @@ Cập nhật sau mỗi việc. Session mới đọc file này để biết làm 
 | A2 Xoá `/dev/room` | [x] | B2 `npm run check` | [x] | C2 Database room | [x] |
 | A3 Chỉ Google | [x] | B3 Import một chiều | [x] | C3 Database session | [x] |
 | A4 Xoá social | [x] | B4 Bảng màu | [x] | C4 Database strip | [x] |
-| A5 knip | [x] | B5 Thư mục module | [x] | C5 Kết nối room | [ ] |
-| | | B6 Playwright | [?] | C6 Vào room | [ ] |
+| A5 knip | [x] | B5 Thư mục module | [x] | C5 Kết nối room | [x] |
+| | | B6 Playwright | [x] | C6 Vào room | [ ] |
 | | | B7 Sổ lệch docs | [x] | C7 Lobby | [ ] |
 | | | | | C8 Booth | [ ] |
 | | | | | C9 Gallery | [ ] |
@@ -45,7 +45,6 @@ Việc máy đã xong, cần Dũng thử hoặc quyết.
 |---|---|---|
 | 2026-12-10 | C2–C4: ba migration mới chỉ mới chạy trên máy local | Trước khi lên cloud: job dọn C4 sẽ xoá thật strip chưa lưu và shot thừa của room kết thúc quá 24 giờ (room kết thúc trước đó được tính lại từ lúc chạy migration) |
 | 2026-12-10 | C4: bước xoá file trong job hằng ngày đang tự bỏ qua | Thêm secret `NEXT_PUBLIC_SUPABASE_URL` và `SUPABASE_SECRET_KEY` vào environment `staging`, `main` trên GitHub |
-| 2026-12-10 | B6 Playwright | Docker Desktop đang tắt trên máy này nên chưa chạy được. Bật Docker, `npm run dev:all`, rồi `npm run e2e`. Test dùng Edge có sẵn, cam giả |
 
 ## Tự quyết
 
@@ -54,6 +53,12 @@ Chi tiết chưa chốt mà AI tự chọn. Dũng thấy sai thì sửa.
 | Ngày | Việc | Chọn gì, vì sao |
 |---|---|---|
 | 2026-12-10 | C1 sửa | Mode chung một slot: khi chưa có theme thì chia đều mọi người theo chiều ngang, cỡ 1, hàng trước, soi gương. Mode mỗi người một slot không soi gương |
+| 2026-12-10 | C5 | `RoomProvider` nằm ở `app/room/[id]/(call)/layout.tsx`, chưa phải `app/room/[id]/layout.tsx`: màn cũ `/room/{id}/lobby` tự kết nối LiveKit, hai kết nối cùng tài khoản sẽ đá nhau. Lobby mới tạm ở `/room/{id}/lobby-next`, C7 đổi về `/lobby` |
+| 2026-12-10 | C5 | Mỗi người một thẻ `<video>` giữ suốt cuộc gọi, các trang chỉ dời nó vào chỗ của mình. Ở gallery và studio có dải video nhỏ dưới đáy |
+| 2026-12-10 | C5 | Thêm gói tin `PRESENCE` (đang ở đâu, READY phiên bản nào); gói `READY` cũ giữ cho màn cũ tới C11 |
+| 2026-12-10 | C5 | Cam gửi 1280×720 nhiều lớp, máy xem chỉ xin lớp giữa (tối đa 640×360) nên LiveKit ngừng gửi lớp to |
+| 2026-12-10 | C5 | Rớt hẳn thì hiện nút "Vào lại", không tự vào, để hai máy cùng tài khoản không đá qua đá lại. C10 làm tiếp |
+| 2026-12-10 | C5 | Chưa cài Zustand và TanStack Query như `architecture.md` ghi: một store nhỏ không cần thư viện là đủ, test được không cần trình duyệt |
 | 2026-12-10 | C4 | Chỉ người có mặt xem được strip, kể cả strip cũ đã đặt chia sẻ cho bạn bè hay link. Hai API chia sẻ trả 403; các mã link cũ còn trong database nhưng không mở được |
 | 2026-12-10 | C4 | Lưu cùng một strip hai lần thì ra một bản, không tạo thêm |
 | 2026-12-10 | C4 | 24 giờ tính từ lúc room kết thúc (`rooms.ended_at`). Room còn mở thì không dọn strip |
@@ -78,6 +83,7 @@ Mới nhất ở trên. Mỗi dòng: ngày giờ, việc, kết quả kiểm tra
 
 | Lúc | Việc | Kết quả |
 |---|---|---|
+| 2026-12-10 | C5: `RoomProvider`, cam 1280×720, tiếng, vị trí và READY của từng người; lobby mới tối giản ở `/room/{id}/lobby-next` | `e2e/call.spec.ts` trên Edge, cam giả: đi lobby, gallery, lobby, studio, lobby thì hình bạn không đổi thẻ, khung hình cách nhau lâu nhất khoảng 150 ms; `npm run check` và `next build` qua. B6 chạy qua. Chưa thử điện thoại thật |
 | 2026-12-10 | C4 migration `20261210110000_c4_strip.sql`: xoá room hay tài khoản vẫn còn strip, chỉ người có mặt xem được, lưu riêng dùng chung shot, khoá chia sẻ, job dọn | 11 file test RLS qua, đã chạy thử script xoá file trên máy; `npm run check`: 523 test qua, 3 bỏ qua |
 | 2026-12-10 | C3 migration `20261210100000_c3_session.sql`: trạng thái session, `session_members`, số lần thử, tự tạo strip khi đủ shot, người mới vào không làm hỏng round | 10 file test RLS qua, có test hai shot cuối tới cùng lúc ra đúng 1 strip; `npm run check` qua |
 | 2026-12-10 | C1 sửa: `StripDoc` đủ trường theo `architecture.md` 7.1 (round, cảnh nền, chỗ đứng, filter, accessory, khuôn mặt); kế hoạch vẽ có sticker, cảnh nền, hàng trước/sau | 29 test của `modules/strip` qua, lint và kiểu sạch |

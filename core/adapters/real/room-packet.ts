@@ -1,10 +1,25 @@
-import type { RoomEvent, RoomEventSender } from "@/core/contracts";
+import type { RoomEvent, RoomEventSender, RoomPlace } from "@/core/contracts";
 
 const MAX_PACKET_BYTES = 15 * 1024;
+const PLACES: readonly unknown[] = ["lobby", "booth", "gallery", "studio"] satisfies RoomPlace[];
 const encoder = new TextEncoder();
 
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null && !Array.isArray(value);
+}
+
+function readPresence(payload: Record<string, unknown>): RoomEvent | undefined {
+  const { place, readyVersion, ask } = payload;
+  if (
+    !PLACES.includes(place) ||
+    !(readyVersion === null || Number.isSafeInteger(readyVersion)) ||
+    typeof ask !== "boolean"
+  )
+    return;
+  return {
+    type: "PRESENCE",
+    payload: { place: place as RoomPlace, readyVersion: readyVersion as number | null, ask },
+  };
 }
 
 function readEvent(value: unknown): RoomEvent | undefined {
@@ -17,6 +32,8 @@ function readEvent(value: unknown): RoomEvent | undefined {
     case "READY":
       if (typeof payload.ready === "boolean") return { type, payload: { ready: payload.ready } };
       break;
+    case "PRESENCE":
+      return readPresence(payload);
     case "SHOT_UPLOADED":
       if (typeof payload.round === "number" && Number.isFinite(payload.round)) {
         return { type, payload: { round: payload.round } };

@@ -1,5 +1,13 @@
-import { Room, RoomEvent as LiveKitEvent, Track, type Participant } from "livekit-client";
+import {
+  Room,
+  RoomEvent as LiveKitEvent,
+  Track,
+  VideoQuality,
+  type Participant,
+  type RemoteTrackPublication,
+} from "livekit-client";
 import type {
+  RemoteMediaTrack,
   RoomBus,
   RoomEvent,
   RoomEventPayloads,
@@ -57,6 +65,43 @@ function participantSnapshot(participant: Participant): RoomParticipant | undefi
   const role = participant.attributes.role;
   if (role !== "host" && role !== "member") return;
   return { identity: participant.identity, attributes: { ...participant.attributes, role } };
+}
+
+/**
+ * The camera is published at 1280x720 because shots come from the same track, but a call tile only
+ * needs the middle layer (360p). Nobody asking for the top layer makes dynacast stop sending it.
+ */
+function capCallQuality(publication: RemoteTrackPublication | undefined) {
+  if (publication?.kind === "video") publication.setVideoQuality(VideoQuality.MEDIUM);
+}
+
+/** Subscribed, live and unmuted tracks of one kind, from everyone else in the room. */
+function liveRemoteTracks(connection: Room | undefined, kind: TrackKindName): RemoteMediaTrack[] {
+  if (!connection) return [];
+  return [...connection.remoteParticipants.values()].flatMap((participant) =>
+    [...participant.trackPublications.values()].flatMap((publication) => {
+      const remoteTrack = publication.track;
+      const mediaTrack = remoteTrack?.mediaStreamTrack;
+      if (
+        !remoteTrack ||
+        (resolveTrackKind(publication) ?? resolveTrackKind(mediaTrack)) !== kind ||
+        publication.isMuted ||
+        mediaTrack?.readyState !== "live"
+      )
+        return [];
+      return {
+        participantIdentity: participant.identity,
+        trackId: publication.trackSid,
+        track: mediaTrack,
+        attach: (element: HTMLMediaElement) => {
+          remoteTrack.attach(element);
+        },
+        detach: (element: HTMLMediaElement) => {
+          remoteTrack.detach(element);
+        },
+      };
+    }),
+  );
 }
 
 type TrackKindName = "audio" | "video";
@@ -423,7 +468,10 @@ export function createRealRealtime({
       }
     });
     if (LiveKitEvent.TrackSubscribed) {
-      connection.on(LiveKitEvent.TrackSubscribed, onTracksChanged);
+      connection.on(LiveKitEvent.TrackSubscribed, (_track, publication) => {
+        capCallQuality(publication);
+        onTracksChanged();
+      });
     }
     if (LiveKitEvent.TrackUnsubscribed) {
       connection.on(LiveKitEvent.TrackUnsubscribed, onTracksChanged);
@@ -599,35 +647,10 @@ export function createRealRealtime({
       };
     },
     remoteTracks() {
-      if (!active) return [];
-      const videoKind = Track?.Kind?.Video ?? "video";
-      const audioKind = Track?.Kind?.Audio ?? "audio";
-      return [...active.remoteParticipants.values()].flatMap((participant) =>
-        [...participant.trackPublications.values()].flatMap((publication) => {
-          const remoteTrack = publication.track;
-          if (!remoteTrack) return [];
-          const mediaTrack = remoteTrack.mediaStreamTrack;
-          const isAudio = publication.kind === audioKind || mediaTrack?.kind === "audio";
-          const isVideo =
-            !isAudio && (publication.kind === videoKind || mediaTrack?.kind === "video");
-          if (!isVideo || publication.isMuted || mediaTrack?.readyState !== "live") {
-            return [];
-          }
-          return [
-            {
-              participantIdentity: participant.identity,
-              trackId: publication.trackSid,
-              track: mediaTrack,
-              attach: (element: HTMLMediaElement) => {
-                remoteTrack.attach(element);
-              },
-              detach: (element: HTMLMediaElement) => {
-                remoteTrack.detach(element);
-              },
-            },
-          ];
-        }),
-      );
+      return liveRemoteTracks(active, "video");
+    },
+    remoteAudioTracks() {
+      return liveRemoteTracks(active, "audio");
     },
     onRemoteTracksChanged(listener) {
       trackChanges.add(listener);

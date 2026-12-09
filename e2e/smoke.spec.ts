@@ -7,7 +7,8 @@ async function signInAs(browser: Browser, label: (typeof SAMPLE_USERS)[number]):
   const page = await context.newPage();
   await page.goto("/login?next=/room");
   await page.locator('[data-slot="sample-signin-button"]', { hasText: label }).click();
-  await page.waitForURL("**/room");
+  // A glob would also match /login?next=/room.
+  await page.waitForURL((url) => url.pathname === "/room");
   return page;
 }
 
