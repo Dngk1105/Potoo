@@ -61,7 +61,7 @@ Ghi quyết định vào `docs/design/ui.md` (tạo khi chốt), rồi thêm dò
 | `FolderTabs`, `FolderTabsList`, `FolderTabsTrigger`, `FolderTabsContent` | component | `app/`, toàn bộ `modules/*` |
 | `StepBar`, `DEFAULT_STEP_BAR_ITEMS`, `resolveActiveStepIndex` | component, hằng số, hàm | `app/`, `modules/room/`, `modules/booth/` |
 | `ThemeProvider`, `ThemeToggle`, `useTheme`, `THEME_INIT_SCRIPT`, `THEME_STORAGE_KEY`, `applyThemeToDocument`, `readStoredTheme`, `resolveClientTheme`, `setTheme`, `toggleTheme` | component, hook, hằng số, hàm | `app/`, toàn bộ `modules/*` |
-| `AppShell`, `DEFAULT_APP_SHELL_NAV_ITEMS`, `DEFAULT_CAPTURE_LOCK_NOTICE`, `RoomNavigationLockContext`, `useRoomNavigationLock`, `isActiveRoomCapturePath`, `getUserInitials`, `isNavHrefActive` | component, context, hook, hằng số, hàm | `app/`, toàn bộ `modules/*` |
+| `AppShell`, `DEFAULT_APP_SHELL_NAV_ITEMS`, `DEFAULT_CAPTURE_LOCK_NOTICE`, `RoomNavigationLockContext`, `RoomNavigationUnlock`, `useRoomNavigationLock`, `isActiveRoomCapturePath`, `getUserInitials`, `isNavHrefActive` | component, context, hook, hằng số, hàm | `app/`, toàn bộ `modules/*` |
 | `EmptyState` | component | `app/`, toàn bộ `modules/*` |
 | `OfflineBanner`, `useNetworkStatus`, `readNavigatorOnline`, `subscribeNetworkStatus` | component, hook, hàm | `app/`, toàn bộ `modules/*` |
 | `CameraPermissionGuide`, `CAMERA_ERROR_COPY`, `CAMERA_GUIDE_PLATFORMS`, `detectCameraGuidePlatform`, `mapMediaErrorToReason` | component, hằng số, hàm | `app/`, `modules/room/`, `modules/booth/` |

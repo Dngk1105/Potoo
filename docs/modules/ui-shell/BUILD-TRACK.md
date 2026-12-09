@@ -43,14 +43,15 @@ Nguồn mã việc: Google Sheet "Checklist khung". Sheet và file này lệch n
 | Đổi thứ tự luồng thành `01 Lobby → 02 Chọn khung ảnh → 03 Chụp ảnh → 04 Kết quả phiên`, cố định 5 preset `frame` (`2, 3, 4, 6, 8` `slot`), áp dụng quy tắc lọc `slot % x === 0` (`x > 1`, `1 <= x <= 4`), cố định `round = slot` và đồng bộ cấu hình giới hạn `maxSessions` | [x] |
 | Cập nhật `StripResultStep` (`Lưu để chỉnh sau` vào `gallery`, `Xóa luôn` có `Dialog`, `Chụp phiên tiếp theo` tôn trọng `maxSessions`, `Kết thúc` mở khóa `AppShell` sang `/gallery` hoặc `/studio`) và trình chỉnh sửa cá nhân `/studio` có 2 nút `Lưu để sửa` (`canvas_json`) và `Xuất ảnh` (`Dialog` xác nhận không lưu nháp rồi tải PNG) | [x] |
 | Bổ sung và cập nhật unit test (`core/ui/app-shell.test.tsx`, `app/page.test.tsx`, `proxy.test.ts`, `modules/gallery/gallery-studio.test.tsx`, `modules/room/archive-lobby-hub.test.tsx`, `modules/room/waiting-lobby.test.tsx`, `modules/room/room-lobby-flow.test.tsx`) và cập nhật `docs/modules/ui-shell/screens.md`, `README.md` | [x] |
+| Rà soát và sửa lỗi biên sau kiểm thử: sửa `RouterNavLinks` không bỏ khóa khi `lockConfig.locked === false`, thêm `RoomNavigationUnlock` mở khóa `AppShell` tại trang lỗi `/room/[id]/lobby`, khóa link `Chụp ảnh` khi đang trong phiên chụp, reset `stripDecision`/`savedDraftId` cho `member` khi chuyển `session` mới, bỏ đếm identity đã rời phòng khi `host` duyệt `Accept` (tối đa 4 người) và không làm rơi `member` vượt ngưỡng trong `partitionRoomParticipants`, dùng `admittedParticipants.length` cho `Merge`, gộp `PATCH` nguyên tử khi quay lại bước `frame`, chặn vượt `maxSessions` qua `StepBar`, thêm fallback poll 4 s ở `WaitingRoomScreen` chế độ `real`, `await` `PATCH` cấu hình khi tạo `room`, sửa hydration mismatch và tông nền khung sáng/tối cố định (`--strip-light-*`/`--strip-muted-*`/`--strip-dark-*`) trên `/gallery` và `/studio`, bổ sung test giải mã ngược ISO/IEC 18004 (Reed-Solomon syndrome = 0) cho `encodeQrMatrix` | [x] |
 
 **Kiểm chứng:**
-- `npm run format`: pass (exit 0)
+- `npm run format` và `npm run format:check`: pass (exit 0)
 - `npm run lint`: 0 errors (exit 0; 372 warnings từ file bên ngoài trong `.agent/skills/impeccable/scripts/`)
 - `npm run typecheck`: `next typegen && tsc --noEmit` — `✓ Types generated successfully` (exit 0)
-- `npm test`: `55 passed | 4 skipped (59)` test files, `505 passed | 4 skipped (509)` tests (5.65s; 4 integration test local skip)
-- `npm run build`: `✓ Compiled successfully in 8.2s`, `Finished TypeScript in 14.3s`, `✓ Generating static pages using 15 workers (19/19) in 1193ms` (gồm `/gallery`, `/studio`, `/room`, `/room/[id]/lobby`, exit 0)
-- `git diff --stat -- core/contracts/ app/api/ supabase/`: rỗng (không sửa `core/contracts/`, migration hay Route Handler Gói 4)
+- `npm test`: `55 passed | 4 skipped (59)` test files, `507 passed | 4 skipped (511)` tests (5.13s; 4 integration test local skip; gồm test giải mã ngược QR ISO/IEC 18004 Version 1–10)
+- `npm run build`: `✓ Compiled successfully in 4.2s`, `Finished TypeScript in 11.1s`, `✓ Generating static pages using 15 workers (19/19) in 1132ms` (gồm `/gallery`, `/studio`, `/room`, `/room/[id]/lobby`, exit 0)
+- `git diff --stat frontend..HEAD -- core/contracts/ app/api/ supabase/`: rỗng (không sửa `core/contracts/`, migration hay Route Handler Gói 4)
 
 **Cần follow-up:** quét thử `RoomQrCode` bằng camera điện thoại thật trên cả Light/Dark mode, test đa tab/đa thiết bị luồng chờ duyệt (`WaitingRoomScreen` → `Accept` → `Lobby` → `Frame` → `Capture` → `Result` → `/studio`) với Supabase + LiveKit local và hoàn tất `K5-08`.
 
