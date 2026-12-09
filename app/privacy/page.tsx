@@ -11,7 +11,7 @@ export default function PrivacyPage() {
   return (
     <main className="mx-auto max-w-2xl px-4 py-10 leading-relaxed">
       <h1 className="mb-2 text-2xl font-bold">Chính sách quyền riêng tư</h1>
-      <p className="mb-8 text-sm text-gray-500">Cập nhật ngày 21/11/2026</p>
+      <p className="mb-8 text-sm text-muted-foreground">Cập nhật ngày 21/11/2026</p>
 
       <p className="mb-6">
         Potoo (Phô tô bút) là photobooth online cho nhóm bạn, do một nhóm 5 sinh viên làm cho đồ án
@@ -63,7 +63,7 @@ export default function PrivacyPage() {
       <h2 className="mb-2 mt-8 text-xl font-semibold">6. Xoá dữ liệu và liên hệ</h2>
       <p>
         Muốn xoá tài khoản và toàn bộ dữ liệu, hoặc có câu hỏi về trang này: mở issue tại{" "}
-        <a className="text-blue-600 underline" href="https://github.com/Dngk1105/Potoo/issues">
+        <a className="text-primary underline" href="https://github.com/Dngk1105/Potoo/issues">
           github.com/Dngk1105/Potoo/issues
         </a>
         . Nhóm xử lý trong vòng 7 ngày.

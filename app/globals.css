@@ -59,6 +59,10 @@
 }
 
 @theme inline {
+  /* Drop the default Tailwind palette: only semantic tokens below are allowed. */
+  --color-*: initial;
+  --color-transparent: transparent;
+  --color-current: currentColor;
   --color-background: var(--background);
   --color-foreground: var(--foreground);
   --color-card: var(--card);
