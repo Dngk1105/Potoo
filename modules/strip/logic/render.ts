@@ -1,54 +1,68 @@
-import type { StripDoc } from "./types";
+import type { FrameSlot } from "@/core/contracts";
+import type { ShotRef, StripDecor, StripDoc, StripLayer } from "./types";
 
+/** x, y, width, height is where the image goes; anything outside `clip` is cut off. */
 export type DrawImage = {
   kind: "image";
-  src: ShotSource;
+  src: ShotRef;
   x: number;
   y: number;
   width: number;
   height: number;
-  radius: number;
-};
+  clip: FrameSlot;
+  mirrored: boolean;
+} & Pick<StripLayer, "filter" | "face" | "accessories">;
+export type DrawScene = { kind: "scene"; path: string; clip: FrameSlot };
 export type DrawOverlay = { kind: "overlay"; path: string; width: number; height: number };
-export type DrawText = { kind: "text"; value: string; x: number; y: number };
-export type DrawCommand = DrawImage | DrawOverlay | DrawText;
-export type ShotSource = { round: number; userId: string };
+export type DrawCommand = DrawImage | DrawScene | DrawOverlay | StripDecor;
+
+function drawRow(
+  layers: readonly StripLayer[],
+  row: StripLayer["placement"]["row"],
+  clip: FrameSlot,
+): DrawImage[] {
+  return layers.flatMap(({ shot, placement, filter, face, accessories }) => {
+    if (!shot || placement.row !== row) return [];
+    const width = clip.width * placement.scale;
+    const height = clip.height * placement.scale;
+    return {
+      kind: "image" as const,
+      src: shot,
+      x: clip.x + clip.width * placement.x - width / 2,
+      y: clip.y + clip.height * placement.y - height / 2,
+      width,
+      height,
+      clip,
+      mirrored: placement.mirrored,
+      filter,
+      face,
+      accessories,
+    };
+  });
+}
 
 /**
- * Pure drawing plan for a strip: shots first (in slot order), then the frame overlay, then decor.
+ * Pure drawing plan for a strip. Each slot draws background, back row, foreground, front row;
+ * then come the frame overlay and the decor.
  * A canvas renderer in the browser walks these commands; tests check the plan without a canvas.
- * Empty slots are skipped so a draft renders as an empty frame.
+ * Layers without a shot are skipped.
  */
 export function buildRenderPlan(doc: StripDoc): {
   width: number;
   height: number;
   commands: DrawCommand[];
 } {
+  const { width, height, overlay } = doc.frame;
   const commands: DrawCommand[] = [];
-  doc.frame.slots.forEach((slot, index) => {
-    const layers = doc.slots.find((s) => s.index === index)?.layers ?? [];
-    for (const layer of layers) {
-      if (!layer.shot) continue;
-      commands.push({
-        kind: "image",
-        src: { round: layer.shot.round, userId: layer.shot.userId },
-        x: slot.x,
-        y: slot.y,
-        width: slot.width,
-        height: slot.height,
-        radius: slot.radius,
-      });
-    }
+  doc.frame.slots.forEach((clip, index) => {
+    const slot = doc.slots.find((s) => s.index === index);
+    if (!slot) return;
+    const { scene, layers } = slot;
+    if (scene) commands.push({ kind: "scene", path: scene.background, clip });
+    commands.push(...drawRow(layers, "back", clip));
+    if (scene?.foreground) commands.push({ kind: "scene", path: scene.foreground, clip });
+    commands.push(...drawRow(layers, "front", clip));
   });
-  commands.push({
-    kind: "overlay",
-    path: doc.frame.overlay,
-    width: doc.frame.width,
-    height: doc.frame.height,
-  });
-  for (const item of doc.decor) {
-    if (item.kind === "text")
-      commands.push({ kind: "text", value: item.value, x: item.x, y: item.y });
-  }
-  return { width: doc.frame.width, height: doc.frame.height, commands };
+  commands.push({ kind: "overlay", path: overlay, width, height }, ...doc.decor);
+  return { width, height, commands };
 }

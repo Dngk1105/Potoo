@@ -1,5 +1,6 @@
 import { describe, expect, test } from "vitest";
 import type { FrameManifest } from "@/core/contracts";
+import type { StripDoc } from "../index";
 import {
   buildRenderPlan,
   createDraft,
@@ -116,6 +117,9 @@ describe("swapSlots", () => {
     const next = swapSlots(doc, 0, 3);
     expect(JSON.stringify(doc)).toBe(before);
     expect(next.slots[0]!.layers[0]!.shot).toEqual(doc.slots[3]!.layers[0]!.shot);
+    expect(next.slots.map((s) => s.round)).toEqual([2, 1, 2, 1]);
+    expect(next.slots.map((s) => s.index)).toEqual([0, 1, 2, 3]);
+    expect(next.slots[0]!.layers).toEqual(doc.slots[3]!.layers);
     expect(next.slots[3]!.layers[0]!.shot).toEqual(doc.slots[0]!.layers[0]!.shot);
     expect(isPerPersonPlanValid(next)).toBe(true);
   });
@@ -149,14 +153,28 @@ describe("missing shots", () => {
 });
 
 describe("render plan", () => {
-  test("draws shots, then the overlay, then text decor; empty slots draw nothing", () => {
-    const doc = {
+  test("draws shots, then the overlay, then decor; empty slots draw nothing", () => {
+    const text = { id: "t1", kind: "text", x: 5, y: 6, rotation: 0, value: "Potoo" } as const;
+    const sticker = { id: "s1", kind: "sticker", x: 1, y: 2, rotation: 9, scale: 2 } as const;
+    const doc: StripDoc = {
       ...createDraft(frameOf(2), people(2)),
-      decor: [{ id: "t1", kind: "text" as const, x: 5, y: 6, value: "Potoo" }],
+      decor: [
+        { ...text, font: "Montserrat", size: 24, color: "#111111" },
+        { ...sticker, asset: "stickers/star.png" },
+      ],
     };
     const plan = buildRenderPlan(doc);
     expect(plan.width).toBe(600);
-    expect(plan.commands.map((c) => c.kind)).toEqual(["image", "image", "overlay", "text"]);
+    expect(plan.commands.map((c) => c.kind)).toEqual([
+      "image",
+      "image",
+      "overlay",
+      "text",
+      "sticker",
+    ]);
+    expect(plan.commands.slice(-2)).toEqual(doc.decor);
+    const clip = doc.frame.slots[0]!;
+    expect(plan.commands[0]).toMatchObject({ x: 10, y: 10, width: 90, height: 90, clip });
 
     const empty = {
       ...doc,
@@ -164,5 +182,28 @@ describe("render plan", () => {
       decor: [],
     };
     expect(buildRenderPlan(empty).commands.map((c) => c.kind)).toEqual(["overlay"]);
+  });
+
+  test("shared slot draws background, back row, foreground, front row; people stand apart", () => {
+    const draft = createDraft(frameOf(1), people(2), "shared");
+    const [a, b] = draft.slots[0]!.layers;
+    const back = { ...b!, placement: { ...b!.placement, row: "back" as const, scale: 0.5 } };
+    const filter = { name: "warm", params: { amount: 0.4 } };
+    const doc: StripDoc = {
+      ...draft,
+      slots: [
+        {
+          ...draft.slots[0]!,
+          scene: { background: "bg.png", foreground: "fg.png" },
+          layers: [{ ...a!, filter }, back],
+        },
+      ],
+    };
+    const { commands } = buildRenderPlan(doc);
+    expect(commands.map((c) => c.kind)).toEqual(["scene", "image", "scene", "image", "overlay"]);
+    expect(commands[0]).toMatchObject({ path: "bg.png" });
+    expect(commands[1]).toMatchObject({ src: { userId: "b" }, x: 55, y: 32.5, width: 45 });
+    expect(commands[2]).toMatchObject({ path: "fg.png" });
+    expect(commands[3]).toMatchObject({ src: { userId: "a" }, x: -12.5, filter, mirrored: true });
   });
 });

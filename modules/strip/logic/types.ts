@@ -8,24 +8,62 @@ export type StripMode = "per-person" | "shared";
 /** Which shot fills a slot: the person who took it, in which round. */
 export type ShotRef = { userId: string; round: number };
 
+/** Where a person stands, as fractions of the slot, so it fits any frame. */
+export type LayerPlacement = {
+  /** Center of the image: 0.5, 0.5 is the middle of the slot. */
+  x: number;
+  y: number;
+  /** 1 means as large as the slot. */
+  scale: number;
+  /** Front row is drawn over the scene's foreground; within a row, array order decides. */
+  row: "back" | "front";
+  mirrored: boolean;
+};
+
+/** Shots keep the original pixels, so a filter is only a name plus numbers and can be removed. */
+export type StripFilter = { name: string; params: Record<string, number> };
+
+/** Face at capture time, as fractions of the shot. Rotation in degrees. */
+export type FaceBox = { x: number; y: number; width: number; height: number; rotation: number };
+
+/** Offset, scale and rotation (degrees) are relative to the layer's `face`. */
+export type StripAccessory = {
+  id: string;
+  asset: string;
+  x: number;
+  y: number;
+  scale: number;
+  rotation: number;
+};
+
 export type StripLayer = {
   id: string;
   shot: ShotRef | null;
+  placement: LayerPlacement;
+  filter: StripFilter | null;
+  /** Null until captured, or when no face was found. */
+  face: FaceBox | null;
+  accessories: StripAccessory[];
 };
+
+/** Images behind and in front of the group. Shared mode only. */
+export type SlotScene = { background: string; foreground: string | null };
 
 export type StripSlot = {
   /** Same order as `frame.slots`. */
   index: number;
+  /** Round that fills this slot. Follows the shot when slots are swapped. */
+  round: number;
+  scene: SlotScene | null;
   layers: StripLayer[];
 };
 
-export type StripDecor = {
-  id: string;
-  kind: "text" | "sticker";
-  x: number;
-  y: number;
-  value: string;
-};
+/** Position in frame pixels; rotation in degrees. */
+type DecorBase = { id: string; x: number; y: number; rotation: number };
+
+export type StripDecor =
+  | (DecorBase & { kind: "text"; value: string; font: string; size: number; color: string })
+  | (DecorBase & { kind: "sticker"; asset: string; scale: number });
 
 /** Stored in `strips.canvas_json`. Every object has its own id so edits can be small operations. */
 export type StripDoc = {

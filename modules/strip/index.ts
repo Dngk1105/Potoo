@@ -12,9 +12,14 @@ export { buildRenderPlan } from "./logic/render";
 export type { DrawCommand } from "./logic/render";
 export { MAX_ROOM_MEMBERS } from "./logic/types";
 export type {
+  FaceBox,
+  LayerPlacement,
   ShotRef,
+  SlotScene,
+  StripAccessory,
   StripDecor,
   StripDoc,
+  StripFilter,
   StripLayer,
   StripMode,
   StripSlot,

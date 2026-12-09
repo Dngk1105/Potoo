@@ -1,9 +1,24 @@
 import type { FrameManifest } from "@/core/contracts";
 import { roundCount } from "./frame";
-import type { ShotRef, StripDoc, StripSlot } from "./types";
+import type { LayerPlacement, ShotRef, StripDoc, StripLayer, StripSlot } from "./types";
 
 function layerId(slotIndex: number, layerIndex: number): string {
   return `slot-${slotIndex}-layer-${layerIndex}`;
+}
+
+function newLayer(
+  id: string,
+  shot: ShotRef,
+  placement: Pick<LayerPlacement, "x" | "mirrored">,
+): StripLayer {
+  return {
+    id,
+    shot,
+    placement: { y: 0.5, scale: 1, row: "front", ...placement },
+    filter: null,
+    face: null,
+    accessories: [],
+  };
 }
 
 /**
@@ -29,36 +44,44 @@ export function createDraft(
     mode === "per-person"
       ? planShots(slotCount, members).map((shot, index) => ({
           index,
-          layers: [{ id: layerId(index, 0), shot }],
+          round: shot.round,
+          scene: null,
+          layers: [newLayer(layerId(index, 0), shot, { x: 0.5, mirrored: false })],
         }))
       : frame.slots.map((_, index) => ({
           index,
-          layers: members.map((userId, layer) => ({
-            id: layerId(index, layer),
-            shot: { userId, round: index + 1 },
-          })),
+          round: index + 1,
+          scene: null,
+          // Spread evenly until a theme or the host places people.
+          layers: members.map((userId, layer) =>
+            newLayer(
+              layerId(index, layer),
+              { userId, round: index + 1 },
+              { x: (layer + 0.5) / members.length, mirrored: true },
+            ),
+          ),
         }));
   return { version: 1, mode, frame, members: [...members], rounds, slots, decor: [] };
 }
 
-/** Swaps who fills two slots. Returns a new doc; other slots and decor are untouched. */
+/** Swaps what fills two slots; layers keep their id, filter and accessories. Returns a new doc. */
 export function swapSlots(doc: StripDoc, a: number, b: number): StripDoc {
   if (a === b) return doc;
   const slotA = doc.slots.find((slot) => slot.index === a);
   const slotB = doc.slots.find((slot) => slot.index === b);
   if (!slotA || !slotB) throw new RangeError(`Unknown slot ${a} or ${b}`);
   if (doc.mode !== "per-person") throw new Error("Slots can only be swapped in per-person mode");
-  const shotA = slotA.layers[0]?.shot ?? null;
-  const shotB = slotB.layers[0]?.shot ?? null;
+  const fill = (slot: StripSlot, from: StripSlot): StripSlot => ({
+    ...slot,
+    round: from.round,
+    layers: from.layers,
+  });
   return {
     ...doc,
     slots: doc.slots.map((slot) => {
-      if (slot.index !== a && slot.index !== b) return slot;
-      const shot = slot.index === a ? shotB : shotA;
-      return {
-        ...slot,
-        layers: slot.layers.map((layer, i) => (i === 0 ? { ...layer, shot } : layer)),
-      };
+      if (slot === slotA) return fill(slot, slotB);
+      if (slot === slotB) return fill(slot, slotA);
+      return slot;
     }),
   };
 }
