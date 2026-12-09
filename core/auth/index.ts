@@ -1,10 +1,4 @@
 // UI hints only; Route Handlers and RLS must enforce permissions independently.
-type StripOwnerPermission = {
-  userId: string;
-  visibility: "private" | "session" | "friends" | "link";
-  isFriend: boolean;
-};
-
 export type Permission =
   | { action: "create-room" | "upload-asset" | "send-friend-request"; userId: string | null }
   | {
@@ -21,22 +15,25 @@ export type Permission =
   | {
       action: "edit-shared-strip";
       userId: string | null;
-      isSessionMember: boolean;
+      isStripOwner: boolean;
       objectLockedByAnother: boolean;
     }
   | {
-      action: "view-strip" | "download-strip" | "react-to-strip" | "comment-on-strip";
+      /** Owners of a strip are the people in it. Same rule as SQL can_view_strip and k406_save_strip. */
+      action:
+        | "view-strip"
+        | "download-strip"
+        | "react-to-strip"
+        | "comment-on-strip"
+        | "save-personal-strip";
       userId: string | null;
-      owners: readonly StripOwnerPermission[];
-      isSessionMember: boolean;
-      hasValidatedLink: boolean;
+      isStripOwner: boolean;
     }
   | {
       action: "manage-room";
       userId: string | null;
       hostId: string | null;
     }
-  | { action: "save-personal-strip"; userId: string | null; isSessionMember: boolean }
   | { action: "manage-own-strip"; userId: string | null; isStripOwner: boolean }
   | {
       action: "delete-comment";
@@ -59,34 +56,8 @@ export type Permission =
       } | null;
     };
 
-// Membership facts must reflect non-kicked membership for the relevant room or session.
 export function can(permission: Permission): boolean {
   const { userId } = permission;
-  if (
-    permission.action === "view-strip" ||
-    permission.action === "download-strip" ||
-    permission.action === "react-to-strip" ||
-    permission.action === "comment-on-strip"
-  ) {
-    if (!userId && permission.action !== "view-strip" && permission.action !== "download-strip")
-      return false;
-    return (
-      permission.owners.length > 0 &&
-      permission.owners.every(
-        (owner) =>
-          (!!userId && owner.userId === userId) ||
-          (["session", "friends", "link"].includes(owner.visibility) &&
-            permission.isSessionMember &&
-            !!userId) ||
-          ((owner.visibility === "friends" || owner.visibility === "link") &&
-            owner.isFriend &&
-            !!userId) ||
-          (owner.visibility === "link" &&
-            permission.hasValidatedLink &&
-            (permission.action === "view-strip" || permission.action === "download-strip")),
-      )
-    );
-  }
   if (!userId) return false;
 
   switch (permission.action) {
@@ -101,11 +72,14 @@ export function can(permission: Permission): boolean {
     case "remove-friend":
       return permission.memberIds.includes(userId);
     case "edit-shared-strip":
-      return permission.isSessionMember && !permission.objectLockedByAnother;
+      return permission.isStripOwner && !permission.objectLockedByAnother;
     case "manage-room":
       return permission.hostId === userId;
+    case "view-strip":
+    case "download-strip":
+    case "react-to-strip":
+    case "comment-on-strip":
     case "save-personal-strip":
-      return permission.isSessionMember;
     case "manage-own-strip":
       return permission.isStripOwner;
     case "delete-comment":

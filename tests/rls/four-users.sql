@@ -106,7 +106,7 @@ select pg_temp.check_true('A10 not session member', public.is_session_member(pg_
 select pg_temp.check_true('A11 no identity sees nothing', public.can_view_strip(pg_temp.id('T1'), null), false);
 
 -- ---------------------------------------------------------------------------------------
--- B. Strip visibility matrix (can_view_strip through the RLS select policy)
+-- B. Strip visibility matrix: owners only, whatever strip_owners.visibility says
 -- ---------------------------------------------------------------------------------------
 set local role authenticated;
 
@@ -115,7 +115,7 @@ declare r record;
 begin
   for r in select * from (values
     ('T1','AN',1),('T1','BINH',1),('T1','CHI',0),('T1','DUY',0),
-    ('T2','AN',1),('T2','BINH',1),('T2','CHI',1),('T2','DUY',0),
+    ('T2','AN',1),('T2','BINH',0),('T2','CHI',0),('T2','DUY',0),
     ('T3','AN',1),('T3','BINH',1),('T3','CHI',0),('T3','DUY',0),
     ('T4','AN',0),('T4','BINH',0),('T4','CHI',0),('T4','DUY',1),
     ('T5','AN',1),('T5','BINH',0),('T5','CHI',0),('T5','DUY',0)
@@ -153,11 +153,11 @@ select pg_temp.check_read('C06b session_members ' || u, u, 'select 1 from public
 
 -- strips, strip_owners, reactions, comments follow can_view_strip.
 select pg_temp.check_read('C07 strips ' || u, u, 'select 1 from public.strips', e)
-  from (values ('AN',4),('BINH',3),('CHI',1),('DUY',1)) v(u,e);
+  from (values ('AN',4),('BINH',2),('CHI',0),('DUY',1)) v(u,e);
 select pg_temp.check_read('C08 reactions ' || u, u, 'select 1 from public.reactions', e)
-  from (values ('AN',2),('BINH',2),('CHI',1),('DUY',0)) v(u,e);
+  from (values ('AN',2),('BINH',1),('CHI',0),('DUY',0)) v(u,e);
 select pg_temp.check_read('C09 comments ' || u, u, 'select 1 from public.comments', e)
-  from (values ('AN',2),('BINH',2),('CHI',1),('DUY',0)) v(u,e);
+  from (values ('AN',2),('BINH',1),('CHI',0),('DUY',0)) v(u,e);
 
 -- friendships: only your own rows. assets: public ones plus your own private ones.
 select pg_temp.check_read('C10 friendships ' || u, u, 'select 1 from public.friendships', e)
@@ -236,7 +236,7 @@ select pg_temp.check_write('E43 viewer comments', 'BINH', format($q$insert into 
 select pg_temp.check_write('E44 non-viewer comments', 'DUY', format($q$insert into public.comments (strip_id, user_id, body) values (%L, %L, 'hi')$q$, pg_temp.id('T1'), pg_temp.id('DUY')), 0);
 select pg_temp.check_write('E45 comment as someone else', 'BINH', format($q$insert into public.comments (strip_id, user_id, body) values (%L, %L, 'hi')$q$, pg_temp.id('T1'), pg_temp.id('AN')), 0);
 select pg_temp.check_write('E46 non-owner deletes comment', 'BINH', $q$delete from public.comments where user_id = pg_temp.id('CHI')$q$, 0);
-select pg_temp.check_write('E47 author deletes own comment', 'CHI', $q$delete from public.comments where user_id = pg_temp.id('CHI')$q$, 1);
+select pg_temp.check_write('E47 comment on a strip one cannot see', 'CHI', $q$delete from public.comments where user_id = pg_temp.id('CHI')$q$, 0);
 select pg_temp.check_write('E48 strip owner deletes comment', 'AN', $q$delete from public.comments where user_id = pg_temp.id('BINH') and strip_id = pg_temp.id('T1')$q$, 2);
 
 -- assets: soft delete only; only the owner edits.
@@ -251,7 +251,6 @@ select pg_temp.check_write('E55 upload as someone else', 'DUY', format($q$insert
 select pg_temp.check_write('E60 edit own profile', 'AN', $q$update public.profiles set display_name = 'An A' where id = pg_temp.id('AN')$q$, 1);
 select pg_temp.check_write('E61 edit other profile', 'AN', $q$update public.profiles set display_name = 'x' where id = pg_temp.id('BINH')$q$, 0);
 
--- Unfriending runs last: Chi must still be a friend of An while the comment cases above run.
 select pg_temp.check_write('E15 third party cannot unfriend', 'BINH', $q$delete from public.friendships where requester_id = pg_temp.id('AN') and addressee_id = pg_temp.id('CHI')$q$, 0);
 select pg_temp.check_write('E16 friend can unfriend', 'CHI', $q$delete from public.friendships where requester_id = pg_temp.id('AN') and addressee_id = pg_temp.id('CHI')$q$, 1);
 
@@ -259,6 +258,8 @@ select pg_temp.check_write('E16 friend can unfriend', 'CHI', $q$delete from publ
 select pg_temp.check_write('E70 upload own shot', 'BINH', format($q$insert into storage.objects (bucket_id, name) values ('media', 'sessions/%s/1/%s.jpg')$q$, pg_temp.id('S1'), pg_temp.id('BINH')), 1);
 select pg_temp.check_write('E71 upload shot as someone else', 'BINH', format($q$insert into storage.objects (bucket_id, name) values ('media', 'sessions/%s/1/%s.jpg')$q$, pg_temp.id('S1'), pg_temp.id('AN')), 0);
 select pg_temp.check_write('E72 non-member uploads shot', 'DUY', format($q$insert into storage.objects (bucket_id, name) values ('media', 'sessions/%s/1/%s.jpg')$q$, pg_temp.id('S1'), pg_temp.id('DUY')), 0);
+select pg_temp.check_write('E75 export of a strip one is in', 'BINH', format($q$insert into storage.objects (bucket_id, name) values ('media', 'strips/%s.png')$q$, pg_temp.id('T3')), 1);
+select pg_temp.check_write('E76 export of somebody else''s strip', 'BINH', format($q$insert into storage.objects (bucket_id, name) values ('media', 'strips/%s.png')$q$, pg_temp.id('T2')), 0);
 select pg_temp.check_write('E73 upload to own asset folder', 'AN', format($q$insert into storage.objects (bucket_id, name) values ('media', 'assets/%s/%s.png')$q$, pg_temp.id('AN'), gen_random_uuid()), 1);
 select pg_temp.check_write('E74 upload to other asset folder', 'CHI', format($q$insert into storage.objects (bucket_id, name) values ('media', 'assets/%s/%s.png')$q$, pg_temp.id('AN'), gen_random_uuid()), 0);
 
@@ -282,6 +283,7 @@ set local role authenticated;
 select pg_temp.check_read('G02 kicked cannot see room', 'BINH', 'select 1 from public.rooms', 0);
 -- Binh was in session S1, so he keeps its shots and strips, but can no longer add to it.
 select pg_temp.check_read('G03 kicked keeps own session shots', 'BINH', $q$select 1 from public.shots where round < 2$q$, 4);
+select pg_temp.check_read('G04 kicked keeps the strips they are in', 'BINH', 'select 1 from public.strips', 2);
 select pg_temp.check_write('G05 kicked cannot upload', 'BINH', format($q$insert into public.shots (session_id, user_id, round, storage_path) values (%1$L, %2$L, 9, 'sessions/%1$s/9/%2$s.jpg')$q$, pg_temp.id('S1'), pg_temp.id('BINH')), 0);
 reset role;
 
@@ -293,6 +295,8 @@ set local role authenticated;
 select pg_temp.check_read('H01 late joiner sees the session', 'CHI', 'select 1 from public.sessions', 1);
 select pg_temp.check_read('H02 late joiner sees no shots', 'CHI', 'select 1 from public.shots', 0);
 select pg_temp.check_read('H03 late joiner sees no shot files', 'CHI', $q$select 1 from storage.objects where name like 'sessions/%'$q$, 0);
+select pg_temp.check_read('H05 late joiner sees no strips', 'CHI', 'select 1 from public.strips', 0);
+select pg_temp.check_read('H06 late joiner sees no strip files', 'CHI', $q$select 1 from storage.objects where name like 'strips/%'$q$, 0);
 select pg_temp.check_write('H04 late joiner cannot upload', 'CHI', format($q$insert into storage.objects (bucket_id, name) values ('media', 'sessions/%s/1/%s.jpg')$q$, pg_temp.id('S1'), pg_temp.id('CHI')), 0);
 reset role;
 

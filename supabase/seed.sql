@@ -92,12 +92,10 @@ insert into public.shots (session_id, user_id, round, storage_path) values
   ('5eed0003-0000-4000-8000-000000000002', '5eed0001-0000-4000-8000-000000000004', 0,
    'sessions/5eed0003-0000-4000-8000-000000000002/0/5eed0001-0000-4000-8000-000000000004.jpg');
 
--- 6. Strips, chosen so every visibility rule has a positive and a negative case.
---   T1 shared  An=friends, Binh=session   -> An, Binh   (Chi blocked by Binh's session)
---   T2 personal An=friends                -> An, Binh (same session), Chi (friend)
---   T3 shared  An=link,    Binh=link      -> An, Binh   (Chi is a friend of An only)
---   T4 personal Duy=session (room R2)     -> Duy only
---   T5 personal An=private                -> An only
+-- 6. Strips. Only owners see a strip (C4); the visibility levels below no longer widen access.
+--   T1, T3 shared, owners An and Binh
+--   T2, T5 personal, owner An
+--   T4     personal, owner Duy (room R2)
 insert into public.strips (id, session_id, kind, created_by, canvas_json, export_path, share_token) values
   ('5eed0006-0000-4000-8000-000000000001', '5eed0003-0000-4000-8000-000000000001', 'shared',
    '5eed0001-0000-4000-8000-000000000001', '{"version":1}'::jsonb,

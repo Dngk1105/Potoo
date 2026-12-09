@@ -135,11 +135,6 @@
       "count": 1
     }
   },
-  "app/api/strips/open/route.ts": {
-    "sonarjs/cognitive-complexity": {
-      "count": 1
-    }
-  },
   "app/dev/_components/canvas-sandbox.tsx": {
     "sonarjs/no-nested-conditional": {
       "count": 1

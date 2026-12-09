@@ -379,6 +379,7 @@ export type Database = {
         Row: {
           booth_version: number;
           created_at: string;
+          ended_at: string | null;
           frame_id: string | null;
           host_id: string | null;
           id: string;
@@ -393,6 +394,7 @@ export type Database = {
         Insert: {
           booth_version?: number;
           created_at?: string;
+          ended_at?: string | null;
           frame_id?: string | null;
           host_id?: string | null;
           id?: string;
@@ -406,6 +408,7 @@ export type Database = {
         Update: {
           booth_version?: number;
           created_at?: string;
+          ended_at?: string | null;
           frame_id?: string | null;
           host_id?: string | null;
           id?: string;
@@ -528,9 +531,9 @@ export type Database = {
           created_at: string;
           id: string;
           round: number;
-          session_id: string;
+          session_id: string | null;
           storage_path: string;
-          user_id: string;
+          user_id: string | null;
         };
         ComputedFields: never;
         Insert: {
@@ -538,18 +541,18 @@ export type Database = {
           created_at?: string;
           id?: string;
           round: number;
-          session_id: string;
+          session_id?: string | null;
           storage_path: string;
-          user_id: string;
+          user_id?: string | null;
         };
         Update: {
           attempt?: number;
           created_at?: string;
           id?: string;
           round?: number;
-          session_id?: string;
+          session_id?: string | null;
           storage_path?: string;
-          user_id?: string;
+          user_id?: string | null;
         };
         Relationships: [
           {
@@ -647,8 +650,9 @@ export type Database = {
           export_path: string | null;
           id: string;
           kind: string;
-          session_id: string;
+          session_id: string | null;
           share_token: string | null;
+          source_strip_id: string | null;
         };
         ComputedFields: never;
         Insert: {
@@ -658,8 +662,9 @@ export type Database = {
           export_path?: string | null;
           id?: string;
           kind: string;
-          session_id: string;
+          session_id?: string | null;
           share_token?: string | null;
+          source_strip_id?: string | null;
         };
         Update: {
           canvas_json?: NonNullable<Json>;
@@ -668,8 +673,9 @@ export type Database = {
           export_path?: string | null;
           id?: string;
           kind?: string;
-          session_id?: string;
+          session_id?: string | null;
           share_token?: string | null;
+          source_strip_id?: string | null;
         };
         Relationships: [
           {
@@ -686,6 +692,13 @@ export type Database = {
             referencedRelation: "sessions";
             referencedColumns: ["id"];
           },
+          {
+            foreignKeyName: "strips_source_strip_id_fkey";
+            columns: ["source_strip_id"];
+            isOneToOne: false;
+            referencedRelation: "strips";
+            referencedColumns: ["id"];
+          },
         ];
       };
     };
@@ -696,6 +709,8 @@ export type Database = {
       are_friends: { Args: { p_a: string; p_b: string }; Returns: boolean };
       can_upload_shot: { Args: { p_session_id: string; p_user_id?: string }; Returns: boolean };
       can_use_asset: { Args: { p_asset_id: string; p_user_id?: string }; Returns: boolean };
+      can_view_shot: { Args: { p_shot_id: string; p_user_id?: string }; Returns: boolean };
+      can_view_shot_file: { Args: { p_name: string; p_user_id?: string }; Returns: boolean };
       can_view_strip: { Args: { p_strip_id: string; p_user_id?: string }; Returns: boolean };
       is_room_host: { Args: { p_room_id: string; p_user_id?: string }; Returns: boolean };
       is_room_member: { Args: { p_room_id: string; p_user_id?: string }; Returns: boolean };
@@ -725,6 +740,7 @@ export type Database = {
         Args: { p_actor: string; p_room_id: string; p_target: string };
         Returns: Json;
       };
+      k406_cleanup: { Args: { p_after?: string }; Returns: Json };
       k406_create_personal_strip: {
         Args: { p_actor: string; p_canvas: Json; p_session: string };
         Returns: string;
@@ -733,6 +749,8 @@ export type Database = {
         Args: { p_actor: string; p_canvas: Json; p_session: string; p_shot_ids: string[] };
         Returns: Json;
       };
+      k406_orphan_files: { Args: { p_after?: string; p_limit?: number }; Returns: string[] };
+      k406_save_strip: { Args: { p_actor: string; p_strip: string }; Returns: Json };
       k406_share_strip: {
         Args: { p_actor: string; p_strip: string; p_token: string };
         Returns: string;
@@ -797,6 +815,7 @@ export type Database = {
         Args: { p_actor: string; p_booth_version: number; p_members: string[]; p_room: string };
         Returns: Json;
       };
+      shot_path_of_file: { Args: { p_name: string }; Returns: string };
       try_uuid: { Args: { p: string }; Returns: string };
     };
     Enums: {

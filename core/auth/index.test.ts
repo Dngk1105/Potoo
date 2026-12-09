@@ -6,7 +6,7 @@ describe("can", () => {
     { action: "create-room", userId: null },
     { action: "upload-asset", userId: null },
     { action: "manage-room", userId: null, hostId: null },
-    { action: "save-personal-strip", userId: null, isSessionMember: true },
+    { action: "save-personal-strip", userId: null, isStripOwner: true },
     { action: "manage-own-strip", userId: null, isStripOwner: true },
     { action: "delete-comment", userId: null, authorId: null, isStripOwner: true },
     { action: "manage-asset", userId: null, ownerId: null },
@@ -28,11 +28,6 @@ describe("can", () => {
     expect(can({ action: "manage-room", userId: "a", hostId: "a" })).toBe(true);
     expect(can({ action: "manage-room", userId: "a", hostId: "b" })).toBe(false);
     expect(can({ action: "manage-room", userId: "a", hostId: null })).toBe(false);
-  });
-
-  test("personal copies require active session membership", () => {
-    expect(can({ action: "save-personal-strip", userId: "a", isSessionMember: true })).toBe(true);
-    expect(can({ action: "save-personal-strip", userId: "a", isSessionMember: false })).toBe(false);
   });
 
   test("only a strip owner manages their own strip settings", () => {
@@ -94,37 +89,16 @@ describe("can", () => {
     expect(can({ ...input, isKicked: true })).toBe(false);
   });
 
-  test("requires every owner to allow a strip viewer", () => {
-    const owners = [
-      { userId: "a", visibility: "session" as const, isFriend: false },
-      { userId: "b", visibility: "private" as const, isFriend: false },
-    ];
-    const input = {
-      action: "view-strip" as const,
-      userId: "a",
-      owners,
-      isSessionMember: true,
-      hasValidatedLink: false,
-    };
-    expect(can(input)).toBe(false);
-    expect(can({ ...input, owners: [] })).toBe(false);
-    expect(can({ ...input, owners: [owners[0], { ...owners[1], visibility: "session" }] })).toBe(
-      true,
-    );
-  });
-
-  test("link access requires every owner to allow it and does not grant write permissions", () => {
-    const input = {
-      userId: null,
-      owners: [{ userId: "a", visibility: "link" as const, isFriend: false }],
-      isSessionMember: false,
-      hasValidatedLink: true,
-    };
-    expect(can({ ...input, action: "view-strip" })).toBe(true);
-    expect(can({ ...input, action: "download-strip" })).toBe(true);
-    expect(can({ ...input, action: "react-to-strip" })).toBe(false);
-    expect(can({ ...input, userId: "b", action: "react-to-strip" })).toBe(false);
-    expect(can({ ...input, hasValidatedLink: false, action: "view-strip" })).toBe(false);
+  test.each([
+    "view-strip",
+    "download-strip",
+    "react-to-strip",
+    "comment-on-strip",
+    "save-personal-strip",
+  ] as const)("only people in the strip may %s", (action) => {
+    expect(can({ action, userId: "a", isStripOwner: true })).toBe(true);
+    expect(can({ action, userId: "a", isStripOwner: false })).toBe(false);
+    expect(can({ action, userId: null, isStripOwner: true })).toBe(false);
   });
 
   test("shared editing and friendship actions require the matching relationship", () => {
@@ -132,7 +106,7 @@ describe("can", () => {
       can({
         action: "edit-shared-strip",
         userId: "a",
-        isSessionMember: true,
+        isStripOwner: true,
         objectLockedByAnother: false,
       }),
     ).toBe(true);
@@ -140,7 +114,7 @@ describe("can", () => {
       can({
         action: "edit-shared-strip",
         userId: "a",
-        isSessionMember: true,
+        isStripOwner: true,
         objectLockedByAnother: true,
       }),
     ).toBe(false);

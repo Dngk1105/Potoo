@@ -45,26 +45,24 @@ begin
 end;
 $$;
 
-set local role authenticated;
-select pg_temp.check_strip('a93d1000-0000-4000-8000-000000000001', 'a93d4000-0000-4000-8000-000000000001', false, 'creator blocked by other private owner');
-select pg_temp.check_strip('a93d1000-0000-4000-8000-000000000002', 'a93d4000-0000-4000-8000-000000000001', true, 'private owner allowed by session owner');
-select pg_temp.check_strip('a93d1000-0000-4000-8000-000000000003', 'a93d4000-0000-4000-8000-000000000001', false, 'friend blocked by private owner');
-select pg_temp.check_strip('a93d1000-0000-4000-8000-000000000001', 'a93d4000-0000-4000-8000-000000000002', false, 'ownerless creator');
-select pg_temp.check_strip(null, 'a93d4000-0000-4000-8000-000000000001', false, 'missing identity');
-reset role;
-update public.strip_owners set visibility = 'session' where user_id = 'a93d1000-0000-4000-8000-000000000002';
-set local role authenticated;
-select pg_temp.check_strip('a93d1000-0000-4000-8000-000000000001', 'a93d4000-0000-4000-8000-000000000001', true, 'both owners allow member');
-select pg_temp.check_strip('a93d1000-0000-4000-8000-000000000003', 'a93d4000-0000-4000-8000-000000000001', false, 'friend blocked by session');
-select pg_temp.check_strip('a93d1000-0000-4000-8000-000000000005', 'a93d4000-0000-4000-8000-000000000001', false, 'kicked member');
-reset role;
-update public.strip_owners set visibility = case when user_id = 'a93d1000-0000-4000-8000-000000000001' then 'friends' else 'link' end;
-set local role authenticated;
-select pg_temp.check_strip('a93d1000-0000-4000-8000-000000000003', 'a93d4000-0000-4000-8000-000000000001', true, 'friend of both owners');
-select pg_temp.check_strip('a93d1000-0000-4000-8000-000000000004', 'a93d4000-0000-4000-8000-000000000001', false, 'stranger and link RLS');
-reset role;
-delete from public.friendships where requester_id = 'a93d1000-0000-4000-8000-000000000002';
-set local role authenticated;
-select pg_temp.check_strip('a93d1000-0000-4000-8000-000000000003', 'a93d4000-0000-4000-8000-000000000001', false, 'friend of one owner only');
-reset role;
+-- An owner sees the strip whatever the other owners chose; nobody else does, at any level.
+do $$
+declare
+  shared uuid := 'a93d4000-0000-4000-8000-000000000001';
+  ownerless uuid := 'a93d4000-0000-4000-8000-000000000002';
+  level text;
+begin
+  foreach level in array array['private', 'session', 'friends', 'link'] loop
+    update public.strip_owners set visibility = level;
+    set local role authenticated;
+    perform pg_temp.check_strip('a93d1000-0000-4000-8000-000000000001', shared, true, level || ': owner a');
+    perform pg_temp.check_strip('a93d1000-0000-4000-8000-000000000002', shared, true, level || ': owner b');
+    perform pg_temp.check_strip('a93d1000-0000-4000-8000-000000000003', shared, false, level || ': friend of both owners');
+    perform pg_temp.check_strip('a93d1000-0000-4000-8000-000000000004', shared, false, level || ': stranger');
+    perform pg_temp.check_strip('a93d1000-0000-4000-8000-000000000005', shared, false, level || ': in the room, not in the strip');
+    perform pg_temp.check_strip(null, shared, false, level || ': signed out');
+    perform pg_temp.check_strip('a93d1000-0000-4000-8000-000000000001', ownerless, false, level || ': creator who is not an owner');
+    reset role;
+  end loop;
+end $$;
 rollback;

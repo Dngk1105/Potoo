@@ -4,7 +4,7 @@ Cập nhật sau mỗi việc. Session mới đọc file này để biết làm 
 
 **Commit:** được commit trên `feat/photobooth-core` (Dũng cho phép 2026-12-10). Không push. Không ghi Co-Authored-By.
 
-**Đang ở:** xong chặng A, B (B6 chờ Dũng chạy). C1–C3 xong. Việc tiếp theo: C4.
+**Đang ở:** xong chặng A, B (B6 chờ Dũng chạy). C1–C4 xong. Việc tiếp theo: C5.
 
 `[ ]` chưa, `[~]` đang làm, `[x]` xong và đã kiểm, `[!]` kẹt, `[?]` xong phần máy, chờ Dũng thử.
 
@@ -15,7 +15,7 @@ Cập nhật sau mỗi việc. Session mới đọc file này để biết làm 
 | A1 Ghi mốc | [x] | B1 Bộ kiểm | [x] | C1 Luật strip | [x] |
 | A2 Xoá `/dev/room` | [x] | B2 `npm run check` | [x] | C2 Database room | [x] |
 | A3 Chỉ Google | [x] | B3 Import một chiều | [x] | C3 Database session | [x] |
-| A4 Xoá social | [x] | B4 Bảng màu | [x] | C4 Database strip | [ ] |
+| A4 Xoá social | [x] | B4 Bảng màu | [x] | C4 Database strip | [x] |
 | A5 knip | [x] | B5 Thư mục module | [x] | C5 Kết nối room | [ ] |
 | | | B6 Playwright | [?] | C6 Vào room | [ ] |
 | | | B7 Sổ lệch docs | [x] | C7 Lobby | [ ] |
@@ -43,6 +43,8 @@ Việc máy đã xong, cần Dũng thử hoặc quyết.
 
 | Ngày | Việc | Cần gì |
 |---|---|---|
+| 2026-12-10 | C2–C4: ba migration mới chỉ mới chạy trên máy local | Trước khi lên cloud: job dọn C4 sẽ xoá thật strip chưa lưu và shot thừa của room kết thúc quá 24 giờ (room kết thúc trước đó được tính lại từ lúc chạy migration) |
+| 2026-12-10 | C4: bước xoá file trong job hằng ngày đang tự bỏ qua | Thêm secret `NEXT_PUBLIC_SUPABASE_URL` và `SUPABASE_SECRET_KEY` vào environment `staging`, `main` trên GitHub |
 | 2026-12-10 | B6 Playwright | Docker Desktop đang tắt trên máy này nên chưa chạy được. Bật Docker, `npm run dev:all`, rồi `npm run e2e`. Test dùng Edge có sẵn, cam giả |
 
 ## Tự quyết
@@ -52,6 +54,10 @@ Chi tiết chưa chốt mà AI tự chọn. Dũng thấy sai thì sửa.
 | Ngày | Việc | Chọn gì, vì sao |
 |---|---|---|
 | 2026-12-10 | C1 sửa | Mode chung một slot: khi chưa có theme thì chia đều mọi người theo chiều ngang, cỡ 1, hàng trước, soi gương. Mode mỗi người một slot không soi gương |
+| 2026-12-10 | C4 | Chỉ người có mặt xem được strip, kể cả strip cũ đã đặt chia sẻ cho bạn bè hay link. Hai API chia sẻ trả 403; các mã link cũ còn trong database nhưng không mở được |
+| 2026-12-10 | C4 | Lưu cùng một strip hai lần thì ra một bản, không tạo thêm |
+| 2026-12-10 | C4 | 24 giờ tính từ lúc room kết thúc (`rooms.ended_at`). Room còn mở thì không dọn strip |
+| 2026-12-10 | C4 | Job dọn chia hai: SQL `k406_cleanup` xoá dòng, `scripts/cleanup-files.mjs` xoá file, vì Supabase không cho xoá file bằng SQL |
 | 2026-12-10 | C3 | Session do hàm mới `k407_start_session` tạo thì có `strip_draft` và theo luật mới. Session do màn cũ tạo thì không có, giữ cách chạy cũ tới C11 |
 | 2026-12-10 | C3 | Mỗi round chụp tối đa 4 lần (1 lần đầu, 3 lần chụp lại). Xin chụp lại lần 4 thì huỷ session. Chụp lại thì xoá shot cũ của cả nhóm ở round đó |
 | 2026-12-10 | C3 | Bắt đầu session phải gửi số phiên bản booth và danh sách người READY. Một trong hai đã đổi thì server trả `STALE`, không bắt đầu |
@@ -72,6 +78,7 @@ Mới nhất ở trên. Mỗi dòng: ngày giờ, việc, kết quả kiểm tra
 
 | Lúc | Việc | Kết quả |
 |---|---|---|
+| 2026-12-10 | C4 migration `20261210110000_c4_strip.sql`: xoá room hay tài khoản vẫn còn strip, chỉ người có mặt xem được, lưu riêng dùng chung shot, khoá chia sẻ, job dọn | 11 file test RLS qua, đã chạy thử script xoá file trên máy; `npm run check`: 523 test qua, 3 bỏ qua |
 | 2026-12-10 | C3 migration `20261210100000_c3_session.sql`: trạng thái session, `session_members`, số lần thử, tự tạo strip khi đủ shot, người mới vào không làm hỏng round | 10 file test RLS qua, có test hai shot cuối tới cùng lúc ra đúng 1 strip; `npm run check` qua |
 | 2026-12-10 | C1 sửa: `StripDoc` đủ trường theo `architecture.md` 7.1 (round, cảnh nền, chỗ đứng, filter, accessory, khuôn mặt); kế hoạch vẽ có sticker, cảnh nền, hàng trước/sau | 29 test của `modules/strip` qua, lint và kiểu sạch |
 | 2026-12-10 | C2 migration `20261210090000_c2_room.sql`: tên room, tên hiển thị, mode, strip nháp, số phiên bản booth, tối đa 4 người, kick và block, chặn đoán PIN. API join trả `ROOM_FULL` (409), `RATE_LIMITED` (429) | 9 file test RLS qua, có test hai người cùng giành chỗ cuối; `npm run check` qua |

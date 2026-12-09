@@ -18,7 +18,7 @@ declare
 begin
   if has_function_privilege('authenticated', 'public.k406_create_personal_strip(uuid,uuid,jsonb)', 'execute')
      or has_function_privilege('anon', 'public.k406_share_strip(uuid,uuid,text)', 'execute')
-     or not has_function_privilege('service_role', 'public.k406_share_strip(uuid,uuid,text)', 'execute') then
+     or has_function_privilege('service_role', 'public.k406_share_strip(uuid,uuid,text)', 'execute') then -- C4: sharing is closed
     raise exception 'Incorrect function privileges';
   end if;
   v_strip := public.k406_create_personal_strip('f7421000-0000-4000-8000-000000000001', 'f7423000-0000-4000-8000-000000000001', '{"version":1}');

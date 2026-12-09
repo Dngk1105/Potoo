@@ -11,3 +11,6 @@ Không sửa `docs/` trên nhánh này. Mỗi chỗ lệch ghi một dòng. Sử
 | 2026-12-10 | `docs/architecture.md`, `docs/glossary.yaml`, `screens.md` có "chỉnh ảnh chung", room tới 8 người | Nhóm chốt max 4 người, 1 session = 1 strip, bỏ chỉnh chung (`ux-flow.md`) | Viết lại theo `ux-flow.md` |
 | 2026-12-10 | `docs/architecture.md` bảng thư mục | Thêm `modules/strip`, `lobby`, `theme`, `effects`, `group-slot`; luật import theo tầng trong `eslint.config.mjs` | Cập nhật bảng và luật import |
 | 2026-12-10 | `AGENTS.md` | Thêm mục "Kiểm tra trước khi commit" (`npm run check`) | Giữ lại khi gộp |
+| 2026-12-10 | `docs/design/permissions.md`, quyền xem strip theo `private`, `session`, `friends`, `link` | Chỉ người có mặt trong strip xem được; `strip_owners.visibility` không còn mở thêm quyền (C4) | Viết lại bảng quyền |
+| 2026-12-10 | `docs/design/permissions.md`, `docs/modules/server-api/api.md` có API chia sẻ link | Hai API chia sẻ trả 403 `SHARING_DISABLED` (C4) | Ghi là chưa mở |
+| 2026-12-10 | `docs/design/database.md`, `realtime.md` | Thêm `session_members`, `sessions.status`, số lần thử; kick khác block; xoá room không xoá strip; job dọn 24 giờ (C2–C4) | Viết lại theo migration |
