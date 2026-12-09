@@ -61,6 +61,8 @@ describe("auth route guard", () => {
     ["/room/abc-123?pin=9999", "/room/abc-123?pin=9999"],
     ["/gallery", "/gallery"],
     ["/gallery/strip-1", "/gallery/strip-1"],
+    ["/studio", "/studio"],
+    ["/studio?stripId=abc", "/studio?stripId=abc"],
     ["/profile", "/profile"],
     ["/profile/settings", "/profile/settings"],
     ["/account", "/account"],

@@ -3,9 +3,11 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { afterEach, describe, expect, test, vi } from "vitest";
 import {
   AppShell,
-  applyThemeToDocument,
   DEFAULT_APP_SHELL_NAV_ITEMS,
+  DEFAULT_CAPTURE_LOCK_NOTICE,
+  applyThemeToDocument,
   getUserInitials,
+  isActiveRoomCapturePath,
   isNavHrefActive,
   readStoredTheme,
   setTheme,
@@ -146,7 +148,7 @@ describe("AppShell helpers and layout rendering", () => {
     expect(getUserInitials("   ", null)).toBe("U");
   });
 
-  test("renders sticky header, nav links, theme toggle, login CTA, and footer for guest", () => {
+  test("renders sticky header with 3 apps (Chụp ảnh, Thư viện ảnh, Chỉnh ảnh), theme toggle, login CTA, and footer for guest", () => {
     const html = renderToStaticMarkup(
       <ThemeProvider>
         <AppShell activePath="/room">
@@ -157,11 +159,17 @@ describe("AppShell helpers and layout rendering", () => {
 
     expect(DEFAULT_APP_SHELL_NAV_ITEMS).toHaveLength(3);
     expect(DEFAULT_APP_SHELL_NAV_ITEMS.map((item) => item.label)).toEqual([
-      "Trang chủ",
       "Chụp ảnh",
-      "Thư viện",
+      "Thư viện ảnh",
+      "Chỉnh ảnh",
+    ]);
+    expect(DEFAULT_APP_SHELL_NAV_ITEMS.map((item) => item.href)).toEqual([
+      "/room",
+      "/gallery",
+      "/studio",
     ]);
     expect(html).toContain('data-slot="app-shell"');
+    expect(html).toContain('data-capture-locked="false"');
     expect(html).toContain('data-slot="app-shell-header"');
     expect(html).toContain("sticky top-0");
     expect(html).toContain("overflow-x-clip");
@@ -169,12 +177,12 @@ describe("AppShell helpers and layout rendering", () => {
     expect(html).toContain("Phô tô bút");
     expect(html).toContain('data-slot="mobile-nav-trigger"');
     expect(html).toContain("min-h-11 min-w-11");
-    expect(html).toContain('href="/"');
-    expect(html).toContain("Trang chủ");
     expect(html).toContain('href="/room"');
     expect(html).toContain("Chụp ảnh");
     expect(html).toContain('href="/gallery"');
-    expect(html).toContain("Thư viện");
+    expect(html).toContain("Thư viện ảnh");
+    expect(html).toContain('href="/studio"');
+    expect(html).toContain("Chỉnh ảnh");
     expect(html).toContain('aria-current="page"');
     expect(html).toContain('data-slot="theme-toggle"');
     expect(html).toContain('data-slot="login-link"');
@@ -184,6 +192,37 @@ describe("AppShell helpers and layout rendering", () => {
     expect(html).toContain('href="/privacy"');
     expect(html).toContain("Quyền riêng tư");
     expect(html).toContain("<main>Nội dung trang</main>");
+    expect(html).not.toContain('data-slot="app-shell-leave-room-button"');
+    expect(html).not.toContain('data-slot="app-shell-lock-notice"');
+  });
+
+  test("locks Thư viện ảnh and Chỉnh ảnh and shows Rời phòng button on /room/[id]/lobby", () => {
+    expect(isActiveRoomCapturePath("/room/12345678-1234-4234-8234-123456789abc/lobby")).toBe(true);
+    expect(isActiveRoomCapturePath("/room")).toBe(false);
+    expect(isActiveRoomCapturePath("/gallery")).toBe(false);
+    expect(isActiveRoomCapturePath("/studio")).toBe(false);
+    expect(isActiveRoomCapturePath(null)).toBe(false);
+
+    const html = renderToStaticMarkup(
+      <ThemeProvider>
+        <AppShell activePath="/room/12345678-1234-4234-8234-123456789abc/lobby">
+          <main>Phòng chụp</main>
+        </AppShell>
+      </ThemeProvider>,
+    );
+
+    expect(html).toContain('data-capture-locked="true"');
+    expect(html).toContain('data-slot="app-shell-nav-locked"');
+    expect(html).toContain('data-locked-target="/gallery"');
+    expect(html).toContain('data-locked-target="/studio"');
+    expect(html).toContain('aria-disabled="true"');
+    expect(html).toContain('data-slot="app-shell-lock-notice"');
+    expect(html).toContain(DEFAULT_CAPTURE_LOCK_NOTICE);
+    expect(html).toContain('data-slot="app-shell-leave-room-button"');
+    expect(html).toContain("Rời phòng");
+    expect(html).not.toContain('href="/gallery"');
+    expect(html).not.toContain('href="/studio"');
+    expect(html).not.toMatch(/#[0-9a-fA-F]{3,8}/);
   });
 
   test("renders user avatar menu trigger instead of login CTA when user is provided", () => {

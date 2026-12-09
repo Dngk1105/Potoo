@@ -100,12 +100,18 @@ export {
 export {
   AppShell,
   DEFAULT_APP_SHELL_NAV_ITEMS,
+  DEFAULT_CAPTURE_LOCK_NOTICE,
+  RoomNavigationLockContext,
   getUserInitials,
+  isActiveRoomCapturePath,
   isNavHrefActive,
+  useRoomNavigationLock,
   type AppShellNavIcon,
   type AppShellNavItem,
   type AppShellProps,
   type AppShellUser,
+  type RoomNavigationLockConfig,
+  type RoomNavigationLockContextValue,
 } from "./app-shell";
 export { EmptyState, type EmptyStateProps, type EmptyStateTone } from "./empty-state";
 export {

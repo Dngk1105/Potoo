@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { createSupabaseServerAuthClient } from "@/core/adapters";
 
-const PROTECTED_ROUTE_PREFIXES = ["/room", "/gallery", "/profile", "/account"] as const;
+const PROTECTED_ROUTE_PREFIXES = ["/room", "/gallery", "/studio", "/profile", "/account"] as const;
 const AUTH_ROUTE_PREFIXES = ["/login", "/register"] as const;
 
 function matchesRoutePrefix(pathname: string, prefixes: readonly string[]): boolean {

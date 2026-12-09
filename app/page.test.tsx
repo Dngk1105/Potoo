@@ -10,9 +10,10 @@ describe("app/page.tsx (Minimal Monochrome HomePage)", () => {
     expect(html).toContain('data-slot="home-page"');
     expect(html).not.toContain('data-slot="archive-lobby-hub"');
     expect(html).toContain("Phô tô bút");
-    expect(html).toContain("Chọn khung ảnh");
-    expect(html).toContain("Chụp ảnh");
-    expect(html).toContain("Tải về máy");
+    expect(html).toContain("Tối đa 4 người");
+    expect(html).toContain("Vào lobby");
+    expect(html).toContain("Chọn khung");
+    expect(html).toContain("Chỉnh ảnh riêng");
     expect(html).toContain('data-slot="home-enter-room-cta"');
     expect(html).toContain('href="/room"');
 

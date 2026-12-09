@@ -20,20 +20,23 @@ export const metadata: Metadata = {
 const INTRO_STEPS = [
   {
     number: "01",
-    title: "Chọn khung ảnh",
-    description: "Host chọn bố cục strip và đồng bộ tức thời tới toàn bộ thành viên trong room.",
+    title: "Vào lobby & Duyệt",
+    description:
+      "Tạo room tối đa 4 người, mời bạn qua mã PIN hoặc QR, host duyệt vào lobby và báo READY.",
     icon: Frame,
   },
   {
     number: "02",
-    title: "Chụp ảnh",
-    description: "Video call lưới đối xứng tối đa 8 người, đếm ngược chung một nhịp theo host.",
+    title: "Chọn khung & Chụp ảnh",
+    description:
+      "Host chọn frame 2, 3, 4, 6 hoặc 8 slot theo số người trong lobby và đếm ngược chụp đồng bộ.",
     icon: Camera,
   },
   {
     number: "03",
-    title: "Tải về máy",
-    description: "Xem trước strip thành phẩm, đổi nhanh bố cục khung và tải ảnh độ nét cao.",
+    title: "Lưu & Chỉnh ảnh riêng",
+    description:
+      "Lưu bản nháp strip vào Thư viện ảnh, sau đó tự chỉnh khung, bộ lọc, sticker và xuất PNG.",
     icon: Download,
   },
 ] as const;
@@ -48,15 +51,15 @@ export default function HomePage() {
         data-slot="home-hero"
         className="mx-auto flex max-w-2xl flex-col items-center gap-5 text-center"
       >
-        <Badge variant="outline">Photobooth online · Tối đa 8 người</Badge>
+        <Badge variant="outline">Photobooth online · Tối đa 4 người</Badge>
 
         <h1 className="font-display text-4xl leading-tight font-bold tracking-tight text-foreground sm:text-5xl">
           Phô tô bút
         </h1>
 
         <p className="max-w-xl text-sm leading-relaxed text-muted-foreground sm:text-base">
-          Photobooth trực tuyến tối giản cho nhóm bạn: tạo room chụp đơn, chụp đôi hoặc chụp nhóm,
-          đếm ngược đồng bộ theo nhịp host và lưu strip kỷ niệm ngay trên trình duyệt.
+          Photobooth trực tuyến tối giản cho nhóm bạn: tạo room tối đa 4 người, phòng chờ duyệt vào
+          lobby, đếm ngược đồng bộ theo nhịp host và tự chỉnh strip kỷ niệm trong Thư viện ảnh.
         </p>
 
         <div className="pt-2">
