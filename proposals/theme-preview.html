@@ -1,0 +1,263 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Xem trước theme - Phô tô bút</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;600;700;800&family=Pacifico&family=Patrick+Hand&display=swap&subset=vietnamese" rel="stylesheet">
+<style>
+  *{box-sizing:border-box}
+  body{margin:0;font:16px/1.5 Montserrat,system-ui,sans-serif;color:#111;background:#fff}
+  main{max-width:1120px;margin:0 auto;padding:24px 20px 56px}
+  h1{font-size:1.6rem;line-height:1.2;margin:0 0 4px;font-weight:700}
+  .lead{margin:0 0 20px;color:#52525b;max-width:65ch}
+  button{font:inherit;cursor:pointer;min-height:44px}
+  button:focus-visible{outline:3px solid #2563eb;outline-offset:2px}
+  .setup{display:flex;flex-wrap:wrap;gap:16px 32px;margin-bottom:20px}
+  .field>span{display:block;font-size:.85rem;font-weight:600;margin-bottom:6px}
+  .opts{display:flex;flex-wrap:wrap;gap:6px}
+  .opt{border:1px solid #d4d4d8;background:#fff;color:#111;border-radius:8px;padding:0 14px;font-weight:500}
+  .opt[aria-pressed=true]{background:#111;color:#fff;border-color:#111}
+  .opt:disabled{color:#a1a1aa;background:#f4f4f5;cursor:not-allowed;text-decoration:line-through}
+  .rule{margin:0 0 16px;font-size:.95rem}
+  .booth{--bg:#123;--ink:#fff;--acc:#f00;--accInk:#fff;--tile:#0003;--display:Montserrat;
+    background:var(--bg);color:var(--ink);border-radius:16px;overflow:hidden;transition:background .35s,color .35s}
+  .tabs{display:flex;flex-wrap:wrap;gap:4px;padding:12px 16px 0}
+  .tab{border:0;background:none;color:inherit;padding:0 14px;font-weight:600;border-radius:8px;opacity:.75}
+  .tab[aria-pressed=true]{background:var(--tile);opacity:1}
+  .view{padding:20px;min-height:560px;display:grid;align-items:center}
+  .cta{border:0;border-radius:999px;background:var(--acc);color:var(--accInk);font-weight:700;padding:0 26px;min-height:50px}
+  .ghost{border:1.5px solid currentColor;border-radius:999px;background:none;color:inherit;font-weight:600;padding:0 18px}
+  .display{font-family:var(--display),Montserrat,sans-serif;line-height:1.15;margin:0}
+  .intro{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,.8fr);gap:32px;align-items:center}
+  .intro .display{font-size:clamp(2.2rem,5vw,3.4rem)}
+  .intro p{max-width:46ch}
+  .facts{display:flex;flex-wrap:wrap;gap:6px 22px;margin:16px 0 22px;font-weight:600}
+  .poster svg,.strip svg{display:block;max-width:100%;max-height:560px;margin:0 auto;filter:drop-shadow(0 14px 30px #0005)}
+  .tiles{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;max-width:760px;margin:0 auto;width:100%}
+  .tiles.one{grid-template-columns:1fr;max-width:480px}
+  .tile{position:relative;border:0;padding:0;border-radius:12px;overflow:hidden;background:var(--tile);color:inherit;aspect-ratio:16/10;display:block;width:100%;text-align:left}
+  .tile svg{position:absolute;inset:0;width:100%;height:100%}
+  .tag{position:absolute;left:10px;bottom:10px;background:#000b;color:#fff;border-radius:999px;padding:3px 12px;font-size:.85rem;font-weight:600}
+  .tag.ok{background:#15803d}
+  .lobby{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,300px);gap:28px;align-items:start}
+  .lobby .plan svg{display:block;width:100%!important;height:auto!important;max-height:480px}
+  .hint{margin:10px 0 0;font-size:.95rem;text-align:center}
+  svg [data-slot]{cursor:pointer} svg [data-slot]:focus-visible{outline:3px solid var(--acc)}
+  .bar{display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:12px;margin-top:18px}
+  .shoot{position:relative}
+  .pose{text-align:center;margin-bottom:14px}
+  .pose .display{font-size:clamp(1.5rem,3.6vw,2.2rem)}
+  .count{position:absolute;inset:0;display:grid;place-items:center;pointer-events:none;font:800 9rem/1 var(--display),Montserrat;color:#fff;text-shadow:0 4px 30px #000a}
+  .flash{position:absolute;inset:0;background:#fff;opacity:0;pointer-events:none;border-radius:12px}
+  .flash.on{animation:fl .45s}
+  @keyframes fl{0%{opacity:.95}100%{opacity:0}}
+  .strip{display:grid;grid-template-columns:minmax(0,1fr) 250px;gap:28px;align-items:center}
+  .toggles{display:grid;gap:8px}
+  .toggles label{display:flex;gap:10px;align-items:center;min-height:44px;font-weight:600}
+  .toggles input{width:20px;height:20px;accent-color:var(--acc)}
+  dialog{border:0;border-radius:14px;padding:24px;max-width:400px;color:#111}
+  dialog::backdrop{background:#0009}
+  dialog h2{margin:0 0 8px;font-size:1.2rem} dialog ul{padding-left:20px;margin:8px 0 18px}
+  dialog .row{display:flex;gap:8px;justify-content:flex-end}
+  dialog .opt{min-width:96px}
+  .primary{background:#111;color:#fff}
+  @media(max-width:760px){.intro,.strip,.lobby{grid-template-columns:1fr}.view{padding:16px}}
+  @media(prefers-reduced-motion:reduce){.flash.on{animation:none}.booth{transition:none}}
+</style>
+</head>
+<body>
+<main>
+  <h1>Xem trước theme</h1>
+  <p class="lead">Đổi theme, số người, mode rồi bấm qua bốn màn. Hình người là hình minh hoạ, bố cục màn hình do Quân quyết.</p>
+
+  <div class="setup">
+    <div class="field"><span>Theme</span><div class="opts" id="oTheme"></div></div>
+    <div class="field"><span>Số người</span><div class="opts" id="oN"></div></div>
+    <div class="field"><span>Mode</span><div class="opts" id="oMode"></div></div>
+    <div class="field"><span>Frame</span><div class="opts" id="oFrame"></div></div>
+    <div class="field" id="fScene"><span>Cảnh nền (chỉ mode chung một slot)</span><div class="opts" id="oScene"></div></div>
+    <div class="field"><span>Âm thanh</span><div class="opts" id="oSound"></div></div>
+  </div>
+  <p class="rule" id="rule" aria-live="polite"></p>
+
+  <section class="booth" id="booth">
+    <div class="tabs" id="tabs"></div>
+    <div class="view" id="view"></div>
+  </section>
+</main>
+
+<dialog id="dlg"></dialog>
+
+<script>
+const THEMES = {
+  xmas: { name:'Giáng sinh', bg:'#123a2c', ink:'#fdf6e6', acc:'#d63a32', accInk:'#fff', tile:'#ffffff1f', font:'Pacifico',
+    pitch:'Tuyết rơi, mũ đỏ và bốn cái áo len xấu nhất năm.', paper:'#fdf6e6', paperInk:'#8f1f1a', radius:18, tilt:0, filterName:'Ấm',
+    filter:'sepia(.35) saturate(1.25)', acc2:'Mũ Noel', poses:['Tay làm sừng tuần lộc','Thổi tuyết vào camera','Ôm món quà vô hình','Tay trái tim'] },
+  class: { name:'Kỷ yếu', bg:'#cfe5fb', ink:'#16305c', acc:'#f5c52b', accInk:'#16305c', tile:'#16305c1c', font:'Patrick Hand',
+    pitch:'Tiết cuối cùng của năm cuối cùng. Cô chưa vào lớp.', paper:'#fffdf5', paperInk:'#1d4ed8', radius:3, tilt:1.6, filterName:'Phim cũ',
+    filter:'contrast(.92) saturate(.75) brightness(1.08)', acc2:'Mũ tốt nghiệp', poses:['Giơ tay phát biểu','Ngủ gật trong lớp','Tung mũ lên trời','Nói chuyện riêng'] },
+  neon: { name:'Đêm neon', bg:'#150c34', ink:'#f4efff', acc:'#ff3d9a', accInk:'#1a0620', tile:'#ffffff17', font:'Montserrat',
+    pitch:'Hai giờ sáng, đèn chưa tắt, nhạc chưa dừng.', paper:'#0d0722', paperInk:'#2de2e6', radius:0, tilt:0, filterName:'Đèn tím',
+    filter:'hue-rotate(-28deg) saturate(1.5) contrast(1.1)', acc2:'Kính mát', poses:['Chỉ tay lên trời','Che một bên mắt','Ngầu, không cười','Bắn tim'] }
+};
+const NAMES=['An','Bình','Chi','Dương'], SKIN=['#f3c9a5','#e8b48c','#f6d3b5','#dba680'],
+  HAIR=['#2a1c17','#4b2e20','#171419','#6b3a22'], SHIRT=['#e4572e','#3a86c8','#f2b134','#6a8f5b'], WALL=['#f2d8cf','#d5e4f0','#f4e8c6','#d9e6d2'];
+const S={theme:'xmas',n:4,mode:'own',frame:8,tab:'intro',sound:false,filter:true,acc:true,text:true,
+  st:['ok','ok','wait','studio'],shot:0,run:0,scenes:'one',map:[0,1,2,3,4,5,6,7],pick:null};
+const $=id=>document.getElementById(id), T=()=>THEMES[S.theme];
+const valid=f=>S.mode==='group'||f%S.n===0, rounds=()=>S.mode==='group'?S.frame:S.frame/S.n;
+
+// --- illustration: one person, drawn around x=0, feet at y=0, about 200 tall ---
+function arms(p,skin){
+  const s=`stroke="${skin}" stroke-width="17" stroke-linecap="round" fill="none"`;
+  return ['M-46 -62 Q-80 -110 -52 -168 M46 -62 Q80 -110 52 -168','M-46 -62 Q-72 -92 -26 -104 M46 -62 Q72 -92 26 -104',
+    'M-46 -62 Q-86 -30 -20 -26 M46 -62 Q86 -30 20 -26','M-46 -62 Q-104 -150 -8 -216 M46 -62 Q104 -150 8 -216'][p%4]
+    .split(' M').map((d,i)=>`<path d="${i?'M':''}${d}" ${s}/>`).join('');
+}
+function hat(){
+  if(S.theme==='xmas') return '<path d="M-44 -168 Q-30 -232 34 -222 Q66 -216 62 -186 Q40 -200 42 -168Z" fill="#d63a32"/><rect x="-50" y="-176" width="100" height="20" rx="10" fill="#fff"/><circle cx="62" cy="-182" r="13" fill="#fff"/>';
+  if(S.theme==='class') return '<path d="M0 -216 L72 -190 L0 -166 L-72 -190Z" fill="#1b2a4a"/><path d="M-36 -178 V-160 Q0 -144 36 -160 V-178 L0 -166Z" fill="#26396a"/><path d="M60 -190 V-156" stroke="#f5c52b" stroke-width="5"/>';
+  return '<path d="M-42 -146 H42 V-136 Q40 -114 20 -114 Q4 -114 0 -134 Q-4 -114 -20 -114 Q-40 -114 -42 -136Z" fill="#0b0b12"/><path d="M-32 -140 l14 0 l-10 18Z" fill="#2de2e6" opacity=".7"/>';
+}
+function person(i,pose,x,y,k,withAcc){
+  return `<g transform="translate(${x} ${y}) scale(${k})">
+    <path d="M-66 20 V-38 Q-64 -82 0 -82 Q64 -82 66 -38 V20Z" fill="${SHIRT[i]}"/>
+    <rect x="-13" y="-100" width="26" height="28" fill="${SKIN[i]}"/>
+    <circle cx="0" cy="-134" r="${i%2?50:46}" fill="${HAIR[i]}"/>
+    ${i%2?`<path d="M-50 -134 V-74 H-30 V-134Z M50 -134 V-74 H30 V-134Z" fill="${HAIR[i]}"/>`:''}
+    <ellipse cx="0" cy="-126" rx="36" ry="39" fill="${SKIN[i]}"/>
+    <path d="M-37 -136 Q0 -182 37 -136 Q10 -156 -37 -136Z" fill="${HAIR[i]}"/>
+    <circle cx="-14" cy="-126" r="4.5" fill="#1d1512"/><circle cx="14" cy="-126" r="4.5" fill="#1d1512"/>
+    <path d="M-13 -108 Q0 -94 13 -108" stroke="#8a3f34" stroke-width="5" fill="none" stroke-linecap="round"/>
+    <circle cx="-25" cy="-112" r="7" fill="#e88a7a" opacity=".45"/><circle cx="25" cy="-112" r="7" fill="#e88a7a" opacity=".45"/>
+    ${withAcc?hat():''}${arms(pose,SKIN[i])}</g>`;
+}
+function scene(v){
+  if(S.theme==='xmas') return `<rect width="400" height="300" fill="${v?'#a9d3ee':'#1d3f63'}"/><circle cx="325" cy="60" r="28" fill="${v?'#ffd55e':'#fdf1c9'}"/>
+    <path d="M40 250 L90 110 L140 250Z M280 250 L335 90 L390 250Z M150 250 L185 160 L220 250Z" fill="#174a37"/><path d="M0 240 Q200 205 400 240 V300 H0Z" fill="#f3f8fc"/>
+    ${[[30,40],[90,70],[150,30],[210,90],[260,40],[370,120],[60,150],[240,150]].map(([x,y])=>`<circle cx="${x}" cy="${y}" r="4" fill="#fff"/>`).join('')}`;
+  if(S.theme==='class'&&v) return `<rect width="400" height="300" fill="#a8d4f2"/><rect x="40" y="70" width="320" height="150" fill="#f3d27a"/><path d="M25 74 L200 20 L375 74Z" fill="#b5473c"/>${[70,140,230,300].map(x=>`<rect x="${x}" y="110" width="36" height="48" fill="#fff"/>`).join('')}<rect y="220" width="400" height="80" fill="#7fb069"/>`;
+  if(S.theme==='class') return `<rect width="400" height="300" fill="#e9dcc0"/><rect x="30" y="24" width="340" height="170" fill="#8a5a33"/><rect x="42" y="36" width="316" height="146" fill="#2f5d4b"/>
+    <text x="200" y="92" text-anchor="middle" font-family="Patrick Hand" font-size="34" fill="#f2f5ee">12A1 mãi đỉnh</text><rect y="250" width="400" height="50" fill="#b98350"/>`;
+  return `<rect width="400" height="300" fill="${v?'#062a3a':'#1b0f45'}"/><circle cx="200" cy="170" r="92" fill="${v?'#ffb03a':'#ff3d9a'}"/><path d="M0 170 H400 M0 190 H400 M0 212 H400" stroke="#1b0f45" stroke-width="9"/>
+    <path d="M0 230 H400 V300 H0Z" fill="#0d0722"/><path d="M0 250 H400 M0 275 H400 M200 230 L60 300 M200 230 L340 300 M200 230 V300" stroke="#2de2e6" stroke-width="2"/>
+    <path d="M20 230 V120 H60 V230 M70 230 V80 H100 V230 M310 230 V100 H345 V230 M355 230 V140 H390 V230" fill="#2a1767"/>`;
+}
+// Photo drawn in a 400x300 box; own mode = one person, group mode = everyone on the shared scene.
+function photo(who,pose,o){
+  const f=o.filter?`style="filter:${T().filter}"`:'';
+  if(who==='all'){
+    const k=[1.15,1.05,.92,.8][S.n-1];
+    return `<g ${f}>${scene(S.scenes==='many'&&pose%2)}${Array.from({length:S.n},(_,i)=>person(i,pose+i,400*(i+1)/(S.n+1),296,k,o.acc)).join('')}</g>`;
+  }
+  return `<g ${f}><rect width="400" height="300" fill="${WALL[who]}"/>${person(who,pose,200,298,1.2,o.acc)}</g>`;
+}
+const svgPhoto=(who,pose,o)=>`<svg viewBox="0 0 400 300" preserveAspectRatio="xMidYMid slice" aria-hidden="true">${photo(who,pose,o)}</svg>`;
+
+function strip(filled,o){
+  const t=T(),n=S.frame,cols=n<=3?1:2,rows=Math.ceil(n/cols),w=cols===1?400:260,h=w*.75,p=34,g=18;
+  const W=p*2+cols*w+(cols-1)*g, top=66, H=top+rows*h+(rows-1)*g+(o.text?118:40);
+  let out=`<rect width="${W}" height="${H}" fill="${t.paper}"/>`;
+  if(S.theme==='xmas') for(let x=14;x<W;x+=30) out+=`<circle cx="${x}" cy="${x/30%2<1?20:28}" r="7" fill="${['#d63a32','#1f7a4d','#e3b23c'][(x/30|0)%3]}"/>`;
+  if(S.theme==='class') for(let y=30;y<H;y+=26) out+=`<path d="M0 ${y} H${W}" stroke="#bcd4f2" stroke-width="1.5"/>`;
+  if(S.theme==='neon') out+=`<rect x="8" y="8" width="${W-16}" height="${H-16}" fill="none" stroke="#ff3d9a" stroke-width="4"/><rect x="16" y="16" width="${W-32}" height="${H-32}" fill="none" stroke="#2de2e6" stroke-width="1.5"/>`;
+  for(let i=0;i<n;i++){
+    const x=p+(i%cols)*(w+g), y=top+Math.floor(i/cols)*(h+g), k=S.map[i], r=S.mode==='group'?k:Math.floor(k/S.n), who=S.mode==='group'?'all':k%S.n;
+    const tilt=t.tilt*(i%2?1:-1);
+    const label=who==='all'?'Cả nhóm':NAMES[who];
+    out+=`<g data-slot="${i}" ${o.edit?`tabindex="0" role="button" aria-label="Slot ${i+1}: ${label}, round ${r+1}"`:''} transform="rotate(${tilt} ${x+w/2} ${y+h/2})"><clipPath id="c${i}"><rect x="${x}" y="${y}" width="${w}" height="${h}" rx="${t.radius}"/></clipPath>
+      <rect x="${x}" y="${y}" width="${w}" height="${h}" rx="${t.radius}" fill="${t.paperInk}" opacity=".14"/>
+      ${k<filled?`<g clip-path="url(#c${i})"><g transform="translate(${x} ${y}) scale(${w/400})">${photo(who,r+(who==='all'?0:who),o)}</g></g>`:`<text x="${x+w/2}" y="${y+h/2}" text-anchor="middle" font-size="30" font-weight="700" font-family="Montserrat" fill="${t.paperInk}">${label}</text><text x="${x+w/2}" y="${y+h/2+32}" text-anchor="middle" font-size="22" font-family="Montserrat" fill="${t.paperInk}">round ${r+1}</text>`}
+      ${o.edit&&S.pick===i?`<rect x="${x+3}" y="${y+3}" width="${w-6}" height="${h-6}" rx="${t.radius}" fill="none" stroke="${t.acc}" stroke-width="9"/>`:''}</g>`;
+  }
+  if(o.text) out+=`<text x="${W/2}" y="${H-62}" text-anchor="middle" font-family="${t.font}" font-weight="${S.theme==='neon'?800:400}" font-size="${cols===1?34:40}" fill="${t.paperInk}">${t.name} có ${S.n} đứa</text>
+    <text x="${W/2}" y="${H-30}" text-anchor="middle" font-family="Montserrat" font-weight="600" font-size="17" fill="${t.paperInk}">10.12.2026</text>`;
+  return `<svg viewBox="0 0 ${W} ${H}" style="height:min(560px,70vh);width:auto" role="img" aria-label="Strip ${t.name}, ${n} slot">${out}</svg>`;
+}
+
+// --- sound: one voice per theme ---
+let ac;
+function beep(last){
+  if(!S.sound) return;
+  ac=ac||new AudioContext(); const o=ac.createOscillator(),g=ac.createGain(),t=ac.currentTime;
+  const v={xmas:['sine',988,1319,.7],class:['square',392,784,.22],neon:['sawtooth',220,440,.35]}[S.theme];
+  o.type=v[0];o.frequency.value=last?v[2]:v[1];g.gain.setValueAtTime(.12,t);g.gain.exponentialRampToValueAtTime(.001,t+v[3]);
+  o.connect(g).connect(ac.destination);o.start(t);o.stop(t+v[3]);
+}
+
+const wait=ms=>new Promise(r=>setTimeout(r,ms));
+async function runSession(){
+  const id=++S.run, per=S.mode==='group'?1:S.n; S.shot=0; S.tab='shoot'; draw();
+  for(let r=0;r<rounds();r++){
+    $('poseText').textContent=T().poses[r%4]; $('roundText').textContent=`Round ${r+1} / ${rounds()}`; drawTiles(r);
+    await wait(700); if(id!==S.run) return;
+    for(let c=3;c>0;c--){ $('count').textContent=c; beep(false); await wait(650); if(id!==S.run) return; }
+    $('count').textContent=''; beep(true); $('flash').classList.remove('on'); void $('flash').offsetWidth; $('flash').classList.add('on');
+    S.shot+=per; await wait(500); if(id!==S.run) return;
+  }
+  S.tab='strip'; draw();
+}
+function drawTiles(r){
+  const o={filter:S.filter,acc:S.acc};
+  $('tiles').innerHTML=Array.from({length:S.n},(_,i)=>`<div class="tile">${svgPhoto(i,r+i,o)}<span class="tag">${NAMES[i]}</span></div>`).join('');
+}
+
+const VIEWS={
+  intro(){const t=T();return `<div class="intro"><div><p style="margin:0 0 8px;font-weight:600">An mời bạn vào booth</p>
+    <h2 class="display">${t.name}</h2><p>${t.pitch}</p>
+    <div class="facts"><span>Frame ${S.frame} slot</span><span>${rounds()} round</span><span>${S.mode==='group'?'Chung một slot':'Mỗi người một slot'}</span><span>${t.acc2}</span><span>Filter ${t.filterName}</span></div>
+    <button class="cta" data-go="lobby">Vào lobby</button></div><div class="poster">${strip(S.frame,S)}</div></div>`},
+  lobby(){return `<div class="lobby"><div><div class="tiles ${S.n===1?'one':''}">${Array.from({length:S.n},(_,i)=>{const s=S.st[i];
+    return `<button class="tile" data-st="${i}" title="Bấm để đổi trạng thái">${svgPhoto(i,i+1,{filter:S.filter,acc:S.acc})}<span class="tag ${s==='ok'?'ok':''}">${NAMES[i]} · ${{ok:'READY',wait:'Chưa READY',studio:'Đang ở studio'}[s]}</span></button>`}).join('')}</div>
+    <div class="bar"><button class="cta" id="start">Bắt đầu session</button><span>Bấm vào từng người để đổi trạng thái</span></div></div>
+    <div class="plan">${strip(0,{...S,edit:true})}<p class="hint">Host bấm hai slot để đổi chỗ</p></div></div>`},
+  shoot(){return `<div class="shoot"><div class="pose"><p style="margin:0;font-weight:600" id="roundText">Round 1 / ${rounds()}</p><h2 class="display" id="poseText">${T().poses[0]}</h2></div>
+    <div style="position:relative;max-width:760px;margin:0 auto"><div class="tiles ${S.n===1?'one':''}" id="tiles"></div><div class="count" id="count"></div><div class="flash" id="flash"></div></div>
+    <div class="bar"><button class="cta" id="play">Chạy thử một session</button></div></div>`},
+  strip(){return `<div class="strip"><div>${strip(S.frame,{...S,edit:true})}<p class="hint">Bấm hai slot để đổi chỗ, chỉ đổi trên bản của bạn</p></div><div><h2 class="display" style="font-size:1.7rem;margin-bottom:10px">Strip xong rồi</h2>
+    <div class="toggles"><label><input type="checkbox" data-t="filter" ${S.filter?'checked':''}> Filter ${T().filterName}</label>
+    <label><input type="checkbox" data-t="acc" ${S.acc?'checked':''}> ${T().acc2}</label>
+    <label><input type="checkbox" data-t="text" ${S.text?'checked':''}> Chữ trên strip</label></div>
+    <div class="bar" style="justify-content:flex-start"><button class="cta">Lưu</button><button class="ghost" data-go="lobby">Về lobby</button></div></div></div>`}
+};
+function opts(el,list,cur,fn,dis){ el.innerHTML=''; list.forEach(([v,l])=>{const b=document.createElement('button');b.className='opt';b.textContent=l;b.setAttribute('aria-pressed',v===cur);
+  if(dis&&dis(v)) b.disabled=true; b.onclick=()=>{S.run++;fn(v);fix();draw()}; el.append(b)}) }
+function fix(){ if(!valid(S.frame)) S.frame=[8,6,4,3].find(valid); const key=[S.n,S.mode,S.frame].join(); if(key!==S.key){S.key=key;resetMap()} }
+function resetMap(){ S.map=Array.from({length:S.frame},(_,i)=>i); S.pick=null }
+function pickSlot(i){ if(S.pick===null) S.pick=i; else { [S.map[S.pick],S.map[i]]=[S.map[i],S.map[S.pick]]; S.pick=null } draw() }
+function draw(){
+  const t=T(),b=$('booth').style; b.setProperty('--bg',t.bg);b.setProperty('--ink',t.ink);b.setProperty('--acc',t.acc);b.setProperty('--accInk',t.accInk);b.setProperty('--tile',t.tile);b.setProperty('--display',`"${t.font}"`);
+  opts($('oTheme'),Object.entries(THEMES).map(([k,v])=>[k,v.name]),S.theme,v=>S.theme=v);
+  opts($('oN'),[1,2,3,4].map(x=>[x,String(x)]),S.n,v=>S.n=v);
+  opts($('oMode'),[['own','Mỗi người một slot'],['group','Chung một slot']],S.mode,v=>S.mode=v);
+  opts($('oFrame'),[3,4,6,8].map(x=>[x,x+' slot']),S.frame,v=>S.frame=v,v=>!valid(v));
+  $('fScene').hidden=S.mode!=='group'; opts($('oScene'),[['one','Một cảnh'],['many','Mỗi slot một cảnh']],S.scenes,v=>S.scenes=v);
+  opts($('oSound'),[[false,'Tắt'],[true,'Bật']],S.sound,v=>S.sound=v);
+  $('rule').textContent=S.mode==='group'?`Chung một slot: ${S.frame} slot thì chụp ${S.frame} round, mỗi round cả ${S.n} người vào một slot.`
+    :`Mỗi người một slot: ${S.frame} slot chia ${S.n} người thì chụp ${rounds()} round.`;
+  $('tabs').innerHTML=[['intro','Giới thiệu booth'],['lobby','Lobby'],['shoot','Đang chụp'],['strip','Strip']].map(([k,l])=>`<button class="tab" data-go="${k}" aria-pressed="${S.tab===k}">${l}</button>`).join('');
+  $('view').innerHTML=VIEWS[S.tab](); if(S.tab==='shoot') drawTiles(0);
+}
+function start(){
+  const bad=Array.from({length:S.n},(_,i)=>i).filter(i=>S.st[i]!=='ok'), d=$('dlg');
+  d.innerHTML=bad.length?`<h2>Chưa bắt đầu được</h2><p style="margin:0">Còn ${bad.length} người chưa READY:</p><ul>${bad.map(i=>`<li>${NAMES[i]}${S.st[i]==='studio'?', đang ở studio':''}</li>`).join('')}</ul><div class="row"><button class="opt" data-x>Đóng</button><button class="opt primary" data-x>Nhắc họ</button></div>`
+    :`<h2>Bắt đầu session?</h2><p>${T().name}, ${S.frame} slot, ${rounds()} round. Chụp liền mạch, không dừng giữa chừng.</p><div class="row"><button class="opt" data-x>Chưa</button><button class="opt primary" data-x data-run>Bắt đầu</button></div>`;
+  d.showModal();
+}
+document.addEventListener('keydown',e=>{const g=e.target.closest&&e.target.closest('[data-slot][tabindex]'); if(g&&(e.key==='Enter'||e.key===' ')){e.preventDefault();pickSlot(+g.dataset.slot)}});
+document.addEventListener('click',e=>{
+  const g=e.target.closest('[data-slot][tabindex]'); if(g) return pickSlot(+g.dataset.slot);
+  const b=e.target.closest('button'); if(!b) return;
+  if(b.dataset.go){S.run++;S.tab=b.dataset.go;draw()}
+  else if(b.dataset.st){const i=+b.dataset.st,o=['ok','wait','studio'];S.st[i]=o[(o.indexOf(S.st[i])+1)%3];draw()}
+  else if(b.id==='start') start();
+  else if(b.id==='play') runSession();
+  else if('x' in b.dataset){$('dlg').close(); if('run' in b.dataset) runSession()}
+});
+document.addEventListener('change',e=>{const k=e.target.dataset.t; if(k){S[k]=e.target.checked;draw()}});
+draw();
+</script>
+</body>
+</html>
