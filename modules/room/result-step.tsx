@@ -1,7 +1,16 @@
 "use client";
 
 import * as React from "react";
-import { Check, Crown, Download, RotateCcw, Share2 } from "lucide-react";
+import {
+  Camera,
+  CheckCircle2,
+  Images,
+  Loader2,
+  LogOut,
+  Save,
+  SlidersHorizontal,
+  Trash2,
+} from "lucide-react";
 import {
   Badge,
   Button,
@@ -16,53 +25,72 @@ import {
   DialogFooter,
   DialogHeader,
   DialogTitle,
-  cn,
 } from "@/core/ui";
-import { FrameLayoutThumbnail, StripPreview } from "./strip-preview";
+import { StripPreview } from "./strip-preview";
 import {
-  ROOM_FRAME_PRESETS,
+  canStartNextSession,
+  getRemainingSessions,
   type BoothEffectId,
   type CapturedShot,
-  type FrameLayoutKind,
   type RoomFramePreset,
   type RoomMode,
 } from "./types";
 
+export type SessionStripDecision = "pending" | "saved" | "discarded";
+
 export interface StripResultStepProps {
-  mode: RoomMode;
+  mode?: RoomMode;
   roomCode: string;
   activeFrame: RoomFramePreset;
   shots: readonly CapturedShot[];
   activeEffectId: BoothEffectId;
-  canSelectFrame?: boolean;
-  canRetake?: boolean;
-  onSelectFrame: (frameId: FrameLayoutKind) => void;
-  onDownload: () => void;
-  onShare: () => void;
-  onRetake: () => void;
-  isDownloading?: boolean;
+  canStartAnotherSession?: boolean;
+  completedSessions?: number;
+  maxSessions?: number | null;
+  stripDecision?: SessionStripDecision;
+  savedDraftId?: string | null;
+  isFinishing?: boolean;
+  onSaveDraft: () => void;
+  onDiscardStrip: () => void;
+  onStartNextSession: () => void;
+  onFinishToGallery: () => void;
+  onFinishToStudio: () => void;
 }
 
-/** Step 03: Preview finished strip on the left, quick 4-frame switcher (host-gated) and actions on the right. */
+/**
+ * Step 04 (Session Result):
+ * Each finished session produces 1 strip. Every user decides independently to
+ * "Lưu để chỉnh sau" (save draft to Gallery) or "Xóa luôn" (discard), then either
+ * capture the next session (within room maxSessions) or click "Kết thúc" to unlock
+ * AppShell and edit privately in Gallery/Studio.
+ */
 export function StripResultStep({
-  mode,
   roomCode,
   activeFrame,
   shots,
   activeEffectId,
-  canSelectFrame = true,
-  canRetake = true,
-  onSelectFrame,
-  onDownload,
-  onShare,
-  onRetake,
-  isDownloading = false,
+  canStartAnotherSession = true,
+  completedSessions = 1,
+  maxSessions = null,
+  stripDecision = "pending",
+  savedDraftId = null,
+  isFinishing = false,
+  onSaveDraft,
+  onDiscardStrip,
+  onStartNextSession,
+  onFinishToGallery,
+  onFinishToStudio,
 }: StripResultStepProps) {
-  const [retakeConfirmOpen, setRetakeConfirmOpen] = React.useState(false);
+  const [discardConfirmOpen, setDiscardConfirmOpen] = React.useState(false);
+
+  const withinSessionLimit = canStartNextSession(completedSessions, maxSessions);
+  const remainingSessions = getRemainingSessions(completedSessions, maxSessions);
+  const canHostCaptureNext = canStartAnotherSession && withinSessionLimit;
 
   return (
     <section
-      data-slot="room-step-download"
+      data-slot="room-step-result"
+      data-strip-decision={stripDecision}
       className="grid grid-cols-1 items-start gap-6 lg:grid-cols-12"
     >
       <div
@@ -72,171 +100,233 @@ export function StripResultStep({
         <div className="flex w-full max-w-sm items-center justify-between gap-2">
           <div>
             <p className="text-xs font-semibold tracking-wider text-muted-foreground uppercase">
-              Bước 03
+              Bước 04 · Phiên #{completedSessions}
             </p>
             <h1 className="font-display text-2xl font-bold tracking-tight text-foreground">
-              Xem trước &amp; tải về máy
+              Kết quả phiên chụp
             </h1>
           </div>
-          <Badge variant="secondary">Hoàn tất</Badge>
+          <Badge variant="secondary" data-slot="result-session-limit-badge">
+            {maxSessions === null
+              ? `Phiên #${completedSessions}`
+              : `${completedSessions}/${maxSessions} phiên`}
+          </Badge>
         </div>
 
-        <StripPreview
-          preset={activeFrame}
-          shots={shots}
-          effectId={activeEffectId}
-          roomCode={mode === "solo" ? null : roomCode}
-          caption="Phô tô bút"
-          size="full"
-        />
+        {stripDecision === "discarded" ? (
+          <Card className="w-full max-w-sm border-dashed">
+            <CardContent className="flex flex-col items-center justify-center gap-2 py-12 text-center text-muted-foreground">
+              <Trash2 className="size-8 opacity-60" aria-hidden="true" />
+              <p className="font-display text-base font-semibold text-foreground">
+                Đã xóa strip phiên này
+              </p>
+              <p className="text-xs">
+                Bản chụp này không được lưu vào Thư viện ảnh. Bạn có thể chụp phiên tiếp theo hoặc
+                bấm Kết thúc.
+              </p>
+            </CardContent>
+          </Card>
+        ) : (
+          <StripPreview
+            preset={activeFrame}
+            shots={shots}
+            effectId={activeEffectId}
+            roomCode={roomCode}
+            caption="Phô tô bút"
+            size="full"
+          />
+        )}
       </div>
 
       <div data-slot="result-actions-column" className="flex flex-col gap-5 lg:col-span-6">
-        <Card>
-          <CardHeader>
+        {/* Per-user save or discard decision */}
+        <Card data-slot="result-decision-card">
+          <CardHeader className="pb-3">
             <div className="flex flex-wrap items-center justify-between gap-2">
-              <CardTitle className="text-lg">Đổi nhanh mẫu frame</CardTitle>
-              {!canSelectFrame ? (
-                <Badge variant="outline">
-                  <Crown className="size-3.5 text-foreground" aria-hidden="true" />
-                  Đồng bộ theo host
+              <CardTitle className="text-lg">Lưu bản nháp cá nhân</CardTitle>
+              {stripDecision === "saved" ? (
+                <Badge variant="accent" data-slot="result-saved-badge">
+                  <CheckCircle2 className="size-3.5" aria-hidden="true" />
+                  Đã lưu vào Thư viện ảnh
                 </Badge>
-              ) : null}
+              ) : stripDecision === "discarded" ? (
+                <Badge variant="outline" data-slot="result-discarded-badge">
+                  Đã xóa luôn
+                </Badge>
+              ) : (
+                <Badge variant="outline">Chưa chọn</Badge>
+              )}
             </div>
             <CardDescription>
-              {canSelectFrame
-                ? "Thử lại 4 bố cục khung ảnh trên cùng bộ shot vừa chụp trước khi tải về."
-                : "Mẫu khung ảnh đang đồng bộ theo host (chỉ xem)."}
+              Mỗi người tự chọn giữ hoặc xóa strip vừa chụp. Chỉnh frame, bộ lọc và sticker diễn ra
+              riêng sau khi bấm <strong>Kết thúc</strong>.
             </CardDescription>
           </CardHeader>
 
-          <CardContent className="space-y-5">
-            <div data-slot="result-frame-grid" className="grid grid-cols-2 gap-3">
-              {ROOM_FRAME_PRESETS.map((preset) => {
-                const selected = preset.id === activeFrame.id;
-                return (
-                  <button
-                    key={preset.id}
-                    type="button"
-                    disabled={!canSelectFrame}
-                    aria-disabled={!canSelectFrame}
-                    aria-pressed={selected}
-                    data-slot="result-frame-option"
-                    data-frame-id={preset.id}
-                    data-selected={selected ? "true" : "false"}
-                    onClick={() => {
-                      if (!canSelectFrame) return;
-                      onSelectFrame(preset.id);
-                    }}
-                    className={cn(
-                      "flex min-h-11 cursor-pointer flex-col items-center gap-2 rounded-lg border p-3 text-center outline-none transition-colors",
-                      "focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background",
-                      "disabled:cursor-not-allowed disabled:opacity-75",
-                      selected
-                        ? "border-2 border-primary bg-card text-card-foreground"
-                        : "border-border bg-background text-foreground hover:border-foreground/40 hover:bg-secondary/40",
-                    )}
-                  >
-                    <div className="flex w-full items-center justify-between gap-1">
-                      <span className="font-display text-sm font-semibold">{preset.label}</span>
-                      {selected ? (
-                        <span
-                          aria-hidden="true"
-                          className="inline-flex size-5 items-center justify-center rounded-full bg-primary text-primary-foreground"
-                        >
-                          <Check className="size-3" />
-                        </span>
-                      ) : (
-                        <span className="text-xs text-muted-foreground">
-                          {preset.manifest.slots.length} slot
-                        </span>
-                      )}
-                    </div>
-                    <FrameLayoutThumbnail preset={preset} selected={selected} compact />
-                  </button>
-                );
-              })}
-            </div>
+          <CardContent className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+            <Button
+              type="button"
+              variant={stripDecision === "saved" ? "secondary" : "default"}
+              size="lg"
+              disabled={stripDecision === "saved" || stripDecision === "discarded"}
+              data-slot="result-save-draft-button"
+              onClick={onSaveDraft}
+            >
+              <Save className="size-4" aria-hidden="true" />
+              <span>{stripDecision === "saved" ? "Đã lưu bản nháp" : "Lưu để chỉnh sau"}</span>
+            </Button>
 
-            <div className="flex flex-col gap-2.5 border-t border-border pt-4">
+            <Button
+              type="button"
+              variant="outline"
+              size="lg"
+              disabled={stripDecision === "discarded"}
+              aria-haspopup="dialog"
+              data-slot="result-discard-button"
+              onClick={() => setDiscardConfirmOpen(true)}
+              className="text-destructive hover:bg-destructive/10 hover:text-destructive"
+            >
+              <Trash2 className="size-4" aria-hidden="true" />
+              <span>{stripDecision === "discarded" ? "Đã xóa luôn" : "Xóa luôn"}</span>
+            </Button>
+          </CardContent>
+        </Card>
+
+        {/* Next session or Finish flow */}
+        <Card data-slot="result-continue-card">
+          <CardHeader className="pb-3">
+            <CardTitle className="text-lg">Tiếp tục hoặc kết thúc phòng</CardTitle>
+            <CardDescription>
+              {maxSessions === null
+                ? "Phòng không giới hạn số phiên chụp. Chụp thêm phiên mới hoặc bấm Kết thúc để mở khóa Thư viện ảnh và Chỉnh ảnh."
+                : withinSessionLimit
+                  ? `Còn ${remainingSessions} phiên chụp trong giới hạn ${maxSessions} phiên của phòng.`
+                  : `Phòng đã chạm giới hạn tối đa ${maxSessions} phiên chụp. Hãy bấm Kết thúc để chỉnh ảnh riêng.`}
+            </CardDescription>
+          </CardHeader>
+
+          <CardContent className="space-y-3">
+            {canStartAnotherSession ? (
+              <div className="space-y-1.5">
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="lg"
+                  disabled={!canHostCaptureNext || isFinishing}
+                  data-slot="result-next-session-button"
+                  onClick={onStartNextSession}
+                  className="w-full"
+                >
+                  <Camera className="size-4" aria-hidden="true" />
+                  <span>
+                    {withinSessionLimit
+                      ? "Chụp phiên tiếp theo"
+                      : `Đã đạt giới hạn ${maxSessions} phiên`}
+                  </span>
+                </Button>
+                {!withinSessionLimit ? (
+                  <p
+                    data-slot="result-session-limit-reached-note"
+                    className="text-xs text-muted-foreground"
+                  >
+                    Phòng đã hoàn thành {completedSessions}/{maxSessions} phiên chụp tối đa.
+                  </p>
+                ) : null}
+              </div>
+            ) : (
+              <p className="rounded-md border border-border bg-secondary px-3 py-2 text-xs text-muted-foreground">
+                Host điều phối chụp phiên tiếp theo. Bạn có thể bấm <strong>Kết thúc</strong> bất cứ
+                lúc nào để mở khóa và tự chỉnh ảnh của mình.
+              </p>
+            )}
+
+            <div className="flex flex-col gap-2.5 border-t border-border pt-3">
               <Button
                 type="button"
                 variant="default"
                 size="lg"
-                disabled={isDownloading}
-                data-slot="result-download-button"
-                onClick={onDownload}
+                disabled={isFinishing}
+                data-slot="result-finish-session-button"
+                onClick={savedDraftId ? onFinishToStudio : onFinishToGallery}
                 className="w-full"
               >
-                <Download className="size-4" aria-hidden="true" />
-                <span>{isDownloading ? "Đang tạo ảnh…" : "Tải về"}</span>
+                {isFinishing ? (
+                  <Loader2 className="size-4 animate-spin" aria-hidden="true" />
+                ) : savedDraftId ? (
+                  <SlidersHorizontal className="size-4" aria-hidden="true" />
+                ) : (
+                  <LogOut className="size-4" aria-hidden="true" />
+                )}
+                <span>
+                  {isFinishing
+                    ? "Đang kết thúc phiên…"
+                    : savedDraftId
+                      ? "Kết thúc & Mở Chỉnh ảnh"
+                      : "Kết thúc"}
+                </span>
               </Button>
 
-              <div className={cn("grid grid-cols-1 gap-2.5", canRetake && "sm:grid-cols-2")}>
+              <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
                 <Button
                   type="button"
                   variant="secondary"
-                  size="lg"
-                  data-slot="result-share-button"
-                  onClick={onShare}
+                  size="sm"
+                  disabled={isFinishing}
+                  data-slot="result-finish-gallery-button"
+                  onClick={onFinishToGallery}
                 >
-                  <Share2 className="size-4" aria-hidden="true" />
-                  <span>Chia sẻ</span>
+                  <Images className="size-4" aria-hidden="true" />
+                  <span>Kết thúc → Thư viện ảnh</span>
                 </Button>
-
-                {canRetake ? (
-                  <Button
-                    type="button"
-                    variant="outline"
-                    size="lg"
-                    aria-haspopup="dialog"
-                    data-slot="result-retake-button"
-                    onClick={() => setRetakeConfirmOpen(true)}
-                  >
-                    <RotateCcw className="size-4" aria-hidden="true" />
-                    <span>Chụp lại tất cả</span>
-                  </Button>
-                ) : null}
+                <Button
+                  type="button"
+                  variant="secondary"
+                  size="sm"
+                  disabled={isFinishing}
+                  data-slot="result-finish-studio-button"
+                  onClick={onFinishToStudio}
+                >
+                  <SlidersHorizontal className="size-4" aria-hidden="true" />
+                  <span>Kết thúc → Chỉnh ảnh</span>
+                </Button>
               </div>
             </div>
           </CardContent>
         </Card>
       </div>
 
-      {canRetake ? (
-        <Dialog open={retakeConfirmOpen} onOpenChange={setRetakeConfirmOpen}>
-          <DialogContent data-slot="retake-confirm-dialog">
-            <DialogHeader>
-              <DialogTitle>Xác nhận chụp lại tất cả?</DialogTitle>
-              <DialogDescription>
-                Toàn bộ {shots.length} shot đã chụp sẽ bị xóa để bắt đầu lượt chụp mới. Thao tác này
-                không thể hoàn tác.
-              </DialogDescription>
-            </DialogHeader>
-            <DialogFooter>
-              <Button
-                type="button"
-                variant="outline"
-                data-slot="retake-cancel-button"
-                onClick={() => setRetakeConfirmOpen(false)}
-              >
-                Hủy
-              </Button>
-              <Button
-                type="button"
-                variant="destructive"
-                data-slot="retake-confirm-button"
-                onClick={() => {
-                  setRetakeConfirmOpen(false);
-                  onRetake();
-                }}
-              >
-                Xác nhận chụp lại
-              </Button>
-            </DialogFooter>
-          </DialogContent>
-        </Dialog>
-      ) : null}
+      <Dialog open={discardConfirmOpen} onOpenChange={setDiscardConfirmOpen}>
+        <DialogContent data-slot="discard-confirm-dialog">
+          <DialogHeader>
+            <DialogTitle>Xóa luôn strip phiên này?</DialogTitle>
+            <DialogDescription>
+              Strip vừa chụp sẽ không được lưu vào Thư viện ảnh. Thao tác này chỉ áp dụng trên máy
+              của bạn và không thể hoàn tác.
+            </DialogDescription>
+          </DialogHeader>
+          <DialogFooter>
+            <Button
+              type="button"
+              variant="outline"
+              data-slot="discard-cancel-button"
+              onClick={() => setDiscardConfirmOpen(false)}
+            >
+              Hủy
+            </Button>
+            <Button
+              type="button"
+              variant="destructive"
+              data-slot="discard-confirm-button"
+              onClick={() => {
+                setDiscardConfirmOpen(false);
+                onDiscardStrip();
+              }}
+            >
+              Xác nhận xóa luôn
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </section>
   );
 }

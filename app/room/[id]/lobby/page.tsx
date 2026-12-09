@@ -103,7 +103,7 @@ async function RoomLobbyContent({
   const rawRoomId = decodeURIComponent(id).trim();
   const queryModeParam = readSingleQueryParam(query.mode);
   const identity = readSingleQueryParam(query.identity);
-  const step = normalizeRoomFlowStep(readSingleQueryParam(query.step));
+  const stepParam = readSingleQueryParam(query.step);
   const frameParam = readSingleQueryParam(query.frame);
   const frameId = getRoomFramePreset(frameParam).id;
 
@@ -230,6 +230,9 @@ async function RoomLobbyContent({
   const syncedSettings = parseRoomSyncSettings(rawRoomSettings);
   const resolvedMode =
     syncedSettings.roomMode ?? (queryModeParam ? normalizeRoomMode(queryModeParam) : "group");
+  const resolvedStep = stepParam
+    ? normalizeRoomFlowStep(stepParam)
+    : (syncedSettings.flowStep ?? "lobby");
   const resolvedFrameId = frameParam
     ? frameId
     : getRoomFramePreset(syncedSettings.framePresetId).id;
@@ -247,7 +250,7 @@ async function RoomLobbyContent({
       initialRoomStatus={roomStatus}
       initialSessionId={sessionRes.data?.id ?? null}
       initialIdentity={identity}
-      initialStep={step}
+      initialStep={resolvedStep}
       initialFrameId={resolvedFrameId}
       initialRoomSettings={syncedSettings}
       initialRawRoomSettings={rawRoomSettings}

@@ -7,12 +7,13 @@ import type { BoothEffectId, CapturedShot, FrameLayoutKind, RoomFramePreset } fr
 
 function getGridClass(layout: FrameLayoutKind): string {
   switch (layout) {
-    case "grid-2x2":
+    case "slots-4":
+    case "slots-6":
+    case "slots-8":
       return "grid grid-cols-2 gap-2";
-    case "duo-2":
+    case "slots-2":
       return "flex flex-col gap-2.5";
-    case "vertical-3":
-    case "vertical-4":
+    case "slots-3":
     default:
       return "flex flex-col gap-2";
   }
@@ -20,13 +21,13 @@ function getGridClass(layout: FrameLayoutKind): string {
 
 function getSlotAspectClass(layout: FrameLayoutKind): string {
   switch (layout) {
-    case "grid-2x2":
+    case "slots-4":
       return "aspect-4/5";
-    case "duo-2":
+    case "slots-6":
+    case "slots-8":
       return "aspect-4/3";
-    case "vertical-3":
-      return "aspect-4/3";
-    case "vertical-4":
+    case "slots-2":
+    case "slots-3":
     default:
       return "aspect-4/3";
   }
@@ -71,7 +72,28 @@ export function FrameLayoutThumbnail({
   className,
 }: FrameLayoutThumbnailProps) {
   const slotCount = preset.manifest.slots.length;
-  const isGrid = preset.id === "grid-2x2";
+  const isGrid = preset.id === "slots-4" || preset.id === "slots-6" || preset.id === "slots-8";
+
+  const slotHeightClass =
+    preset.id === "slots-2"
+      ? compact
+        ? "h-5"
+        : "h-10"
+      : preset.id === "slots-3"
+        ? compact
+          ? "h-3.5"
+          : "h-6"
+        : preset.id === "slots-4"
+          ? compact
+            ? "aspect-square"
+            : "h-8"
+          : preset.id === "slots-6"
+            ? compact
+              ? "h-3"
+              : "h-5"
+            : compact
+              ? "h-2.5"
+              : "h-4";
 
   return (
     <div
@@ -91,19 +113,7 @@ export function FrameLayoutThumbnail({
             className={cn(
               "rounded-sm border transition-colors",
               selected ? "border-primary/50 bg-primary/10" : "border-border bg-secondary",
-              preset.id === "duo-2"
-                ? compact
-                  ? "h-5"
-                  : "h-10"
-                : isGrid
-                  ? compact
-                    ? "aspect-square"
-                    : "h-9"
-                  : compact
-                    ? "h-3"
-                    : preset.id === "vertical-3"
-                      ? "h-6"
-                      : "h-5",
+              slotHeightClass,
             )}
           />
         ))}

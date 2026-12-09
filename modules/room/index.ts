@@ -61,6 +61,8 @@ export {
   type VirtualCameraHandle,
   type VirtualCameraOptions,
 } from "./virtual-camera";
+export { LobbyStep, type LobbyStepProps } from "./lobby-step";
+export { WaitingRoomScreen, type WaitingRoomScreenProps } from "./waiting-room-screen";
 export { LobbyFrameStep, type LobbyFrameStepProps } from "./frame-step";
 export {
   BoothCaptureStep,
@@ -68,7 +70,11 @@ export {
   type BoothCaptureStepProps,
   type RemoteVideoAttachment,
 } from "./booth-step";
-export { StripResultStep, type StripResultStepProps } from "./result-step";
+export {
+  StripResultStep,
+  type SessionStripDecision,
+  type StripResultStepProps,
+} from "./result-step";
 export {
   CameraPermissionDialog,
   CameraPermissionDialogBody,
@@ -81,16 +87,20 @@ export {
   type StripPreviewProps,
 } from "./strip-preview";
 export {
+  admitMockRoomParticipant,
   bumpMockRoomReadyReset,
   getMockRoomHostIdentity,
   getMockRoomMetadata,
   kickMockRoomParticipant,
   resetMockRoomStore,
   setMockRoomCamEnabled,
+  setMockRoomCompletedSessions,
   setMockRoomEffectId,
+  setMockRoomFlowStep,
   setMockRoomFrameId,
   setMockRoomHostIdentity,
   setMockRoomLocked,
+  setMockRoomMaxSessions,
   setMockRoomMetadata,
   setMockRoomMode,
   setMockRoomReady,
@@ -107,30 +117,40 @@ export {
   appendCapturedShot,
   applyFrameChangeToShots,
   applyRemoteShotSync,
+  canAdmitMoreParticipants,
   canEnterResultStep,
   canHostStartCapture,
   canKickTargetParticipant,
+  canStartNextSession,
   computeBoothCameraGrid,
   detectNewlyJoinedParticipantIds,
   filterBoothGridParticipants,
   formatRoomCode,
+  getAllowedFramePresets,
   getNextRoomStep,
   getPreviousRoomStep,
+  getRemainingSessions,
   getRoomFramePreset,
+  getRoundCountForFrame,
   isBoothEffectId,
   isEffectSelectable,
+  isFrameAllowedForParticipantCount,
   isFrameLayoutKind,
+  isParticipantAdmitted,
   isRoomMode,
   mergeMonotonicRoomSyncSettings,
   mergeRoomSettingsForPatch,
+  normalizeFrameLayoutKind,
   normalizeParticipantRole,
   normalizeRoomFlowStep,
   normalizeRoomMode,
   parseRoomSyncSettings,
+  partitionRoomParticipants,
   resetReadyMapForParticipants,
   resolveCameraErrorReason,
   resolveRoomPermissions,
   resolveStepAfterRemoteShotSync,
+  resolveValidFrameForParticipantCount,
   retakeAllCapturedShots,
   sanitizeRoomSettingsRecord,
   undoLastCapturedShot,

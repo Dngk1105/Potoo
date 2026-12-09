@@ -2,6 +2,7 @@
 
 import * as React from "react";
 import {
+  ArrowLeft,
   ArrowRight,
   Camera,
   CameraOff,
@@ -32,7 +33,11 @@ import {
 import { CameraPermissionDialog } from "./camera-permission-dialog";
 import { FrameLayoutThumbnail } from "./strip-preview";
 import {
+  MAX_ROOM_PARTICIPANTS,
   ROOM_FRAME_PRESETS,
+  getRoomFramePreset,
+  getRoundCountForFrame,
+  isFrameAllowedForParticipantCount,
   type FrameLayoutKind,
   type RoomFramePreset,
   type RoomMode,
@@ -40,7 +45,7 @@ import {
 } from "./types";
 
 export interface LobbyFrameStepProps {
-  mode: RoomMode;
+  mode?: RoomMode;
   selectedFrameId: FrameLayoutKind;
   onSelectFrame: (frameId: FrameLayoutKind) => void;
   permissions: RoomPermissions;
@@ -57,6 +62,9 @@ export interface LobbyFrameStepProps {
   onToggleReady: () => void;
   readyCount: number;
   participantCount: number;
+  maxSessions?: number | null;
+  completedSessions?: number;
+  onBackToLobby?: () => void;
   onProceedToCapture: () => void;
   onDismissCameraError?: () => void;
 }
@@ -65,40 +73,51 @@ function FrameCardGrid({
   presets,
   selectedFrameId,
   canSelectFrame,
+  participantCount,
   onSelectFrame,
 }: {
   presets: readonly RoomFramePreset[];
   selectedFrameId: FrameLayoutKind;
   canSelectFrame: boolean;
+  participantCount: number;
   onSelectFrame: (frameId: FrameLayoutKind) => void;
 }) {
+  const effectiveCount = Math.max(1, Math.min(MAX_ROOM_PARTICIPANTS, participantCount));
+
   return (
     <div
       data-slot="lobby-frame-grid"
       data-readonly={canSelectFrame ? "false" : "true"}
-      className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4"
+      data-participant-count={effectiveCount}
+      className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-5"
     >
       {presets.map((preset) => {
+        const slotCount = preset.manifest.slots.length;
+        const allowed = isFrameAllowedForParticipantCount(slotCount, effectiveCount);
         const selected = preset.id === selectedFrameId;
+        const disabled = !canSelectFrame || !allowed;
+
         return (
           <button
             key={preset.id}
             type="button"
-            disabled={!canSelectFrame}
-            aria-disabled={!canSelectFrame}
+            disabled={disabled}
+            aria-disabled={disabled}
             aria-pressed={selected}
             data-slot="lobby-frame-option"
             data-frame-id={preset.id}
+            data-slot-count={slotCount}
+            data-allowed={allowed ? "true" : "false"}
             data-selected={selected ? "true" : "false"}
             onClick={() => {
-              if (!canSelectFrame) return;
+              if (disabled) return;
               onSelectFrame(preset.id);
             }}
             className={cn(
               "group relative flex min-h-11 w-full cursor-pointer flex-col justify-between gap-3 rounded-lg border p-4 text-left outline-none transition-colors",
               "focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background",
-              "disabled:cursor-not-allowed disabled:opacity-75",
-              selected
+              "disabled:cursor-not-allowed disabled:opacity-50",
+              selected && allowed
                 ? "border-2 border-primary bg-card text-card-foreground"
                 : "border-border bg-background text-foreground hover:border-foreground/40 hover:bg-secondary/40",
             )}
@@ -108,7 +127,7 @@ function FrameCardGrid({
                 <p className="font-display text-base font-bold text-foreground">{preset.label}</p>
                 <p className="text-xs text-muted-foreground">{preset.aspectHint}</p>
               </div>
-              {selected ? (
+              {selected && allowed ? (
                 <span
                   aria-hidden="true"
                   className="inline-flex size-6 shrink-0 items-center justify-center rounded-full bg-primary text-primary-foreground"
@@ -116,15 +135,24 @@ function FrameCardGrid({
                   <Check className="size-3.5" />
                 </span>
               ) : (
-                <Badge variant="outline">{preset.manifest.slots.length} slot</Badge>
+                <Badge variant={allowed ? "outline" : "secondary"}>{slotCount} slot</Badge>
               )}
             </div>
 
             <div className="flex flex-1 items-center justify-center py-2">
-              <FrameLayoutThumbnail preset={preset} selected={selected} />
+              <FrameLayoutThumbnail preset={preset} selected={selected && allowed} />
             </div>
 
-            <p className="text-xs leading-relaxed text-muted-foreground">{preset.description}</p>
+            {allowed ? (
+              <p className="text-xs leading-relaxed text-muted-foreground">{preset.description}</p>
+            ) : (
+              <p
+                data-slot="frame-disallowed-reason"
+                className="rounded-md bg-secondary px-2 py-1 text-xs font-medium text-muted-foreground"
+              >
+                {slotCount} không chia hết cho {effectiveCount} người
+              </p>
+            )}
           </button>
         );
       })}
@@ -132,9 +160,11 @@ function FrameCardGrid({
   );
 }
 
-/** Step 01: Select a frame (host-only, synced to members) and optionally check camera/mic + READY before entering the booth. */
+/**
+ * Step 02: Host chooses one of the 5 fixed frames (2, 3, 4, 6, 8 slots) filtered by `slot % x === 0`
+ * for `x` admitted lobby participants (`x > 1`). Fixed round count equals the frame's slot count.
+ */
 export function LobbyFrameStep({
-  mode,
   selectedFrameId,
   onSelectFrame,
   permissions,
@@ -151,9 +181,19 @@ export function LobbyFrameStep({
   onToggleReady,
   readyCount,
   participantCount,
+  maxSessions = null,
+  completedSessions = 0,
+  onBackToLobby,
   onProceedToCapture,
   onDismissCameraError,
 }: LobbyFrameStepProps) {
+  const effectiveCount = Math.max(1, Math.min(MAX_ROOM_PARTICIPANTS, participantCount));
+  const selectedPreset = getRoomFramePreset(selectedFrameId);
+  const fixedRoundCount = getRoundCountForFrame(selectedPreset);
+  const allowedCount = ROOM_FRAME_PRESETS.filter((preset) =>
+    isFrameAllowedForParticipantCount(preset.manifest.slots.length, effectiveCount),
+  ).length;
+
   return (
     <section
       data-slot="room-step-frame"
@@ -163,7 +203,7 @@ export function LobbyFrameStep({
       <FolderTabs defaultValue="all" surface="folder">
         <FolderTabsList aria-label="Chọn khung ảnh">
           <FolderTabsTrigger value="all" icon={<FolderOpen className="size-4" />}>
-            Chọn khung ảnh
+            Chọn khung ảnh ({allowedCount}/5 mẫu hợp lệ)
           </FolderTabsTrigger>
         </FolderTabsList>
 
@@ -171,27 +211,30 @@ export function LobbyFrameStep({
           <div className="flex flex-wrap items-start justify-between gap-3">
             <div className="space-y-1">
               <p className="text-xs font-semibold tracking-wider text-muted-foreground uppercase">
-                Bước 01
+                Bước 02 · Phiên #{completedSessions + 1}
+                {maxSessions !== null ? `/${maxSessions}` : ""}
               </p>
               <h1 className="font-display text-2xl font-bold tracking-tight text-foreground sm:text-3xl">
                 Chọn khung ảnh
               </h1>
               <p className="text-sm text-muted-foreground">
-                {permissions.canSelectFrame
-                  ? "Chọn 1 trong 4 mẫu frame (4 dọc, 3 dọc, 2×2, 2 lớn) để đồng bộ tới cả room. Có thể sang bước Chụp ảnh ngay cả khi chưa bật camera."
-                  : "Khung ảnh được đồng bộ theo lựa chọn của host (chỉ xem). Bạn có thể chuẩn bị mic/camera và sang bước Chụp ảnh bất cứ lúc nào."}
+                {effectiveCount === 1
+                  ? "Phòng hiện có 1 người: chọn được cả 5 mẫu frame (2, 3, 4, 6, 8 slot)."
+                  : `Phòng hiện có ${effectiveCount} người trong lobby: chỉ chọn được frame có số slot chia hết cho ${effectiveCount} (slot % ${effectiveCount} === 0).`}{" "}
+                Số lượt chụp cố định bằng đúng số slot ({fixedRoundCount} round).
               </p>
             </div>
 
             <div className="flex flex-wrap items-center gap-2">
+              <Badge variant="default" data-slot="frame-fixed-rounds-badge">
+                {fixedRoundCount} round (= {fixedRoundCount} slot)
+              </Badge>
               {!permissions.canSelectFrame ? (
                 <Badge variant="outline" data-slot="lobby-member-frame-readonly-badge">
                   <Crown className="size-3.5 text-foreground" aria-hidden="true" />
                   Host đang chọn frame · Chỉ xem
                 </Badge>
-              ) : (
-                <Badge variant="secondary">4 mẫu sẵn sàng</Badge>
-              )}
+              ) : null}
             </div>
           </div>
 
@@ -199,6 +242,7 @@ export function LobbyFrameStep({
             presets={ROOM_FRAME_PRESETS}
             selectedFrameId={selectedFrameId}
             canSelectFrame={permissions.canSelectFrame}
+            participantCount={effectiveCount}
             onSelectFrame={onSelectFrame}
           />
         </FolderTabsContent>
@@ -216,17 +260,14 @@ export function LobbyFrameStep({
         <CardHeader className="pb-4">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div>
-              <CardTitle className="text-lg">Kiểm tra thiết bị &amp; trạng thái READY</CardTitle>
+              <CardTitle className="text-lg">Trạng thái thiết bị &amp; READY</CardTitle>
               <CardDescription>
-                Không bắt buộc bật camera ở bước này — trạng thái bật/tắt camera được giữ nguyên khi
-                chuyển sang bước Chụp ảnh.
+                Trạng thái camera được giữ nguyên khi chuyển sang bước Chụp ảnh.
               </CardDescription>
             </div>
-            {mode !== "solo" ? (
-              <Badge variant="accent" data-slot="lobby-ready-summary">
-                {readyCount}/{Math.max(1, participantCount)} người đã READY
-              </Badge>
-            ) : null}
+            <Badge variant="accent" data-slot="lobby-ready-summary">
+              {readyCount}/{effectiveCount} người đã READY
+            </Badge>
           </div>
         </CardHeader>
 
@@ -305,17 +346,38 @@ export function LobbyFrameStep({
             </Button>
           </div>
 
-          <Button
-            type="button"
-            variant="default"
-            size="lg"
-            data-slot="lobby-proceed-capture"
-            onClick={onProceedToCapture}
-            className="w-full sm:w-auto"
-          >
-            <span>Chụp ảnh</span>
-            <ArrowRight className="size-4" aria-hidden="true" />
-          </Button>
+          <div className="flex flex-wrap items-center gap-2">
+            {onBackToLobby && permissions.canManageRoom ? (
+              <Button
+                type="button"
+                variant="outline"
+                size="lg"
+                data-slot="frame-back-to-lobby"
+                onClick={onBackToLobby}
+              >
+                <ArrowLeft className="size-4" aria-hidden="true" />
+                <span>Quay lại Lobby</span>
+              </Button>
+            ) : null}
+
+            {permissions.canManageRoom ? (
+              <Button
+                type="button"
+                variant="default"
+                size="lg"
+                data-slot="lobby-proceed-capture"
+                onClick={onProceedToCapture}
+                className="w-full sm:w-auto"
+              >
+                <span>Chụp ảnh ({fixedRoundCount} round)</span>
+                <ArrowRight className="size-4" aria-hidden="true" />
+              </Button>
+            ) : (
+              <Badge variant="outline" data-slot="frame-member-wait-capture-badge">
+                Chờ host bắt đầu chụp
+              </Badge>
+            )}
+          </div>
         </CardContent>
       </Card>
     </section>

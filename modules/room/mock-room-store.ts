@@ -1,11 +1,13 @@
 import type { Unsubscribe } from "@/core/contracts";
 import {
   isBoothEffectId,
-  isFrameLayoutKind,
   isRoomMode,
+  normalizeFrameLayoutKind,
+  normalizeRoomFlowStep,
   parseRoomSyncSettings,
   type BoothEffectId,
   type FrameLayoutKind,
+  type RoomFlowStep,
   type RoomMode,
   type RoomShotSyncAction,
 } from "./types";
@@ -13,6 +15,10 @@ import {
 export interface MockRoomMetadata {
   readonly hostIdentity: string | null;
   readonly roomMode: RoomMode | null;
+  readonly flowStep: RoomFlowStep | null;
+  readonly admittedIdentities: readonly string[];
+  readonly maxSessions: number | null;
+  readonly completedSessions: number;
   readonly isLocked: boolean;
   readonly kickedIdentities: readonly string[];
   readonly selectedFrameId: FrameLayoutKind | null;
@@ -34,6 +40,10 @@ const memoryListeners = new Map<string, Set<() => void>>();
 const EMPTY_STATE: MockRoomMetadata = {
   hostIdentity: null,
   roomMode: null,
+  flowStep: null,
+  admittedIdentities: [],
+  maxSessions: null,
+  completedSessions: 0,
   isLocked: false,
   kickedIdentities: [],
   selectedFrameId: null,
@@ -77,13 +87,41 @@ function parseMetadata(raw: unknown): MockRoomMetadata {
       : null;
   const rawRoomMode = record.roomMode === "duo" ? "couple" : record.roomMode;
   const roomMode = isRoomMode(rawRoomMode) ? rawRoomMode : null;
+  const flowStep =
+    typeof record.flowStep === "string" &&
+    ["lobby", "frame", "capture", "result", "download"].includes(record.flowStep)
+      ? normalizeRoomFlowStep(record.flowStep)
+      : null;
+  const admittedIdentities = Array.isArray(record.admittedIdentities)
+    ? Array.from(
+        new Set(
+          record.admittedIdentities
+            .filter((item): item is string => typeof item === "string" && item.trim().length > 0)
+            .map((item) => item.trim()),
+        ),
+      )
+    : [];
+  const maxSessions =
+    record.maxSessions === null
+      ? null
+      : typeof record.maxSessions === "number" &&
+          Number.isFinite(record.maxSessions) &&
+          record.maxSessions >= 1
+        ? Math.floor(record.maxSessions)
+        : null;
+  const completedSessions =
+    typeof record.completedSessions === "number" &&
+    Number.isFinite(record.completedSessions) &&
+    record.completedSessions >= 0
+      ? Math.floor(record.completedSessions)
+      : 0;
   const isLocked = Boolean(record.isLocked);
   const kickedIdentities = Array.isArray(record.kickedIdentities)
     ? record.kickedIdentities.filter(
         (item): item is string => typeof item === "string" && item.length > 0,
       )
     : [];
-  const selectedFrameId = isFrameLayoutKind(record.selectedFrameId) ? record.selectedFrameId : null;
+  const selectedFrameId = normalizeFrameLayoutKind(record.selectedFrameId) ?? null;
   const activeEffectId = isBoothEffectId(record.activeEffectId)
     ? record.activeEffectId
     : "original";
@@ -100,6 +138,10 @@ function parseMetadata(raw: unknown): MockRoomMetadata {
   return {
     hostIdentity,
     roomMode,
+    flowStep,
+    admittedIdentities,
+    maxSessions,
+    completedSessions,
     isLocked,
     kickedIdentities,
     selectedFrameId,
@@ -247,6 +289,38 @@ export function setMockRoomShotSync(roomId: string, shotSync: RoomShotSyncAction
   updateMockRoomMetadata(roomId, (current) => ({
     ...current,
     shotSync,
+  }));
+}
+
+export function admitMockRoomParticipant(roomId: string, identity: string): void {
+  const normalized = identity.trim();
+  if (!normalized) return;
+  updateMockRoomMetadata(roomId, (current) => ({
+    ...current,
+    admittedIdentities: current.admittedIdentities.includes(normalized)
+      ? current.admittedIdentities
+      : [...current.admittedIdentities, normalized],
+  }));
+}
+
+export function setMockRoomFlowStep(roomId: string, flowStep: RoomFlowStep): void {
+  updateMockRoomMetadata(roomId, (current) => ({
+    ...current,
+    flowStep,
+  }));
+}
+
+export function setMockRoomMaxSessions(roomId: string, maxSessions: number | null): void {
+  updateMockRoomMetadata(roomId, (current) => ({
+    ...current,
+    maxSessions,
+  }));
+}
+
+export function setMockRoomCompletedSessions(roomId: string, completedSessions: number): void {
+  updateMockRoomMetadata(roomId, (current) => ({
+    ...current,
+    completedSessions: Math.max(0, Math.floor(completedSessions)),
   }));
 }
 

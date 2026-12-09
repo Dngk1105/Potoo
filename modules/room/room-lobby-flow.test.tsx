@@ -112,35 +112,43 @@ afterEach(async () => {
   await Promise.all(activePeers.splice(0).map(({ room }) => room.leave()));
 });
 
-describe("3-step room flow helpers and state transitions", () => {
-  test("advances and rewinds across 01 frame -> 02 capture -> 03 download", () => {
+describe("4-step room flow helpers and state transitions", () => {
+  test("advances and rewinds across 01 lobby -> 02 frame -> 03 capture -> 04 result", () => {
     expect(ROOM_FLOW_STEPS.map((step) => `${step.number} ${step.label}`)).toEqual([
-      "01 Chọn khung ảnh",
-      "02 Chụp ảnh",
-      "03 Tải về máy",
+      "01 Lobby",
+      "02 Chọn khung ảnh",
+      "03 Chụp ảnh",
+      "04 Kết quả phiên",
     ]);
+    expect(getNextRoomStep("lobby")).toBe("frame");
     expect(getNextRoomStep("frame")).toBe("capture");
-    expect(getNextRoomStep("capture")).toBe("download");
-    expect(getNextRoomStep("download")).toBe("download");
-    expect(getPreviousRoomStep("download")).toBe("capture");
+    expect(getNextRoomStep("capture")).toBe("result");
+    expect(getNextRoomStep("result")).toBe("result");
+    expect(getPreviousRoomStep("result")).toBe("capture");
     expect(getPreviousRoomStep("capture")).toBe("frame");
-    expect(getPreviousRoomStep("frame")).toBe("frame");
+    expect(getPreviousRoomStep("frame")).toBe("lobby");
+    expect(getPreviousRoomStep("lobby")).toBe("lobby");
 
     expect(canEnterResultStep(3, 4)).toBe(false);
     expect(canEnterResultStep(4, 4)).toBe(true);
     expect(canEnterResultStep(2, 2)).toBe(true);
   });
 
-  test("exposes all 4 required frame presets and enforces Merge effect minimum participants", () => {
+  test("exposes all 5 fixed frame presets (2, 3, 4, 6, 8) and enforces Merge effect minimum participants", () => {
     expect(ROOM_FRAME_PRESETS.map((preset) => preset.label)).toEqual([
-      "4 dọc",
-      "3 dọc",
-      "2×2",
-      "2 lớn",
+      "2 ảnh",
+      "3 ảnh",
+      "4 ảnh",
+      "6 ảnh",
+      "8 ảnh",
     ]);
+    expect(getRoomFramePreset("slots-2").manifest.slots).toHaveLength(2);
+    expect(getRoomFramePreset("slots-3").manifest.slots).toHaveLength(3);
+    expect(getRoomFramePreset("slots-4").manifest.slots).toHaveLength(4);
+    expect(getRoomFramePreset("slots-6").manifest.slots).toHaveLength(6);
+    expect(getRoomFramePreset("slots-8").manifest.slots).toHaveLength(8);
+    // Legacy preset ids normalize safely.
     expect(getRoomFramePreset("vertical-4").manifest.slots).toHaveLength(4);
-    expect(getRoomFramePreset("vertical-3").manifest.slots).toHaveLength(3);
-    expect(getRoomFramePreset("grid-2x2").manifest.slots).toHaveLength(4);
     expect(getRoomFramePreset("duo-2").manifest.slots).toHaveLength(2);
 
     const mergeEffect = BOOTH_EFFECTS.find((effect) => effect.id === "merge")!;
@@ -306,21 +314,21 @@ describe("host and member permissions via core/auth can()", () => {
     // Member must NOT see host-only Lock or Kick buttons.
     expect(memberHtml).not.toContain('data-slot="room-lock-button"');
     expect(memberHtml).not.toContain('data-slot="room-kick-button"');
-    // When all 4 slots are filled, CTA switches to "Tiếp tục chọn ảnh".
+    // When all 4 slots are filled, CTA switches to "Xem kết quả phiên".
     expect(memberHtml).toContain('data-slot="booth-continue-result"');
-    expect(memberHtml).toContain("Tiếp tục chọn ảnh");
+    expect(memberHtml).toContain("Xem kết quả phiên");
     expect(memberHtml).toContain('data-slot="booth-ready-button"');
     expect(memberHtml).toContain("Đã READY");
     expect(memberHtml).not.toMatch(/#[0-9a-fA-F]{3,8}/);
   });
 });
 
-describe("3-step UI rendering, READY state, and CameraPermissionGuide", () => {
-  test("renders Step 01 with 4 frames in FolderTabs, primary border highlight, READY button, and CameraPermissionGuide on error", () => {
+describe("4-step UI rendering, READY state, and CameraPermissionGuide", () => {
+  test("renders Step 02 with 5 fixed frames in FolderTabs, primary border highlight, READY button, and CameraPermissionGuide on error", () => {
     const html = renderToStaticMarkup(
       <LobbyFrameStep
         mode="group"
-        selectedFrameId="grid-2x2"
+        selectedFrameId="slots-4"
         onSelectFrame={() => {}}
         permissions={resolveRoomPermissions({ userId: "host-quan", hostId: "host-quan" })}
         cameraActive={false}
@@ -339,11 +347,14 @@ describe("3-step UI rendering, READY state, and CameraPermissionGuide", () => {
     );
 
     expect(html).toContain('data-slot="folder-tabs"');
-    expect(html).toContain("4 dọc");
-    expect(html).toContain("3 dọc");
-    expect(html).toContain("2×2");
-    expect(html).toContain("2 lớn");
-    expect(html).toContain('data-frame-id="grid-2x2" data-selected="true"');
+    expect(html).toContain("2 ảnh");
+    expect(html).toContain("3 ảnh");
+    expect(html).toContain("4 ảnh");
+    expect(html).toContain("6 ảnh");
+    expect(html).toContain("8 ảnh");
+    expect(html).toContain(
+      'data-frame-id="slots-4" data-slot-count="4" data-allowed="true" data-selected="true"',
+    );
     expect(html).toContain("border-primary");
     expect(html).toContain('data-slot="lobby-ready-button"');
     expect(html).toContain('aria-pressed="true"');
@@ -365,77 +376,80 @@ describe("3-step UI rendering, READY state, and CameraPermissionGuide", () => {
     expect(dialogBodyHtml).toContain("Đóng");
   });
 
-  test("renders Step 03 result preview with 4 quick frame options and Download/Share/Retake buttons", () => {
+  test("renders Step 04 result preview with Save/Discard, Next Session, and Finish actions", () => {
     const html = renderToStaticMarkup(
       <StripResultStep
         mode="group"
         roomCode="ABCxyz"
-        activeFrame={getRoomFramePreset("vertical-4")}
+        activeFrame={getRoomFramePreset("slots-4")}
         shots={SAMPLE_SHOTS}
         activeEffectId="original"
-        onSelectFrame={() => {}}
-        onDownload={() => {}}
-        onShare={() => {}}
-        onRetake={() => {}}
+        onSaveDraft={() => {}}
+        onDiscardStrip={() => {}}
+        onStartNextSession={() => {}}
+        onFinishToGallery={() => {}}
+        onFinishToStudio={() => {}}
       />,
     );
 
-    expect(html).toContain('data-slot="room-step-download"');
+    expect(html).toContain('data-slot="room-step-result"');
     expect(html).toContain('data-slot="strip-preview"');
-    expect(html).toContain('data-slot="result-frame-grid"');
-    expect(html).toContain("4 dọc");
-    expect(html).toContain("3 dọc");
-    expect(html).toContain("2×2");
-    expect(html).toContain("2 lớn");
-    expect(html).toContain('data-slot="result-download-button"');
-    expect(html).toContain("Tải về");
-    expect(html).toContain('data-slot="result-share-button"');
-    expect(html).toContain("Chia sẻ");
-    expect(html).toContain('data-slot="result-retake-button"');
-    expect(html).toContain("Chụp lại");
+    expect(html).toContain('data-slot="result-save-draft-button"');
+    expect(html).toContain("Lưu để chỉnh sau");
+    expect(html).toContain('data-slot="result-discard-button"');
+    expect(html).toContain("Xóa luôn");
+    expect(html).toContain('data-slot="result-next-session-button"');
+    expect(html).toContain("Chụp phiên tiếp theo");
+    expect(html).toContain('data-slot="result-finish-session-button"');
+    expect(html).toContain("Kết thúc");
     expect(html).not.toMatch(/#[0-9a-fA-F]{3,8}/);
   });
 
-  test("renders RoomLobbyFlow across all 3 steps and toggles Room Code badge between group and solo modes", () => {
-    const groupStep1Html = renderToStaticMarkup(
+  test("renders RoomLobbyFlow across lobby, frame, capture, and result steps for admitted users", () => {
+    const hostLobbyHtml = renderToStaticMarkup(
       <ToastProvider>
-        <RoomLobbyFlow roomId="ABCxyz" mode="group" initialStep="frame" />
+        <RoomLobbyFlow roomId="ABCxyz" initialRole="host" initialStep="lobby" />
       </ToastProvider>,
     );
-    expect(groupStep1Html).toContain('data-slot="step-bar"');
-    expect(groupStep1Html).toContain(
-      'data-step-id="frame" data-state="active" aria-current="step"',
-    );
-    expect(groupStep1Html).toContain('data-slot="step-bar-room-code"');
-    expect(groupStep1Html).toContain("ABCxyz");
-    expect(groupStep1Html).toContain("Copy");
+    expect(hostLobbyHtml).toContain('data-slot="step-bar"');
+    expect(hostLobbyHtml).toContain('data-step-id="lobby" data-state="active" aria-current="step"');
+    expect(hostLobbyHtml).toContain('data-slot="step-bar-room-code"');
+    expect(hostLobbyHtml).toContain("ABCxyz");
+    expect(hostLobbyHtml).toContain("Copy");
 
-    const soloStep2Html = renderToStaticMarkup(
+    const hostFrameHtml = renderToStaticMarkup(
+      <ToastProvider>
+        <RoomLobbyFlow roomId="ABCxyz" initialRole="host" initialStep="frame" />
+      </ToastProvider>,
+    );
+    expect(hostFrameHtml).toContain('data-step-id="frame" data-state="active" aria-current="step"');
+    expect(hostFrameHtml).toContain('data-slot="room-step-frame"');
+
+    const soloCaptureHtml = renderToStaticMarkup(
       <ToastProvider>
         <RoomLobbyFlow roomId="ABCxyz" mode="solo" initialRole="host" initialStep="capture" />
       </ToastProvider>,
     );
-    expect(soloStep2Html).toContain(
+    expect(soloCaptureHtml).toContain(
       'data-step-id="capture" data-state="active" aria-current="step"',
     );
-    expect(soloStep2Html).not.toContain('data-slot="step-bar-room-code"');
-    expect(soloStep2Html).not.toContain('data-slot="booth-participants-column"');
+    expect(soloCaptureHtml).not.toContain('data-slot="booth-participants-column"');
 
-    const groupStep3Html = renderToStaticMarkup(
+    const groupResultHtml = renderToStaticMarkup(
       <ToastProvider>
         <RoomLobbyFlow
           roomId="ABCxyz"
-          mode="couple"
-          initialStep="download"
+          initialRole="host"
+          initialStep="result"
           initialShots={SAMPLE_SHOTS}
         />
       </ToastProvider>,
     );
-    expect(groupStep3Html).toContain(
-      'data-step-id="download" data-state="active" aria-current="step"',
+    expect(groupResultHtml).toContain(
+      'data-step-id="result" data-state="active" aria-current="step"',
     );
-    expect(groupStep3Html).toContain('data-slot="room-step-download"');
-    expect(groupStep3Html).not.toMatch(/#[0-9a-fA-F]{3,8}/);
+    expect(groupResultHtml).toContain('data-slot="room-step-result"');
+    expect(groupResultHtml).not.toMatch(/#[0-9a-fA-F]{3,8}/);
 
     const serverRoleHostHtml = renderToStaticMarkup(
       <ToastProvider>
@@ -463,6 +477,7 @@ describe("3-step UI rendering, READY state, and CameraPermissionGuide", () => {
           initialHostId="user-host"
           initialRole="member"
           initialStep="frame"
+          initialRoomSettings={{ admittedIdentities: ["user-host", "user-member"] }}
         />
       </ToastProvider>,
     );
@@ -590,14 +605,14 @@ describe("mock RoomPort and RoomBus synchronization for lobby and booth", () => 
     });
 
     // Host switches frame and resets READY -> member receives both READY=false and synced frame metadata.
-    setMockRoomFrameId(roomId, "grid-2x2");
+    setMockRoomFrameId(roomId, "slots-6");
     setMockRoomEffectId(roomId, "merge");
     const resetNonce = bumpMockRoomReadyReset(roomId);
     await host.bus.send({ type: "READY", payload: { ready: false } });
     await host.bus.send({ type: "ROOM_CHANGED" });
 
     expect(resetNonce).toBe(1);
-    expect(getMockRoomMetadata(roomId).selectedFrameId).toBe("grid-2x2");
+    expect(getMockRoomMetadata(roomId).selectedFrameId).toBe("slots-6");
     expect(getMockRoomMetadata(roomId).activeEffectId).toBe("merge");
 
     await vi.waitFor(() => {
@@ -632,12 +647,12 @@ function findButtonTags(html: string, marker: string): string[] {
   return tags.filter((tag) => tag.includes(marker));
 }
 
-describe("Step 01 frame grid consolidation, read-only member gate, and optional camera", () => {
-  test("merges all 4 frames into a single grid without vertical/grid category tabs and locks frame selection for member", () => {
+describe("Step 02 frame grid (5 fixed presets), read-only member gate, and optional camera", () => {
+  test("renders all 5 fixed frames in a single grid and locks frame selection for member", () => {
     const memberHtml = renderToStaticMarkup(
       <LobbyFrameStep
         mode="group"
-        selectedFrameId="duo-2"
+        selectedFrameId="slots-6"
         onSelectFrame={() => {}}
         permissions={resolveRoomPermissions({ userId: "member-linh", hostId: "host-quan" })}
         cameraActive={false}
@@ -655,40 +670,34 @@ describe("Step 01 frame grid consolidation, read-only member gate, and optional 
       />,
     );
 
-    // No category sub-tabs ("Dọc (3–4 slot)", "Lưới & 2 lớn") — single unified grid under "Chọn khung ảnh".
     expect(memberHtml).toContain("Chọn khung ảnh");
-    expect(memberHtml).not.toContain("Dọc (3–4 slot)");
-    expect(memberHtml).not.toContain("Lưới &amp; 2 lớn");
     expect(memberHtml).toContain('data-slot="lobby-frame-grid" data-readonly="true"');
     expect(memberHtml).toContain('data-slot="lobby-member-frame-readonly-badge"');
 
     // Every frame button is disabled/read-only for member while showing the host-synced selection.
     const frameButtons = findButtonTags(memberHtml, 'data-slot="lobby-frame-option"');
-    expect(frameButtons).toHaveLength(4);
+    expect(frameButtons).toHaveLength(5);
     expect(frameButtons.every((tag) => tag.includes('disabled=""'))).toBe(true);
-    expect(memberHtml).toContain('data-frame-id="duo-2" data-selected="true"');
+    expect(memberHtml).toContain(
+      'data-frame-id="slots-6" data-slot-count="6" data-allowed="true" data-selected="true"',
+    );
 
-    // Proceeding to Step 02 is enabled even when camera is OFF.
-    const proceedButtons = findButtonTags(memberHtml, 'data-slot="lobby-proceed-capture"');
-    expect(proceedButtons).toHaveLength(1);
-    expect(proceedButtons[0]).not.toContain('disabled=""');
+    // Member waits for host to start capture instead of clicking proceed.
+    expect(memberHtml).toContain('data-slot="frame-member-wait-capture-badge"');
+    expect(memberHtml).not.toContain('data-slot="lobby-proceed-capture"');
   });
 });
 
-describe("Symmetric camera grid (1-8 participants, even/odd) and white tiles for camera-off members", () => {
-  test("computes exact symmetric layouts for 1..8 participants with zero overlap and full area coverage", () => {
+describe("Symmetric camera grid (1-4 participants, even/odd) and camera-off members", () => {
+  test("computes exact symmetric layouts for 1..4 participants with zero overlap and full area coverage", () => {
     const expectedPatterns: Record<number, { cols: number; rows: number; pattern: string }> = {
       1: { cols: 1, rows: 1, pattern: "1x1" },
       2: { cols: 2, rows: 1, pattern: "1x2" },
       3: { cols: 2, rows: 2, pattern: "odd-3" },
       4: { cols: 2, rows: 2, pattern: "2x2" },
-      5: { cols: 3, rows: 2, pattern: "odd-5" },
-      6: { cols: 3, rows: 2, pattern: "2x3" },
-      7: { cols: 4, rows: 2, pattern: "odd-7" },
-      8: { cols: 4, rows: 2, pattern: "2x4" },
     };
 
-    for (let count = 1; count <= 8; count += 1) {
+    for (let count = 1; count <= 4; count += 1) {
       // Place host at a non-zero index when possible to verify host promotion.
       const hostIndex = count >= 3 ? Math.floor(count / 2) : 0;
       const participants = buildParticipants(count, hostIndex);
@@ -909,21 +918,21 @@ describe("Symmetric camera grid (1-8 participants, even/odd) and white tiles for
     expect(singleOffBtns[0]).toContain('disabled=""');
   });
 
-  test("displays all 8 participants (3rd through 8th included) in scrollable list for both host and member", () => {
+  test("displays all 4 admitted participants in scrollable list for both host and member", () => {
     const videoRef = React.createRef<HTMLVideoElement>();
-    const eightParticipants = buildParticipants(8, 0);
-    const allEightCamOn = Object.fromEntries(
-      eightParticipants.map((participant) => [participant.identity, true]),
+    const fourParticipants = buildParticipants(4, 0);
+    const allFourCamOn = Object.fromEntries(
+      fourParticipants.map((participant) => [participant.identity, true]),
     );
 
-    for (const viewerIdentity of ["host-quan", "member-8"]) {
+    for (const viewerIdentity of ["host-quan", "member-4"]) {
       const html = renderToStaticMarkup(
         <BoothCaptureStep
           mode="group"
           roomCode="ABCxyz"
           currentIdentity={viewerIdentity}
           hostIdentity="host-quan"
-          participants={eightParticipants}
+          participants={fourParticipants}
           readyByIdentity={{}}
           localReady={false}
           onToggleReady={() => {}}
@@ -934,7 +943,7 @@ describe("Symmetric camera grid (1-8 participants, even/odd) and white tiles for
             userId: viewerIdentity,
             hostId: "host-quan",
           })}
-          activeFrame={getRoomFramePreset("vertical-4")}
+          activeFrame={getRoomFramePreset("slots-4")}
           shots={[]}
           activeEffectId="original"
           onSelectEffect={() => {}}
@@ -943,7 +952,7 @@ describe("Symmetric camera grid (1-8 participants, even/odd) and white tiles for
           cameraActive
           cameraLoading={false}
           cameraErrorReason={null}
-          camEnabledByIdentity={allEightCamOn}
+          camEnabledByIdentity={allFourCamOn}
           videoRef={videoRef}
           onToggleCamera={() => {}}
           onRetryCamera={() => {}}
@@ -955,10 +964,10 @@ describe("Symmetric camera grid (1-8 participants, even/odd) and white tiles for
         />,
       );
 
-      expect(html).toContain('data-participant-count="8"');
+      expect(html).toContain('data-participant-count="4"');
       expect(html).toContain("overflow-y-auto");
-      expect(html).toContain('data-grid-pattern="2x4"');
-      for (const participant of eightParticipants) {
+      expect(html).toContain('data-grid-pattern="2x2"');
+      for (const participant of fourParticipants) {
         expect(html).toContain(`data-identity="${participant.identity}"`);
       }
     }
@@ -1111,35 +1120,35 @@ describe("Host-only Booth controls (Merge, delete slot, retake confirm, Đổi F
     expect(disabledUndoBtns).toHaveLength(1);
     expect(disabledUndoBtns[0]).toContain('disabled=""');
 
-    // Empty and over-capacity (>8) camera grid edge cases.
+    // Empty and over-capacity (>4) camera grid edge cases.
     expect(computeBoothCameraGrid([], null)).toEqual({
       cols: 1,
       rows: 1,
       pattern: "1x1",
       tiles: [],
     });
-    expect(computeBoothCameraGrid(buildParticipants(10, 0), "host-quan").tiles).toHaveLength(8);
+    expect(computeBoothCameraGrid(buildParticipants(6, 0), "host-quan").tiles).toHaveLength(4);
 
-    // Step 03 also hides Retake and locks frame switcher for member.
+    // Step 04 hides next-session button for member while letting member save/discard/finish independently.
     const memberResultHtml = renderToStaticMarkup(
       <StripResultStep
         mode="group"
         roomCode="ABCxyz"
-        activeFrame={getRoomFramePreset("vertical-4")}
+        activeFrame={getRoomFramePreset("slots-4")}
         shots={SAMPLE_SHOTS}
         activeEffectId="original"
-        canSelectFrame={false}
-        canRetake={false}
-        onSelectFrame={() => {}}
-        onDownload={() => {}}
-        onShare={() => {}}
-        onRetake={() => {}}
+        canStartAnotherSession={false}
+        onSaveDraft={() => {}}
+        onDiscardStrip={() => {}}
+        onStartNextSession={() => {}}
+        onFinishToGallery={() => {}}
+        onFinishToStudio={() => {}}
       />,
     );
-    expect(memberResultHtml).not.toContain('data-slot="result-retake-button"');
-    const memberResultFrames = findButtonTags(memberResultHtml, 'data-slot="result-frame-option"');
-    expect(memberResultFrames).toHaveLength(4);
-    expect(memberResultFrames.every((tag) => tag.includes('disabled=""'))).toBe(true);
+    expect(memberResultHtml).not.toContain('data-slot="result-next-session-button"');
+    expect(memberResultHtml).toContain('data-slot="result-save-draft-button"');
+    expect(memberResultHtml).toContain('data-slot="result-discard-button"');
+    expect(memberResultHtml).toContain('data-slot="result-finish-session-button"');
   });
 
   test("enforces single-shot undo state machine (canUndoLastShot) and synced shot/READY helpers", () => {
@@ -1212,13 +1221,13 @@ describe("Host-only Booth controls (Merge, delete slot, retake confirm, Đổi F
     // Settings parser validates synced frame, effect, readyResetNonce, and shotSync safely.
     expect(
       parseRoomSyncSettings({
-        framePresetId: "grid-2x2",
+        framePresetId: "slots-6",
         effectId: "merge",
         readyResetNonce: 4,
         shotSync: { revision: 2, kind: "undo-last", shotCount: 1 },
       }),
     ).toEqual({
-      framePresetId: "grid-2x2",
+      framePresetId: "slots-6",
       effectId: "merge",
       readyResetNonce: 4,
       shotSync: { revision: 2, kind: "undo-last", shotCount: 1 },
@@ -1237,10 +1246,11 @@ describe("Host-only Booth controls (Merge, delete slot, retake confirm, Đổi F
           initialHostId="host-quan"
           initialRole="member"
           initialStep="capture"
-          initialFrameId="grid-2x2"
+          initialFrameId="slots-6"
           initialParticipants={SAMPLE_PARTICIPANTS}
           initialRoomSettings={{
-            framePresetId: "grid-2x2",
+            admittedIdentities: ["host-quan", "member-linh"],
+            framePresetId: "slots-6",
             effectId: "merge",
             readyResetNonce: 4,
             shotSync: { revision: 3, kind: "undo-last", shotCount: 1 },
@@ -1249,7 +1259,7 @@ describe("Host-only Booth controls (Merge, delete slot, retake confirm, Đổi F
       </ToastProvider>,
     );
     expect(groupMergeHtml).toContain('data-slot="booth-merge-indicator"');
-    expect(groupMergeHtml).toContain('data-frame-id="grid-2x2"');
+    expect(groupMergeHtml).toContain('data-frame-id="slots-6"');
 
     // In solo mode, even if rooms.settings carries effectId="merge", it MUST fall back to original.
     const soloFallbackHtml = renderToStaticMarkup(
@@ -1262,7 +1272,7 @@ describe("Host-only Booth controls (Merge, delete slot, retake confirm, Đổi F
           initialRole="host"
           initialStep="capture"
           initialRoomSettings={{
-            framePresetId: "vertical-4",
+            framePresetId: "slots-4",
             effectId: "merge",
             readyResetNonce: 2,
           }}
@@ -1273,11 +1283,11 @@ describe("Host-only Booth controls (Merge, delete slot, retake confirm, Đổi F
     expect(soloFallbackHtml).toContain('data-effect-id="original"');
   });
 
-  test("moves member out of Step 03 (download) back to Step 02 (capture) on remote retake-all or insufficient shots", () => {
-    // Member on Step 03 receives retake-all -> must return to Step 02 (capture).
+  test("moves member out of Step 04 (result) back to Step 03 (capture) on remote retake-all or insufficient shots", () => {
+    // Member on Step 04 receives retake-all -> must return to Step 03 (capture).
     expect(
       resolveStepAfterRemoteShotSync(
-        "download",
+        "result",
         { revision: 1, kind: "retake-all", shotCount: 0 },
         4,
       ),
@@ -1295,23 +1305,15 @@ describe("Host-only Booth controls (Merge, delete slot, retake confirm, Đổi F
       ),
     ).toBe("capture");
 
-    // Member on Step 03 receives undo-last that leaves fewer shots than required slots -> returns to capture.
+    // Member on Step 04 receives undo-last that leaves fewer shots than required slots -> returns to capture.
     expect(
-      resolveStepAfterRemoteShotSync(
-        "download",
-        { revision: 2, kind: "undo-last", shotCount: 3 },
-        4,
-      ),
+      resolveStepAfterRemoteShotSync("result", { revision: 2, kind: "undo-last", shotCount: 3 }, 4),
     ).toBe("capture");
 
-    // Member on Step 03 stays on download if remaining shots still fill the active frame (e.g. duo-2).
+    // Member on Step 04 stays on result if remaining shots still fill the active frame (e.g. slots-2).
     expect(
-      resolveStepAfterRemoteShotSync(
-        "download",
-        { revision: 3, kind: "undo-last", shotCount: 2 },
-        2,
-      ),
-    ).toBe("download");
+      resolveStepAfterRemoteShotSync("result", { revision: 3, kind: "undo-last", shotCount: 2 }, 2),
+    ).toBe("result");
   });
 
   test("preserves unknown rooms.settings keys when patching ui-shell sync settings and strips prototype keys", () => {
@@ -1335,10 +1337,10 @@ describe("Host-only Booth controls (Merge, delete slot, retake confirm, Đổi F
       editorTheme: "sepia",
       countdownSec: 5,
       boothConfig: { mirror: true, maxRounds: 4 },
-      framePresetId: "vertical-4",
+      framePresetId: "slots-4",
     };
     const merged = mergeRoomSettingsForPatch(existingRaw, {
-      framePresetId: "grid-2x2",
+      framePresetId: "slots-8",
       effectId: "bw",
       readyResetNonce: 2,
       shotSync: { revision: 3, kind: "retake-all", shotCount: 0 },
@@ -1349,13 +1351,13 @@ describe("Host-only Booth controls (Merge, delete slot, retake confirm, Đổi F
       editorTheme: "sepia",
       countdownSec: 5,
       boothConfig: { mirror: true, maxRounds: 4 },
-      framePresetId: "grid-2x2",
+      framePresetId: "slots-8",
       effectId: "bw",
       readyResetNonce: 2,
       shotSync: { revision: 3, kind: "retake-all", shotCount: 0 },
     });
     // Original raw object is not mutated in place.
-    expect(existingRaw.framePresetId).toBe("vertical-4");
+    expect(existingRaw.framePresetId).toBe("slots-4");
 
     // RoomLobbyFlow accepts initialRawRoomSettings cleanly in SSR.
     const rawSettingsHtml = renderToStaticMarkup(
@@ -1367,13 +1369,13 @@ describe("Host-only Booth controls (Merge, delete slot, retake confirm, Đổi F
           initialHostId="host-quan"
           initialRole="host"
           initialStep="capture"
-          initialFrameId="grid-2x2"
-          initialRoomSettings={{ framePresetId: "grid-2x2", effectId: "bw" }}
+          initialFrameId="slots-8"
+          initialRoomSettings={{ framePresetId: "slots-8", effectId: "bw" }}
           initialRawRoomSettings={existingRaw}
         />
       </ToastProvider>,
     );
-    expect(rawSettingsHtml).toContain('data-frame-id="grid-2x2"');
+    expect(rawSettingsHtml).toContain('data-frame-id="slots-8"');
     expect(rawSettingsHtml).toContain('data-effect-id="bw"');
   });
 
@@ -1442,31 +1444,31 @@ describe("Host-only Booth controls (Merge, delete slot, retake confirm, Đổi F
 
     // Monotonic merge never regresses readyResetNonce or shotSync.revision on stale DB reads.
     const currentSync = {
-      framePresetId: "grid-2x2" as const,
+      framePresetId: "slots-4" as const,
       effectId: "bw" as const,
       readyResetNonce: 5,
       shotSync: { revision: 4, kind: "undo-last" as const, shotCount: 2 },
     };
     const staleIncoming = {
-      framePresetId: "grid-2x2" as const,
+      framePresetId: "slots-4" as const,
       effectId: "bw" as const,
       readyResetNonce: 2,
       shotSync: { revision: 1, kind: "undo-last" as const, shotCount: 3 },
     };
     expect(mergeMonotonicRoomSyncSettings(currentSync, staleIncoming)).toEqual(currentSync);
 
-    // Combined frame slot increase (duo-2 -> vertical-4) + shotSync with shotCount=2 moves Step 03 back to capture.
+    // Combined frame slot increase (slots-2 -> slots-4) + shotSync with shotCount=2 moves Step 04 back to capture.
     const newerIncoming = {
-      framePresetId: "vertical-4" as const,
+      framePresetId: "slots-4" as const,
       readyResetNonce: 6,
       shotSync: { revision: 5, kind: "undo-last" as const, shotCount: 2 },
     };
     const mergedNewer = mergeMonotonicRoomSyncSettings(currentSync, newerIncoming);
-    expect(mergedNewer.framePresetId).toBe("vertical-4");
+    expect(mergedNewer.framePresetId).toBe("slots-4");
     expect(mergedNewer.readyResetNonce).toBe(6);
     expect(mergedNewer.shotSync).toEqual({ revision: 5, kind: "undo-last", shotCount: 2 });
     const nextSlots = getRoomFramePreset(mergedNewer.framePresetId).manifest.slots.length;
-    expect(resolveStepAfterRemoteShotSync("download", mergedNewer.shotSync!, nextSlots)).toBe(
+    expect(resolveStepAfterRemoteShotSync("result", mergedNewer.shotSync!, nextSlots)).toBe(
       "capture",
     );
 
@@ -1603,10 +1605,10 @@ describe("Host-only Booth controls (Merge, delete slot, retake confirm, Đổi F
     bumpMockRoomReadyReset(roomId);
     expect(getMockRoomMetadata(roomId).readyByIdentity).toEqual({});
 
-    // Member entering room with stale mode="solo" prop still displays "Chụp nhóm - member" when roomMode is synced.
+    // Member entering room with admittedIdentities displays member role badge and normalizes legacy vertical-4 -> slots-4.
     expect(parseRoomSyncSettings({ roomMode: "group", framePresetId: "vertical-4" })).toEqual({
       roomMode: "group",
-      framePresetId: "vertical-4",
+      framePresetId: "slots-4",
     });
     const memberSyncedHtml = renderToStaticMarkup(
       <ToastProvider>
@@ -1617,11 +1619,15 @@ describe("Host-only Booth controls (Merge, delete slot, retake confirm, Đổi F
           initialHostId="host-quan"
           initialRole="member"
           initialStep="frame"
-          initialRoomSettings={{ roomMode: "group", framePresetId: "vertical-4" }}
+          initialRoomSettings={{
+            roomMode: "group",
+            admittedIdentities: ["host-quan", "member-late"],
+            framePresetId: "slots-4",
+          }}
         />
       </ToastProvider>,
     );
-    expect(memberSyncedHtml).toContain("Chụp nhóm - member");
+    expect(memberSyncedHtml).toContain("2/4 người · member");
 
     // Camera error on BoothCaptureStep opens dialog state without inline permission box.
     const videoRef = React.createRef<HTMLVideoElement>();
@@ -1639,7 +1645,7 @@ describe("Host-only Booth controls (Merge, delete slot, retake confirm, Đổi F
         onToggleLockRoom={() => {}}
         onKickParticipant={() => {}}
         permissions={resolveRoomPermissions({ userId: "host-quan", hostId: "host-quan" })}
-        activeFrame={getRoomFramePreset("vertical-4")}
+        activeFrame={getRoomFramePreset("slots-4")}
         shots={[]}
         activeEffectId="original"
         onSelectEffect={() => {}}
@@ -1662,24 +1668,26 @@ describe("Host-only Booth controls (Merge, delete slot, retake confirm, Đổi F
     expect(boothErrHtml).toContain('data-camera-error-dialog="open"');
     expect(boothErrHtml).not.toContain('data-slot="camera-permission-guide"');
 
-    // Step 03 also omits per-slot delete buttons and renders Retake All label.
+    // Step 04 also omits per-slot delete buttons and renders Save/Discard/Finish buttons.
     const hostResultHtml = renderToStaticMarkup(
       <StripResultStep
         mode="group"
         roomCode="ABCxyz"
-        activeFrame={getRoomFramePreset("vertical-4")}
+        activeFrame={getRoomFramePreset("slots-4")}
         shots={SAMPLE_SHOTS}
         activeEffectId="original"
-        canSelectFrame
-        canRetake
-        onSelectFrame={() => {}}
-        onDownload={() => {}}
-        onShare={() => {}}
-        onRetake={() => {}}
+        canStartAnotherSession
+        onSaveDraft={() => {}}
+        onDiscardStrip={() => {}}
+        onStartNextSession={() => {}}
+        onFinishToGallery={() => {}}
+        onFinishToStudio={() => {}}
       />,
     );
     expect(hostResultHtml).not.toContain('data-slot="strip-delete-slot-button"');
-    expect(hostResultHtml).toContain("Chụp lại tất cả");
+    expect(hostResultHtml).toContain("Lưu để chỉnh sau");
+    expect(hostResultHtml).toContain("Xóa luôn");
+    expect(hostResultHtml).toContain("Kết thúc");
   });
 
   test("stabilizes remote video track wrappers across snapshots and filters non-video/ended/self tracks", () => {
@@ -1937,11 +1945,11 @@ describe("Host-only Booth controls (Merge, delete slot, retake confirm, Đổi F
     expect(dialogDevHtml).toContain("Dùng Camera giả lập (Test)");
     expect(dialogDevHtml).not.toMatch(/#[0-9a-fA-F]{3,8}/);
 
-    // Step 01 also exposes the virtual camera button when enabled.
+    // Step 02 also exposes the virtual camera button when enabled.
     const step1VirtualHtml = renderToStaticMarkup(
       <LobbyFrameStep
         mode="group"
-        selectedFrameId="vertical-4"
+        selectedFrameId="slots-4"
         onSelectFrame={() => {}}
         permissions={resolveRoomPermissions({ userId: "host-quan", hostId: "host-quan" })}
         cameraActive={false}

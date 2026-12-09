@@ -235,6 +235,9 @@ export interface BoothCaptureStepProps {
   onRetakeAll: () => void;
   onUndoLastShot?: () => void;
   onChangeFrame: () => void;
+  pendingParticipants?: readonly RoomParticipant[];
+  onAcceptPending?: (identity: string) => void;
+  onRejectPending?: (identity: string) => void;
 }
 
 /** Step 02: Booth capture with symmetric camera grid (1-8), participant list, effects, single-shot undo, and realtime strip preview. */
@@ -277,6 +280,9 @@ export function BoothCaptureStep({
   onRetakeAll,
   onUndoLastShot,
   onChangeFrame,
+  pendingParticipants = [],
+  onAcceptPending,
+  onRejectPending,
 }: BoothCaptureStepProps) {
   const [retakeConfirmOpen, setRetakeConfirmOpen] = React.useState(false);
   const providedCamMap = camEnabledByIdentity ?? cameraActiveByIdentity;
@@ -537,8 +543,8 @@ export function BoothCaptureStep({
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div className="flex items-center gap-2">
                 <CardTitle className="text-base sm:text-lg">Màn chụp booth</CardTitle>
-                <Badge variant="outline">
-                  {shots.length}/{totalSlots} shot
+                <Badge variant="outline" data-slot="booth-round-progress">
+                  Round {Math.min(shots.length, totalSlots)}/{totalSlots}
                 </Badge>
               </div>
               <div className="flex flex-wrap items-center gap-2">
@@ -711,6 +717,45 @@ export function BoothCaptureStep({
               ) : null}
             </div>
 
+            {permissions.canManageRoom && pendingParticipants.length > 0 ? (
+              <div
+                data-slot="booth-pending-banner"
+                className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-border bg-secondary px-3 py-2 text-xs"
+              >
+                <span className="font-medium text-foreground">
+                  {pendingParticipants.length} người đang ở phòng chờ:{" "}
+                  {pendingParticipants.map((p) => p.identity).join(", ")}
+                </span>
+                <div className="flex flex-wrap items-center gap-1.5">
+                  {pendingParticipants.map((member) => (
+                    <span key={member.identity} className="inline-flex items-center gap-1">
+                      {onAcceptPending ? (
+                        <Button
+                          type="button"
+                          size="sm"
+                          variant="default"
+                          disabled={visibleParticipants.length >= MAX_ROOM_PARTICIPANTS}
+                          onClick={() => onAcceptPending(member.identity)}
+                        >
+                          Accept {member.identity}
+                        </Button>
+                      ) : null}
+                      {onRejectPending ? (
+                        <Button
+                          type="button"
+                          size="sm"
+                          variant="outline"
+                          onClick={() => onRejectPending(member.identity)}
+                        >
+                          Từ chối
+                        </Button>
+                      ) : null}
+                    </span>
+                  ))}
+                </div>
+              </div>
+            ) : null}
+
             <div className="flex flex-col gap-3">
               {allSlotsFilled ? (
                 <div className="flex flex-wrap items-center justify-between gap-2.5">
@@ -722,7 +767,7 @@ export function BoothCaptureStep({
                     onClick={onContinueToResult}
                     className="w-full sm:flex-1"
                   >
-                    <span>Tiếp tục chọn ảnh</span>
+                    <span>Xem kết quả phiên</span>
                     <ArrowRight className="size-4" aria-hidden="true" />
                   </Button>
                   {permissions.canManageRoom ? (

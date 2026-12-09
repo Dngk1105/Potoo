@@ -3,15 +3,15 @@ import type { FrameManifest, ParticipantRole, RoomParticipant } from "@/core/con
 import type { CameraPermissionErrorReason, StepBarItem } from "@/core/ui";
 import { mapMediaErrorToReason } from "@/core/ui";
 
-export type RoomFlowStep = "frame" | "capture" | "download";
+export type RoomFlowStep = "lobby" | "frame" | "capture" | "result";
 
 export type RoomMode = "solo" | "couple" | "group";
 
 export type BoothEffectId = "original" | "bw" | "merge";
 
-export type FrameLayoutKind = "vertical-4" | "vertical-3" | "grid-2x2" | "duo-2";
+export type FrameLayoutKind = "slots-2" | "slots-3" | "slots-4" | "slots-6" | "slots-8";
 
-export const MAX_ROOM_PARTICIPANTS = 8;
+export const MAX_ROOM_PARTICIPANTS = 4;
 
 export interface RoomFramePreset {
   readonly id: FrameLayoutKind;
@@ -100,6 +100,10 @@ export type RoomShotSyncAction =
 
 export interface RoomSyncSettings {
   readonly roomMode?: RoomMode;
+  readonly flowStep?: RoomFlowStep;
+  readonly admittedIdentities?: readonly string[];
+  readonly maxSessions?: number | null;
+  readonly completedSessions?: number;
   readonly framePresetId?: FrameLayoutKind;
   readonly effectId?: BoothEffectId;
   readonly readyResetNonce?: number;
@@ -107,44 +111,43 @@ export interface RoomSyncSettings {
 }
 
 export const ROOM_FLOW_STEPS: readonly StepBarItem[] = [
-  { id: "frame", number: "01", label: "Chọn khung ảnh" },
-  { id: "capture", number: "02", label: "Chụp ảnh" },
-  { id: "download", number: "03", label: "Tải về máy" },
+  { id: "lobby", number: "01", label: "Lobby" },
+  { id: "frame", number: "02", label: "Chọn khung ảnh" },
+  { id: "capture", number: "03", label: "Chụp ảnh" },
+  { id: "result", number: "04", label: "Kết quả phiên" },
 ];
 
 export const ROOM_FRAME_PRESETS: readonly RoomFramePreset[] = [
   {
-    id: "vertical-4",
-    label: "4 dọc",
-    shortLabel: "4 dọc",
-    description: "Strip 2×6 kinh điển với 4 slot xếp thẳng đứng.",
-    aspectHint: "4 slot · 2×6",
+    id: "slots-2",
+    label: "2 ảnh",
+    shortLabel: "2 ảnh",
+    description: "2 slot khổ lớn xếp dọc, tôn rõ biểu cảm khi chụp đơn hoặc 2 người.",
+    aspectHint: "2 slot · 2 round",
     category: "vertical",
     manifest: {
       version: 1,
-      width: 600,
-      height: 1800,
-      overlay: "frames/paper-strip-4-vertical.png",
+      width: 900,
+      height: 1400,
+      overlay: "frames/strip-2-slots.png",
       slots: [
-        { x: 48, y: 64, width: 504, height: 360, radius: 16 },
-        { x: 48, y: 452, width: 504, height: 360, radius: 16 },
-        { x: 48, y: 840, width: 504, height: 360, radius: 16 },
-        { x: 48, y: 1228, width: 504, height: 360, radius: 16 },
+        { x: 64, y: 80, width: 772, height: 540, radius: 16 },
+        { x: 64, y: 664, width: 772, height: 540, radius: 16 },
       ],
     },
   },
   {
-    id: "vertical-3",
-    label: "3 dọc",
-    shortLabel: "3 dọc",
-    description: "Strip 3 slot gọn gàng, chừa khoảng viết ghi chú cuối khung.",
-    aspectHint: "3 slot · 2×5",
+    id: "slots-3",
+    label: "3 ảnh",
+    shortLabel: "3 ảnh",
+    description: "Strip 3 slot xếp dọc, phù hợp khi chụp đơn hoặc nhóm 3 người.",
+    aspectHint: "3 slot · 3 round",
     category: "vertical",
     manifest: {
       version: 1,
       width: 600,
       height: 1440,
-      overlay: "frames/paper-strip-3-vertical.png",
+      overlay: "frames/strip-3-slots.png",
       slots: [
         { x: 48, y: 64, width: 504, height: 380, radius: 16 },
         { x: 48, y: 476, width: 504, height: 380, radius: 16 },
@@ -153,40 +156,68 @@ export const ROOM_FRAME_PRESETS: readonly RoomFramePreset[] = [
     },
   },
   {
-    id: "grid-2x2",
-    label: "2×2",
-    shortLabel: "2×2",
-    description: "Lưới 4 slot cân đối, nổi bật khi chụp đôi hoặc chụp nhóm.",
-    aspectHint: "4 slot · 4×6",
+    id: "slots-4",
+    label: "4 ảnh",
+    shortLabel: "4 ảnh",
+    description: "Lưới 2×2 cân đối gồm 4 slot, hợp cho 1, 2 hoặc 4 người.",
+    aspectHint: "4 slot · 4 round",
     category: "grid",
     manifest: {
       version: 1,
       width: 1200,
       height: 1500,
-      overlay: "frames/paper-grid-2x2.png",
+      overlay: "frames/strip-4-slots.png",
       slots: [
-        { x: 72, y: 96, width: 504, height: 560, radius: 20 },
-        { x: 624, y: 96, width: 504, height: 560, radius: 20 },
-        { x: 72, y: 704, width: 504, height: 560, radius: 20 },
-        { x: 624, y: 704, width: 504, height: 560, radius: 20 },
+        { x: 72, y: 96, width: 504, height: 560, radius: 16 },
+        { x: 624, y: 96, width: 504, height: 560, radius: 16 },
+        { x: 72, y: 704, width: 504, height: 560, radius: 16 },
+        { x: 624, y: 704, width: 504, height: 560, radius: 16 },
       ],
     },
   },
   {
-    id: "duo-2",
-    label: "2 lớn",
-    shortLabel: "2 lớn",
-    description: "2 slot khổ lớn tôn biểu cảm, phù hợp cho ảnh kỷ niệm sắc nét.",
-    aspectHint: "2 slot · Lớn",
+    id: "slots-6",
+    label: "6 ảnh",
+    shortLabel: "6 ảnh",
+    description: "Lưới 2×3 gồm 6 slot, hợp cho chụp đơn, 2 người hoặc 3 người.",
+    aspectHint: "6 slot · 6 round",
     category: "grid",
     manifest: {
       version: 1,
-      width: 900,
-      height: 1400,
-      overlay: "frames/paper-duo-2-large.png",
+      width: 1200,
+      height: 1800,
+      overlay: "frames/strip-6-slots.png",
       slots: [
-        { x: 64, y: 80, width: 772, height: 540, radius: 24 },
-        { x: 64, y: 664, width: 772, height: 540, radius: 24 },
+        { x: 72, y: 72, width: 504, height: 480, radius: 16 },
+        { x: 624, y: 72, width: 504, height: 480, radius: 16 },
+        { x: 72, y: 588, width: 504, height: 480, radius: 16 },
+        { x: 624, y: 588, width: 504, height: 480, radius: 16 },
+        { x: 72, y: 1104, width: 504, height: 480, radius: 16 },
+        { x: 624, y: 1104, width: 504, height: 480, radius: 16 },
+      ],
+    },
+  },
+  {
+    id: "slots-8",
+    label: "8 ảnh",
+    shortLabel: "8 ảnh",
+    description: "Lưới 2×4 gồm 8 slot đầy đủ nhất, hợp cho 1, 2 hoặc 4 người.",
+    aspectHint: "8 slot · 8 round",
+    category: "grid",
+    manifest: {
+      version: 1,
+      width: 1200,
+      height: 2100,
+      overlay: "frames/strip-8-slots.png",
+      slots: [
+        { x: 72, y: 64, width: 504, height: 440, radius: 14 },
+        { x: 624, y: 64, width: 504, height: 440, radius: 14 },
+        { x: 72, y: 536, width: 504, height: 440, radius: 14 },
+        { x: 624, y: 536, width: 504, height: 440, radius: 14 },
+        { x: 72, y: 1008, width: 504, height: 440, radius: 14 },
+        { x: 624, y: 1008, width: 504, height: 440, radius: 14 },
+        { x: 72, y: 1480, width: 504, height: 440, radius: 14 },
+        { x: 624, y: 1480, width: 504, height: 440, radius: 14 },
       ],
     },
   },
@@ -219,8 +250,30 @@ export function isRoomMode(value: unknown): value is RoomMode {
 
 export function isFrameLayoutKind(value: unknown): value is FrameLayoutKind {
   return (
-    value === "vertical-4" || value === "vertical-3" || value === "grid-2x2" || value === "duo-2"
+    value === "slots-2" ||
+    value === "slots-3" ||
+    value === "slots-4" ||
+    value === "slots-6" ||
+    value === "slots-8"
   );
+}
+
+/** Normalize current or legacy frame preset IDs to the fixed 5-preset set (2, 3, 4, 6, 8 slots). */
+export function normalizeFrameLayoutKind(value: unknown): FrameLayoutKind | undefined {
+  if (isFrameLayoutKind(value)) {
+    return value;
+  }
+  switch (value) {
+    case "duo-2":
+      return "slots-2";
+    case "vertical-3":
+      return "slots-3";
+    case "vertical-4":
+    case "grid-2x2":
+      return "slots-4";
+    default:
+      return undefined;
+  }
 }
 
 export function isBoothEffectId(value: unknown): value is BoothEffectId {
@@ -228,7 +281,37 @@ export function isBoothEffectId(value: unknown): value is BoothEffectId {
 }
 
 export function getRoomFramePreset(frameId: string | null | undefined): RoomFramePreset {
-  return ROOM_FRAME_PRESETS.find((preset) => preset.id === frameId) ?? ROOM_FRAME_PRESETS[0];
+  const normalized = normalizeFrameLayoutKind(frameId);
+  return (
+    ROOM_FRAME_PRESETS.find((preset) => preset.id === normalized) ??
+    ROOM_FRAME_PRESETS.find((preset) => preset.id === "slots-4") ??
+    ROOM_FRAME_PRESETS[0]
+  );
+}
+
+/** Return all presets from the fixed {2, 3, 4, 6, 8} catalog allowed for `participantCount` (1..4). */
+export function getAllowedFramePresets(participantCount: number): readonly RoomFramePreset[] {
+  return ROOM_FRAME_PRESETS.filter((preset) =>
+    isFrameAllowedForParticipantCount(preset.manifest.slots.length, participantCount),
+  );
+}
+
+/** Ensure the active frame preset satisfies `slot % x === 0` for `x` admitted participants (`x > 1`). */
+export function resolveValidFrameForParticipantCount(
+  frameId: string | null | undefined,
+  participantCount: number,
+): RoomFramePreset {
+  const candidate = getRoomFramePreset(frameId);
+  if (isFrameAllowedForParticipantCount(candidate.manifest.slots.length, participantCount)) {
+    return candidate;
+  }
+  const allowed = getAllowedFramePresets(participantCount);
+  return allowed[0] ?? candidate;
+}
+
+/** Fixed round count for a capture session equals the chosen frame's slot count. */
+export function getRoundCountForFrame(preset: RoomFramePreset): number {
+  return preset.manifest.slots.length;
 }
 
 export function normalizeRoomMode(value: string | null | undefined): RoomMode {
@@ -246,10 +329,98 @@ export function normalizeParticipantRole(value: string | null | undefined): Part
 }
 
 export function normalizeRoomFlowStep(value: string | null | undefined): RoomFlowStep {
-  if (value === "frame" || value === "capture" || value === "download") {
+  if (value === "lobby" || value === "frame" || value === "capture" || value === "result") {
     return value;
   }
-  return "frame";
+  if (value === "download") {
+    return "result";
+  }
+  return "lobby";
+}
+
+/** Determine whether a participant identity has been admitted by host into the main lobby. */
+export function isParticipantAdmitted(
+  identity: string,
+  hostIdentity: string | null,
+  admittedIdentities: readonly string[] | undefined,
+): boolean {
+  const normalized = identity.trim();
+  if (!normalized) return false;
+  if (hostIdentity && normalized === hostIdentity) return true;
+  if (!admittedIdentities || admittedIdentities.length === 0) return false;
+  return admittedIdentities.includes(normalized);
+}
+
+/** Partition LiveKit room participants into admitted lobby members and pending waiting-room members. */
+export function partitionRoomParticipants(
+  participants: readonly RoomParticipant[],
+  hostIdentity: string | null,
+  admittedIdentities: readonly string[] | undefined,
+): {
+  readonly admitted: readonly RoomParticipant[];
+  readonly pending: readonly RoomParticipant[];
+} {
+  const admitted: RoomParticipant[] = [];
+  const pending: RoomParticipant[] = [];
+
+  for (const participant of participants) {
+    const isHost =
+      hostIdentity !== null
+        ? participant.identity === hostIdentity
+        : participant.attributes.role === "host";
+    if (isHost || isParticipantAdmitted(participant.identity, hostIdentity, admittedIdentities)) {
+      if (admitted.length < MAX_ROOM_PARTICIPANTS) {
+        admitted.push(participant);
+      }
+    } else {
+      pending.push(participant);
+    }
+  }
+
+  return { admitted, pending };
+}
+
+/** Check whether host can accept another waiting member into the lobby (max 4 participants total). */
+export function canAdmitMoreParticipants(admittedCount: number): boolean {
+  return admittedCount < MAX_ROOM_PARTICIPANTS;
+}
+
+/**
+ * Check whether a frame slot count is allowed for `x` admitted participants (`1 <= x <= 4`):
+ * - `x === 1`: all presets allowed (2, 3, 4, 6, 8)
+ * - `x > 1`: only presets satisfying `slotCount % x === 0` (`2 -> 2,4,6,8`; `3 -> 3,6`; `4 -> 4,8`).
+ */
+export function isFrameAllowedForParticipantCount(
+  slotCount: number,
+  participantCount: number,
+): boolean {
+  const clamped = Math.max(1, Math.min(MAX_ROOM_PARTICIPANTS, Math.floor(participantCount)));
+  if (clamped === 1) {
+    return true;
+  }
+  return slotCount > 0 && slotCount % clamped === 0;
+}
+
+/** Check whether host can start another capture session under the configured max-sessions cap. */
+export function canStartNextSession(
+  completedSessions: number,
+  maxSessions: number | null | undefined,
+): boolean {
+  if (maxSessions === null || maxSessions === undefined) {
+    return true;
+  }
+  return completedSessions < maxSessions;
+}
+
+/** Compute remaining capture sessions (`null` when unlimited). */
+export function getRemainingSessions(
+  completedSessions: number,
+  maxSessions: number | null | undefined,
+): number | null {
+  if (maxSessions === null || maxSessions === undefined) {
+    return null;
+  }
+  return Math.max(0, maxSessions - completedSessions);
 }
 
 /** Resolve all room UI capability gates exclusively through core/auth can(). */
@@ -576,7 +747,37 @@ export function parseRoomSyncSettings(raw: unknown): RoomSyncSettings {
   const record = raw as Record<string, unknown>;
   const rawRoomMode = record.roomMode === "duo" ? "couple" : record.roomMode;
   const roomMode = isRoomMode(rawRoomMode) ? rawRoomMode : undefined;
-  const framePresetId = isFrameLayoutKind(record.framePresetId) ? record.framePresetId : undefined;
+  const flowStep =
+    typeof record.flowStep === "string" &&
+    ["lobby", "frame", "capture", "result", "download"].includes(record.flowStep)
+      ? normalizeRoomFlowStep(record.flowStep)
+      : undefined;
+  const admittedIdentities = Array.isArray(record.admittedIdentities)
+    ? Array.from(
+        new Set(
+          record.admittedIdentities
+            .filter((item): item is string => typeof item === "string" && item.trim().length > 0)
+            .map((item) => item.trim()),
+        ),
+      )
+    : undefined;
+  const hasMaxSessionsKey = "maxSessions" in record;
+  const maxSessions = hasMaxSessionsKey
+    ? record.maxSessions === null
+      ? null
+      : typeof record.maxSessions === "number" &&
+          Number.isFinite(record.maxSessions) &&
+          record.maxSessions >= 1
+        ? Math.floor(record.maxSessions)
+        : undefined
+    : undefined;
+  const completedSessions =
+    typeof record.completedSessions === "number" &&
+    Number.isFinite(record.completedSessions) &&
+    record.completedSessions >= 0
+      ? Math.floor(record.completedSessions)
+      : undefined;
+  const framePresetId = normalizeFrameLayoutKind(record.framePresetId);
   const effectId = isBoothEffectId(record.effectId) ? record.effectId : undefined;
   const readyResetNonce =
     typeof record.readyResetNonce === "number" &&
@@ -611,6 +812,10 @@ export function parseRoomSyncSettings(raw: unknown): RoomSyncSettings {
 
   return {
     ...(roomMode ? { roomMode } : {}),
+    ...(flowStep ? { flowStep } : {}),
+    ...(admittedIdentities !== undefined ? { admittedIdentities } : {}),
+    ...(hasMaxSessionsKey && maxSessions !== undefined ? { maxSessions } : {}),
+    ...(completedSessions !== undefined ? { completedSessions } : {}),
     ...(framePresetId ? { framePresetId } : {}),
     ...(effectId ? { effectId } : {}),
     ...(readyResetNonce !== undefined ? { readyResetNonce } : {}),
@@ -667,6 +872,16 @@ export function mergeMonotonicRoomSyncSettings(
   incoming: RoomSyncSettings,
 ): RoomSyncSettings {
   const roomMode = incoming.roomMode ?? current.roomMode;
+  const flowStep = incoming.flowStep ?? current.flowStep;
+  const admittedIdentities =
+    incoming.admittedIdentities !== undefined
+      ? incoming.admittedIdentities
+      : current.admittedIdentities;
+  const maxSessions = "maxSessions" in incoming ? incoming.maxSessions : current.maxSessions;
+  const completedSessions =
+    typeof incoming.completedSessions === "number"
+      ? Math.max(current.completedSessions ?? 0, incoming.completedSessions)
+      : current.completedSessions;
   const framePresetId = incoming.framePresetId ?? current.framePresetId;
   const effectId = incoming.effectId ?? current.effectId;
   const readyResetNonce =
@@ -684,6 +899,10 @@ export function mergeMonotonicRoomSyncSettings(
 
   return {
     ...(roomMode ? { roomMode } : {}),
+    ...(flowStep ? { flowStep } : {}),
+    ...(admittedIdentities !== undefined ? { admittedIdentities } : {}),
+    ...(maxSessions !== undefined ? { maxSessions } : {}),
+    ...(completedSessions !== undefined ? { completedSessions } : {}),
     ...(framePresetId ? { framePresetId } : {}),
     ...(effectId ? { effectId } : {}),
     ...(readyResetNonce !== undefined ? { readyResetNonce } : {}),
@@ -717,6 +936,18 @@ export function mergeRoomSettingsForPatch(
   if (syncSettings.roomMode) {
     merged.roomMode = syncSettings.roomMode;
   }
+  if (syncSettings.flowStep) {
+    merged.flowStep = syncSettings.flowStep;
+  }
+  if (syncSettings.admittedIdentities !== undefined) {
+    merged.admittedIdentities = [...syncSettings.admittedIdentities];
+  }
+  if ("maxSessions" in syncSettings && syncSettings.maxSessions !== undefined) {
+    merged.maxSessions = syncSettings.maxSessions;
+  }
+  if (syncSettings.completedSessions !== undefined) {
+    merged.completedSessions = syncSettings.completedSessions;
+  }
   if (syncSettings.framePresetId) {
     merged.framePresetId = syncSettings.framePresetId;
   }
@@ -742,7 +973,7 @@ export function resolveStepAfterRemoteShotSync(
   action: RoomShotSyncAction,
   totalSlots: number,
 ): RoomFlowStep {
-  if (currentStep !== "download") {
+  if (currentStep !== "result") {
     return currentStep;
   }
   if (action.kind === "retake-all" || !canEnterResultStep(action.shotCount, totalSlots)) {
@@ -752,15 +983,17 @@ export function resolveStepAfterRemoteShotSync(
 }
 
 export function getNextRoomStep(step: RoomFlowStep): RoomFlowStep {
+  if (step === "lobby") return "frame";
   if (step === "frame") return "capture";
-  if (step === "capture") return "download";
-  return "download";
+  if (step === "capture") return "result";
+  return "result";
 }
 
 export function getPreviousRoomStep(step: RoomFlowStep): RoomFlowStep {
-  if (step === "download") return "capture";
+  if (step === "result") return "capture";
   if (step === "capture") return "frame";
-  return "frame";
+  if (step === "frame") return "lobby";
+  return "lobby";
 }
 
 export function canEnterResultStep(capturedCount: number, totalSlots: number): boolean {
