@@ -2,7 +2,7 @@
 
 Cập nhật sau mỗi việc. Session mới đọc file này để biết làm tiếp từ đâu.
 
-**Commit:** chưa được phép. Dũng đồng ý thì sửa dòng này, ghi rõ được commit hay được cả push.
+**Commit:** được commit trên `feat/photobooth-core` (Dũng cho phép 2026-12-10). Không push. Không ghi Co-Authored-By.
 
 **Đang ở:** chưa bắt đầu. Việc tiếp theo: A1.
 
@@ -12,7 +12,7 @@ Cập nhật sau mỗi việc. Session mới đọc file này để biết làm 
 
 | Chặng A | | Chặng B | | Chặng C | |
 |---|---|---|---|---|---|
-| A1 Ghi mốc | [ ] | B1 Bộ kiểm | [ ] | C1 Luật strip | [ ] |
+| A1 Ghi mốc | [x] | B1 Bộ kiểm | [ ] | C1 Luật strip | [ ] |
 | A2 Xoá `/dev/room` | [ ] | B2 `npm run check` | [ ] | C2 Database room | [ ] |
 | A3 Chỉ Google | [ ] | B3 Import một chiều | [ ] | C3 Database session | [ ] |
 | A4 Xoá social | [ ] | B4 Bảng màu | [ ] | C4 Database strip | [ ] |
@@ -57,4 +57,5 @@ Mới nhất ở trên. Mỗi dòng: ngày giờ, việc, kết quả kiểm tra
 
 | Lúc | Việc | Kết quả |
 |---|---|---|
+| 2026-12-10 | A1 mốc | lint 0 lỗi/379 cảnh báo, typecheck sạch, 507 test qua, 4 bỏ qua |
 | 2026-12-10 | Bàn bạc, lập kế hoạch, tạo nhánh `feat/photobooth-core` | 507 test qua, 4 bỏ qua; kiểm kiểu sạch. Chưa sửa code |
