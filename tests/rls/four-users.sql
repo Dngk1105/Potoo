@@ -148,6 +148,9 @@ select pg_temp.check_read('C05 shots ' || u, u, 'select 1 from public.shots', e)
   from (values ('AN',4),('BINH',4),('CHI',0),('DUY',1)) v(u,e);
 select pg_temp.check_read('C06 R1 hidden from stranger', 'DUY', $q$select 1 from public.rooms where id = pg_temp.id('R1')$q$, 0);
 
+select pg_temp.check_read('C06b session_members ' || u, u, 'select 1 from public.session_members', e)
+  from (values ('AN',2),('BINH',2),('CHI',0),('DUY',1)) v(u,e);
+
 -- strips, strip_owners, reactions, comments follow can_view_strip.
 select pg_temp.check_read('C07 strips ' || u, u, 'select 1 from public.strips', e)
   from (values ('AN',4),('BINH',3),('CHI',1),('DUY',1)) v(u,e);
@@ -206,7 +209,13 @@ select pg_temp.check_write('E13 requester cannot self-accept', 'DUY', $q$update 
 select pg_temp.check_write('E14 addressee accepts', 'AN', $q$update public.friendships set status = 'accepted' where requester_id = pg_temp.id('DUY') and addressee_id = pg_temp.id('AN')$q$, 1);
 
 -- shots
-select pg_temp.check_write('E20 member uploads own shot row', 'BINH', format($q$insert into public.shots (session_id, user_id, round, storage_path) values (%L, %L, 2, 'sessions/x/2/y.jpg')$q$, pg_temp.id('S1'), pg_temp.id('BINH')), 1);
+select pg_temp.check_write('E20 member uploads own shot row', 'BINH', format($q$insert into public.shots (session_id, user_id, round, storage_path) values (%1$L, %2$L, 2, 'sessions/%1$s/2/%2$s.jpg')$q$, pg_temp.id('S1'), pg_temp.id('BINH')), 1);
+select pg_temp.check_write('E20b row pointing at another file', 'BINH', format($q$insert into public.shots (session_id, user_id, round, storage_path) values (%1$L, %2$L, 3, 'sessions/%1$s/0/%3$s.jpg')$q$, pg_temp.id('S1'), pg_temp.id('BINH'), pg_temp.id('AN')), 0);
+select pg_temp.check_write('E20c path without the attempt', 'BINH', format($q$insert into public.shots (session_id, user_id, round, attempt, storage_path) values (%1$L, %2$L, 3, 2, 'sessions/%1$s/3/%2$s.jpg')$q$, pg_temp.id('S1'), pg_temp.id('BINH')), 0);
+select pg_temp.check_write('E20d path with the attempt', 'BINH', format($q$insert into public.shots (session_id, user_id, round, attempt, storage_path) values (%1$L, %2$L, 3, 2, 'sessions/%1$s/3-2/%2$s.jpg')$q$, pg_temp.id('S1'), pg_temp.id('BINH')), 1);
+select pg_temp.check_write('E23 host cannot create a running server session', 'AN', format($q$insert into public.sessions (room_id, started_at, strip_draft) values (%L, now(), '{}')$q$, pg_temp.id('R1')), 0);
+select pg_temp.check_write('E24 host cannot change a session', 'AN', $q$update public.sessions set status = 'done' where id = pg_temp.id('S1')$q$, 0);
+select pg_temp.check_write('E25 nobody adds a session member', 'DUY', format($q$insert into public.session_members (session_id, user_id) values (%L, %L)$q$, pg_temp.id('S1'), pg_temp.id('DUY')), 0);
 select pg_temp.check_write('E21 shot as someone else', 'BINH', format($q$insert into public.shots (session_id, user_id, round, storage_path) values (%L, %L, 3, 'sessions/x/3/y.jpg')$q$, pg_temp.id('S1'), pg_temp.id('AN')), 0);
 select pg_temp.check_write('E22 non-member shot', 'DUY', format($q$insert into public.shots (session_id, user_id, round, storage_path) values (%L, %L, 4, 'sessions/x/4/y.jpg')$q$, pg_temp.id('S1'), pg_temp.id('DUY')), 0);
 
@@ -271,10 +280,20 @@ update public.room_members set kicked_at = now()
 select pg_temp.check_true('G01 kicked is no member', public.is_room_member(pg_temp.id('R1'), pg_temp.id('BINH')), false);
 set local role authenticated;
 select pg_temp.check_read('G02 kicked cannot see room', 'BINH', 'select 1 from public.rooms', 0);
-select pg_temp.check_read('G03 kicked cannot see shots', 'BINH', 'select 1 from public.shots', 0);
--- Binh co-owns T1 and T3, but every owner must allow the viewer. An allows only session or friends,
--- and a kicked member is neither, so Binh loses even his own shared strips. Confirm this is intended.
-select pg_temp.check_read('G04 kicked loses co-owned strips', 'BINH', 'select 1 from public.strips', 0);
+-- Binh was in session S1, so he keeps its shots and strips, but can no longer add to it.
+select pg_temp.check_read('G03 kicked keeps own session shots', 'BINH', $q$select 1 from public.shots where round < 2$q$, 4);
+select pg_temp.check_write('G05 kicked cannot upload', 'BINH', format($q$insert into public.shots (session_id, user_id, round, storage_path) values (%1$L, %2$L, 9, 'sessions/%1$s/9/%2$s.jpg')$q$, pg_temp.id('S1'), pg_temp.id('BINH')), 0);
+reset role;
+
+-- ---------------------------------------------------------------------------------------
+-- H. Someone who joins the room after a session sees the session but not its shots
+-- ---------------------------------------------------------------------------------------
+insert into public.room_members (room_id, user_id) values (pg_temp.id('R1'), pg_temp.id('CHI'));
+set local role authenticated;
+select pg_temp.check_read('H01 late joiner sees the session', 'CHI', 'select 1 from public.sessions', 1);
+select pg_temp.check_read('H02 late joiner sees no shots', 'CHI', 'select 1 from public.shots', 0);
+select pg_temp.check_read('H03 late joiner sees no shot files', 'CHI', $q$select 1 from storage.objects where name like 'sessions/%'$q$, 0);
+select pg_temp.check_write('H04 late joiner cannot upload', 'CHI', format($q$insert into storage.objects (bucket_id, name) values ('media', 'sessions/%s/1/%s.jpg')$q$, pg_temp.id('S1'), pg_temp.id('CHI')), 0);
 reset role;
 
 select 'RLS 4-user tests: all passed' as result;

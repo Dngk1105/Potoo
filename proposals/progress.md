@@ -4,7 +4,7 @@ Cập nhật sau mỗi việc. Session mới đọc file này để biết làm 
 
 **Commit:** được commit trên `feat/photobooth-core` (Dũng cho phép 2026-12-10). Không push. Không ghi Co-Authored-By.
 
-**Đang ở:** xong chặng A, B (B6 chờ Dũng chạy). C1, C2 xong. Việc tiếp theo: C3.
+**Đang ở:** xong chặng A, B (B6 chờ Dũng chạy). C1–C3 xong. Việc tiếp theo: C4.
 
 `[ ]` chưa, `[~]` đang làm, `[x]` xong và đã kiểm, `[!]` kẹt, `[?]` xong phần máy, chờ Dũng thử.
 
@@ -14,7 +14,7 @@ Cập nhật sau mỗi việc. Session mới đọc file này để biết làm 
 |---|---|---|---|---|---|
 | A1 Ghi mốc | [x] | B1 Bộ kiểm | [x] | C1 Luật strip | [x] |
 | A2 Xoá `/dev/room` | [x] | B2 `npm run check` | [x] | C2 Database room | [x] |
-| A3 Chỉ Google | [x] | B3 Import một chiều | [x] | C3 Database session | [ ] |
+| A3 Chỉ Google | [x] | B3 Import một chiều | [x] | C3 Database session | [x] |
 | A4 Xoá social | [x] | B4 Bảng màu | [x] | C4 Database strip | [ ] |
 | A5 knip | [x] | B5 Thư mục module | [x] | C5 Kết nối room | [ ] |
 | | | B6 Playwright | [?] | C6 Vào room | [ ] |
@@ -52,6 +52,12 @@ Chi tiết chưa chốt mà AI tự chọn. Dũng thấy sai thì sửa.
 | Ngày | Việc | Chọn gì, vì sao |
 |---|---|---|
 | 2026-12-10 | C1 sửa | Mode chung một slot: khi chưa có theme thì chia đều mọi người theo chiều ngang, cỡ 1, hàng trước, soi gương. Mode mỗi người một slot không soi gương |
+| 2026-12-10 | C3 | Session do hàm mới `k407_start_session` tạo thì có `strip_draft` và theo luật mới. Session do màn cũ tạo thì không có, giữ cách chạy cũ tới C11 |
+| 2026-12-10 | C3 | Mỗi round chụp tối đa 4 lần (1 lần đầu, 3 lần chụp lại). Xin chụp lại lần 4 thì huỷ session. Chụp lại thì xoá shot cũ của cả nhóm ở round đó |
+| 2026-12-10 | C3 | Bắt đầu session phải gửi số phiên bản booth và danh sách người READY. Một trong hai đã đổi thì server trả `STALE`, không bắt đầu |
+| 2026-12-10 | C3 | Người có mặt lúc bắt đầu bị kick, block, rời hoặc rớt hẳn thì huỷ session. Người vào giữa chừng ra vào thoải mái, không ảnh hưởng |
+| 2026-12-10 | C3 | Rời room rồi vẫn xem được shot của session mình có mặt. Người vào sau thì thấy có session, không thấy shot |
+| 2026-12-10 | C3 | Strip server tạo ghi thêm `shotId` vào mỗi `shot` trong `StripDoc`, để xoá tài khoản rồi vẫn vẽ được. Kiểu `ShotRef` chưa có trường này, C8 hoặc C9 thêm |
 | 2026-12-10 | C2 | Mode ghi trong database là `per-person` và `shared`, khớp `StripMode`. Đổi frame hoặc mode thì xoá strip nháp, trừ khi gửi kèm bản mới |
 | 2026-12-10 | C2 | PIN: đếm theo tài khoản, không theo IP. Đủ 10 lần sai trong 1 phút thì PIN đúng cũng phải chờ. Vào bằng link không bị chặn |
 | 2026-12-10 | C2 | Hàm mới `k405_drop_member` xoá người mất mạng quá 20 giây; là host thì giao cho member vào sớm nhất, hết người thì đóng room. C10 mới gọi nó |
@@ -66,6 +72,7 @@ Mới nhất ở trên. Mỗi dòng: ngày giờ, việc, kết quả kiểm tra
 
 | Lúc | Việc | Kết quả |
 |---|---|---|
+| 2026-12-10 | C3 migration `20261210100000_c3_session.sql`: trạng thái session, `session_members`, số lần thử, tự tạo strip khi đủ shot, người mới vào không làm hỏng round | 10 file test RLS qua, có test hai shot cuối tới cùng lúc ra đúng 1 strip; `npm run check` qua |
 | 2026-12-10 | C1 sửa: `StripDoc` đủ trường theo `architecture.md` 7.1 (round, cảnh nền, chỗ đứng, filter, accessory, khuôn mặt); kế hoạch vẽ có sticker, cảnh nền, hàng trước/sau | 29 test của `modules/strip` qua, lint và kiểu sạch |
 | 2026-12-10 | C2 migration `20261210090000_c2_room.sql`: tên room, tên hiển thị, mode, strip nháp, số phiên bản booth, tối đa 4 người, kick và block, chặn đoán PIN. API join trả `ROOM_FULL` (409), `RATE_LIMITED` (429) | 9 file test RLS qua, có test hai người cùng giành chỗ cuối; `npm run check` qua |
 | 2026-12-10 | C1 `modules/strip/logic`: `StripDoc`, frame hợp lệ, số round, xếp slot, đổi chỗ, thiếu shot, kế hoạch vẽ | 28 test mới (1–4 người × frame 2,3,4,6,8), lint sạch, typecheck sạch |

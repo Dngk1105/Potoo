@@ -35,7 +35,11 @@ async function race(first, second) {
 const user = (n) => `c0c10000-0000-4000-8000-00000000000${n}`;
 const room = "c0c20000-0000-4000-8000-000000000001";
 
+const session = "c0c30000-0000-4000-8000-000000000001";
+
 const cleanup = `
+  delete from public.strips where session_id = '${session}';
+  delete from public.shots where session_id = '${session}';
   delete from public.rooms where id = '${room}';
   delete from auth.users where id::text like 'c0c10000-%';`;
 
@@ -51,12 +55,34 @@ async function lastSeat() {
   check(joined === 1 && full === 1, `Last seat: ${JSON.stringify(results)}`);
 }
 
+// Two people upload the last two shots at the same moment: exactly one strip comes out.
+async function lastShots() {
+  await sql(`
+    delete from public.rooms where id = '${room}';
+    insert into public.rooms (id, host_id, pin) values ('${room}', '${user(1)}', '98765432');
+    insert into public.room_members (room_id, user_id) values ('${room}', '${user(1)}'), ('${room}', '${user(2)}');
+    insert into public.sessions (id, room_id, started_at, rounds, strip_draft) values ('${session}', '${room}', now(), 1,
+      '{"version":1,"slots":[
+        {"layers":[{"shot":{"userId":"${user(1)}","round":1}}]},
+        {"layers":[{"shot":{"userId":"${user(2)}","round":1}}]}]}');
+    insert into public.k407_shot_events
+      (room_id, session_id, host_id, generation, request_id, round, delay_ms, issued_ms, expires_ms)
+      values ('${room}', '${session}', '${user(1)}', 0, gen_random_uuid(), 1, 0, 0, 0);`);
+  const shot = (n) => `insert into public.shots (session_id, user_id, round, storage_path)
+    values ('${session}', '${user(n)}', 1, 'race-${n}')`;
+  await race(shot(1), shot(2));
+  const out = await sql(`select count(*) from public.strips where session_id = '${session}';
+    select status from public.sessions where id = '${session}';`);
+  check(out === "1\ndone", `Last shots: ${JSON.stringify(out)}`);
+}
+
 try {
   await sql(`${cleanup}
     insert into auth.users (id, email)
       select ('c0c10000-0000-4000-8000-00000000000' || n)::uuid, 'race-' || n || '@example.invalid'
       from generate_series(1, 5) n;`);
   await lastSeat();
+  await lastShots();
 } finally {
   await sql(cleanup);
 }
