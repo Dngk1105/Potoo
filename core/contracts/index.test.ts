@@ -55,12 +55,6 @@ test("RoomBus keeps sender metadata separate and pairs each event with its paylo
   expectTypeOf(subscribe).returns.toEqualTypeOf<() => void>();
 });
 
-test("registration reports confirmation or a signed-in user", () => {
-  expectTypeOf<Awaited<ReturnType<AuthPort["signUp"]>>>().toEqualTypeOf<
-    { status: "confirmation-required" } | { status: "signed-in"; user: AuthUser }
-  >();
-});
-
 test("auth subscriptions report signed-in and signed-out users and can be cancelled", () => {
   type Listener = Parameters<AuthPort["onChange"]>[0];
 

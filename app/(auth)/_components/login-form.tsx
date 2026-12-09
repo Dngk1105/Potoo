@@ -1,11 +1,8 @@
 "use client";
 
 import * as React from "react";
-import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
-import { zodResolver } from "@hookform/resolvers/zod";
-import { AlertCircle, Camera, Eye, EyeOff, Loader2, LogIn } from "lucide-react";
-import { useForm } from "react-hook-form";
+import { AlertCircle, Camera, Loader2 } from "lucide-react";
 import type { AuthPort } from "@/core/contracts";
 import {
   Badge,
@@ -13,15 +10,14 @@ import {
   Card,
   CardContent,
   CardDescription,
-  CardFooter,
   CardHeader,
   CardTitle,
-  Input,
   useToast,
 } from "@/core/ui";
 import { getBrowserAuthPort } from "@/app/auth-port";
 import { startGoogleSignIn, submitEmailSignIn } from "../_lib/auth-actions";
-import { loginSchema, sanitizeAuthNextPath, type LoginFormValues } from "../_lib/auth-validation";
+import { sanitizeAuthNextPath } from "../_lib/auth-validation";
+import { SAMPLE_ACCOUNTS, SAMPLE_LOGIN_ENABLED } from "../_lib/sample-accounts";
 
 function GoogleMark() {
   return (
@@ -47,51 +43,38 @@ export function LoginFormView({
   onRedirect,
 }: LoginFormViewProps) {
   const { toast } = useToast();
-  const [showPassword, setShowPassword] = React.useState(false);
   const [isGooglePending, setIsGooglePending] = React.useState(false);
+  const [pendingSample, setPendingSample] = React.useState<string | null>(null);
 
   const safeNext = sanitizeAuthNextPath(nextPath, "/");
-  const registerHref =
-    safeNext !== "/" ? `/register?next=${encodeURIComponent(safeNext)}` : "/register";
-
-  const {
-    register,
-    handleSubmit,
-    formState: { errors, isSubmitting },
-  } = useForm<LoginFormValues>({
-    resolver: zodResolver(loginSchema),
-    mode: "onTouched",
-    defaultValues: {
-      email: "",
-      password: "",
-    },
-  });
-
-  const isBusy = isSubmitting || isGooglePending;
+  const isBusy = isGooglePending || pendingSample !== null;
 
   const resolveAuthPort = React.useCallback(
     () => (authPort !== undefined ? authPort : getBrowserAuthPort()),
     [authPort],
   );
 
-  const onSubmit = handleSubmit(async (values) => {
-    const outcome = await submitEmailSignIn(resolveAuthPort(), values, safeNext);
-    if (!outcome.ok) {
-      toast({
-        title: "Đăng nhập thất bại",
-        description: outcome.message,
-        variant: "destructive",
-      });
-      return;
+  const handleSampleSignIn = async (account: (typeof SAMPLE_ACCOUNTS)[number]) => {
+    setPendingSample(account.email);
+    try {
+      const outcome = await submitEmailSignIn(
+        resolveAuthPort(),
+        { email: account.email, password: account.password },
+        safeNext,
+      );
+      if (!outcome.ok) {
+        toast({
+          title: "Đăng nhập thất bại",
+          description: outcome.message,
+          variant: "destructive",
+        });
+        return;
+      }
+      onNavigate?.(outcome.destination);
+    } finally {
+      setPendingSample(null);
     }
-
-    toast({
-      title: "Đăng nhập thành công",
-      description: "Chào mừng bạn quay lại Phô tô bút.",
-      variant: "accent",
-    });
-    onNavigate?.(outcome.destination);
-  });
+  };
 
   const handleGoogleSignIn = async () => {
     setIsGooglePending(true);
@@ -168,106 +151,33 @@ export function LoginFormView({
           <span>Đăng nhập với Google</span>
         </Button>
 
-        <div className="relative flex items-center py-1" aria-hidden="true">
-          <div className="flex-1 border-t border-border" />
-          <span className="px-3 text-xs font-medium tracking-wide text-muted-foreground uppercase">
-            hoặc dùng email
-          </span>
-          <div className="flex-1 border-t border-border" />
-        </div>
-
-        <form onSubmit={onSubmit} noValidate className="space-y-4" data-slot="login-form">
-          <div className="space-y-1.5">
-            <label htmlFor="login-email" className="block text-sm font-medium text-foreground">
-              Email
-            </label>
-            <Input
-              id="login-email"
-              type="email"
-              inputMode="email"
-              autoComplete="email"
-              placeholder="ban@example.com"
-              disabled={isBusy}
-              aria-invalid={Boolean(errors.email)}
-              aria-describedby={errors.email ? "login-email-error" : undefined}
-              {...register("email")}
-            />
-            {errors.email ? (
-              <p id="login-email-error" role="alert" className="text-sm text-destructive">
-                {errors.email.message}
-              </p>
-            ) : null}
-          </div>
-
-          <div className="space-y-1.5">
-            <label htmlFor="login-password" className="block text-sm font-medium text-foreground">
-              Mật khẩu
-            </label>
-            <div className="relative">
-              <Input
-                id="login-password"
-                type={showPassword ? "text" : "password"}
-                autoComplete="current-password"
-                placeholder="Nhập mật khẩu"
-                disabled={isBusy}
-                className="pr-12"
-                aria-invalid={Boolean(errors.password)}
-                aria-describedby={errors.password ? "login-password-error" : undefined}
-                {...register("password")}
-              />
-              <Button
-                type="button"
-                variant="ghost"
-                size="icon"
-                disabled={isBusy}
-                aria-label={showPassword ? "Ẩn mật khẩu" : "Hiện mật khẩu"}
-                aria-pressed={showPassword}
-                onClick={() => setShowPassword((prev) => !prev)}
-                className="absolute top-0 right-0 size-11 text-muted-foreground hover:text-foreground"
-              >
-                {showPassword ? (
-                  <EyeOff className="size-4" aria-hidden="true" />
-                ) : (
-                  <Eye className="size-4" aria-hidden="true" />
-                )}
-              </Button>
+        {SAMPLE_LOGIN_ENABLED ? (
+          <div className="space-y-2" data-slot="sample-accounts">
+            <p className="text-xs font-medium tracking-wide text-muted-foreground uppercase">
+              Tài khoản mẫu (chỉ máy dev)
+            </p>
+            <div className="grid grid-cols-2 gap-2">
+              {SAMPLE_ACCOUNTS.map((account) => (
+                <Button
+                  key={account.email}
+                  type="button"
+                  variant="outline"
+                  disabled={isBusy}
+                  data-slot="sample-signin-button"
+                  onClick={() => {
+                    void handleSampleSignIn(account);
+                  }}
+                >
+                  {pendingSample === account.email ? (
+                    <Loader2 className="size-4 animate-spin" aria-hidden="true" />
+                  ) : null}
+                  <span>{account.label}</span>
+                </Button>
+              ))}
             </div>
-            {errors.password ? (
-              <p id="login-password-error" role="alert" className="text-sm text-destructive">
-                {errors.password.message}
-              </p>
-            ) : null}
           </div>
-
-          <Button
-            type="submit"
-            variant="pill"
-            size="lg"
-            className="w-full"
-            disabled={isBusy}
-            iconBadge={
-              isSubmitting ? (
-                <Loader2 className="size-4 animate-spin" aria-hidden="true" />
-              ) : (
-                <LogIn className="size-4" aria-hidden="true" />
-              )
-            }
-          >
-            {isSubmitting ? "Đang đăng nhập..." : "Đăng nhập"}
-          </Button>
-        </form>
+        ) : null}
       </CardContent>
-
-      <CardFooter className="flex-wrap justify-center border-t border-border pt-4 text-sm text-muted-foreground">
-        <span>Chưa có tài khoản?</span>
-        <Link
-          href={registerHref}
-          data-slot="register-link"
-          className="inline-flex min-h-11 items-center rounded-md px-2 font-medium text-primary underline-offset-4 transition-colors hover:underline focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none sm:min-h-9"
-        >
-          Đăng ký ngay
-        </Link>
-      </CardFooter>
     </Card>
   );
 }

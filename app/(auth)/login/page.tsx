@@ -5,7 +5,7 @@ import { LoginForm } from "../_components/login-form";
 
 export const metadata: Metadata = {
   title: "Đăng nhập · Phô tô bút",
-  description: "Đăng nhập vào Phô tô bút bằng email hoặc Google.",
+  description: "Đăng nhập vào Phô tô bút bằng Google.",
 };
 
 function LoginFallback() {

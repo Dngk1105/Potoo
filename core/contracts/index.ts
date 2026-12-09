@@ -13,18 +13,11 @@ export type SignInInput =
 export type SignInResult =
   { status: "signed-in"; user: AuthUser } | { status: "redirect"; url: string };
 
-export type SignUpInput = { email: string; password: string; redirectTo?: string };
-
-export type SignUpResult =
-  { status: "confirmation-required" } | { status: "signed-in"; user: AuthUser };
-
 export type AuthChangeListener = (user: AuthUser | null) => void;
 
 export interface AuthPort {
   /** Returns null when signed out. Authentication errors reject the promise. */
   currentUser(): Promise<AuthUser | null>;
-  /** Register an email; a session may require email confirmation first. */
-  signUp(input: SignUpInput): Promise<SignUpResult>;
   /** The caller navigates to the returned URL to continue Google sign-in. */
   signIn(input: SignInInput): Promise<SignInResult>;
   signOut(): Promise<void>;

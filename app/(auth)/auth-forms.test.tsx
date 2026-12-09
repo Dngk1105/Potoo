@@ -4,13 +4,11 @@ import { describe, expect, test, vi } from "vitest";
 import type { AuthPort } from "@/core/contracts";
 import { ToastProvider } from "@/core/ui";
 import { LoginFormView } from "./_components/login-form";
-import { RegisterFormView } from "./_components/register-form";
-import { startGoogleSignIn, submitEmailSignIn, submitEmailSignUp } from "./_lib/auth-actions";
+import { startGoogleSignIn, submitEmailSignIn } from "./_lib/auth-actions";
 import {
   buildAuthCallbackUrl,
   formatAuthError,
   loginSchema,
-  registerSchema,
   sanitizeAuthNextPath,
 } from "./_lib/auth-validation";
 
@@ -21,7 +19,6 @@ function createMockAuthPort(overrides: Partial<AuthPort> = {}): AuthPort {
       status: "signed-in" as const,
       user: { id: "user-1", email: "quan@potoo.vn" },
     })),
-    signUp: vi.fn(async () => ({ status: "confirmation-required" as const })),
     signOut: vi.fn(async () => undefined),
     onChange: vi.fn(() => () => undefined),
     ...overrides,
@@ -41,26 +38,6 @@ describe("auth validation schemas and helpers", () => {
     if (valid.success) {
       expect(valid.data.email).toBe("quan@potoo.vn");
     }
-  });
-
-  test("registerSchema enforces matching confirmPassword", () => {
-    const mismatch = registerSchema.safeParse({
-      email: "quan@potoo.vn",
-      password: "password123",
-      confirmPassword: "password456",
-    });
-    expect(mismatch.success).toBe(false);
-    if (!mismatch.success) {
-      expect(mismatch.error.issues[0]?.path).toEqual(["confirmPassword"]);
-      expect(mismatch.error.issues[0]?.message).toBe("Mật khẩu xác nhận không khớp.");
-    }
-
-    const valid = registerSchema.safeParse({
-      email: "quan@potoo.vn",
-      password: "password123",
-      confirmPassword: "password123",
-    });
-    expect(valid.success).toBe(true);
   });
 
   test("sanitizeAuthNextPath and buildAuthCallbackUrl block open redirects", () => {
@@ -162,51 +139,10 @@ describe("auth actions via AuthPort", () => {
       url: "https://accounts.google.com/o/oauth2/auth",
     });
   });
-
-  test("submitEmailSignUp handles both confirmation-required and signed-in results", async () => {
-    const confirmationPort = createMockAuthPort({
-      signUp: vi.fn(async () => ({ status: "confirmation-required" as const })),
-    });
-    const confirmationOutcome = await submitEmailSignUp(
-      confirmationPort,
-      { email: "quan@potoo.vn", password: "password123", confirmPassword: "password123" },
-      "https://potoo.app",
-      "/room",
-    );
-    expect(confirmationPort.signUp).toHaveBeenCalledWith({
-      email: "quan@potoo.vn",
-      password: "password123",
-      redirectTo: "https://potoo.app/auth/callback?next=%2Froom",
-    });
-    expect(confirmationOutcome).toEqual({
-      ok: true,
-      status: "confirmation-required",
-      email: "quan@potoo.vn",
-    });
-
-    const immediatePort = createMockAuthPort({
-      signUp: vi.fn(async () => ({
-        status: "signed-in" as const,
-        user: { id: "user-2", email: "new@potoo.vn" },
-      })),
-    });
-    const signedInOutcome = await submitEmailSignUp(
-      immediatePort,
-      { email: "new@potoo.vn", password: "password123", confirmPassword: "password123" },
-      "https://potoo.app",
-      "/gallery",
-    );
-    expect(signedInOutcome).toEqual({
-      ok: true,
-      status: "signed-in",
-      destination: "/gallery",
-      user: { id: "user-2", email: "new@potoo.vn" },
-    });
-  });
 });
 
-describe("LoginFormView and RegisterFormView rendering", () => {
-  test("renders login form with Google button, email/password inputs, touch targets, and register link", () => {
+describe("LoginFormView rendering", () => {
+  test("renders login form with Google button and dev sample accounts, no email form or register link", () => {
     const html = renderToStaticMarkup(
       <ToastProvider>
         <LoginFormView nextPath="/room/abc" authCallbackError />
@@ -216,39 +152,11 @@ describe("LoginFormView and RegisterFormView rendering", () => {
     expect(html).toContain('data-slot="login-card"');
     expect(html).toContain('data-slot="google-signin-button"');
     expect(html).toContain("Đăng nhập với Google");
-    expect(html).toContain('id="login-email"');
-    expect(html).toContain('id="login-password"');
-    expect(html).toContain("min-h-11");
-    expect(html).toContain("size-11");
-    expect(html).toContain('href="/register?next=%2Froom%2Fabc"');
+    expect(html).not.toContain('id="login-email"');
+    expect(html).not.toContain("/register");
+    expect(html).toContain('data-slot="sample-signin-button"');
     expect(html).toContain("Phiên xác thực không hoàn tất");
     // Enforce design system rule: no hardcoded hex colors in UI markup.
     expect(html).not.toMatch(/#[0-9a-fA-F]{3,8}/);
-  });
-
-  test("renders register form and confirmation-required state cleanly", () => {
-    const formHtml = renderToStaticMarkup(
-      <ToastProvider>
-        <RegisterFormView nextPath="/gallery" />
-      </ToastProvider>,
-    );
-
-    expect(formHtml).toContain('data-slot="register-card"');
-    expect(formHtml).toContain('id="register-email"');
-    expect(formHtml).toContain('id="register-password"');
-    expect(formHtml).toContain('id="register-confirm-password"');
-    expect(formHtml).toContain('href="/login?next=%2Fgallery"');
-    expect(formHtml).not.toMatch(/#[0-9a-fA-F]{3,8}/);
-
-    const confirmHtml = renderToStaticMarkup(
-      <ToastProvider>
-        <RegisterFormView initialConfirmationEmail="quan@potoo.vn" nextPath="/gallery" />
-      </ToastProvider>,
-    );
-
-    expect(confirmHtml).toContain('data-slot="register-confirmation-card"');
-    expect(confirmHtml).toContain("Kiểm tra email để xác nhận");
-    expect(confirmHtml).toContain("quan@potoo.vn");
-    expect(confirmHtml).toContain('href="/login?next=%2Fgallery"');
   });
 });
