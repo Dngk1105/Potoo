@@ -277,7 +277,7 @@ function interleaveBlocks(dataCodewords: Uint8Array, spec: VersionSpec): Uint8Ar
 }
 
 // Compute 15-bit BCH(15,5) format information for EC Level M (indicator 00) and mask pattern 0..7.
-function computeFormatBits(maskPattern: number): number {
+export function computeQrFormatBits(maskPattern: number): number {
   const data = (0b00 << 3) | (maskPattern & 0b111);
   let rem = data << 10;
   const generator = 0x537;
@@ -472,25 +472,28 @@ function buildBaseGrid(spec: VersionSpec): { modules: boolean[][]; isFunction: b
 
 function writeFormatInfo(modules: boolean[][], maskPattern: number) {
   const size = modules.length;
-  const formatBits = computeFormatBits(maskPattern);
+  const formatBits = computeQrFormatBits(maskPattern);
 
-  // Top-left horizontal & vertical strips.
+  // ISO/IEC 18004 Figure 25 first copy around top-left finder:
+  // bit 0 (LSB) at (0, 8) down to bit 5 at (5, 8), bit 6 at (7, 8), bit 7 at (8, 8),
+  // bit 8 at (8, 7), and bits 9..14 (MSB) right-to-left along row 8 from col 5 to col 0.
   for (let i = 0; i <= 5; i++) {
-    modules[8][i] = ((formatBits >>> i) & 1) === 1;
+    modules[i][8] = ((formatBits >>> i) & 1) === 1;
   }
-  modules[8][7] = ((formatBits >>> 6) & 1) === 1;
+  modules[7][8] = ((formatBits >>> 6) & 1) === 1;
   modules[8][8] = ((formatBits >>> 7) & 1) === 1;
-  modules[7][8] = ((formatBits >>> 8) & 1) === 1;
+  modules[8][7] = ((formatBits >>> 8) & 1) === 1;
   for (let i = 9; i < 15; i++) {
-    modules[14 - i][8] = ((formatBits >>> i) & 1) === 1;
+    modules[8][14 - i] = ((formatBits >>> i) & 1) === 1;
   }
 
-  // Bottom-left and top-right strips.
+  // ISO/IEC 18004 second copy: bits 0..7 right-to-left along row 8 (cols size-1..size-8),
+  // bits 8..14 top-to-bottom along col 8 (rows size-7..size-1), plus fixed dark module at (size-8, 8).
   for (let i = 0; i < 8; i++) {
-    modules[size - 1 - i][8] = ((formatBits >>> i) & 1) === 1;
+    modules[8][size - 1 - i] = ((formatBits >>> i) & 1) === 1;
   }
   for (let i = 8; i < 15; i++) {
-    modules[8][size - 15 + i] = ((formatBits >>> i) & 1) === 1;
+    modules[size - 15 + i][8] = ((formatBits >>> i) & 1) === 1;
   }
   modules[size - 8][8] = true;
 }

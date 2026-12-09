@@ -13,6 +13,21 @@ export type RoomModeSpec = {
   readonly primaryActionLabel: string;
 };
 
+export const ROOM_MAX_PARTICIPANTS = 4;
+
+export interface RoomMaxSessionsOption {
+  readonly value: number | null;
+  readonly label: string;
+}
+
+export const ROOM_MAX_SESSIONS_OPTIONS: readonly RoomMaxSessionsOption[] = [
+  { value: null, label: "Không giới hạn" },
+  { value: 1, label: "1 phiên" },
+  { value: 2, label: "2 phiên" },
+  { value: 3, label: "3 phiên" },
+  { value: 5, label: "5 phiên" },
+] as const;
+
 export const ROOM_MODE_SPECS: readonly RoomModeSpec[] = [
   {
     id: "solo",
@@ -34,9 +49,9 @@ export const ROOM_MODE_SPECS: readonly RoomModeSpec[] = [
   {
     id: "group",
     label: "Chụp nhóm",
-    maxParticipants: 8,
+    maxParticipants: ROOM_MAX_PARTICIPANTS,
     subtitle: "Cùng cả hội vào room, bật cam và đếm ngược countdown chung một nhịp.",
-    caption: "Tạo phòng tối đa 8 người",
+    caption: `Tạo phòng tối đa ${ROOM_MAX_PARTICIPANTS} người`,
     requiresNameInput: true,
     primaryActionLabel: "Tạo phòng",
   },
@@ -203,7 +218,7 @@ export function buildRoomInviteUrl(
 export function buildRoomEnterHref(room: {
   roomId: string;
   mode?: RoomMode;
-  step?: "frame" | "capture" | "download";
+  step?: "lobby" | "frame" | "capture" | "result" | "download";
   displayName?: string;
 }): string {
   const targetId = room.roomId.trim();
@@ -211,7 +226,7 @@ export function buildRoomEnterHref(room: {
   if (room.mode) params.set("mode", room.mode);
   const trimmedName = room.displayName?.trim();
   if (trimmedName) params.set("identity", trimmedName);
-  params.set("step", room.step ?? "frame");
+  params.set("step", room.step ?? "lobby");
   return `/room/${encodeURIComponent(targetId)}/lobby?${params.toString()}`;
 }
 
@@ -341,16 +356,16 @@ async function requestRoomApi<T>(
 }
 
 export type CreateRoomOptions = {
-  readonly mode: RoomMode;
+  readonly mode?: RoomMode;
   readonly displayName?: string;
   readonly fetchImpl?: typeof fetch;
 };
 
 /** Creates a real room via `POST /api/rooms` (`{}` body) and surfaces HTTP status errors. */
 export async function createRoomAction(
-  options: CreateRoomOptions,
+  options: CreateRoomOptions = {},
 ): Promise<RoomActionResult<CreatedRoomInfo>> {
-  const { mode, displayName, fetchImpl } = options;
+  const { mode = "group", displayName, fetchImpl } = options;
   const trimmedName = displayName?.trim() || undefined;
 
   return requestRoomApi<CreatedRoomInfo>("/api/rooms", {

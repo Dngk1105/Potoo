@@ -6,9 +6,11 @@ export {
   type ArchiveLobbyHubProps,
   type ArchiveLobbyHubViewProps,
 } from "./archive-lobby-hub";
-export { RoomQrCode, type RoomQrCodeProps } from "./qr-code-svg";
-export { encodeQrMatrix, qrMatrixToSvgPath, type QrMatrix } from "./qr-code";
+export { MIN_QR_QUIET_ZONE, RoomQrCode, type RoomQrCodeProps } from "./qr-code-svg";
+export { computeQrFormatBits, encodeQrMatrix, qrMatrixToSvgPath, type QrMatrix } from "./qr-code";
 export {
+  ROOM_MAX_PARTICIPANTS,
+  ROOM_MAX_SESSIONS_OPTIONS,
   ROOM_MODE_SPECS,
   buildRoomEnterHref,
   buildRoomInviteUrl,
@@ -38,6 +40,7 @@ export {
   type RoomActionResult,
   type RoomApiFetchOptions,
   type RoomLobbyPermissions,
+  type RoomMaxSessionsOption,
   type RoomModeSpec,
 } from "./room-api";
 export { getRoomBrowserAuthPort, hasPublicSupabaseConfig } from "./room-auth";

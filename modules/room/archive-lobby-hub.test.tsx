@@ -4,10 +4,14 @@ import { describe, expect, test, vi } from "vitest";
 import { ToastProvider } from "@/core/ui";
 import {
   ArchiveLobbyHubView,
+  MIN_QR_QUIET_ZONE,
+  ROOM_MAX_PARTICIPANTS,
+  ROOM_MAX_SESSIONS_OPTIONS,
   ROOM_MODE_SPECS,
   RoomQrCode,
   buildRoomEnterHref,
   buildRoomInviteUrl,
+  computeQrFormatBits,
   createRoomAction,
   encodeQrMatrix,
   endRoomAction,
@@ -59,14 +63,49 @@ describe("QR code generator", () => {
     const path = qrMatrixToSvgPath(matrix, 4);
     expect(path.startsWith("M")).toBe(true);
     expect(path.length).toBeGreaterThan(100);
+
+    // ISO/IEC 18004 format information verification: both copies must decode to the same valid BCH(15,5) EC-M format word.
+    const validFormatWords = new Set(
+      Array.from({ length: 8 }, (_, mask) => computeQrFormatBits(mask)),
+    );
+    let topLeftBits = 0;
+    for (let i = 0; i <= 5; i++) {
+      if (matrix.modules[i][8]) topLeftBits |= 1 << i;
+    }
+    if (matrix.modules[7][8]) topLeftBits |= 1 << 6;
+    if (matrix.modules[8][8]) topLeftBits |= 1 << 7;
+    if (matrix.modules[8][7]) topLeftBits |= 1 << 8;
+    for (let i = 9; i < 15; i++) {
+      if (matrix.modules[8][14 - i]) topLeftBits |= 1 << i;
+    }
+
+    let splitCopyBits = 0;
+    for (let i = 0; i < 8; i++) {
+      if (matrix.modules[8][matrix.size - 1 - i]) splitCopyBits |= 1 << i;
+    }
+    for (let i = 8; i < 15; i++) {
+      if (matrix.modules[matrix.size - 15 + i][8]) splitCopyBits |= 1 << i;
+    }
+
+    expect(validFormatWords.has(topLeftBits)).toBe(true);
+    expect(splitCopyBits).toBe(topLeftBits);
   });
 
-  test("renders RoomQrCode SVG using semantic tokens without hardcoded hex colors", () => {
+  test("renders RoomQrCode SVG on fixed white surface with pure black ink and >=4-module quiet zone", () => {
     const html = renderToStaticMarkup(
-      <RoomQrCode value="https://potoo.app/room?pin=482910" label="QR phòng 482 910" />,
+      <RoomQrCode
+        value="https://potoo.app/room?pin=482910"
+        label="QR phòng 482 910"
+        quietZone={1}
+      />,
     );
 
     expect(html).toContain('data-slot="room-qr-frame"');
+    expect(html).toContain(`data-quiet-zone="${MIN_QR_QUIET_ZONE}"`);
+    expect(html).toContain("bg-qr-surface");
+    expect(html).toContain("text-qr-ink");
+    expect(html).toContain('data-slot="room-qr-surface"');
+    expect(html).toContain("fill-qr-surface");
     expect(html).toContain('data-slot="room-qr-svg"');
     expect(html).toContain('role="img"');
     expect(html).toContain('aria-label="QR phòng 482 910"');
@@ -136,7 +175,7 @@ describe("room helpers and permissions via can()", () => {
       displayName: "Quân",
     });
     expect(enterHref).toBe(
-      `/room/${SAMPLE_ROOM_ID}/lobby?mode=group&identity=Qu%C3%A2n&step=frame`,
+      `/room/${SAMPLE_ROOM_ID}/lobby?mode=group&identity=Qu%C3%A2n&step=lobby`,
     );
     expect(enterHref).not.toContain("role=");
     expect(formatRoomPinDisplay("482910")).toBe("482 910");
@@ -396,85 +435,76 @@ describe("real Gói 4 room API actions and HTTP status error handling", () => {
   });
 });
 
-describe("ArchiveLobbyHubView rendering", () => {
-  test("renders minimal monochrome header, 3 mode tabs, solo CTA, and join form when permitted", () => {
+describe("ArchiveLobbyHubView rendering (unified 1-create + 1-join max 4 people)", () => {
+  test("renders single create form (max 4 people + session limit) and single join form without 3 mode tabs", () => {
     const html = renderToStaticMarkup(
       <ToastProvider>
-        <ArchiveLobbyHubView userId="user-1" defaultMode="solo" />
+        <ArchiveLobbyHubView userId="user-1" />
       </ToastProvider>,
     );
 
+    expect(ROOM_MAX_PARTICIPANTS).toBe(4);
+    expect(ROOM_MAX_SESSIONS_OPTIONS.some((opt) => opt.value === null)).toBe(true);
     expect(html).toContain('data-slot="archive-lobby-hub"');
-    expect(html).toContain("Phô tô bút");
-    expect(html).toContain("Chụp đơn");
-    expect(html).toContain("Chụp đôi");
-    expect(html).toContain("Chụp nhóm");
-    expect(html).toContain("Vào phòng chụp ngay");
-    expect(html).toContain("hoặc vào phòng có sẵn");
+    expect(html).toContain('data-slot="create-room-section"');
+    expect(html).toContain('data-slot="join-room-section"');
+    expect(html).toContain('data-slot="room-capacity-badge"');
+    expect(html).toContain("Tối đa 4 người");
+    expect(html).toContain('data-slot="create-room-max-sessions"');
+    expect(html).toContain("Không giới hạn");
+    expect(html).toContain('data-slot="create-room-button"');
+    expect(html).toContain('data-slot="join-room-button"');
     expect(html).toContain("Mã phòng");
-    expect(html).toContain('data-slot="join-room-button-solo"');
-    expect(html).not.toContain("Chế độ mock offline");
-    expect(html).not.toContain("font-hand");
-    expect(html).not.toContain("paper-ruled");
+    expect(html).not.toContain('data-slot="room-tab-solo"');
+    expect(html).not.toContain('data-slot="room-tab-duo"');
+    expect(html).not.toContain('data-slot="room-tab-group"');
+    expect(html).not.toContain("Chụp đơn");
+    expect(html).not.toContain("Chụp đôi");
+    expect(html).not.toContain("Chụp nhóm");
     expect(html).toContain("min-h-11");
     expect(html).not.toMatch(/#[0-9a-fA-F]{3,8}/);
   });
 
-  test("renders duo tab with name input, create button, and created room card with roomId invite URL", () => {
+  test("renders created room card with 6-digit PIN, Copy, QR dialog button, and roomId invite URL", () => {
     const html = renderToStaticMarkup(
       <ToastProvider>
         <ArchiveLobbyHubView
           userId="user-1"
-          defaultMode="duo"
           origin="https://potoo.app"
           initialCreatedRoom={{
             roomId: SAMPLE_ROOM_ID,
             pin: "482910",
-            mode: "duo",
+            mode: "group",
             displayName: "Quân",
           }}
         />
       </ToastProvider>,
     );
 
-    expect(html).toContain("Nhập tên");
-    expect(html).toContain("Tạo phòng");
-    expect(html).toContain('data-slot="created-room-card-duo"');
+    expect(html).toContain('data-slot="created-room-card"');
     expect(html).toContain("482 910");
     expect(html).toContain('data-slot="copy-room-code-button"');
     expect(html).toContain('data-slot="open-qr-dialog-button"');
+    expect(html).toContain('data-slot="enter-created-room-button"');
     expect(html).toContain(`https://potoo.app/room?roomId=${SAMPLE_ROOM_ID}`);
-    expect(html).not.toMatch(/#[0-9a-fA-F]{3,8}/);
-  });
-
-  test("renders group tab with 8-person capacity caption", () => {
-    const html = renderToStaticMarkup(
-      <ToastProvider>
-        <ArchiveLobbyHubView userId="user-1" defaultMode="group" />
-      </ToastProvider>,
-    );
-
-    expect(html).toContain("Tạo phòng tối đa 8 người");
-    expect(html).toContain('data-slot="group-capacity-note"');
-    expect(html).toContain('data-slot="create-room-button-group"');
     expect(html).not.toMatch(/#[0-9a-fA-F]{3,8}/);
   });
 
   test("hides create and join action buttons when can() denies access (signed out)", () => {
     const html = renderToStaticMarkup(
       <ToastProvider>
-        <ArchiveLobbyHubView userId={null} defaultMode="solo" currentPath="/room" />
+        <ArchiveLobbyHubView userId={null} currentPath="/room" />
       </ToastProvider>,
     );
 
-    expect(html).not.toContain('data-slot="solo-enter-button"');
-    expect(html).not.toContain('data-slot="join-room-button-solo"');
+    expect(html).not.toContain('data-slot="create-room-button"');
+    expect(html).not.toContain('data-slot="join-room-button"');
     expect(html).toContain('data-slot="create-room-auth-gate"');
     expect(html).toContain('data-slot="join-room-permission-gate"');
     expect(html).toContain('href="/login?next=%2Froom"');
   });
 
-  test("renders StepBar and active room banner when entering a room", () => {
+  test("renders StepBar and active room banner when entering via invite link", () => {
     const html = renderToStaticMarkup(
       <ToastProvider>
         <ArchiveLobbyHubView
@@ -482,7 +512,6 @@ describe("ArchiveLobbyHubView rendering", () => {
           activeRoom={{
             roomId: SAMPLE_ROOM_ID,
             pin: "123456",
-            mode: "solo",
             displayName: "Quân",
           }}
         />
@@ -491,7 +520,6 @@ describe("ArchiveLobbyHubView rendering", () => {
 
     expect(html).toContain('data-slot="active-room-banner"');
     expect(html).toContain('data-slot="step-bar"');
-    expect(html).toContain("Chọn khung ảnh");
     expect(html).toContain("123 456");
     expect(html).not.toMatch(/#[0-9a-fA-F]{3,8}/);
   });

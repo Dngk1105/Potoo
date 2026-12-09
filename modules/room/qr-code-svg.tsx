@@ -4,6 +4,8 @@ import * as React from "react";
 import { cn } from "@/core/ui";
 import { encodeQrMatrix, qrMatrixToSvgPath } from "./qr-code";
 
+export const MIN_QR_QUIET_ZONE = 4;
+
 export type RoomQrCodeProps = {
   value: string;
   label?: string;
@@ -12,28 +14,32 @@ export type RoomQrCodeProps = {
 };
 
 /**
- * Crisp inline SVG QR code rendered with semantic foreground/paper tokens (no hardcoded hex).
- * Keeps dark modules on a light paper plate in both light and dark modes for reliable phone scanning.
+ * High-contrast inline SVG QR code rendered with fixed white surface (`bg-qr-surface` = #FFFFFF)
+ * and pure black modules (`text-qr-ink` = #000000) plus a >=4-module quiet zone in both Light and Dark modes
+ * so phone cameras scan invite links reliably.
  */
 export function RoomQrCode({
   value,
   label = "Mã QR mời vào room",
-  quietZone = 4,
+  quietZone = MIN_QR_QUIET_ZONE,
   className,
 }: RoomQrCodeProps) {
+  const safeQuietZone = Math.max(MIN_QR_QUIET_ZONE, Math.floor(quietZone));
+
   const { viewBoxSize, pathData } = React.useMemo(() => {
     const matrix = encodeQrMatrix(value);
     return {
-      viewBoxSize: matrix.size + quietZone * 2,
-      pathData: qrMatrixToSvgPath(matrix, quietZone),
+      viewBoxSize: matrix.size + safeQuietZone * 2,
+      pathData: qrMatrixToSvgPath(matrix, safeQuietZone),
     };
-  }, [quietZone, value]);
+  }, [safeQuietZone, value]);
 
   return (
     <div
       data-slot="room-qr-frame"
+      data-quiet-zone={safeQuietZone}
       className={cn(
-        "inline-flex items-center justify-center rounded-xl border border-border bg-card p-3 text-foreground shadow-xs dark:bg-foreground dark:text-background",
+        "inline-flex items-center justify-center rounded-xl border border-border bg-qr-surface p-4 text-qr-ink shadow-xs",
         className,
       )}
     >
@@ -42,9 +48,17 @@ export function RoomQrCode({
         role="img"
         aria-label={label}
         viewBox={`0 0 ${viewBoxSize} ${viewBoxSize}`}
-        className="size-48 max-w-full sm:size-52"
+        className="size-52 max-w-full sm:size-56"
         shapeRendering="crispEdges"
       >
+        <rect
+          data-slot="room-qr-surface"
+          x="0"
+          y="0"
+          width={viewBoxSize}
+          height={viewBoxSize}
+          className="fill-qr-surface"
+        />
         <path d={pathData} fill="currentColor" />
       </svg>
     </div>
