@@ -1,0 +1,13 @@
+# Sổ ghi chỗ code lệch `docs/`
+
+Không sửa `docs/` trên nhánh này. Mỗi chỗ lệch ghi một dòng. Sửa `docs/` thật ở F6, sau khi nhóm đồng ý.
+
+| Ngày | Chỗ trong docs | Code hiện tại | Việc |
+|---|---|---|---|
+| 2026-12-10 | `docs/design/contracts.md` có `AuthPort.signUp` | Đã xoá `signUp`, `SignUpInput`, `SignUpResult` (A3) | Bỏ khỏi contracts |
+| 2026-12-10 | `docs/modules/ui-shell/screens.md` có màn đăng ký email | Đã xoá `/register`; đăng nhập chỉ Google, máy dev có thêm 4 nút tài khoản mẫu | Sửa screens |
+| 2026-12-10 | `docs/architecture.md` có `modules/social` | Đã xoá (A4); bảng database giữ nguyên | Bỏ khỏi bảng module |
+| 2026-12-10 | `docs/modules/infra`, `ui-shell` ghi `/dev/room` | Đã xoá trang này (A2) | Bỏ khỏi BUILD-TRACK |
+| 2026-12-10 | `docs/architecture.md`, `docs/glossary.yaml`, `screens.md` có "chỉnh ảnh chung", room tới 8 người | Nhóm chốt max 4 người, 1 session = 1 strip, bỏ chỉnh chung (`ux-flow.md`) | Viết lại theo `ux-flow.md` |
+| 2026-12-10 | `docs/architecture.md` bảng thư mục | Thêm `modules/strip`, `lobby`, `theme`, `effects`, `group-slot`; luật import theo tầng trong `eslint.config.mjs` | Cập nhật bảng và luật import |
+| 2026-12-10 | `AGENTS.md` | Thêm mục "Kiểm tra trước khi commit" (`npm run check`) | Giữ lại khi gộp |

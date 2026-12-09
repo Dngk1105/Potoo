@@ -4,7 +4,7 @@ Cập nhật sau mỗi việc. Session mới đọc file này để biết làm 
 
 **Commit:** được commit trên `feat/photobooth-core` (Dũng cho phép 2026-12-10). Không push. Không ghi Co-Authored-By.
 
-**Đang ở:** xong chặng A. Việc tiếp theo: B1.
+**Đang ở:** xong chặng A, B (B6 chờ Dũng chạy). Việc tiếp theo: C1.
 
 `[ ]` chưa, `[~]` đang làm, `[x]` xong và đã kiểm, `[!]` kẹt, `[?]` xong phần máy, chờ Dũng thử.
 
@@ -12,13 +12,13 @@ Cập nhật sau mỗi việc. Session mới đọc file này để biết làm 
 
 | Chặng A | | Chặng B | | Chặng C | |
 |---|---|---|---|---|---|
-| A1 Ghi mốc | [x] | B1 Bộ kiểm | [ ] | C1 Luật strip | [ ] |
-| A2 Xoá `/dev/room` | [x] | B2 `npm run check` | [ ] | C2 Database room | [ ] |
-| A3 Chỉ Google | [x] | B3 Import một chiều | [ ] | C3 Database session | [ ] |
-| A4 Xoá social | [x] | B4 Bảng màu | [ ] | C4 Database strip | [ ] |
-| A5 knip | [x] | B5 Thư mục module | [ ] | C5 Kết nối room | [ ] |
-| | | B6 Playwright | [ ] | C6 Vào room | [ ] |
-| | | B7 Sổ lệch docs | [ ] | C7 Lobby | [ ] |
+| A1 Ghi mốc | [x] | B1 Bộ kiểm | [x] | C1 Luật strip | [ ] |
+| A2 Xoá `/dev/room` | [x] | B2 `npm run check` | [x] | C2 Database room | [ ] |
+| A3 Chỉ Google | [x] | B3 Import một chiều | [x] | C3 Database session | [ ] |
+| A4 Xoá social | [x] | B4 Bảng màu | [x] | C4 Database strip | [ ] |
+| A5 knip | [x] | B5 Thư mục module | [x] | C5 Kết nối room | [ ] |
+| | | B6 Playwright | [?] | C6 Vào room | [ ] |
+| | | B7 Sổ lệch docs | [x] | C7 Lobby | [ ] |
 | | | | | C8 Booth | [ ] |
 | | | | | C9 Gallery | [ ] |
 | | | | | C10 Rời, rớt mạng | [ ] |
@@ -43,6 +43,7 @@ Việc máy đã xong, cần Dũng thử hoặc quyết.
 
 | Ngày | Việc | Cần gì |
 |---|---|---|
+| 2026-12-10 | B6 Playwright | Docker Desktop đang tắt trên máy này nên chưa chạy được. Bật Docker, `npm run dev:all`, rồi `npm run e2e`. Test dùng Edge có sẵn, cam giả |
 
 ## Tự quyết
 
@@ -50,6 +51,7 @@ Chi tiết chưa chốt mà AI tự chọn. Dũng thấy sai thì sửa.
 
 | Ngày | Việc | Chọn gì, vì sao |
 |---|---|---|
+| 2026-12-10 | B1 | Hook pre-commit chạy eslint trên file staged (pre-push vẫn chạy lint toàn bộ). Plugin tailwind chỉ bật luật đúng/sai, không bật thứ tự class (đã có prettier). Quy tắc import: Màn hình (`lobby`, `booth`, `gallery`, `studio`), Năng lực (`room`, `theme`, `effects`, `group-slot`), `strip` riêng; 3 chỗ vi phạm cũ (`room`→`gallery`, `studio`→`gallery`, test gallery) đưa vào nợ |
 | 2026-12-10 | A3 | Nút tài khoản mẫu hiện khi `NODE_ENV !== "production"` (không cần biến env mới). Xoá luôn `signUp` khỏi `AuthPort` và test tích hợp `supabase-auth-publishable.integration.test.ts` (chỉ test đăng ký). `/register` vẫn nằm trong danh sách route auth của `proxy.ts` (vô hại) |
 
 ## Nhật ký
@@ -58,6 +60,7 @@ Mới nhất ở trên. Mỗi dòng: ngày giờ, việc, kết quả kiểm tra
 
 | Lúc | Việc | Kết quả |
 |---|---|---|
+| 2026-12-10 | B1–B7: sonarjs + better-tailwindcss + you-might-not-need-an-effect (nợ cũ trong `eslint-suppressions.json`), `npm run check`, hook lint, tầng import, xoá bảng màu Tailwind, 5 module mới, Playwright, `docs-changes.md` | lint 0 lỗi, typecheck sạch, 498 test qua, `next build` qua, `playwright test --list` thấy 1 test; chưa chạy e2e |
 | 2026-12-10 | A5 knip: xoá `react-hook-form`, `@hookform/resolvers`; còn lại ghi `knip-report.md` | typecheck sạch, 498 test qua, 3 bỏ qua |
 | 2026-12-10 | A2–A4: xoá `/dev/room`, đăng ký email, `modules/social`; login chỉ Google + 4 nút tài khoản mẫu khi không phải production | typecheck sạch, 498 test qua |
 | 2026-12-10 | A1 mốc | lint 0 lỗi/379 cảnh báo, typecheck sạch, 507 test qua, 4 bỏ qua |
