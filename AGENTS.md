@@ -11,6 +11,11 @@ Luật riêng của Claude nằm trong `CLAUDE.md`.
 Đang ở nhánh này thì đọc `proposals/README.md` trước mọi thứ. `docs/` và phần giới thiệu ở trên còn theo kiến trúc cũ; chỗ nào
 khác nhau thì theo `proposals/`. Xoá mục này khi gộp vào `dev`.
 
+## Kiểm tra trước khi commit
+
+- `npm run check` chạy lint, kiểu, test. Hook pre-commit tự chạy lint trên file đã stage; lỗi mới là không commit được.
+- Lỗi cũ nằm trong `eslint-suppressions.json`. Sửa xong một lỗi cũ thì chạy `npx eslint --prune-suppressions`.
+
 ## Đọc gì
 
 Không đọc hết `docs/`. Bắt đầu từ `docs/architecture.md`: toàn cảnh, rồi bảng "Gặp vấn đề thì đọc file nào".

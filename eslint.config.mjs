@@ -3,6 +3,9 @@ import nextVitals from "eslint-config-next/core-web-vitals";
 import nextTs from "eslint-config-next/typescript";
 import boundaries from "eslint-plugin-boundaries";
 import prettier from "eslint-config-prettier/flat";
+import sonarjs from "eslint-plugin-sonarjs";
+import betterTailwind from "eslint-plugin-better-tailwindcss";
+import youMightNotNeedAnEffect from "eslint-plugin-react-you-might-not-need-an-effect";
 
 // Folder boundaries: see the "Thư mục" table in docs/architecture.md.
 // Another element may be imported only through its index.ts.
@@ -15,6 +18,15 @@ const viaEntry = (types) => ({ to: { element: { types, fileInternalPath: ENTRY }
 const eslintConfig = defineConfig([
   ...nextVitals,
   ...nextTs,
+  sonarjs.configs.recommended,
+  youMightNotNeedAnEffect.configs.recommended,
+  {
+    // Prettier owns formatting, so only correctness rules here (unknown classes, conflicts).
+    files: ["**/*.{ts,tsx}"],
+    plugins: { "better-tailwindcss": betterTailwind },
+    settings: { "better-tailwindcss": { entryPoint: "app/globals.css" } },
+    rules: { ...betterTailwind.configs["correctness-error"].rules },
+  },
   {
     plugins: { boundaries },
     settings: {
@@ -63,6 +75,13 @@ const eslintConfig = defineConfig([
     ".archify/**",
     ".agents/skills/archify/**",
     ".claude/skills/archify/**",
+    // Agent skill folders are third-party tooling, not our code.
+    ".agent/**",
+    ".agents/**",
+    ".claude/**",
+    ".codex/**",
+    ".gemini/**",
+    ".impeccable/**",
   ]),
 ]);
 
