@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { ArrowRight, CheckCircle2, Info, ShieldCheck } from "lucide-react";
+import { ArrowRight, CheckCircle2, Info } from "lucide-react";
 import {
   Badge,
   Button,
@@ -80,46 +80,16 @@ export default function DevIndexPage() {
         ))}
       </section>
 
-      <Card>
-        <CardHeader>
-          <div className="flex items-center gap-2">
-            <ShieldCheck className="size-5 text-primary" aria-hidden="true" />
-            <CardTitle>Hướng dẫn nhanh kiểm chứng K6-01 (2 tab đồng bộ)</CardTitle>
-          </div>
-          <CardDescription>
-            Kiểm tra event RoomBus qua BroadcastChannel giữa 2 tab trình duyệt trên cùng máy.
-          </CardDescription>
-        </CardHeader>
-        <CardContent className="space-y-2 text-sm text-muted-foreground">
-          <ol className="list-decimal space-y-1.5 pl-5 text-foreground">
-            <li>
-              Mở 2 tab trình duyệt cùng vào <code className="font-mono">/dev/room</code> với cùng{" "}
-              <code className="font-mono">roomId</code> (mặc định{" "}
-              <code className="font-mono">demo-room</code>).
-            </li>
-            <li>
-              Tab 1 chọn role <code className="font-mono">host</code> rồi bấm{" "}
-              <strong>Join Room</strong>; Tab 2 chọn role <code className="font-mono">member</code>{" "}
-              với identity khác rồi bấm <strong>Join Room</strong>.
-            </li>
-            <li>
-              Ở Tab 2 bấm <strong>READY</strong> để thấy trạng thái cập nhật ở Tab 1; ở Tab 1 bấm{" "}
-              <strong>Start Shot</strong> để cả 2 tab chạy countdown đồng bộ và gửi{" "}
-              <code className="font-mono">SHOT_UPLOADED</code>.
-            </li>
-          </ol>
-          <div className="flex items-start gap-2 rounded-lg bg-muted p-3 text-xs text-muted-foreground">
-            <Info className="mt-0.5 size-4 shrink-0" aria-hidden="true" />
-            <span>
-              Guard môi trường chạy trên server trong{" "}
-              <code className="font-mono">app/dev/layout.tsx</code>: khi{" "}
-              <code className="font-mono">VERCEL_ENV === &quot;production&quot;</code>, mọi yêu cầu
-              tới <code className="font-mono">/dev/*</code> đều gọi{" "}
-              <code className="font-mono">notFound()</code>.
-            </span>
-          </div>
-        </CardContent>
-      </Card>
+      <div className="flex items-start gap-2 rounded-lg bg-muted p-3 text-xs text-muted-foreground">
+        <Info className="mt-0.5 size-4 shrink-0" aria-hidden="true" />
+        <span>
+          Guard môi trường chạy trên server trong{" "}
+          <code className="font-mono">app/dev/layout.tsx</code>: khi{" "}
+          <code className="font-mono">VERCEL_ENV === &quot;production&quot;</code>, mọi yêu cầu tới{" "}
+          <code className="font-mono">/dev/*</code> đều gọi{" "}
+          <code className="font-mono">notFound()</code>.
+        </span>
+      </div>
     </main>
   );
 }

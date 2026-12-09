@@ -3,20 +3,12 @@
 import * as React from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import {
-  FlaskConical,
-  LayoutGrid,
-  Palette,
-  Radio,
-  SlidersHorizontal,
-  Sparkles,
-} from "lucide-react";
+import { FlaskConical, LayoutGrid, Palette, SlidersHorizontal, Sparkles } from "lucide-react";
 import { Badge, Button, cn, ThemeToggle } from "@/core/ui";
 import { DEV_MODULE_CATALOG, type DevModuleId } from "../_lib/dev-modules";
 
 const MODULE_ICONS: Record<DevModuleId, React.ComponentType<{ className?: string }>> = {
   ui: Palette,
-  room: Radio,
   canvas: Sparkles,
   filter: SlidersHorizontal,
 };

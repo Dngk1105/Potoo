@@ -1,8 +1,6 @@
 import * as React from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { afterEach, describe, expect, test, vi } from "vitest";
-import { createMockRealtime } from "@/core/adapters";
-import { can } from "@/core/auth";
 import { ThemeProvider, ToastProvider } from "@/core/ui";
 
 const mockNotFound = vi.hoisted(() =>
@@ -26,24 +24,13 @@ import DevIndexPage from "./page";
 import DevModulePage from "./[module]/page";
 import { CanvasSandbox } from "./_components/canvas-sandbox";
 import { FilterSandbox } from "./_components/filter-sandbox";
-import { RoomSandbox } from "./_components/room-sandbox";
 import { UiSandbox } from "./_components/ui-sandbox";
 import { assertDevSandboxEnabled, isDevSandboxEnabled } from "./_lib/dev-guard";
 import { DEV_MODULE_CATALOG, isDevModuleId } from "./_lib/dev-modules";
-import {
-  getDevRoomHostIdentity,
-  resetDevRoomHostMemory,
-  setDevRoomHostIdentity,
-  subscribeDevRoomHost,
-} from "./_lib/room-sandbox-store";
 
-const activePeers: ReturnType<typeof createMockRealtime>[] = [];
-
-afterEach(async () => {
+afterEach(() => {
   vi.clearAllMocks();
   vi.unstubAllEnvs();
-  resetDevRoomHostMemory();
-  await Promise.all(activePeers.splice(0).map(({ room }) => room.leave()));
 });
 
 describe("dev sandbox environment guard", () => {
@@ -107,9 +94,9 @@ describe("dev sandbox environment guard", () => {
 
 describe("dev module routing and index page", () => {
   test("validates supported module ids and rejects unknown routes via notFound()", async () => {
-    expect(DEV_MODULE_CATALOG.map((item) => item.id)).toEqual(["ui", "room", "canvas", "filter"]);
+    expect(DEV_MODULE_CATALOG.map((item) => item.id)).toEqual(["ui", "canvas", "filter"]);
     expect(isDevModuleId("ui")).toBe(true);
-    expect(isDevModuleId("room")).toBe(true);
+    expect(isDevModuleId("room")).toBe(false);
     expect(isDevModuleId("canvas")).toBe(true);
     expect(isDevModuleId("filter")).toBe(true);
     expect(isDevModuleId("unknown")).toBe(false);
@@ -123,76 +110,13 @@ describe("dev module routing and index page", () => {
     expect(mockNotFound).toHaveBeenCalledOnce();
   });
 
-  test("renders /dev index page with links to all 4 sandboxes and no hardcoded hex colors", () => {
+  test("renders /dev index page with links to all 3 sandboxes and no hardcoded hex colors", () => {
     const html = renderToStaticMarkup(<DevIndexPage />);
     expect(html).toContain('data-slot="dev-index-page"');
     expect(html).toContain('href="/dev/ui"');
-    expect(html).toContain('href="/dev/room"');
     expect(html).toContain('href="/dev/canvas"');
     expect(html).toContain('href="/dev/filter"');
     expect(html).not.toMatch(/#[0-9a-fA-F]{3,8}/);
-  });
-});
-
-describe("mock room sandbox BroadcastChannel synchronization", () => {
-  test("syncs participants, READY, START_SHOT, and SHOT_UPLOADED between 2 peers", async () => {
-    const roomId = `sandbox-${crypto.randomUUID()}`;
-    setDevRoomHostIdentity(roomId, "host-1");
-
-    const host = createMockRealtime({
-      identity: "host-1",
-      getHostIdentity: getDevRoomHostIdentity,
-      onRoomStateChanged: subscribeDevRoomHost,
-    });
-    const member = createMockRealtime({
-      identity: "member-2",
-      getHostIdentity: getDevRoomHostIdentity,
-      onRoomStateChanged: subscribeDevRoomHost,
-    });
-    activePeers.push(host, member);
-
-    const hostReceivedReady = vi.fn();
-    const hostReceivedUploaded = vi.fn();
-    const memberReceivedStart = vi.fn();
-
-    host.bus.on("READY", hostReceivedReady);
-    host.bus.on("SHOT_UPLOADED", hostReceivedUploaded);
-    member.bus.on("START_SHOT", memberReceivedStart);
-
-    await host.room.join({ roomId });
-    await member.room.join({ roomId });
-
-    await vi.waitFor(() => {
-      expect(host.room.participants()).toHaveLength(2);
-      expect(member.room.participants()).toHaveLength(2);
-    });
-
-    // Host permission matches core/auth can() gate.
-    const currentHost = getDevRoomHostIdentity(roomId);
-    expect(can({ action: "manage-room", userId: "host-1", hostId: currentHost })).toBe(true);
-    expect(can({ action: "manage-room", userId: "member-2", hostId: currentHost })).toBe(false);
-
-    await member.bus.send({ type: "READY", payload: { ready: true } });
-    await host.bus.send({
-      type: "START_SHOT",
-      payload: { sessionId: `session-${roomId}`, requestId: "req-1", round: 1, delayMs: 3000 },
-    });
-    await member.bus.send({ type: "SHOT_UPLOADED", payload: { round: 1 } });
-
-    await vi.waitFor(() => {
-      expect(hostReceivedReady).toHaveBeenCalledWith(
-        { ready: true },
-        { identity: "member-2", role: "member" },
-      );
-      expect(memberReceivedStart).toHaveBeenCalledWith(
-        { sessionId: `session-${roomId}`, requestId: "req-1", round: 1, delayMs: 3000 },
-        { identity: "host-1", role: "host" },
-      );
-      expect(hostReceivedUploaded).toHaveBeenCalledWith(
-        { round: 1 },
-        { identity: "member-2", role: "member" },
-      );
-    });
   });
 });
 
@@ -222,24 +146,6 @@ describe("sandbox component rendering and design system compliance", () => {
     expect(html).toContain('data-slot="offline-banner"');
     expect(html).toContain('data-slot="camera-permission-guide"');
     expect(html).toContain('data-slot="ui-camera-reason-denied"');
-    expect(html).not.toMatch(/#[0-9a-fA-F]{3,8}/);
-  });
-
-  test("renders /dev/room with mock realtime and media controls and zero hardcoded hex colors", () => {
-    const html = renderToStaticMarkup(
-      <ToastProvider>
-        <RoomSandbox />
-      </ToastProvider>,
-    );
-
-    expect(html).toContain('data-slot="dev-room-sandbox"');
-    expect(html).toContain('id="dev-room-id"');
-    expect(html).toContain('value="demo-room"');
-    expect(html).toContain('data-slot="room-join-button"');
-    expect(html).toContain('data-slot="room-ready-button"');
-    expect(html).toContain('data-slot="room-start-shot-button"');
-    expect(html).toContain('data-slot="room-camera-toggle"');
-    expect(html).toContain("Bật cam giả");
     expect(html).not.toMatch(/#[0-9a-fA-F]{3,8}/);
   });
 
