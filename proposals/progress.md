@@ -8,6 +8,20 @@ Cập nhật sau mỗi việc. Session mới đọc file này để biết làm 
 
 `[ ]` chưa, `[~]` đang làm, `[x]` xong và đã kiểm, `[!]` kẹt, `[?]` xong phần máy, chờ Dũng thử.
 
+## Đang chạy
+
+Dũng vắng máy từ 2026-12-10 06:30 và cho các phiên tự chạy. Phiên điều phối: "Kiểm tra tiến độ proposal".
+Mỗi lúc tối đa 2 làn. Mỗi việc xong là một commit đã qua `npm run check`, để hết hạn mức cũng không dở dang.
+
+| Làn | Model | Việc, theo thứ tự | Đang ở |
+|---|---|---|---|
+| 1. Luồng chính | Opus 5.5 medium | C7, C8, C10, C11, C12 (phần máy) | C7 |
+| 2. Phụ | Sonnet 5.5 medium | C9, E8, D1 (phần máy) | C9 |
+| Sau khi C xong | Chưa mở | E1, E2, E3, E4, E5, E7; D2–D4; E6 | |
+
+**Luật hạn mức:** trước mỗi việc và giữa việc dài, xem hạn mức 5 giờ. Làn 2 không mở việc mới từ 60%, làn 1 từ 75%.
+Hạn mức tuần tới 90% thì cả hai làn dừng.
+
 ## Danh sách
 
 | Chặng A | | Chặng B | | Chặng C | |
