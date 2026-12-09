@@ -208,6 +208,11 @@
       "count": 2
     }
   },
+  "modules/gallery/gallery-studio.test.tsx": {
+    "boundaries/dependencies": {
+      "count": 1
+    }
+  },
   "modules/gallery/gallery-view.tsx": {
     "sonarjs/no-nested-conditional": {
       "count": 1
@@ -293,6 +298,9 @@
     }
   },
   "modules/room/room-lobby-flow.tsx": {
+    "boundaries/dependencies": {
+      "count": 1
+    },
     "sonarjs/cognitive-complexity": {
       "count": 4
     }
@@ -314,6 +322,9 @@
     }
   },
   "modules/studio/studio-editor-view.tsx": {
+    "boundaries/dependencies": {
+      "count": 1
+    },
     "sonarjs/cognitive-complexity": {
       "count": 1
     },

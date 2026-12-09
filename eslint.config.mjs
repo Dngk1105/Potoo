@@ -39,7 +39,14 @@ const eslintConfig = defineConfig([
         { type: "core-auth", pattern: "core/auth" },
         { type: "core-config", pattern: "core/config" },
         { type: "core-db", pattern: "core/db" },
-        { type: "module", pattern: "modules/*", capture: ["name"] },
+        // Layers, see proposals/architecture.md 5.6: app > screen > capability > core.
+        { type: "screen", pattern: "modules/{lobby,booth,gallery,studio}", capture: ["name"] },
+        { type: "strip", pattern: "modules/strip" },
+        {
+          type: "capability",
+          pattern: "modules/{room,theme,effects,group-slot}",
+          capture: ["name"],
+        },
       ],
     },
     rules: {
@@ -51,8 +58,21 @@ const eslintConfig = defineConfig([
           message:
             "{{ from.element.types.[0] }} must not import {{ to.element.types.[0] }} here. See the folder table in docs/architecture.md; import other elements only through their index.ts.",
           policies: [
-            { from: { element: { type: "app" } }, allow: viaEntry([...CORE_ALL, "module"]) },
-            { from: { element: { type: "module" } }, allow: viaEntry([...CORE_ALL, "module"]) },
+            {
+              from: { element: { type: "app" } },
+              allow: viaEntry([...CORE_ALL, "screen", "capability", "strip"]),
+            },
+            // A screen never imports another screen; screens link by route.
+            {
+              from: { element: { type: "screen" } },
+              allow: viaEntry([...CORE_ALL, "capability", "strip"]),
+            },
+            // Capabilities never import each other, except that all may use strip.
+            {
+              from: { element: { type: "capability" } },
+              allow: viaEntry([...CORE_ALL, "strip"]),
+            },
+            { from: { element: { type: "strip" } }, allow: viaEntry(CORE_ALL) },
             {
               from: { element: { type: "core-adapters" } },
               allow: viaEntry(["core-contracts", "core-db", "core-config"]),
