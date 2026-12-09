@@ -4,7 +4,7 @@ Cập nhật sau mỗi việc. Session mới đọc file này để biết làm 
 
 **Commit:** được commit trên `feat/photobooth-core` (Dũng cho phép 2026-12-10). Không push. Không ghi Co-Authored-By.
 
-**Đang ở:** xong chặng A, B (B6 chờ Dũng chạy). C1 xong. Việc tiếp theo: C2 (cần Docker để kiểm).
+**Đang ở:** xong chặng A, B (B6 chờ Dũng chạy). C1, C2 xong. Việc tiếp theo: C3.
 
 `[ ]` chưa, `[~]` đang làm, `[x]` xong và đã kiểm, `[!]` kẹt, `[?]` xong phần máy, chờ Dũng thử.
 
@@ -13,7 +13,7 @@ Cập nhật sau mỗi việc. Session mới đọc file này để biết làm 
 | Chặng A | | Chặng B | | Chặng C | |
 |---|---|---|---|---|---|
 | A1 Ghi mốc | [x] | B1 Bộ kiểm | [x] | C1 Luật strip | [x] |
-| A2 Xoá `/dev/room` | [x] | B2 `npm run check` | [x] | C2 Database room | [ ] |
+| A2 Xoá `/dev/room` | [x] | B2 `npm run check` | [x] | C2 Database room | [x] |
 | A3 Chỉ Google | [x] | B3 Import một chiều | [x] | C3 Database session | [ ] |
 | A4 Xoá social | [x] | B4 Bảng màu | [x] | C4 Database strip | [ ] |
 | A5 knip | [x] | B5 Thư mục module | [x] | C5 Kết nối room | [ ] |
@@ -51,6 +51,11 @@ Chi tiết chưa chốt mà AI tự chọn. Dũng thấy sai thì sửa.
 
 | Ngày | Việc | Chọn gì, vì sao |
 |---|---|---|
+| 2026-12-10 | C1 sửa | Mode chung một slot: khi chưa có theme thì chia đều mọi người theo chiều ngang, cỡ 1, hàng trước, soi gương. Mode mỗi người một slot không soi gương |
+| 2026-12-10 | C2 | Mode ghi trong database là `per-person` và `shared`, khớp `StripMode`. Đổi frame hoặc mode thì xoá strip nháp, trừ khi gửi kèm bản mới |
+| 2026-12-10 | C2 | PIN: đếm theo tài khoản, không theo IP. Đủ 10 lần sai trong 1 phút thì PIN đúng cũng phải chờ. Vào bằng link không bị chặn |
+| 2026-12-10 | C2 | Hàm mới `k405_drop_member` xoá người mất mạng quá 20 giây; là host thì giao cho member vào sớm nhất, hết người thì đóng room. C10 mới gọi nó |
+| 2026-12-10 | C2 | `k405_block` đã có trong database, chưa có API. Tới C7, nút kick hiện tại chỉ còn là kick (vào lại được) |
 | 2026-12-10 | C1 | "Vẽ strip ra ảnh" làm thành kế hoạch vẽ thuần (`buildRenderPlan`), chưa có canvas; phần canvas viết khi cần ở C8/C9 |
 | 2026-12-10 | B1 | Hook pre-commit chạy eslint trên file staged (pre-push vẫn chạy lint toàn bộ). Plugin tailwind chỉ bật luật đúng/sai, không bật thứ tự class (đã có prettier). Quy tắc import: Màn hình (`lobby`, `booth`, `gallery`, `studio`), Năng lực (`room`, `theme`, `effects`, `group-slot`), `strip` riêng; 3 chỗ vi phạm cũ (`room`→`gallery`, `studio`→`gallery`, test gallery) đưa vào nợ |
 | 2026-12-10 | A3 | Nút tài khoản mẫu hiện khi `NODE_ENV !== "production"` (không cần biến env mới). Xoá luôn `signUp` khỏi `AuthPort` và test tích hợp `supabase-auth-publishable.integration.test.ts` (chỉ test đăng ký). `/register` vẫn nằm trong danh sách route auth của `proxy.ts` (vô hại) |
@@ -61,6 +66,8 @@ Mới nhất ở trên. Mỗi dòng: ngày giờ, việc, kết quả kiểm tra
 
 | Lúc | Việc | Kết quả |
 |---|---|---|
+| 2026-12-10 | C1 sửa: `StripDoc` đủ trường theo `architecture.md` 7.1 (round, cảnh nền, chỗ đứng, filter, accessory, khuôn mặt); kế hoạch vẽ có sticker, cảnh nền, hàng trước/sau | 29 test của `modules/strip` qua, lint và kiểu sạch |
+| 2026-12-10 | C2 migration `20261210090000_c2_room.sql`: tên room, tên hiển thị, mode, strip nháp, số phiên bản booth, tối đa 4 người, kick và block, chặn đoán PIN. API join trả `ROOM_FULL` (409), `RATE_LIMITED` (429) | 9 file test RLS qua, có test hai người cùng giành chỗ cuối; `npm run check` qua |
 | 2026-12-10 | C1 `modules/strip/logic`: `StripDoc`, frame hợp lệ, số round, xếp slot, đổi chỗ, thiếu shot, kế hoạch vẽ | 28 test mới (1–4 người × frame 2,3,4,6,8), lint sạch, typecheck sạch |
 | 2026-12-10 | B1–B7: sonarjs + better-tailwindcss + you-might-not-need-an-effect (nợ cũ trong `eslint-suppressions.json`), `npm run check`, hook lint, tầng import, xoá bảng màu Tailwind, 5 module mới, Playwright, `docs-changes.md` | lint 0 lỗi, typecheck sạch, 498 test qua, `next build` qua, `playwright test --list` thấy 1 test; chưa chạy e2e |
 | 2026-12-10 | A5 knip: xoá `react-hook-form`, `@hookform/resolvers`; còn lại ghi `knip-report.md` | typecheck sạch, 498 test qua, 3 bỏ qua |

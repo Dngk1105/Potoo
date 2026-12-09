@@ -90,6 +90,7 @@ describe("can", () => {
     expect(can(input)).toBe(true);
     expect(can({ ...input, hasInvite: false })).toBe(false);
     expect(can({ ...input, isLocked: true })).toBe(false);
+    expect(can({ ...input, isFull: true })).toBe(false);
     expect(can({ ...input, isKicked: true })).toBe(false);
   });
 

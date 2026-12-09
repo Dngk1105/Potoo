@@ -12,7 +12,10 @@ export type Permission =
       userId: string | null;
       hasInvite: boolean;
       isLocked: boolean;
+      /** Blocked (room_members.kicked_at). A plain kick removes the membership and may rejoin. */
       isKicked: boolean;
+      /** Four active members already, and the user is not one of them. */
+      isFull?: boolean;
     }
   | { action: "remove-friend"; userId: string | null; memberIds: readonly string[] }
   | {
@@ -92,7 +95,9 @@ export function can(permission: Permission): boolean {
     case "send-friend-request":
       return true;
     case "join-room":
-      return permission.hasInvite && !permission.isLocked && !permission.isKicked;
+      return (
+        permission.hasInvite && !permission.isLocked && !permission.isKicked && !permission.isFull
+      );
     case "remove-friend":
       return permission.memberIds.includes(userId);
     case "edit-shared-strip":

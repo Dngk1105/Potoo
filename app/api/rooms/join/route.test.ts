@@ -48,6 +48,8 @@ describe("join room", () => {
     ["NOT_FOUND", 404],
     ["CONFLICT", 409],
     ["FORBIDDEN", 403],
+    ["ROOM_FULL", 409],
+    ["RATE_LIMITED", 429],
   ])("maps %s to %i", async (code, status) => {
     rpc.mockResolvedValue({ data: { code }, error: null });
     expect((await POST(request({ roomId }))).status).toBe(status);

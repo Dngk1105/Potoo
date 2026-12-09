@@ -23,6 +23,8 @@ export async function POST(request: NextRequest) {
     if (data.code === "NOT_FOUND") return error(404, "NOT_FOUND", "Not found");
     if (data.code === "CONFLICT") return error(409, "CONFLICT", "Room is not open");
     if (data.code === "FORBIDDEN") return error(403, "FORBIDDEN", "Forbidden");
+    if (data.code === "ROOM_FULL") return error(409, "ROOM_FULL", "Room is full");
+    if (data.code === "RATE_LIMITED") return error(429, "RATE_LIMITED", "Too many wrong PINs");
     if (!uuid(data.roomId)) return error(503, "SERVICE_UNAVAILABLE", "Service unavailable");
     return NextResponse.json({ roomId: data.roomId });
   });
