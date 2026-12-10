@@ -1,4 +1,10 @@
-import { test as base, expect, type Browser, type Page } from "@playwright/test";
+import {
+  test as base,
+  expect,
+  type Browser,
+  type BrowserContextOptions,
+  type Page,
+} from "@playwright/test";
 
 /** Closes what a test opened: rooms left running slow down the tests after it. */
 export const test = base.extend<{ closeContexts: void }>({
@@ -14,8 +20,11 @@ export const test = base.extend<{ closeContexts: void }>({
 const USERS = { an: "An (host)", binh: "Binh", chi: "Chi", duy: "Duy" } as const;
 export type User = keyof typeof USERS;
 
-export async function newPage(browser: Browser): Promise<Page> {
-  const context = await browser.newContext({ permissions: ["camera", "microphone"] });
+export async function newPage(
+  browser: Browser,
+  options: BrowserContextOptions = {},
+): Promise<Page> {
+  const context = await browser.newContext({ permissions: ["camera", "microphone"], ...options });
   return context.newPage();
 }
 
@@ -24,8 +33,13 @@ export async function pickUser(page: Page, user: User) {
   await page.locator('[data-slot="sample-signin-button"]', { hasText: USERS[user] }).click();
 }
 
-export async function signInAs(browser: Browser, user: User, landOn = "/room") {
-  const page = await newPage(browser);
+export async function signInAs(
+  browser: Browser,
+  user: User,
+  landOn = "/room",
+  options: BrowserContextOptions = {},
+) {
+  const page = await newPage(browser, options);
   await page.goto(`/login?next=${landOn}`);
   await pickUser(page, user);
   // A glob would also match /login?next=...
@@ -75,14 +89,19 @@ export async function readPin(page: Page) {
 }
 
 /** Everyone in one room, in the lobby, READY possible. The first user is the host. */
-export async function gather(browser: Browser, users: readonly User[], frame: string) {
-  const host = await signInAs(browser, users[0]!);
+export async function gather(
+  browser: Browser,
+  users: readonly User[],
+  frame: string,
+  options: BrowserContextOptions = {},
+) {
+  const host = await signInAs(browser, users[0]!, "/room", options);
   const roomId = await createRoom(host);
   await enterFromPrejoin(host);
   await chooseFrame(host, frame);
   const members: Page[] = [];
   for (const user of users.slice(1)) {
-    const page = await signInAs(browser, user, `/room/${roomId}`);
+    const page = await signInAs(browser, user, `/room/${roomId}`, options);
     await enterFromPrejoin(page);
     await expectInLobby(page);
     await dismissIntro(page);
@@ -99,4 +118,11 @@ export async function readyUp(pages: readonly Page[]) {
     await readyButton(page).click();
     await expect(readyButton(page)).toHaveAttribute("aria-pressed", "true");
   }
+}
+
+/** The host first. Ends with everyone in the booth. */
+export async function startSession(everyone: readonly Page[]) {
+  await readyUp(everyone);
+  await everyone[0]!.locator('[data-slot="start-session"]').click();
+  for (const page of everyone) await page.waitForURL(/\/booth$/);
 }

@@ -15,3 +15,7 @@ Không sửa `docs/` trên nhánh này. Mỗi chỗ lệch ghi một dòng. Sử
 | 2026-12-10 | `docs/design/permissions.md`, `docs/modules/server-api/api.md` có API chia sẻ link | Hai API chia sẻ trả 403 `SHARING_DISABLED` (C4) | Ghi là chưa mở |
 | 2026-12-10 | `docs/design/database.md`, `realtime.md` | Thêm `session_members`, `sessions.status`, số lần thử; kick khác block; xoá room không xoá strip; job dọn 24 giờ (C2–C4) | Viết lại theo migration |
 | 2026-12-10 | `docs/design/contracts.md`, `realtime.md` | Thêm gói tin `PRESENCE`, `RoomPort.remoteAudioTracks()` (C5) | Thêm vào contracts |
+| 2026-12-10 | `docs/design/realtime.md`, `contracts.md` | Bỏ gói tin `READY`; thêm `NUDGE`, `START_SHOT.attempt`, `START_SHOT.retry`, `RoomPort.wasReplaced()` (C7, C8, C10) | Thêm vào contracts |
+| 2026-12-10 | `docs/design/environments.md`, `contracts.md`, `docs/modules/contracts/README.md` | Xoá mock realtime và biến `REALTIME_ADAPTER`, chỉ còn `MEDIA_ADAPTER` (C11) | Bỏ phần mock realtime |
+| 2026-12-10 | `docs/modules/server-api/api.md` | Thêm `POST /api/rooms/{id}/sessions`, `POST /api/rooms/{id}/block`; `shots` nhận `attempt`; `start-shot` nhận `retry` (C7, C8) | Thêm vào bảng API |
+| 2026-12-10 | `docs/design/realtime.md` mục 3 | Host rớt mạng: chờ 20 giây rồi mới chuyển host và xoá người đó khỏi room (C10) | Viết lại mục 3 |

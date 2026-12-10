@@ -34,7 +34,7 @@ export function DraftStrip({ draft }: { draft: Draft }) {
         slotLabel={label}
         selectedSlot={picked}
         onSlotClick={isHost ? pick : undefined}
-        className="max-h-96 w-full"
+        className="h-96 w-auto max-w-full"
       />
       <figcaption className="text-center text-sm text-muted-foreground">
         {frame.name}, {doc.rounds} round.

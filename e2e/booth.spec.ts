@@ -1,11 +1,5 @@
 import { expect, type Page } from "@playwright/test";
-import { expectInLobby, gather, readyUp, test } from "./helpers";
-
-async function startSession(everyone: readonly Page[]) {
-  await readyUp(everyone);
-  await everyone[0]!.locator('[data-slot="start-session"]').click();
-  for (const page of everyone) await page.waitForURL(/\/booth$/);
-}
+import { expectInLobby, gather, startSession, test } from "./helpers";
 
 const result = (page: Page) => page.locator('[data-slot="booth-result"]');
 

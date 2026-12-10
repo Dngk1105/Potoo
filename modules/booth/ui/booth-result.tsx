@@ -70,7 +70,7 @@ export function BoothResult({ doc, stripId, shotUrls, onLeave }: BoothResultProp
       className="mx-auto flex w-full max-w-3xl flex-1 flex-col items-center gap-4 px-4 py-5 sm:px-6"
     >
       <h1 className="font-display text-xl font-semibold">Strip của cả nhóm đây!</h1>
-      <StripView doc={doc} shotUrls={shotUrls} className="max-h-[60dvh] w-full" />
+      <StripView doc={doc} shotUrls={shotUrls} className="h-[60dvh] w-auto max-w-full" />
       <div className="flex flex-wrap justify-center gap-2">
         <SaveButton stripId={stripId} />
         <Button type="button" size="lg" variant="outline" data-slot="booth-leave" onClick={onLeave}>

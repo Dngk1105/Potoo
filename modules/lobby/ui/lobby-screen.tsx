@@ -4,7 +4,7 @@ import * as React from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { Images, LayoutGrid, Pencil } from "lucide-react";
-import { Badge, Button } from "@/core/ui";
+import { Badge, Button, cn } from "@/core/ui";
 import {
   CameraPermissionDialog,
   DeviceButtons,
@@ -36,6 +36,8 @@ export function LobbyScreen() {
   const [choosing, setChoosing] = React.useState(false);
   const draft = useDraft();
   const ready = isReady(presence[userId], info.boothVersion);
+  // On a phone one column each would push READY off the screen.
+  const isPair = info.members.length > 1;
   const connected = status === "connected";
 
   const router = useRouter();
@@ -89,7 +91,7 @@ export function LobbyScreen() {
       ) : null}
 
       <div className="flex flex-col gap-4 lg:flex-row lg:items-start">
-        <div className="grid flex-1 grid-cols-1 gap-3 sm:grid-cols-2">
+        <div className={cn("grid flex-1 gap-3 sm:grid-cols-2", isPair && "grid-cols-2")}>
           {info.members.map((member) => (
             <ParticipantTile key={member.userId} userId={member.userId} />
           ))}
@@ -99,7 +101,7 @@ export function LobbyScreen() {
         </aside>
       </div>
 
-      <div className="flex flex-wrap items-center gap-2">
+      <div className="sticky bottom-0 z-20 -mx-4 flex flex-wrap items-center gap-2 border-t border-border bg-background px-4 py-2 sm:static sm:mx-0 sm:border-0 sm:px-0">
         <DeviceButtons status={devices} onToggle={room.toggleDevice} />
         {/* No camera, no shot: such a person cannot be READY. */}
         <Button

@@ -4,7 +4,7 @@ Cập nhật sau mỗi việc. Session mới đọc file này để biết làm 
 
 **Commit:** được commit trên `feat/photobooth-core` (Dũng cho phép 2026-12-10). Không push. Không ghi Co-Authored-By.
 
-**Đang ở:** xong chặng A, B. C1–C11 xong. Việc tiếp theo: C12.
+**Đang ở:** xong chặng A, B. chặng C xong phần máy, C12 chờ Dũng thử điện thoại. Việc tiếp theo: E1.
 
 `[ ]` chưa, `[~]` đang làm, `[x]` xong và đã kiểm, `[!]` kẹt, `[?]` xong phần máy, chờ Dũng thử.
 
@@ -15,7 +15,7 @@ Mỗi lúc tối đa 2 làn. Mỗi việc xong là một commit đã qua `npm ru
 
 | Làn | Model | Việc, theo thứ tự | Đang ở |
 |---|---|---|---|
-| 1. Luồng chính | Opus 5.5 medium | C7, C8, C10, C11, C12 (phần máy) | C12 |
+| 1. Luồng chính | Opus 5.5 medium | C7, C8, C10, C11, C12 (phần máy) | Xong |
 | 2. Phụ | Sonnet 5.5 medium | C9, E8, D1 (phần máy) | Xong cả ba, chờ Dũng thử máy thật |
 | Sau khi C xong | Chưa mở | E1, E2, E3, E4, E5, E7; D2–D4; E6 | |
 
@@ -37,7 +37,7 @@ Hạn mức tuần tới 90% thì cả hai làn dừng.
 | | | | | C9 Gallery | [?] |
 | | | | | C10 Rời, rớt mạng | [x] |
 | | | | | C11 Bỏ màn cũ | [x] |
-| | | | | C12 Nghiệm thu | [ ] |
+| | | | | C12 Nghiệm thu | [?] |
 
 | Chặng D | | Chặng E | | Chặng F | |
 |---|---|---|---|---|---|
@@ -57,6 +57,7 @@ Việc máy đã xong, cần Dũng thử hoặc quyết.
 
 | Ngày | Việc | Cần gì |
 |---|---|---|
+| 2026-12-10 | C12: chụp thử bằng 2 điện thoại và 1 laptop thật | Xem: giao diện không vỡ, ảnh đủ nét, iPhone chụp được, tiếng nghe được, mỗi round chờ bao lâu |
 | 2026-12-10 | C2–C4: ba migration mới chỉ mới chạy trên máy local | Trước khi lên cloud: job dọn C4 sẽ xoá thật strip chưa lưu và shot thừa của room kết thúc quá 24 giờ (room kết thúc trước đó được tính lại từ lúc chạy migration) |
 | 2026-12-10 | C9: lưu trên laptop, mở thấy trên điện thoại | Chụp một session thật, bấm Lưu ở gallery room, mở `/gallery` trên điện thoại (cùng tài khoản). Chưa thử trên máy thật; chưa chạy e2e có ảnh thật, mới kiểm API bằng test mock và kiểm PostgREST embed trên database local |
 | 2026-12-10 | E8: mở link từ Zalo, Messenger | Mở link mời `/room/{id}` bằng Zalo trên iPhone và Android: phải ra trang "Mở bằng Chrome", bấm nút mở được Chrome. Chưa thử trên máy thật (mới thử bằng curl giả User-Agent Zalo) |
@@ -69,6 +70,7 @@ Chi tiết chưa chốt mà AI tự chọn. Dũng thấy sai thì sửa.
 
 | Ngày | Việc | Chọn gì, vì sao |
 |---|---|---|
+| 2026-12-10 | C12 | Trên điện thoại: lưới video lobby hai cột, hàng nút READY dính đáy màn hình, để không phải cuộn mới thấy READY |
 | 2026-12-10 | C11 | Trang vào chụp là `/room`; `/room/new` chuyển sang đó vì trang chủ còn trỏ tới |
 | 2026-12-10 | C11 | Test giải mã mã QR dài 200 dòng vi phạm lint nặng, thay bằng dấu vân tay của 7 mã đã kiểm. Sửa bộ vẽ QR thì phải quét thử bằng điện thoại |
 | 2026-12-10 | C11 | Chưa xoá: `modules/studio`, `gallery-view.tsx`, `strip-draft-store.ts` (chờ E1 thay studio), các phần SQL và API của session kiểu cũ (`slots`, `shot-session`, `sessions/{id}/strips`), khoá điều hướng trong `core/ui/app-shell.tsx` |
@@ -129,6 +131,7 @@ Mới nhất ở trên. Mỗi dòng: ngày giờ, việc, kết quả kiểm tra
 
 | Lúc | Việc | Kết quả |
 |---|---|---|
+| 2026-12-10 | C12 phần máy: 7/8 kịch bản có test, kịch bản điện thoại mới thử bằng cửa sổ cỡ điện thoại | 12 test e2e qua (`late-joiner`, `phone` mới thêm): người thứ tư vào giữa lúc chụp không làm hỏng round, không xem được strip; các màn không tràn ngang ở cỡ Pixel 7. Chưa thử điện thoại thật |
 | 2026-12-10 | C11: xoá màn room cũ, mock realtime, `REALTIME_ADAPTER`, gói tin `READY`; gallery của room dùng bản C9 | 10 test e2e qua sau khi xoá màn cũ; `npm run check` qua. `knip` không còn file thừa trong `modules/room`, `lobby`, `booth`, `strip` |
 | 2026-12-10 | C10: popup Rời room, chờ 20 giây, máy mới thay máy cũ, room trống 5 phút | `e2e/leave.spec.ts` qua: host F5 vẫn là host; host đóng tab thì người kế thành host sau 20 giây; giao host rồi rời, đóng room; hai máy cùng tài khoản. `npm run check` qua. Chưa chờ thử đủ 5 phút, chỉ xem số 300 giây trên LiveKit local |
 | 2026-12-10 | C8: booth chạy từng round, chụp cam gốc 1280×720, chờ đủ ảnh, chụp lại round, xem strip và lưu riêng | `e2e/booth.spec.ts` qua: 4 trình duyệt, frame 8 slot, 2 session, cả bốn thấy cùng một strip đủ 8 ảnh 1280 điểm, cả bốn lưu được; tắt cam rồi chụp lại; có người rời thì huỷ. Cả 8 test e2e qua. Chưa thử điện thoại thật |

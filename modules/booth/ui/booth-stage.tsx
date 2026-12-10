@@ -59,7 +59,7 @@ function HalfStrip({ snapshot }: { snapshot: BoothSnapshot }) {
         doc={session.doc}
         shotUrls={shotUrls}
         slotLabel={label}
-        className="max-h-96 w-full"
+        className="mx-auto h-96 w-auto max-w-full"
       />
     </aside>
   );

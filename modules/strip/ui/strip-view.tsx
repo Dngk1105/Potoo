@@ -1,6 +1,7 @@
 "use client";
 
 import * as React from "react";
+import type { FrameSlot } from "@/core/contracts";
 import { cn } from "@/core/ui";
 import { buildRenderPlan, type DrawImage } from "../logic/render";
 import type { ShotRef, StripDoc, StripSlot } from "../logic/types";
@@ -36,6 +37,12 @@ function ShotImage({ image, href, clipId }: { image: DrawImage; href: string; cl
       />
     </g>
   );
+}
+
+/** Largest text that fits the slot: names can be 40 characters long. */
+function fontSizeFor(text: string, slot: FrameSlot): number {
+  const roomPerLetter = (slot.width * 0.9) / (Math.max(text.length, 1) * 0.6);
+  return Math.min(Math.min(slot.width, slot.height) * 0.14, roomPerLetter);
 }
 
 /** A strip on screen, drawn from the same plan as the exported image. */
@@ -124,7 +131,12 @@ export function StripView({
             />
             {label ? (
               <>
-                <text {...center} y={middle} fontSize={size} className="font-semibold">
+                <text
+                  {...center}
+                  y={middle}
+                  fontSize={fontSizeFor(label[0], box)}
+                  className="font-semibold"
+                >
                   {label[0]}
                 </text>
                 <text {...center} y={middle + size * 1.3} fontSize={size * 0.8}>
