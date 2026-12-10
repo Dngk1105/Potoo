@@ -16,7 +16,7 @@ Mỗi lúc tối đa 2 làn. Mỗi việc xong là một commit đã qua `npm ru
 | Làn | Model | Việc, theo thứ tự | Đang ở |
 |---|---|---|---|
 | 1. Luồng chính | Opus 5.5 medium | C7, C8, C10, C11, C12 (phần máy) | C8 |
-| 2. Phụ | Sonnet 5.5 medium | C9, E8, D1 (phần máy) | C9 |
+| 2. Phụ | Sonnet 5.5 medium | C9, E8, D1 (phần máy) | E8 |
 | Sau khi C xong | Chưa mở | E1, E2, E3, E4, E5, E7; D2–D4; E6 | |
 
 **Luật hạn mức:** trước mỗi việc và giữa việc dài, xem hạn mức 5 giờ. Làn 2 không mở việc mới từ 60%, làn 1 từ 75%.
@@ -34,7 +34,7 @@ Hạn mức tuần tới 90% thì cả hai làn dừng.
 | | | B6 Playwright | [x] | C6 Vào room | [x] |
 | | | B7 Sổ lệch docs | [x] | C7 Lobby | [x] |
 | | | | | C8 Booth | [ ] |
-| | | | | C9 Gallery | [ ] |
+| | | | | C9 Gallery | [?] |
 | | | | | C10 Rời, rớt mạng | [ ] |
 | | | | | C11 Bỏ màn cũ | [ ] |
 | | | | | C12 Nghiệm thu | [ ] |
@@ -58,6 +58,7 @@ Việc máy đã xong, cần Dũng thử hoặc quyết.
 | Ngày | Việc | Cần gì |
 |---|---|---|
 | 2026-12-10 | C2–C4: ba migration mới chỉ mới chạy trên máy local | Trước khi lên cloud: job dọn C4 sẽ xoá thật strip chưa lưu và shot thừa của room kết thúc quá 24 giờ (room kết thúc trước đó được tính lại từ lúc chạy migration) |
+| 2026-12-10 | C9: lưu trên laptop, mở thấy trên điện thoại | Chụp một session thật, bấm Lưu ở gallery room, mở `/gallery` trên điện thoại (cùng tài khoản). Chưa thử trên máy thật; chưa chạy e2e có ảnh thật, mới kiểm API bằng test mock và kiểm PostgREST embed trên database local |
 | 2026-12-10 | C4: bước xoá file trong job hằng ngày đang tự bỏ qua | Thêm secret `NEXT_PUBLIC_SUPABASE_URL` và `SUPABASE_SECRET_KEY` vào environment `staging`, `main` trên GitHub |
 
 ## Tự quyết
@@ -72,6 +73,11 @@ Chi tiết chưa chốt mà AI tự chọn. Dũng thấy sai thì sửa.
 | 2026-12-10 | C7 | Số session tối đa trong settings: server đếm session đã xong, đủ thì không cho bắt đầu |
 | 2026-12-10 | C7 | Trong room vẫn bấm được các link trên đầu trang; rời `/room/{id}` mà không bấm Rời room thì tính như rớt mạng |
 | 2026-12-10 | C1 sửa | Mode chung một slot: khi chưa có theme thì chia đều mọi người theo chiều ngang, cỡ 1, hàng trước, soi gương. Mode mỗi người một slot không soi gương |
+| 2026-12-10 | C9 | Danh sách strip lấy qua `GET /api/strips` (server ký URL ảnh), không đọc bảng từ trình duyệt vì RLS giờ chỉ cho chủ strip thấy dòng; strip không có mặt mình trả về `mine:false` không kèm nội dung |
+| 2026-12-10 | C9 | Ảnh thu nhỏ: xin URL có `transform width=480`, nếu Supabase local không resize thì rơi về ảnh gốc. Tải PNG xin lại URL ảnh gốc của đúng strip đó (`?size=full&stripId=`) |
+| 2026-12-10 | C9 | Vẽ strip nằm ở `modules/strip/ui/draw-strip.ts` (`drawStrip`, `canvasToPng`, `downloadBlob`, export qua `modules/strip`); làn 1 dùng được. `shotId` đọc qua kiểu `ResolvedShotRef` trong file này, chưa sửa `ShotRef` ở `logic/`. Chưa vẽ accessory (E3) |
+| 2026-12-10 | C9 | Gắn gallery vào room: trong `app/room/[id]/(call)/gallery/page.tsx` thay `EmptyState` bằng `<RoomGallery roomId={id} />` (import từ `@/modules/gallery`, `id` lấy từ `params`). Chưa sửa vì thuộc `app/room` của làn 1 |
+| 2026-12-10 | C9 | Chưa xoá `strip-draft-store.ts`, `GalleryView` cũ và test của chúng: `modules/studio` và `modules/room/room-lobby-flow.tsx` còn dùng. Để C11 xoá. `/gallery` đã đổi sang `PersonalGallery` |
 | 2026-12-10 | C6 | Trang vào chụp mới tạm ở `/room/new`, màn cũ `/room` giữ tới C11. Link mời là `/room/{id}`, cũng là trang prejoin |
 | 2026-12-10 | C6 | Người chờ duyệt nằm ở bảng riêng `room_requests`, chưa phải member, không chiếm chỗ. Host hỏi lại mỗi 4 giây, người chờ mỗi 3 giây |
 | 2026-12-10 | C6 | Nhập PIN chỉ tìm room; bấm "Vào lobby" ở prejoin mới thành member, để bỏ ngang không chiếm chỗ |
@@ -108,6 +114,7 @@ Mới nhất ở trên. Mỗi dòng: ngày giờ, việc, kết quả kiểm tra
 | Lúc | Việc | Kết quả |
 |---|---|---|
 | 2026-12-10 | C7: strip xem trước có tên và round, host đổi chỗ slot, popup bắt đầu kèm nút nhắc, danh sách người (mời ra, chặn, giao host), API bắt đầu session | `e2e/lobby.spec.ts` qua với 4 trình duyệt; `npm run check`: 600 test qua, 3 bỏ qua. Chưa thử điện thoại thật |
+| 2026-12-10 | C9: `GET /api/strips`, `POST /api/strips/{id}/save`, `RoomGallery`, `PersonalGallery`, vẽ PNG bằng canvas, nút Lưu và Tải PNG, nhãn "sắp mất" | `npm run check` qua (607 test); chưa chạy trên trình duyệt thật |
 | 2026-12-10 | C6: tạo room, nhập PIN, prejoin, duyệt người vào, chọn frame, giới thiệu booth | `e2e/entry.spec.ts` qua (link mời lúc chưa đăng nhập; duyệt người vào, token bị chặn 403); 12 file test RLS qua. Chưa thử điện thoại thật |
 | 2026-12-10 | C5: `RoomProvider`, cam 1280×720, tiếng, vị trí và READY của từng người; lobby mới tối giản ở `/room/{id}/lobby-next` | `e2e/call.spec.ts` trên Edge, cam giả: đi lobby, gallery, lobby, studio, lobby thì hình bạn không đổi thẻ, khung hình cách nhau lâu nhất khoảng 150 ms; `npm run check` và `next build` qua. B6 chạy qua. Chưa thử điện thoại thật |
 | 2026-12-10 | C4 migration `20261210110000_c4_strip.sql`: xoá room hay tài khoản vẫn còn strip, chỉ người có mặt xem được, lưu riêng dùng chung shot, khoá chia sẻ, job dọn | 11 file test RLS qua, đã chạy thử script xoá file trên máy; `npm run check`: 523 test qua, 3 bỏ qua |

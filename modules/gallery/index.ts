@@ -1,4 +1,5 @@
 // Public API of modules/gallery. Other modules import only from this file.
+export { PersonalGallery, RoomGallery } from "./strip-gallery";
 export { GalleryView, type GalleryViewProps } from "./gallery-view";
 export {
   createPersonalStripDraft,
