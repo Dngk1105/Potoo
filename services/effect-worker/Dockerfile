@@ -1,6 +1,6 @@
 FROM python:3.12-slim
-# opencv (pulled by mediapipe) needs these two shared libraries
-RUN apt-get update && apt-get install -y --no-install-recommends libgl1 libglib2.0-0 curl \
+# opencv (pulled by mediapipe) needs the first two shared libraries, mediapipe itself the EGL and GLES ones
+RUN apt-get update && apt-get install -y --no-install-recommends libgl1 libglib2.0-0 libegl1 libgles2 curl \
     && rm -rf /var/lib/apt/lists/*
 WORKDIR /app
 COPY requirements.txt .
