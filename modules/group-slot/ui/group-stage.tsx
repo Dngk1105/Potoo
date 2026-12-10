@@ -31,16 +31,23 @@ export type GroupStageProps = {
 
 /** On the longer side. */
 const PIXELS = 960;
-/** At most 20 pictures a second; a slow device rests as long as it works. */
+/** At most 20 pictures a second; a slow device rests as long as it works, up to a point. */
 const EVERY_MS = 50;
+/** The first round includes downloading the models: never rest that long. */
+const MAX_REST_MS = 250;
 
 /** Pictures of the theme; null the first time, until they are here. */
-function createAssets() {
+function createAssets(onLoaded: () => void) {
   const loaded = new Map<string, Picture | null>();
   return (path: string): Picture | null => {
     if (!loaded.has(path)) {
       loaded.set(path, null);
-      if (path.startsWith("/")) void loadImage(path).then((image) => loaded.set(path, image));
+      if (path.startsWith("/")) {
+        void loadImage(path).then((image) => {
+          loaded.set(path, image);
+          onLoaded();
+        });
+      }
     }
     return loaded.get(path) ?? null;
   };
@@ -76,7 +83,9 @@ export function GroupStage({ doc, slotIndex, people, findFace, className }: Grou
     const cuts = new Map<string, LiveCut>();
     /** Of people who have not pressed READY yet: measured once, for now. */
     const measured = new Map<string, FaceBox>();
-    const asset = createAssets();
+    const asset = createAssets(() => {
+      if (!stopped) draw();
+    });
     const anchorOf = (person: GroupStagePerson) =>
       person.anchor ?? measured.get(person.userId) ?? null;
 
@@ -106,7 +115,10 @@ export function GroupStage({ doc, slotIndex, people, findFace, className }: Grou
           face: cut?.face ?? null,
         };
       });
-      if (solo && canvas.current) drawStage(canvas.current, solo, cuts, asset);
+      if (!solo || !canvas.current) return;
+      drawStage(canvas.current, solo, cuts, asset);
+      const worked = [...cuts].filter(([, cut]) => cut.fromWorker).map(([userId]) => userId);
+      canvas.current.dataset.fromWorker = worked.join(" ");
     }
     async function loop() {
       const start = performance.now();
@@ -114,8 +126,13 @@ export function GroupStage({ doc, slotIndex, people, findFace, className }: Grou
       if (stopped) return;
       draw();
       const spent = performance.now() - start;
-      timer = setTimeout(() => void loop(), Math.max(EVERY_MS - spent, spent, 0));
+      timer = setTimeout(
+        () => void loop(),
+        Math.max(EVERY_MS - spent, Math.min(spent, MAX_REST_MS)),
+      );
     }
+    // The scene shows while the models download.
+    draw();
     void loop();
     return () => {
       stopped = true;

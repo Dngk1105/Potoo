@@ -36,6 +36,8 @@ begin
     raise exception 'Cap ignored'; end if;
   r := public.k408_set_processing(room, u2, true, 5);
   job2 := (r->>'jobId')::uuid;
+  -- now() is frozen inside the transaction: without this both jobs tie and the random id decides.
+  update public.worker_jobs set created_at = created_at - interval '1 second' where id = job1;
 
   -- Two machines get two different jobs, and a third ask gets nothing.
   r := public.k408_worker_claim(a, 1);
