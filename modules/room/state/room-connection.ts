@@ -11,7 +11,7 @@ import type {
 } from "@/core/contracts";
 import type { CameraPermissionErrorReason } from "@/core/ui";
 import type { RoomInfo } from "../data/room-info";
-import { moveTo, UNKNOWN_PRESENCE, withReady } from "../logic/presence";
+import { moveTo, UNKNOWN_PRESENCE, withAgain, withReady } from "../logic/presence";
 import {
   createDevices,
   DEVICES_OFF,
@@ -35,6 +35,8 @@ export type RoomSnapshot = {
   presence: Readonly<Record<string, RoomPresence>>;
   /** People with a live camera, oneself included. */
   withVideo: ReadonlySet<string>;
+  /** People whose picture a worker machine is making, so screens redraw when it starts or stops. */
+  withProcessed: ReadonlySet<string>;
   devices: Readonly<Record<Device, DeviceStatus>>;
   deviceError: CameraPermissionErrorReason | null;
   /** Which camera is in use, and how many the browser sees. */
@@ -76,6 +78,7 @@ export function createRoomConnection({
     online: new Set(),
     presence: { [userId]: UNKNOWN_PRESENCE },
     withVideo: new Set(),
+    withProcessed: new Set(),
     devices: DEVICES_OFF.status,
     deviceError: null,
     camera: { facing: DEVICES_OFF.facing, cameras: DEVICES_OFF.cameras },
@@ -179,7 +182,13 @@ export function createRoomConnection({
   }
   function onTracks() {
     const videos = room.remoteTracks();
-    elements.sync(videos, room.remoteAudioTracks());
+    const processed = room.processedTracks?.() ?? [];
+    elements.sync(videos, room.remoteAudioTracks(), processed);
+    const withProcessed = new Set(processed.map((track) => track.participantIdentity));
+    const processedSame =
+      withProcessed.size === snapshot.withProcessed.size &&
+      [...withProcessed].every((id) => snapshot.withProcessed.has(id));
+    if (!processedSame) set({ withProcessed });
     const withVideo = new Set(videos.map((track) => track.participantIdentity));
     if (devices.stream("camera")) withVideo.add(userId);
     const same =
@@ -269,6 +278,7 @@ export function createRoomConnection({
           status: "connecting",
           online: new Set(),
           withVideo: new Set(),
+          withProcessed: new Set(),
           presence: { [userId]: { ...own(), readyVersion: null } },
         });
       };
@@ -283,6 +293,9 @@ export function createRoomConnection({
     goTo: (place: RoomPlace) => setOwnPresence(moveTo(own(), place)),
     setReady: (ready: boolean) =>
       setOwnPresence(withReady(own(), ready, snapshot.info.boothVersion)),
+    /** At the end of a session: want another one with the same booth. */
+    setAgain: (again: boolean) =>
+      setOwnPresence(withAgain(own(), again, snapshot.info.boothVersion)),
     /** Own filter and accessories; everyone in the call sees them. */
     setLook: (look: PersonLook) => setOwnPresence({ ...own(), look }),
     startDevice: devices.start,
@@ -321,5 +334,7 @@ export function createRoomConnection({
       await reload();
     },
     video: (identity: string) => elements.get(identity),
+    /** Picture and mask a worker machine made of this person; undefined when none is working. */
+    processedVideo: (identity: string) => elements.getProcessed?.(identity),
   };
 }

@@ -162,6 +162,7 @@ function SceneButton({
 
 /** Everyone live in one slot of the strip to come. The host arranges them. */
 export function StageEditor({ draft, doc }: { draft: Draft; doc: StripDoc }) {
+  // `withProcessed` is not read: it makes this redraw when a worker starts or stops.
   const { info, isHost, presence, connection } = useRoom();
   const [slotIndex, setSlotIndex] = React.useState(0);
   const [selected, setSelected] = React.useState<string | null>(null);
@@ -173,6 +174,7 @@ export function StageEditor({ draft, doc }: { draft: Draft; doc: StripDoc }) {
   const people = info.members.map(({ userId }) => ({
     userId,
     video: connection.video(userId),
+    processed: connection.processedVideo(userId),
     ...lookForStage(presence[userId]?.look),
   }));
   const picked = slot.layers.find(({ shot }) => shot?.userId === selected);
