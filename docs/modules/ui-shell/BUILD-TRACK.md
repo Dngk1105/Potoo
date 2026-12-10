@@ -30,8 +30,30 @@ Nguồn mã việc: Google Sheet "Checklist khung". Sheet và file này lệch n
 9. [x] Tái cấu trúc luồng UI theo bản chốt `docs/ideas/room-3-apps-waiting-lobby.md` (1 form tạo room tối đa 4 người, sửa QR quét được, khóa điều hướng 2 app khi đang chụp, màn chờ duyệt Teams/Zoom cho member, chọn frame `2/3/4/6/8` sau khi mọi người sẵn sàng theo `slot % x === 0`, số round = số slot, lưu nháp phiên về Gallery hoặc xóa luôn, chỉnh ảnh riêng)
 10. [x] Cập nhật luồng 1 chiều theo bản chốt mới của `docs/ideas/room-3-apps-waiting-lobby.md` (sảnh `/room` Tạo phòng trên / "hoặc" / Vào phòng dưới; ẩn header `AppShell` giữ `StepBar` trên cùng + nút `Rời phòng`; không quay lại bước trước; `host`: Tạo phòng → Cấu hình `1–4` người, `frame` `2/3/4/6/8`, số phiên → `Lobby` 3 cột theo `wireframes-photobooth.html` + hiện chia sẻ PIN/QR ở `Lobby`; `member`: Phòng chờ thử cam, bật/tắt cam/mic, đổi cam trước/sau trên điện thoại)
 11. [x] Sửa đồng bộ kết quả phiên cho `member`, gom ~50% thẻ phụ ở `Lobby`/`Booth` vào `Dialog` và bỏ toàn bộ nút/badge test hệ thống khỏi `/room/*`
+12. [x] Cập nhật `Lobby` theo `#scr-lobby-d` (`wireframes-photobooth.html`) kèm nút chia sẻ link/mã phòng nhanh (có nút mở QR) và đổi logic chụp theo từng `slot` (gán người vào `slot` theo vòng tròn, `host` đổi được ở `Lobby`, Booth giữ lưới camera ngang nhau và viền sáng người đang đến lượt, chụp đúng camera của người ở `slot` đó vào `slot`)
 
 ## 3. Nhật ký phiên
+
+### 2026-12-10 (12:18): Dựng `Lobby` 3 cột theo `#scr-lobby-d`, chia sẻ nhanh/QR và chụp lần lượt từng `slot` (`feat/redesign-ui`)
+
+**Người / agent:** Quân / Antigravity
+
+| Việc | Trạng thái |
+|---|---|
+| Hoàn thiện dữ liệu & helper gán người vào từng `slot` (`modules/room/types.ts`, `modules/room/mock-room-store.ts`, `modules/room/remote-participant-video.tsx`, `modules/room/index.ts`): thêm `slotAssignments` vào `RoomSyncSettings` và `MockRoomMetadata`, `ownerIdentity` vào `CapturedShot`, đồng bộ qua `parseRoomSyncSettings`, `mergeMonotonicRoomSyncSettings`, `mergeRoomSettingsForPatch` và `setMockRoomSlotAssignments()`; thêm `resolveSlotAssignments()` chia vòng tròn mặc định giữ lựa chọn hợp lệ của `host`, `getAssignedSlotsForIdentity()`, `resolveActiveTurnInfo()`, `computeEqualBoothCameraGrid()` và tách `RemoteParticipantVideo` dùng chung | [x] |
+| Dựng lại `LobbyStep` theo `#scr-lobby-d` (`modules/room/lobby-step.tsx`): thêm Appbar trên cùng (`Room của ...`, tóm tắt cấu hình, badge PIN, nút `Chia sẻ` mở `DropdownMenu` copy link/PIN/mở QR, nút `Mã QR` mở `<Dialog>` `RoomQrCode` nền trắng/module đen, nút `Rời phòng`); thân 3 cột gọn (`Mọi người` có badge `Slot ...` và hàng chờ duyệt của `host` \| `Strip xem trước` hiển thị video/placeholder từng `slot` kèm `<select>` cho `host` đổi người và `LobbyLocalPreviewVideo` gắn stream cho nhiều `slot` \| `Sẵn sàng & Bắt đầu chụp`) cùng `lobby-media-dock` dưới đáy | [x] |
+| Đổi `BoothCaptureStep`, `StripPreview`, `StripResultStep` và `RoomLobbyFlow` sang chụp lần lượt từng `slot` (`modules/room/booth-step.tsx`, `modules/room/strip-preview.tsx`, `modules/room/result-step.tsx`, `modules/room/room-lobby-flow.tsx`): `Booth` dùng lưới camera ngang nhau (`computeEqualBoothCameraGrid`: `1×1`, `1×2`, `1×3`, `2×2`) hiển thị đủ thành viên, viền sáng + badge người đang đến lượt (`Round k/N · Lượt của Tên · Slot k`); bỏ `captureBoothGridDataUrl()` ghép nhiều người vào 1 ô, thay bằng `captureSingleParticipantDataUrl()` chỉ chụp camera của đúng người được gán vào `slot k` (trả `null` an toàn khi tắt cam/chưa có frame) và hiển thị `ownerIdentity` trên `StripPreview` | [x] |
+| Cập nhật và bổ sung unit test (`modules/room/waiting-lobby.test.tsx`, `modules/room/room-lobby-flow.test.tsx`) cho `resolveSlotAssignments`, sync `slotAssignments`, `#scr-lobby-d` 3 cột + Appbar chia sẻ/QR, lưới camera ngang nhau + viền sáng theo lượt và `captureSingleParticipantDataUrl()` (`27 passed` trong `room-lobby-flow.test.tsx`), cùng docs (`docs/ideas/room-3-apps-waiting-lobby.md`, `docs/modules/ui-shell/README.md`, `docs/modules/ui-shell/screens.md`, `docs/modules/ui-shell/BUILD-TRACK.md`) | [x] |
+
+**Kiểm chứng:**
+- `npm run format` và `npm run format:check`: `All matched files use Prettier code style!` (exit 0)
+- `npm run lint`: 0 errors (exit 0; 376 warnings chỉ từ file bên ngoài trong `.agent/skills/impeccable/scripts/`)
+- `npm run typecheck`: `next typegen && tsc --noEmit` — `✓ Types generated successfully` (exit 0)
+- `npm test`: `55 passed | 4 skipped (59)` test files, `511 passed | 4 skipped (515)` tests (7.00s; gồm `9 passed` trong `waiting-lobby.test.tsx`, `27 passed` trong `room-lobby-flow.test.tsx`, 4 integration test local skip)
+- `npm run build`: `✓ Compiled successfully in 3.2s`, `Finished TypeScript in 6.2s`, `✓ Generating static pages using 15 workers (19/19) in 1489ms` (exit 0)
+- `git diff --stat -- core/contracts/ core/adapters/ app/api/ supabase/ app/dev/`: rỗng (chỉ sửa trong Gói 5 `modules/room/` và `docs/`)
+
+**Cần follow-up:** test tay đa thiết bị với Supabase + LiveKit local (`Lobby` 3 cột + chia sẻ QR/PIN + `host` đổi người ở từng `slot` + kiểm tra lưới camera ngang nhau và ảnh chụp đúng camera của người ở `slot` đó) để hoàn tất `K5-08`.
 
 ### 2026-12-10 (10:40): Sửa đồng bộ kết quả phiên cho `member`, gom thẻ phụ `Lobby`/`Booth` vào `Dialog` và bỏ nút test khỏi `/room/*` (`feat/redesign-ui`)
 
