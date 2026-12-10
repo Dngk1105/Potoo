@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { faceToFractions, maskStats, maskToRgba } from "./mask";
+import { faceToFractions, keepConnectedRgba, maskStats, maskToRgba } from "./mask";
 
 describe("maskStats", () => {
   it("counts foreground and soft pixels", () => {
@@ -34,5 +34,21 @@ describe("faceToFractions", () => {
       width: 0.5,
       height: 0.4,
     });
+  });
+});
+
+describe("keepConnectedRgba (G34)", () => {
+  it("drops a disconnected passerby blob from a worker RGBA mask", () => {
+    // 4x1 row: pixel 0 is our person, pixel 1 is background, pixel 3 is a passerby.
+    const rgba = new Uint8ClampedArray([
+      255, 255, 255, 255, 0, 0, 0, 255, 0, 0, 0, 255, 255, 255, 255, 255,
+    ]);
+    const out = keepConnectedRgba(
+      rgba,
+      { width: 4, height: 1 },
+      { x: 0, y: 0, width: 0.25, height: 1 },
+    );
+    expect(out[0]).toBe(255);
+    expect(out[12]).toBe(0);
   });
 });

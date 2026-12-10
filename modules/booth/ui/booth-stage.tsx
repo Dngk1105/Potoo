@@ -160,6 +160,7 @@ export function BoothStage({ snapshot, onRetry, onCancel }: BoothStageProps) {
               people={people.map(({ userId }) => ({
                 userId,
                 video: connection.video(userId),
+                processed: connection.processedVideo(userId),
                 ...lookForStage(presence[userId]?.look),
               }))}
               findFace={findFace}

@@ -87,6 +87,21 @@ export function onlyConnected(
   return kept;
 }
 
+/** Keeps only the connected person around `face` in a worker's grayscale RGBA mask (G34). */
+export function keepConnectedRgba(
+  rgba: Uint8ClampedArray,
+  size: Size,
+  face: FaceFraction | null,
+): Uint8ClampedArray<ArrayBuffer> {
+  const pixels = size.width * size.height;
+  const confidence = new Float32Array(pixels);
+  for (let i = 0; i < pixels; i++) confidence[i] = (rgba[i * 4] ?? 0) / 255;
+  const seed = face
+    ? { x: face.x + face.width / 2, y: face.y + face.height / 2 }
+    : { x: 0.5, y: 0.5 };
+  return maskToRgba(onlyConnected(confidence, size, seed));
+}
+
 /** Head and shoulders around a face, for devices that cannot find the person's outline. */
 export function ovalMask({ width, height }: Size, face: FaceFraction | null): Float32Array {
   const { x, y, width: w, height: h } = face ?? { x: 0.4, y: 0.28, width: 0.2, height: 0.36 };

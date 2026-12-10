@@ -13,6 +13,7 @@ import {
   type StripDoc,
   type StripFilter,
 } from "@/modules/strip";
+import { letterboxFace } from "../logic/processed";
 import { cutLive, type LiveCut, type StagePerson } from "../vision/live-cut";
 
 export type GroupStagePerson = Omit<StagePerson, "needsFace"> & {
@@ -96,11 +97,13 @@ export function GroupStage({ doc, slotIndex, people, findFace, className }: Grou
       const now = latest();
       const solo = soloSlot(now.doc, now.slotIndex, (userId) => {
         const person = now.people.find((one) => one.userId === userId);
+        const cut = cuts.get(userId);
+        const rawAnchor = person ? anchorOf(person) : null;
         return {
           filter: person?.filter ?? null,
           accessories: person?.accessories ?? [],
-          anchor: person ? anchorOf(person) : null,
-          face: cuts.get(userId)?.face ?? null,
+          anchor: rawAnchor && cut?.fromWorker ? letterboxFace(rawAnchor) : rawAnchor,
+          face: cut?.face ?? null,
         };
       });
       if (solo && canvas.current) drawStage(canvas.current, solo, cuts, asset);

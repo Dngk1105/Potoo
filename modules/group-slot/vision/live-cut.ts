@@ -1,5 +1,12 @@
 import { canvasOf, maskToAlpha, paintCutOut, type FaceBox } from "@/modules/strip";
-import { isFrozen, nextPulse, processedLayout, type Pulse } from "../logic/processed";
+import { keepConnectedRgba } from "../logic/mask";
+import {
+  isFrozen,
+  letterboxFace,
+  nextPulse,
+  processedLayout,
+  type Pulse,
+} from "../logic/processed";
 import { personMask } from "./segment";
 
 /** Someone in the call and what their picture should look like. */
@@ -15,7 +22,7 @@ export type StagePerson = {
   needsFace: boolean;
 };
 
-export type LiveCut = { canvas: HTMLCanvasElement; face: FaceBox | null };
+export type LiveCut = { canvas: HTMLCanvasElement; face: FaceBox | null; fromWorker?: boolean };
 
 const WIDTH = 480;
 const MASK_WIDTH = 224;
@@ -78,12 +85,26 @@ export async function cutLive(
   const worked = fromWorker(person.processed);
   const frame = worked?.frame ?? (person.video && frameOf(person.video));
   if (!frame) return null;
-  const mask =
-    worked?.mask ??
-    (await personMask(frame, { width: MASK_WIDTH, face: person.anchor, alone: person.alone }));
+  let mask: ImageData;
+  if (worked) {
+    const anchor = person.anchor ? letterboxFace(person.anchor) : null;
+    mask = person.alone
+      ? new ImageData(
+          keepConnectedRgba(worked.mask.data, worked.mask, anchor),
+          worked.mask.width,
+          worked.mask.height,
+        )
+      : worked.mask;
+  } else {
+    mask = await personMask(frame, { width: MASK_WIDTH, face: person.anchor, alone: person.alone });
+  }
   const alpha = canvasOf(mask.width, mask.height);
   alpha.getContext("2d")?.putImageData(maskToAlpha(mask), 0, 0);
   const canvas = canvasOf(frame.width, frame.height);
   paintCutOut(canvas, frame, alpha);
-  return { canvas, face: person.needsFace ? await findFace(frame) : null };
+  return {
+    canvas,
+    face: person.needsFace ? await findFace(frame) : null,
+    fromWorker: Boolean(worked),
+  };
 }

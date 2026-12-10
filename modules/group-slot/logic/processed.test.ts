@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { FROZEN_AFTER_MS, isFrozen, nextPulse, processedLayout } from "./processed";
+import { FROZEN_AFTER_MS, isFrozen, letterboxFace, nextPulse, processedLayout } from "./processed";
 
 describe("processedLayout", () => {
   it("splits a 640x720 video into picture on top and mask below", () => {
@@ -24,5 +24,23 @@ describe("frozen video", () => {
     expect(isFrozen(pulse, FROZEN_AFTER_MS + 1)).toBe(true);
     pulse = nextPulse(pulse, 2, FROZEN_AFTER_MS + 2);
     expect(isFrozen(pulse, FROZEN_AFTER_MS + 2)).toBe(false);
+  });
+});
+
+describe("letterboxFace (G18)", () => {
+  it("maps a portrait 9:16 face anchor into the pillarboxed 16:9 worker frame", () => {
+    const portrait = { x: 0.35, y: 0.25, width: 0.3, height: 0.2, rotation: 5, aspect: 9 / 16 };
+    const mapped = letterboxFace(portrait);
+    expect(mapped.aspect).toBeCloseTo(16 / 9);
+    expect(mapped.y).toBeCloseTo(0.25);
+    expect(mapped.height).toBeCloseTo(0.2);
+    expect(mapped.x + mapped.width / 2).toBeCloseTo(0.5);
+    expect(mapped.width).toBeCloseTo(0.3 * (9 / 16 / (16 / 9)));
+    expect(mapped.rotation).toBe(5);
+  });
+
+  it("keeps a 16:9 face anchor unchanged", () => {
+    const wide = { x: 0.3, y: 0.2, width: 0.2, height: 0.3, rotation: 0, aspect: 16 / 9 };
+    expect(letterboxFace(wide)).toEqual(wide);
   });
 });
