@@ -128,7 +128,8 @@ function Loader({ stripId, galleryHref }: GalleryHref & { stripId: string }) {
   React.useEffect(() => {
     const controller = new AbortController();
     fetchStrip(stripId, { signal: controller.signal })
-      .then((strip) => setState(strip ?? "missing"))
+      // Only one's own copy can be changed.
+      .then((strip) => setState(strip?.kind === "personal" ? strip : "missing"))
       .catch(() => {
         if (!controller.signal.aborted) setState("failed");
       });

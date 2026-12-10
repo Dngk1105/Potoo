@@ -5,7 +5,7 @@ import Image from "next/image";
 import { Button, cn, toast } from "@/core/ui";
 import { framesFor } from "../logic/frames";
 import { MODE_LABELS } from "./booth-intro";
-import { roomClient, useRoom } from "@/modules/room";
+import { DeviceButtons, RoomHeader, roomClient, useRoom } from "@/modules/room";
 import { isFrameValid, MAX_ROOM_MEMBERS, type StripMode } from "@/modules/strip";
 import {
   FrameThumbnail,
@@ -98,7 +98,7 @@ function ThemeCard({ theme, selected, onSelect }: ThemeCardProps) {
 
 /** The host picks what the booth is: theme, frame and mode. */
 export function BoothSetup({ onDone }: { onDone: () => void }) {
-  const { info, connection } = useRoom();
+  const { info, connection, devices, toggleDevice } = useRoom();
   const { frames, failed, retry } = useFrames();
   const [frameId, setFrameId] = React.useState(info.frameId);
   const { themes } = useTheme();
@@ -131,10 +131,11 @@ export function BoothSetup({ onDone }: { onDone: () => void }) {
       data-slot="booth-setup"
       className="mx-auto flex w-full max-w-6xl flex-1 flex-col gap-5 px-4 py-5 sm:px-6"
     >
-      <h1 className="font-display text-2xl">Chọn booth</h1>
+      <RoomHeader place="lobby" />
+      <h2 className="font-display text-2xl">Chọn booth</h2>
 
       <section className="flex flex-col gap-2">
-        <h2 className="font-display text-lg">Kiểu chụp</h2>
+        <h3 className="font-display text-lg">Kiểu chụp</h3>
         <div className="flex flex-wrap gap-2">
           {MODES.map((one) => {
             const picked = (one === "shared") === (mode === "shared");
@@ -155,7 +156,7 @@ export function BoothSetup({ onDone }: { onDone: () => void }) {
 
       {mode === "shared" ? null : (
         <section className="flex flex-col gap-2" data-slot="shoot-way">
-          <h2 className="font-display text-lg">Cách chụp</h2>
+          <h3 className="font-display text-lg">Cách chụp</h3>
           <div className="flex flex-wrap gap-2">
             {SHOOT_WAYS.map(({ mode: one, label }) => (
               <Button
@@ -174,7 +175,7 @@ export function BoothSetup({ onDone }: { onDone: () => void }) {
 
       {themes?.length ? (
         <section className="flex flex-col gap-2">
-          <h2 className="font-display text-lg">Theme</h2>
+          <h3 className="font-display text-lg">Theme</h3>
           <div className="scroll-row -mx-4 flex items-stretch gap-3 px-4 py-1.5 sm:mx-0 sm:px-1.5">
             <Button
               type="button"
@@ -198,7 +199,7 @@ export function BoothSetup({ onDone }: { onDone: () => void }) {
       ) : null}
 
       <section className="flex flex-col gap-2">
-        <h2 className="font-display text-lg">Frame</h2>
+        <h3 className="font-display text-lg">Frame</h3>
         {failed ? (
           <p role="alert" className="flex items-center gap-2 text-sm text-destructive">
             Chưa tải được frame.
@@ -236,11 +237,11 @@ export function BoothSetup({ onDone }: { onDone: () => void }) {
         >
           {saving ? "Đang lưu…" : "Xong"}
         </Button>
-        {info.frameId ? (
-          <Button type="button" size="lg" variant="ghost" onClick={onDone}>
-            Huỷ
-          </Button>
-        ) : null}
+        <Button type="button" size="lg" variant="ghost" onClick={onDone}>
+          Huỷ
+        </Button>
+        {/* The call goes on, so the camera and mic are still theirs to turn off. */}
+        <DeviceButtons status={devices} onToggle={toggleDevice} />
       </div>
     </main>
   );

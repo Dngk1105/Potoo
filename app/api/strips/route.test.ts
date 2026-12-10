@@ -10,6 +10,12 @@ const state = vi.hoisted(() => ({
   rpc: vi.fn(),
   createSignedUrl: vi.fn(),
 }));
+
+/** Kind undefined: all of them. */
+const stripsOf = vi.hoisted(() => (kind: unknown) => ({
+  ...state.strips,
+  data: (state.strips.data as { kind: string }[]).filter((row) => !kind || row.kind === kind),
+}));
 vi.mock("@/server/http/route-auth", () => ({
   withRouteAuth: (_req: NextRequest, fn: (context: unknown) => Promise<Response>) =>
     fn({
@@ -21,7 +27,7 @@ vi.mock("@/server/http/route-auth", () => ({
           const rowsFor = () => {
             if (table === "rooms") return state.rooms;
             if (table === "sessions") return state.sessions;
-            if (table === "strips") return state.strips;
+            if (table === "strips") return stripsOf(filters.kind);
             if (table === "strip_owners") return state.stripOwners;
             return { data: [], error: null };
           };
@@ -36,7 +42,11 @@ vi.mock("@/server/http/route-auth", () => ({
             }
             return { data: null, error: null };
           };
-          for (const name of ["select", "eq", "in", "order", "limit"]) chain[name] = () => chain;
+          for (const name of ["select", "in", "order", "limit"]) chain[name] = () => chain;
+          chain.eq = (column: string, value: unknown) => {
+            filters[column] = value;
+            return chain;
+          };
           chain.is = (column: string, value: unknown) => {
             filters[column] = value;
             return chain;
@@ -94,6 +104,38 @@ describe("list strips", () => {
     const response = await get("");
     expect(response.status).toBe(200);
     expect(await response.json()).toEqual({ strips: [] });
+  });
+  it("lists strips not saved yet before the saved ones, with when they go away", async () => {
+    const strip = (name: string, kind: string, source: string | null, endedAt: string | null) => ({
+      id: name,
+      kind,
+      session_id: "session",
+      created_at: "2026-12-10T00:00:00Z",
+      source_strip_id: source,
+      canvas_json: {},
+      sessions: { rooms: { ended_at: endedAt } },
+    });
+    state.strips = {
+      data: [
+        strip("copy", "personal", "copied", null),
+        strip("copied", "shared", null, null),
+        strip("ended", "shared", null, "2026-12-10T10:00:00Z"),
+        strip("open", "shared", null, null),
+      ],
+      error: null,
+    };
+    state.stripOwners = {
+      data: ["copy", "copied", "ended", "open"].map((name) => ({ strip_id: name })),
+      error: null,
+    };
+    const body = (await (await get("")).json()) as {
+      strips: { id: string; saved: boolean; expiresAt: string | null }[];
+    };
+    expect(body.strips.map(({ id: name, saved, expiresAt }) => [name, saved, expiresAt])).toEqual([
+      ["ended", false, "2026-12-11T10:00:00.000Z"],
+      ["open", false, null],
+      ["copy", true, null],
+    ]);
   });
   it("signs only assets allowed by can_use_asset", async () => {
     const forbiddenPath = `assets/victim/${privateFrameId}.png`;

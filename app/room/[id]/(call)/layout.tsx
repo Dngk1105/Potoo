@@ -31,9 +31,14 @@ function AccessError({ title, description }: { title: string; description: strin
         title={title}
         description={description}
         action={
-          <Button asChild variant="pill">
-            <Link href="/room">Vào room khác</Link>
-          </Button>
+          <div className="flex flex-wrap justify-center gap-2">
+            <Button asChild>
+              <Link href="/gallery">Mở Thư viện ảnh</Link>
+            </Button>
+            <Button asChild variant="outline">
+              <Link href="/room">Vào room khác</Link>
+            </Button>
+          </div>
         }
       />
     </main>
@@ -70,7 +75,12 @@ async function Call({ children, params }: CallLayoutProps) {
   // Not in yet, or kicked: the door says what is possible.
   if (!access) redirect(`/room/${roomId}`);
   if (access.info.status === "ended")
-    return <AccessError title="Room đã kết thúc" description="Tạo room mới để chụp tiếp." />;
+    return (
+      <AccessError
+        title="Room đã kết thúc"
+        description="Strip chưa lưu còn giữ 24 giờ trong Thư viện ảnh."
+      />
+    );
 
   return (
     <RoomProvider

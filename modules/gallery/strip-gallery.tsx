@@ -14,6 +14,7 @@ import {
   saveStrip,
   type ListedStrip,
 } from "@/modules/strip";
+import { RoomHeader } from "@/modules/room";
 import { sourceOf, StripThumbnail } from "./strip-thumbnail";
 import { timeLeft } from "./time-left";
 
@@ -163,6 +164,63 @@ function useStrips(roomId?: string) {
   return { state, markSaved };
 }
 
+function StripCards({
+  label,
+  strips,
+  roomId,
+  onSaved,
+}: {
+  label: string;
+  strips: readonly ListedStrip[];
+  roomId?: string;
+  onSaved: (id: string) => void;
+}) {
+  return (
+    <section
+      aria-label={label}
+      data-slot="gallery-grid"
+      className="grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-5 lg:grid-cols-4"
+    >
+      {strips.map((strip) => (
+        <StripCard key={strip.id} strip={strip} roomId={roomId} onSaved={onSaved} />
+      ))}
+    </section>
+  );
+}
+
+/** The caller's strips. Those not saved yet come first: they go away some time. */
+function OwnStrips({
+  strips,
+  onSaved,
+}: {
+  strips: readonly ListedStrip[];
+  onSaved: (id: string) => void;
+}) {
+  const unsaved = strips.filter(({ saved }) => !saved);
+  const saved = strips.filter((strip) => strip.saved);
+  if (unsaved.length === 0)
+    return <StripCards label="Strip đã lưu" strips={saved} onSaved={onSaved} />;
+  return (
+    <>
+      <div data-slot="gallery-unsaved" className="flex flex-col gap-3">
+        <div>
+          <h2 className="font-display text-xl">Chưa lưu</h2>
+          <p className="text-sm text-muted-foreground">
+            Room kết thúc quá 24 giờ thì strip chưa lưu bị xoá.
+          </p>
+        </div>
+        <StripCards label="Strip chưa lưu" strips={unsaved} onSaved={onSaved} />
+      </div>
+      {saved.length > 0 ? (
+        <div className="flex flex-col gap-3">
+          <h2 className="font-display text-xl">Đã lưu</h2>
+          <StripCards label="Strip đã lưu" strips={saved} onSaved={onSaved} />
+        </div>
+      ) : null}
+    </>
+  );
+}
+
 function Grid({ roomId, empty }: { roomId?: string; empty: React.ReactNode }) {
   const { state, markSaved } = useStrips(roomId);
   if (state.status === "loading")
@@ -172,23 +230,17 @@ function Grid({ roomId, empty }: { roomId?: string; empty: React.ReactNode }) {
       <EmptyState title="Không tải được strip" description="Kiểm tra mạng rồi tải lại trang." />
     );
   if (state.strips.length === 0) return empty;
+  if (!roomId) return <OwnStrips strips={state.strips} onSaved={markSaved} />;
   return (
-    <section
-      aria-label="Danh sách strip"
-      data-slot="gallery-grid"
-      className="grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-5 lg:grid-cols-4"
-    >
-      {state.strips.map((strip) => (
-        <StripCard key={strip.id} strip={strip} roomId={roomId} onSaved={markSaved} />
-      ))}
-    </section>
+    <StripCards label="Danh sách strip" strips={state.strips} roomId={roomId} onSaved={markSaved} />
   );
 }
 
 /** Gallery of one room. `app/room/[id]/(call)/gallery/page.tsx` mounts it with the room id. */
 export function RoomGallery({ roomId }: { roomId: string }) {
   return (
-    <main className="mx-auto flex w-full max-w-6xl flex-1 flex-col gap-5 px-4 py-5 sm:px-6">
+    <main className="mx-auto flex w-full max-w-6xl flex-1 flex-col gap-5 px-4 pt-3 pb-5 sm:px-6 sm:pt-5">
+      <RoomHeader place="gallery" />
       <h1 className="font-display text-2xl sm:text-4xl">Gallery của room</h1>
       <Grid
         roomId={roomId}
@@ -204,7 +256,7 @@ export function RoomGallery({ roomId }: { roomId: string }) {
   );
 }
 
-/** The signed-in user's saved strips. */
+/** The signed-in user's strips. */
 export function PersonalGallery() {
   return (
     <main

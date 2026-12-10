@@ -5,6 +5,7 @@ export { isReady, wantsAgain } from "./logic/presence";
 export type { RoomConnection } from "./state/room-connection";
 export { RoomProvider, useRoom, type RoomProviderProps } from "./state/room-provider";
 export { personFill, personTone } from "./logic/person-tone";
+export { CallStatus, RejoinButton, RoomHeader } from "./ui/room-header";
 export { RoomBar, type RoomBarProps } from "./ui/room-bar";
 export { CallDock } from "./ui/call-dock";
 export { DeviceButtons } from "./ui/device-buttons";

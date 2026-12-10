@@ -68,6 +68,10 @@ export async function enterFromPrejoin(page: Page, name?: string) {
 }
 
 export async function chooseFrame(page: Page, name: string) {
+  const setup = page.locator('[data-slot="booth-setup"]');
+  const change = page.getByRole("button", { name: "Đổi booth" });
+  await expect(setup.or(change).first()).toBeVisible({ timeout: 20_000 });
+  if (!(await setup.isVisible())) await change.click();
   await page.locator('[data-slot="frame-option"]', { hasText: name }).click();
   await page.getByRole("button", { name: "Xong" }).click();
   await expectInLobby(page);

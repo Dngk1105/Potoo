@@ -1,0 +1,88 @@
+"use client";
+
+import type * as React from "react";
+import Link from "next/link";
+import { DoorOpen, Images, Pencil } from "lucide-react";
+import { Button, cn } from "@/core/ui";
+import type { RoomPlace } from "@/core/contracts";
+import { useRoom } from "../state/room-provider";
+import { InviteDialog } from "./invite-dialog";
+import { LeaveRoomButton } from "./leave-room";
+import { RoomBar } from "./room-bar";
+
+const STATUS_LABELS = {
+  connecting: "Đang kết nối",
+  connected: "Đã kết nối",
+  lost: "Mất kết nối",
+  replaced: "Đang mở ở máy khác",
+  gone: "Bạn không còn trong room",
+} as const;
+
+/** Other pages of the room. `Link`, because a full page load drops the call. */
+const PAGES = [
+  { place: "lobby", label: "Lobby", Icon: DoorOpen },
+  { place: "gallery", label: "Gallery", Icon: Images },
+  { place: "studio", label: "Studio", Icon: Pencil },
+] as const;
+
+/** How the call is doing, and a way back in when it is lost. */
+export function CallStatus() {
+  const { status } = useRoom();
+  return (
+    <span
+      data-slot="call-status"
+      className={cn("truncate", status !== "connected" && "font-semibold text-destructive")}
+    >
+      {STATUS_LABELS[status]}
+    </span>
+  );
+}
+
+export function RejoinButton() {
+  const { status, connection } = useRoom();
+  if (status !== "lost") return null;
+  return (
+    <Button type="button" size="sm" onClick={connection.rejoin}>
+      Vào lại
+    </Button>
+  );
+}
+
+export type RoomHeaderProps = {
+  /** The page it is on. */
+  place: Exclude<RoomPlace, "booth">;
+  /** More buttons, before "Mời bạn". */
+  children?: React.ReactNode;
+};
+
+/** On top of the room's pages, in place of the app's own header. */
+export function RoomHeader({ place, children }: RoomHeaderProps) {
+  const { info } = useRoom();
+  const Title = place === "lobby" ? "h1" : "p";
+  return (
+    <RoomBar
+      title={
+        <Title className="truncate font-display text-xl sm:text-2xl">{info.name || "Room"}</Title>
+      }
+      detail={
+        <>
+          <span className="font-semibold whitespace-nowrap tabular-nums">PIN {info.pin}</span>
+          <CallStatus />
+        </>
+      }
+    >
+      <RejoinButton />
+      {PAGES.filter((page) => page.place !== place).map(({ place: to, label, Icon }) => (
+        <Button key={to} asChild size="sm" variant="ghost">
+          <Link href={`/room/${info.id}/${to}`}>
+            <Icon aria-hidden="true" />
+            <span className="sr-only sm:not-sr-only">{label}</span>
+          </Link>
+        </Button>
+      ))}
+      {children}
+      <InviteDialog />
+      <LeaveRoomButton />
+    </RoomBar>
+  );
+}

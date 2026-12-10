@@ -16,6 +16,22 @@ export function framesFor(
   ];
 }
 
+/** Suits one, two or four people. */
+const USUAL_SLOTS = 4;
+
+/** What a new room starts with: not somebody's upload, and as close to four slots as fits. */
+export function defaultFrame(
+  frames: readonly Frame[],
+  memberCount: number,
+  mode: StripMode,
+): Frame | null {
+  const sized = frames
+    .filter(({ isPublic }) => isPublic)
+    .map((frame) => ({ ...frame, slotCount: frame.manifest.slots.length }));
+  const found = nearestValidFrame(sized, USUAL_SLOTS, memberCount, mode);
+  return frames.find(({ id }) => id === found?.id) ?? null;
+}
+
 type Slotted = Frame & { slotCount: number };
 
 /** The frame the host can pick that fits `memberCount` people and is closest to the current one. */

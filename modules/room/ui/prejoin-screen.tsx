@@ -3,7 +3,7 @@
 import * as React from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { Clock, Loader2, ShieldAlert } from "lucide-react";
+import { Loader2, ShieldAlert } from "lucide-react";
 import {
   Button,
   Card,
@@ -14,7 +14,7 @@ import {
   EmptyState,
   Input,
 } from "@/core/ui";
-import { roomClient, type RoomPreview } from "../data/room-client";
+import { roomClient, type RoomPreview, type RoomResult } from "../data/room-client";
 import { useDevicePreview } from "../state/use-device-preview";
 import { DevicePreview } from "./device-preview";
 
@@ -64,34 +64,57 @@ function Refused({ reason, onRetry }: { reason: string; onRetry: () => void }) {
 /** Asks again and again until the host answers. Asking also keeps the request in the host's list. */
 function WaitingForHost({
   room,
+  preview,
   onAdmitted,
   onRefused,
+  onGiveUp,
 }: {
   room: RoomPreview;
+  /** Still on, so that the person sees themselves while they wait. */
+  preview: ReturnType<typeof useDevicePreview>;
   onAdmitted: () => void;
-  onRefused: () => void;
+  onRefused: (reason: string) => void;
+  onGiveUp: () => void;
 }) {
-  const answer = React.useEffectEvent((membership: RoomPreview["membership"]) => {
-    if (membership === "member") onAdmitted();
-    else if (membership !== "pending") onRefused();
+  const [offline, setOffline] = React.useState(false);
+  const answer = React.useEffectEvent((result: RoomResult<RoomPreview>) => {
+    setOffline(!result.ok);
+    if (!result.ok) return;
+    const { membership } = result.data;
+    if (membership === "member") return onAdmitted();
+    const reason = refusal(result.data);
+    if (reason) onRefused(reason);
+    else if (membership !== "pending") onRefused("Host chưa cho bạn vào. Bạn có thể xin lại.");
   });
   React.useEffect(() => {
+    let left = false;
     const timer = setInterval(() => {
       void roomClient.peek({ roomId: room.roomId }).then((result) => {
-        if (result.ok) answer(result.data.membership);
+        if (!left) answer(result);
       });
     }, POLL_MS);
-    return () => clearInterval(timer);
+    return () => {
+      left = true;
+      clearInterval(timer);
+    };
   }, [room.roomId]);
 
   return (
     <Centered>
-      <EmptyState
-        headingAs="h1"
-        icon={<Clock className="size-6" aria-hidden="true" />}
-        title="Đang chờ host cho vào"
-        description={`Đã báo cho ${room.hostName ?? "host"}. Giữ trang này mở, được duyệt là vào thẳng lobby.`}
-      />
+      <section data-slot="waiting-for-host" className="flex w-full flex-col gap-4">
+        <div role="status">
+          <h1 className="font-display text-2xl">Đang chờ host cho vào</h1>
+          <p className="mt-1 text-muted-foreground">
+            {offline
+              ? "Mất kết nối. Đang thử lại…"
+              : `Đã báo cho ${room.hostName ?? "host"}. Giữ trang này mở, được duyệt là vào thẳng lobby.`}
+          </p>
+        </div>
+        <DevicePreview preview={preview} />
+        <Button type="button" variant="outline" onClick={onGiveUp}>
+          Thôi chờ
+        </Button>
+      </section>
     </Centered>
   );
 }
@@ -103,7 +126,10 @@ function PrejoinForm({ room, media }: { room: RoomPreview; media: "real" | "mock
   const [step, setStep] = React.useState<"form" | "joining" | "waiting">("form");
   const [error, setError] = React.useState<string | null>(null);
 
-  const enter = () => router.push(`/room/${room.roomId}/lobby`);
+  const enter = () => {
+    preview.handOver();
+    router.push(`/room/${room.roomId}/lobby`);
+  };
 
   async function submit(event: React.FormEvent) {
     event.preventDefault();
@@ -115,7 +141,6 @@ function PrejoinForm({ room, media }: { room: RoomPreview; media: "real" | "mock
       setError(result.message);
       return;
     }
-    preview.handOver();
     if (result.data.pending) setStep("waiting");
     else enter();
   }
@@ -124,12 +149,13 @@ function PrejoinForm({ room, media }: { room: RoomPreview; media: "real" | "mock
     return (
       <WaitingForHost
         room={room}
+        preview={preview}
         onAdmitted={enter}
-        onRefused={() => {
-          preview.takeBack();
+        onRefused={(reason) => {
           setStep("form");
-          setError("Host chưa cho bạn vào. Bạn có thể xin lại.");
+          setError(reason);
         }}
+        onGiveUp={() => setStep("form")}
       />
     );
 

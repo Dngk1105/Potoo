@@ -85,7 +85,7 @@ function HostChoices() {
         Đóng room
       </Button>
       <p className="text-sm text-muted-foreground">
-        Đóng room thì mọi người phải ra, strip chưa lưu chỉ còn 24 giờ.
+        Đóng room thì mọi người phải ra, strip chưa lưu chỉ còn 24 giờ trong Thư viện ảnh.
       </p>
     </div>
   );
@@ -108,7 +108,7 @@ export function LeaveRoomButton() {
           <DialogDescription>
             {inSession
               ? "Session đang chụp sẽ bị huỷ, không có strip."
-              : "Strip có mặt bạn vẫn xem và lưu được trong 24 giờ sau khi room kết thúc."}
+              : "Strip có mặt bạn vẫn ở Thư viện ảnh. Room kết thúc quá 24 giờ thì strip chưa lưu bị xoá."}
           </DialogDescription>
         </DialogHeader>
         {isHost ? <HostChoices /> : <MemberChoices />}

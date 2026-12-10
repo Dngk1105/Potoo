@@ -13,7 +13,7 @@ Mọi route dưới `/room`, `/gallery`, `/studio` cần đăng nhập: `proxy.t
 | `/room/{id}/booth` | Booth | `BoothScreen` |
 | `/room/{id}/gallery` | Gallery của room | `RoomGallery` |
 | `/room/{id}/studio` | Trang trí strip nháp | `DraftStudio` |
-| `/gallery` | Strip đã lưu | `PersonalGallery` |
+| `/gallery` | Strip của mình, đã lưu và chưa lưu | `PersonalGallery` |
 | `/studio?stripId=` | Chỉnh strip đã lưu | `SavedStripStudio` |
 | `/cluster` | Cụm worker | `app/cluster/`; 404 khi tính năng tắt |
 | `/privacy` | Chính sách riêng tư | |
@@ -29,7 +29,7 @@ Một nút "Vào chụp" dẫn tới `/room`. User đã đăng nhập thấy th�
 |---|---|
 | Nút "Đăng nhập với Google" | Luôn hiện |
 | 4 nút tài khoản mẫu | Không phải production. Chỉ chạy với Supabase local |
-| Hộp lỗi | URL có `auth=error` |
+| Hộp lỗi | URL có `auth=error`. Đăng nhập Google lỗi hoặc bị huỷ thì quay về đây, giữ `next` |
 
 Google không cho đăng nhập trong trình duyệt của Zalo, Messenger và các app tương tự. `proxy.ts` nhận ra và chuyển sang
 `/open-in-browser`.
@@ -40,20 +40,21 @@ Google không cho đăng nhập trong trình duyệt của Zalo, Messenger và c
 |---|---|---|
 | `/room`, thẻ Tạo room | Đặt tên room, chọn duyệt người vào, số giây countdown, số session tối đa | `POST /api/rooms`. Hết sức chứa thì hiện vị trí trong hàng đợi |
 | `/room`, thẻ Vào room có sẵn | Nhập PIN 6 số hoặc dán link | `POST /api/rooms/peek`, rồi mở prejoin |
-| `/room/{id}` | Đặt tên hiển thị, thử cam và mic, bấm "Vào lobby" | `POST /api/rooms/join`. Room cần duyệt thì giữ trang mở và chờ |
+| `/room/{id}` | Đặt tên hiển thị, thử cam và mic, bấm "Vào lobby" | `POST /api/rooms/join`. Room cần duyệt thì chờ, vẫn thấy mình trong cam, bấm "Thôi chờ" được |
 
 Link mời là `/room/{id}`. Prejoin báo lý do khi không vào được: room kết thúc, đủ 4 người, đang khoá, bị block, sai PIN quá nhiều.
 
 ## Trong room
 
-`app/room/[id]/(call)/layout.tsx` giữ `RoomProvider` cho lobby, booth, gallery và studio, nên call chạy suốt. Ở gallery và studio có dải
+`app/room/[id]/(call)/layout.tsx` giữ `RoomProvider` cho lobby, booth, gallery và studio, nên call chạy suốt. Các màn này không có menu của
+app, vì bấm menu là rời call; `RoomHeader` thay chỗ. Ở gallery và studio có dải
 video nhỏ dưới đáy (`CallDock`). `CallGate` thay màn khi user bị đưa ra khỏi room, hoặc đang mở room ở máy khác.
 
 ### Lobby
 
 | Thành phần | Ai dùng | Ghi chú |
 |---|---|---|
-| Chọn booth (`BoothSetup`) | host | Theme, kiểu chụp, cách chụp, frame, tải frame của mình. Hiện trước khi có frame, hoặc khi bấm "Đổi booth" |
+| Chọn booth (`BoothSetup`) | host | Theme, kiểu chụp, cách chụp, frame, tải frame của mình. Hiện khi bấm "Đổi booth". Room mới: máy host tự chọn frame gần 4 slot nhất mà hợp số người |
 | Giới thiệu booth (`BoothIntro`) | Mọi người | Hiện khi vào lobby và mỗi lần host đổi booth |
 | Lưới video hoặc cảnh chung | Mọi người | Mode chung một slot: host kéo chỗ đứng, đổi cảnh |
 | Strip xem trước | Mọi người | Mỗi slot ghi tên người và round. host bấm hai slot để đổi chỗ |
@@ -91,7 +92,7 @@ host trang trí strip nháp: chữ, sticker. Người khác thấy thay đổi.
 
 | Màn | Làm được gì |
 |---|---|
-| `/gallery` | Xem, chỉnh, tải strip đã lưu |
+| `/gallery` | Xem, chỉnh, tải strip. Mục "Chưa lưu" ở trên cùng: strip có mặt user mà chưa lưu, kể cả khi room đã kết thúc |
 | `/studio` | Chữ, sticker, đổi chỗ slot, đổi frame cùng số slot, filter, accessory, lật ảnh, hoàn tác. Tự lưu sau mỗi lần sửa. Xuất PNG |
 
 ## Trạng thái lỗi trong room
@@ -99,7 +100,7 @@ host trang trí strip nháp: chữ, sticker. Người khác thấy thay đổi.
 | Tình huống | Màn hiện |
 |---|---|
 | Mất kết nối | Nhãn "Mất kết nối", nút "Vào lại"; máy tự thử lại mỗi 4 giây |
-| Bị mời ra, vắng quá 20 giây, room kết thúc | `CallGate` báo lý do |
+| Bị mời ra, vắng quá 20 giây, room kết thúc | `CallGate` báo lý do, có nút mở `/gallery` |
 | Cùng tài khoản mở ở máy khác | Nút "Dùng máy này" |
 | Cam bị chặn, bận hoặc không có | `CameraPermissionDialog`. Vẫn ở lobby được, không READY được |
 | Số người làm frame không hợp lệ | Nút gợi ý frame hợp lệ |

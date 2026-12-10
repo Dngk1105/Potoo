@@ -33,13 +33,16 @@ class StripRequestError extends Error {
   }
 }
 
-/** Strips of a room, or without `roomId` the caller's saved ones. Shots come as thumbnails. */
+/**
+ * Strips of a room, or without `roomId` the caller's own: not saved yet, then saved. Shots come as
+ * thumbnails.
+ */
 export function fetchStrips(roomId?: string, signal?: AbortSignal): Promise<ListedStrip[]> {
   return request(roomId ? { roomId } : {}, signal);
 }
 
 /**
- * One strip with full-size shots, from a room or from the caller's saved ones. Null if there is no
+ * One strip with full-size shots, from a room or from the caller's own. Null if there is no
  * such strip or the caller is not in it.
  */
 export async function fetchStrip(

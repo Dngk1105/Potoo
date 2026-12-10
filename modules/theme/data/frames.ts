@@ -9,6 +9,8 @@ export type Frame = {
   overlayUrl: string | null;
   /** False for a frame that only shows because a room or session of the user has it. */
   canChoose: boolean;
+  /** Not somebody's own upload. */
+  isPublic: boolean;
 };
 
 type Row = Pick<Frame, "id" | "name" | "manifest"> & {
@@ -56,6 +58,7 @@ export async function fetchFrames(client: Db): Promise<Frame[]> {
     name,
     manifest,
     overlayUrl: isOfApp(manifest.overlay) ? manifest.overlay : (urls.get(manifest.overlay) ?? null),
+    isPublic: visibility === "public",
     canChoose: visibility === "public" || owner_id === me,
   }));
 }

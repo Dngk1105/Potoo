@@ -2,7 +2,7 @@
 
 import * as React from "react";
 import { toast } from "@/core/ui";
-import { readDeviceChoice, saveDeviceChoice } from "./device-choice";
+import { saveDeviceChoice } from "./device-choice";
 import { createDevices, DEVICES_OFF, type Device } from "./devices";
 import { createMediaSource } from "./room-provider";
 
@@ -54,12 +54,6 @@ export function useDevicePreview(media: "real" | "mock") {
         mic: state.status.mic === "on",
       });
       devices.stopAll();
-    },
-    /** The call did not come about: open what was on again. */
-    takeBack() {
-      const { camera, mic } = readDeviceChoice();
-      if (camera) void devices.start("camera");
-      if (mic) void devices.start("mic");
     },
   };
 }

@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { Button, EmptyState } from "@/core/ui";
 import { draftSlotLabel, useDraft } from "@/modules/lobby";
-import { useRoom } from "@/modules/room";
+import { RoomHeader, useRoom } from "@/modules/room";
 import { DraftStudio, SavedStripStudio } from "@/modules/studio";
 
 function RoomDraft() {
@@ -45,5 +45,12 @@ function RoomDraft() {
 /** A saved strip when the address names one, otherwise the strip about to be taken. */
 export function RoomStudio() {
   const { info } = useRoom();
-  return <SavedStripStudio galleryHref={`/room/${info.id}/gallery`} fallback={<RoomDraft />} />;
+  return (
+    <>
+      <div className="mx-auto w-full max-w-6xl px-4 pt-3 sm:px-6 sm:pt-5">
+        <RoomHeader place="studio" />
+      </div>
+      <SavedStripStudio galleryHref={`/room/${info.id}/gallery`} fallback={<RoomDraft />} />
+    </>
+  );
 }

@@ -66,6 +66,7 @@ test("the host uploads a frame, the room takes a strip with it, others cannot ch
   const other = await signInAs(browser, "binh");
   await createRoom(other);
   await enterFromPrejoin(other);
+  await other.getByRole("button", { name: "Đổi booth" }).click();
   await expect(other.locator('[data-slot="frame-option"]').first()).toBeVisible();
   await expect(other.locator('[data-slot="frame-option"]', { hasText: name })).toHaveCount(0);
 });

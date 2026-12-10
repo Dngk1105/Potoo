@@ -198,6 +198,8 @@ describe("AppShell helpers and layout rendering", () => {
   test("hides entire AppShell header and footer on /room/[id]/lobby during active capture flow", () => {
     expect(DEFAULT_CAPTURE_LOCK_NOTICE.length).toBeGreaterThan(0);
     expect(isActiveRoomCapturePath("/room/12345678-1234-4234-8234-123456789abc/lobby")).toBe(true);
+    expect(isActiveRoomCapturePath("/room/12345678/gallery")).toBe(true);
+    expect(isActiveRoomCapturePath("/room/12345678/studio")).toBe(true);
     expect(isActiveRoomCapturePath("/room")).toBe(false);
     expect(isActiveRoomCapturePath("/gallery")).toBe(false);
     expect(isActiveRoomCapturePath("/studio")).toBe(false);

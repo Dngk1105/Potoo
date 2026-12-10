@@ -58,18 +58,26 @@ describe("auth callback", () => {
   test("rejects unsupported, ambiguous, and invalid email tokens", async () => {
     for (const query of ["?token_hash=x&type=unknown", "?token_hash=x&type=signup&code=y"]) {
       const response = await GET(request(query));
-      expect(response.headers.get("location")).toBe("https://app.example/?auth=error");
+      expect(response.headers.get("location")).toBe("https://app.example/login?auth=error");
     }
     verifyOtp.mockResolvedValueOnce({ error: new Error("private") });
     const response = await GET(request("?token_hash=x&type=signup"));
-    expect(response.headers.get("location")).toBe("https://app.example/?auth=error");
+    expect(response.headers.get("location")).toBe("https://app.example/login?auth=error");
   });
   test("fails closed without exposing provider errors or codes", async () => {
     exchange.mockRejectedValue(new Error("sensitive"));
     for (const query of ["", "?error=denied&code=ok", "?code=bad"]) {
       const response = await GET(request(query));
-      expect(response.headers.get("location")).toBe("https://app.example/?auth=error");
+      expect(response.headers.get("location")).toBe("https://app.example/login?auth=error");
     }
     expect(exchange).toHaveBeenCalledTimes(1);
+  });
+  test("goes back to the sign-in page with where the visitor was going", async () => {
+    const response = await GET(request("?error=access_denied&next=%2Froom%2Fabc"));
+    expect(response.headers.get("location")).toBe(
+      "https://app.example/login?auth=error&next=%2Froom%2Fabc",
+    );
+    const outside = await GET(request("?error=access_denied&next=%2F%2Fevil.example"));
+    expect(outside.headers.get("location")).toBe("https://app.example/login?auth=error");
   });
 });

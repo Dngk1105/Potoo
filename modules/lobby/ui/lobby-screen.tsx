@@ -1,9 +1,8 @@
 "use client";
 
 import * as React from "react";
-import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { Check, Images, LayoutGrid, Pencil } from "lucide-react";
+import { Check, LayoutGrid } from "lucide-react";
 import { Button, cn } from "@/core/ui";
 import {
   findFace,
@@ -16,16 +15,15 @@ import {
 import {
   CameraPermissionDialog,
   DeviceButtons,
-  InviteDialog,
   isReady,
-  LeaveRoomButton,
   ParticipantTile,
-  RoomBar,
+  RoomHeader,
   useRoom,
 } from "@/modules/room";
 import { unlockSound, useTheme } from "@/modules/theme";
 import { BoothIntro } from "./booth-intro";
 import { AgainInviteDialog } from "./again-invite-dialog";
+import { useDefaultFrame } from "../state/use-default-frame";
 import { useDraft } from "../state/use-draft";
 import { BoothSetup } from "./booth-setup";
 import { DraftStrip } from "./draft-strip";
@@ -33,14 +31,6 @@ import { FrameMismatch } from "./frame-mismatch";
 import { StageEditor } from "./stage-editor";
 import { PeopleDialog } from "./people-dialog";
 import { StartDialog } from "./start-dialog";
-
-const STATUS_LABELS = {
-  connecting: "Đang kết nối",
-  connected: "Đã kết nối",
-  lost: "Mất kết nối",
-  replaced: "Đang mở ở máy khác",
-  gone: "Bạn không còn trong room",
-} as const;
 
 function ReadyButton() {
   const { status, info, presence, devices, userId, connection, changeLook } = useRoom();
@@ -103,20 +93,6 @@ function OwnLook() {
   );
 }
 
-type RoomLinkProps = { href: string; icon: React.ReactNode; children: string };
-
-/** Only the icon on a phone. */
-function RoomLink({ href, icon, children }: RoomLinkProps) {
-  return (
-    <Button asChild size="sm" variant="ghost">
-      <Link href={href}>
-        {icon}
-        <span className="sr-only sm:not-sr-only">{children}</span>
-      </Link>
-    </Button>
-  );
-}
-
 /** The place of someone who could still come, like a sticker not found yet. */
 function EmptySeat() {
   return (
@@ -125,6 +101,21 @@ function EmptySeat() {
       className="flex aspect-4/3 items-center justify-center rounded-2xl border-4 border-dashed border-border font-display text-4xl text-border"
     >
       4
+    </div>
+  );
+}
+
+/** The host's machine picks a frame to start from; the host need not wait for it. */
+function NoFrame({ failed, onChoose }: { failed: boolean; onChoose: () => void }) {
+  const { isHost } = useRoom();
+  if (!isHost)
+    return <p className="text-sm text-muted-foreground">Host đang chọn frame. Chờ một chút nhé.</p>;
+  return (
+    <div role="status" className="flex flex-wrap items-center gap-2">
+      <p className="text-sm">{failed ? "Chưa có frame để chụp." : "Đang chuẩn bị booth…"}</p>
+      <Button type="button" size="sm" variant="outline" onClick={onChoose}>
+        Chọn booth
+      </Button>
     </div>
   );
 }
@@ -138,11 +129,11 @@ function tileColumns(people: number, isShared: boolean): string {
 /** The call, the strip to come, READY, and the host's controls. */
 export function LobbyScreen() {
   const room = useRoom();
-  const { status, info, isHost, presence, devices, deviceError, userId, connection, camera } = room;
+  const { info, isHost, presence, devices, deviceError, userId, connection, camera } = room;
   const [choosing, setChoosing] = React.useState(false);
   const draft = useDraft();
+  const noDefault = useDefaultFrame();
   const isShared = info.mode === "shared";
-  const connected = status === "connected";
 
   // Large to download, and everybody needs it at the first photo at the latest.
   React.useEffect(() => void warmUpFaces(), []);
@@ -153,48 +144,17 @@ export function LobbyScreen() {
     if (called) router.push(`/room/${info.id}/booth`);
   }, [called, router, info.id]);
 
-  if (isHost && (choosing || !info.frameId))
-    return <BoothSetup onDone={() => setChoosing(false)} />;
+  if (isHost && choosing) return <BoothSetup onDone={() => setChoosing(false)} />;
 
   return (
     <main className="mx-auto flex w-full max-w-6xl flex-1 flex-col gap-3 px-4 pt-3 sm:gap-4 sm:px-6 sm:pt-5">
       <BoothIntro />
       <AgainInviteDialog />
-      <RoomBar
-        title={
-          <h1 className="truncate font-display text-xl sm:text-2xl">{info.name || "Lobby"}</h1>
-        }
-        detail={
-          <>
-            <span className="font-semibold whitespace-nowrap tabular-nums">PIN {info.pin}</span>
-            <span
-              data-slot="call-status"
-              className={cn("truncate", !connected && "font-semibold text-destructive")}
-            >
-              {STATUS_LABELS[status]}
-            </span>
-          </>
-        }
-      >
-        {status === "lost" ? (
-          <Button type="button" size="sm" onClick={connection.rejoin}>
-            Vào lại
-          </Button>
-        ) : null}
-        <RoomLink href={`/room/${info.id}/gallery`} icon={<Images aria-hidden="true" />}>
-          Gallery
-        </RoomLink>
-        <RoomLink href={`/room/${info.id}/studio`} icon={<Pencil aria-hidden="true" />}>
-          Studio
-        </RoomLink>
+      <RoomHeader place="lobby">
         <PeopleDialog />
-        <InviteDialog />
-        <LeaveRoomButton />
-      </RoomBar>
+      </RoomHeader>
 
-      {info.frameId ? null : (
-        <p className="text-sm text-muted-foreground">Host đang chọn frame. Chờ một chút nhé.</p>
-      )}
+      {info.frameId ? null : <NoFrame failed={noDefault} onChoose={() => setChoosing(true)} />}
 
       {draft.frame && !draft.doc ? <FrameMismatch frame={draft.frame} /> : null}
       {info.session ? (

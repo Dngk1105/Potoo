@@ -10,7 +10,7 @@ const THUMB_WIDTH = 480;
 type Admin = Db;
 /** `full`: full-size shots instead of thumbnails. */
 type Query = { roomId: string | null; only: string | null; full: boolean };
-type Loaded = { rows: StripRow[]; endedAt: string | null } | Response;
+type Loaded = LoadedRow[] | Response;
 type StripRow = {
   id: string;
   kind: string;
@@ -19,6 +19,8 @@ type StripRow = {
   created_at: string;
   source_strip_id: string | null;
 };
+/** `endedAt`: when the room the strip was taken in ended. */
+type LoadedRow = StripRow & { endedAt: string | null };
 
 /**
  * Asset paths named in a strip document (frame overlay, scenes, stickers). People write these
@@ -107,7 +109,7 @@ async function loadRoom(admin: Admin, userId: string, roomId: string): Promise<L
   ]);
   if (member.error || past.error) return unavailable();
   if (!member.data && !past.data?.length) return fail(403, "FORBIDDEN", "Forbidden");
-  if (!sessionIds.length) return { rows: [], endedAt: room.data.ended_at };
+  if (!sessionIds.length) return [];
   const strips = await admin
     .from("strips")
     .select(COLUMNS)
@@ -115,7 +117,8 @@ async function loadRoom(admin: Admin, userId: string, roomId: string): Promise<L
     .eq("kind", "shared")
     .order("created_at", { ascending: false });
   if (strips.error) return unavailable();
-  return { rows: strips.data ?? [], endedAt: room.data.ended_at };
+  const endedAt = room.data.ended_at;
+  return (strips.data ?? []).map((row) => ({ ...row, endedAt }));
 }
 
 async function loadPersonal(admin: Admin, userId: string): Promise<Loaded> {
@@ -127,7 +130,32 @@ async function loadPersonal(admin: Admin, userId: string): Promise<Loaded> {
     .order("created_at", { ascending: false })
     .limit(100);
   if (strips.error) return unavailable();
-  return { rows: strips.data ?? [], endedAt: null };
+  return (strips.data ?? []).map((row) => ({ ...row, endedAt: null }));
+}
+
+/** Strips of the group with the caller in them, whatever became of the room. */
+async function loadShared(admin: Admin, userId: string): Promise<Loaded> {
+  const strips = await admin
+    .from("strips")
+    .select(`${COLUMNS},strip_owners!inner(user_id),sessions(rooms(ended_at))`)
+    .eq("kind", "shared")
+    .eq("strip_owners.user_id", userId)
+    .order("created_at", { ascending: false })
+    .limit(100);
+  if (strips.error) return unavailable();
+  return strips.data.map((row) => ({ ...row, endedAt: row.sessions?.rooms?.ended_at ?? null }));
+}
+
+/** The caller's saved strips, and those they could still save. */
+async function loadOwn(admin: Admin, userId: string): Promise<Loaded> {
+  const [saved, shared] = await Promise.all([
+    loadPersonal(admin, userId),
+    loadShared(admin, userId),
+  ]);
+  if (saved instanceof Response) return saved;
+  if (shared instanceof Response) return shared;
+  const copied = new Set(saved.map((row) => row.source_strip_id));
+  return [...shared.filter((row) => !copied.has(row.id)), ...saved];
 }
 
 /** Which of the strips the caller is in, and which they already saved a copy of. */
@@ -170,13 +198,13 @@ async function shotPaths(admin: Admin, stripIds: string[]) {
 }
 
 /**
- * Strips of a room, or without a room the caller's saved ones, newest first. A strip the caller is
- * not in comes back with `mine: false` and nothing else of its content.
+ * Strips of a room, newest first; or without a room the caller's own: those not saved yet, then the
+ * saved ones. A strip the caller is not in comes back with `mine: false` and no content.
  */
 export async function listStrips(admin: Admin, userId: string, { roomId, only, full }: Query) {
-  const loaded = roomId ? await loadRoom(admin, userId, roomId) : await loadPersonal(admin, userId);
+  const loaded = roomId ? await loadRoom(admin, userId, roomId) : await loadOwn(admin, userId);
   if (loaded instanceof Response) return loaded;
-  const rows = only ? loaded.rows.filter((r) => r.id === only.toLowerCase()) : loaded.rows;
+  const rows = only ? loaded.filter((r) => r.id === only.toLowerCase()) : loaded;
   const owned = await ownership(
     admin,
     userId,
@@ -207,8 +235,8 @@ export async function listStrips(admin: Admin, userId: string, { roomId, only, f
         saved: row.kind === "personal" || owned.saved.has(row.id),
         // Unsaved strips of an ended room go 24 hours after the room ended.
         expiresAt:
-          row.kind === "shared" && loaded.endedAt
-            ? new Date(new Date(loaded.endedAt).getTime() + DAY_MS).toISOString()
+          row.kind === "shared" && row.endedAt
+            ? new Date(new Date(row.endedAt).getTime() + DAY_MS).toISOString()
             : null,
       };
       if (!base.mine) return base;

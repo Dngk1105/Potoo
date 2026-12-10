@@ -4,7 +4,7 @@ import { listStrips } from "@/server/strips";
 
 /**
  * GET /api/strips?roomId=...  strips of a room, newest first.
- * GET /api/strips             the caller's saved (personal) strips.
+ * GET /api/strips             the caller's own strips: not saved yet (`saved: false`), then saved.
  * Extra: `stripId` keeps one strip; `size=full` signs full-size shots instead of thumbnails.
  */
 export async function GET(request: NextRequest) {

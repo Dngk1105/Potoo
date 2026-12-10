@@ -90,12 +90,15 @@ export function RoomNavigationUnlock(): null {
   return null;
 }
 
-/** Detect whether the current pathname is inside an active room capture flow (`/room/[id]/lobby`, `/booth`). */
+/**
+ * Whether the page belongs to a call (`/room/[id]/lobby`, `/booth`, `/gallery`, `/studio`). The
+ * app's own links lead out of the call, so such pages do not show them.
+ */
 export function isActiveRoomCapturePath(pathname: string | null | undefined): boolean {
   if (!pathname) {
     return false;
   }
-  return /^\/room\/[^/]+\/(?:lobby|booth)(?:\/|$)/.test(pathname);
+  return /^\/room\/[^/]+\/(?:lobby|booth|gallery|studio)(?:\/|$)/.test(pathname);
 }
 
 export interface AppShellProps {

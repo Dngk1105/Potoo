@@ -16,7 +16,7 @@ export function RecentStrips({ limit = 6 }: { limit?: number }) {
   React.useEffect(() => {
     const controller = new AbortController();
     fetchStrips(undefined, controller.signal)
-      .then((list) => setStrips(list.slice(0, limit)))
+      .then((list) => setStrips(list.filter(({ saved }) => saved).slice(0, limit)))
       .catch(() => setStrips(null));
     return () => controller.abort();
   }, [limit]);
