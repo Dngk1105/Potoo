@@ -4,6 +4,7 @@ import * as React from "react";
 import Link from "next/link";
 import { Button, EmptyState, toast } from "@/core/ui";
 import { useRoom } from "@/modules/room";
+import { useOverlayUrl } from "@/modules/theme";
 import { StripView, type StripDoc } from "@/modules/strip";
 import { saveStrip } from "../data/session";
 
@@ -62,6 +63,7 @@ export type BoothResultProps = {
 /** The whole group looks at the strip that just came out. */
 export function BoothResult({ doc, stripId, shotUrls, onLeave }: BoothResultProps) {
   const { info } = useRoom();
+  const assetUrl = useOverlayUrl();
   if (!doc) return <Cancelled onLeave={onLeave} />;
 
   return (
@@ -70,7 +72,12 @@ export function BoothResult({ doc, stripId, shotUrls, onLeave }: BoothResultProp
       className="mx-auto flex w-full max-w-3xl flex-1 flex-col items-center gap-4 px-4 py-5 sm:px-6"
     >
       <h1 className="font-display text-xl font-semibold">Strip của cả nhóm đây!</h1>
-      <StripView doc={doc} shotUrls={shotUrls} className="h-[60dvh] w-auto max-w-full" />
+      <StripView
+        doc={doc}
+        shotUrls={shotUrls}
+        assetUrl={assetUrl}
+        className="h-[60dvh] w-auto max-w-full"
+      />
       <div className="flex flex-wrap justify-center gap-2">
         <SaveButton stripId={stripId} />
         <Button type="button" size="lg" variant="outline" data-slot="booth-leave" onClick={onLeave}>

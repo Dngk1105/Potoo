@@ -1,19 +1,56 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { FrameManifest } from "@/core/contracts";
 
-export type Frame = { id: string; name: string; manifest: FrameManifest };
+export type Frame = {
+  id: string;
+  name: string;
+  manifest: FrameManifest;
+  /** Address of `manifest.overlay`; null when the frame has none. */
+  overlayUrl: string | null;
+  /** False for a frame that only shows because a room or session of the user has it. */
+  canChoose: boolean;
+};
 
-/** Frames the signed-in user may choose (RLS decides), fewest slots first. Throws if it fails. */
+type Row = Pick<Frame, "id" | "name" | "manifest"> & {
+  owner_id: string | null;
+  visibility: string;
+};
+
+// As long as a room is likely to stay open.
+const URL_SECONDS = 12 * 60 * 60;
+
+async function signOverlays(client: SupabaseClient, rows: readonly Row[]) {
+  const paths = rows.map(({ manifest }) => manifest.overlay).filter(Boolean);
+  if (!paths.length) return new Map<string, string>();
+  const { data } = await client.storage.from("media").createSignedUrls(paths, URL_SECONDS);
+  return new Map(
+    data?.flatMap(({ path, signedUrl }) => (path && signedUrl ? [[path, signedUrl]] : [])),
+  );
+}
+
+/** Frames the signed-in user may see (RLS decides), fewest slots first. Throws if it fails. */
 export async function fetchFrames(client: SupabaseClient): Promise<Frame[]> {
-  const { data, error } = await client
-    .from("assets")
-    .select("id,name,manifest")
-    .eq("kind", "frame")
-    .is("deleted_at", null)
-    .order("created_at")
-    .order("id");
+  const [{ data, error }, auth] = await Promise.all([
+    client
+      .from("assets")
+      .select("id,name,manifest,owner_id,visibility")
+      .eq("kind", "frame")
+      .is("deleted_at", null)
+      .order("created_at")
+      .order("id"),
+    client.auth.getSession(),
+  ]);
   if (error) throw error;
-  return (data as Frame[])
-    .filter((frame) => Array.isArray(frame.manifest.slots) && frame.manifest.slots.length > 0)
+  const rows = (data as Row[])
+    .filter(({ manifest }) => Array.isArray(manifest.slots) && manifest.slots.length > 0)
     .sort((a, b) => a.manifest.slots.length - b.manifest.slots.length);
+  const urls = await signOverlays(client, rows);
+  const me = auth.data.session?.user.id;
+  return rows.map(({ id, name, manifest, owner_id, visibility }) => ({
+    id,
+    name,
+    manifest,
+    overlayUrl: urls.get(manifest.overlay) ?? null,
+    canChoose: visibility === "public" || owner_id === me,
+  }));
 }

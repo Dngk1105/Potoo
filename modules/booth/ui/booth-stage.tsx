@@ -11,6 +11,7 @@ import {
   useRoom,
 } from "@/modules/room";
 import { StripView, type StripSlot } from "@/modules/strip";
+import { useOverlayUrl } from "@/modules/theme";
 import { poseOf } from "../logic/poses";
 import type { Stage } from "../logic/stage";
 import type { BoothSnapshot } from "../state/booth-run";
@@ -47,6 +48,7 @@ function Countdown({ stage }: { stage: Stage }) {
 /** The strip so far. */
 function HalfStrip({ snapshot }: { snapshot: BoothSnapshot }) {
   const { info } = useRoom();
+  const assetUrl = useOverlayUrl();
   const { session, shotUrls } = snapshot;
   if (!session) return null;
   const label = (slot: StripSlot) => {
@@ -59,6 +61,7 @@ function HalfStrip({ snapshot }: { snapshot: BoothSnapshot }) {
       <StripView
         doc={session.doc}
         shotUrls={shotUrls}
+        assetUrl={assetUrl}
         slotLabel={label}
         className="mx-auto h-96 w-auto max-w-full"
       />

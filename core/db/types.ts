@@ -759,6 +759,7 @@ export type Database = {
       is_room_member: { Args: { p_room_id: string; p_user_id?: string }; Returns: boolean };
       is_session_member: { Args: { p_session_id: string; p_user_id?: string }; Returns: boolean };
       is_strip_owner: { Args: { p_strip_id: string; p_user_id?: string }; Returns: boolean };
+      is_valid_frame: { Args: { p_manifest: Json; p_path: string }; Returns: boolean };
       k405_answer_request: {
         Args: { p_actor: string; p_admit: boolean; p_room_id: string; p_target: string };
         Returns: Json;

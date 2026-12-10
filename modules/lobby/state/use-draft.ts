@@ -3,7 +3,7 @@
 import * as React from "react";
 import { roomClient, useRoom } from "@/modules/room";
 import { fitDraft, swapSlots, type StripDoc } from "@/modules/strip";
-import { useFrames, type Frame } from "@/modules/theme";
+import { overlayUrlIn, useFrames, type Frame } from "@/modules/theme";
 import { toast } from "@/core/ui";
 
 export type Draft = {
@@ -12,6 +12,8 @@ export type Draft = {
   /** Null also when the frame does not suit the people in the room. */
   doc: StripDoc | null;
   saving: boolean;
+  /** Where to find the picture of the frame. */
+  assetUrl: (path: string) => string | null;
   /** Host only. */
   swap: (a: number, b: number) => Promise<void>;
   /** Host only. Saves `next`; everyone else sees it at once. False when it could not. */
@@ -60,6 +62,7 @@ export function useDraft(): Draft {
     frame,
     doc,
     saving,
+    assetUrl: overlayUrlIn(frames),
     put,
     swap: async (a, b) => {
       if (doc && a !== b) await put(swapSlots(doc, a, b));

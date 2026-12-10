@@ -35,6 +35,7 @@ function RoomDraft() {
       key={`${draft.frame.id} ${info.mode} ${people}`}
       doc={draft.doc}
       save={draft.put}
+      assetUrl={draft.assetUrl}
       slotLabel={draftSlotLabel(info.members)}
       actions={back}
     />

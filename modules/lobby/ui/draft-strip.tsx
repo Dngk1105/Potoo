@@ -35,6 +35,7 @@ export function DraftStrip({ draft }: { draft: Draft }) {
     <figure data-slot="draft-strip" className="flex flex-col items-center gap-2">
       <StripView
         doc={doc}
+        assetUrl={draft.assetUrl}
         slotLabel={draftSlotLabel(info.members)}
         selectedSlot={picked}
         onSlotClick={isHost ? pick : undefined}

@@ -6,6 +6,7 @@ import { useSearchParams } from "next/navigation";
 import { Download, Images, SlidersHorizontal } from "lucide-react";
 import { Button, EmptyState, toast } from "@/core/ui";
 import { canvasToPng, downloadBlob, drawStrip, shotKey } from "@/modules/strip";
+import { overlayUrlIn, useFrames } from "@/modules/theme";
 import { loadSavedStrip, saveStripDoc, type SavedStrip } from "../data/strip-client";
 import { useStripEditor } from "../state/use-strip-editor";
 import { FrameTools } from "./frame-tools";
@@ -46,7 +47,8 @@ function Loaded({ strip, galleryHref }: GalleryHref & { strip: SavedStrip }) {
   const editor = useStripEditor(strip.doc, (doc) => saveStripDoc(strip.id, doc));
   const [exporting, setExporting] = React.useState(false);
   const { doc } = editor;
-  const assetUrl = (path: string) => strip.assetUrls[path] ?? null;
+  const { frames } = useFrames();
+  const assetUrl = (path: string) => strip.assetUrls[path] ?? overlayUrlIn(frames)(path);
   const shotUrls: Record<string, string> = {};
   for (const { shot } of doc.slots.flatMap(({ layers }) => layers)) {
     const url = shot?.shotId && strip.shotUrls[shot.shotId];
@@ -87,7 +89,7 @@ function Loaded({ strip, galleryHref }: GalleryHref & { strip: SavedStrip }) {
         </>
       }
     >
-      <FrameTools editor={editor} />
+      <FrameTools editor={editor} frames={frames} />
     </StripEditor>
   );
 }

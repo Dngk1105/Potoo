@@ -4,7 +4,7 @@ import * as React from "react";
 import { Badge, Button, cn, toast } from "@/core/ui";
 import { roomClient, useRoom } from "@/modules/room";
 import { isFrameValid, MAX_ROOM_MEMBERS } from "@/modules/strip";
-import { FrameThumbnail, useFrames, type Frame } from "@/modules/theme";
+import { FrameThumbnail, FrameUpload, useFrames, type Frame } from "@/modules/theme";
 
 /** How many people a frame suits, e.g. "1, 2, 4 người". */
 function suits(slotCount: number): string {
@@ -30,7 +30,11 @@ function FrameCard({
       className={cn("h-auto flex-col gap-1.5 p-3", selected && "ring-2 ring-ring")}
       onClick={onSelect}
     >
-      <FrameThumbnail manifest={frame.manifest} className="size-auto h-32" />
+      <FrameThumbnail
+        manifest={frame.manifest}
+        overlayUrl={frame.overlayUrl}
+        className="size-auto h-32"
+      />
       <span className="font-semibold">{frame.name}</span>
       <span className="text-xs text-muted-foreground">{suits(frame.manifest.slots.length)}</span>
     </Button>
@@ -42,6 +46,7 @@ export function BoothSetup({ onDone }: { onDone: () => void }) {
   const { info, connection } = useRoom();
   const { frames, failed, retry } = useFrames();
   const [frameId, setFrameId] = React.useState(info.frameId);
+  const choices = frames?.filter(({ canChoose }) => canChoose);
   const [saving, setSaving] = React.useState(false);
 
   async function save() {
@@ -84,7 +89,7 @@ export function BoothSetup({ onDone }: { onDone: () => void }) {
           </p>
         ) : null}
         <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6">
-          {frames?.map((frame) => (
+          {choices?.map((frame) => (
             <FrameCard
               key={frame.id}
               frame={frame}
@@ -93,6 +98,12 @@ export function BoothSetup({ onDone }: { onDone: () => void }) {
             />
           ))}
         </div>
+        <FrameUpload
+          onUploaded={(id) => {
+            retry();
+            setFrameId(id);
+          }}
+        />
       </section>
 
       <div className="flex flex-wrap gap-2">
