@@ -19,7 +19,7 @@ Mỗi việc xong là một commit đã qua `npm run check`, để hết hạn m
 | 2. Phụ | Sonnet 5.5 medium | C9, E8, D1 (phần máy) | Xong cả ba, chờ Dũng thử máy thật |
 | 3. Studio | Opus 5.5 low | E1, E2, E7, F1 | Xong cả bốn (phần máy) |
 | 4. Hiệu ứng, theme | Opus 5.5 medium | E3, E4, E5 | Xong cả ba (phần máy), chờ Dũng thử |
-| 5. Sửa theo vòng 15 | Sonnet 5.5 medium | Duyệt mặc định bật, gợi ý frame, đổi cam, Chụp tiếp, chụp lần lượt | Xong năm việc, còn chạy toàn bộ kiểm |
+| 5. Sửa theo vòng 15 | Sonnet 5.5 medium | Duyệt mặc định bật, gợi ý frame, đổi cam, Chụp tiếp, chụp lần lượt | Xong năm việc |
 | 6. Worker Python | Sonnet 5.5 medium | D2, D3, D4 | Xong phần CPU, local; thiếu GPU, Docker, API thật (xem `cluster-test.md`) |
 | 7. Worker phía app, demo | Sonnet 5.5 medium | E6, E9, phần máy của F2, F3, F5, F6 | E6 xong phần app (chưa ghép worker thật); còn E9, F2, F3, F5, F6 |
 
