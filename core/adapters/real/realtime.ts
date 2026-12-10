@@ -80,8 +80,25 @@ function participantSnapshot(participant: Participant): RoomParticipant | undefi
  * The camera is published at 1280x720 because shots come from the same track, but a call tile only
  * needs the middle layer (360p). Nobody asking for the top layer makes dynacast stop sending it.
  */
-function capCallQuality(publication: RemoteTrackPublication | undefined) {
-  if (publication?.kind === "video") publication.setVideoQuality(VideoQuality.MEDIUM);
+function capCallQuality(
+  publication: RemoteTrackPublication | undefined,
+  participant?: Participant,
+) {
+  if (publication?.kind !== "video") return;
+  if (participant && isWorkerIdentity(participant.identity)) {
+    if (typeof publication.setEnabled === "function") publication.setEnabled(true);
+    if (typeof publication.setVideoQuality === "function")
+      publication.setVideoQuality(VideoQuality.HIGH);
+    return;
+  }
+  publication.setVideoQuality(VideoQuality.MEDIUM);
+}
+
+function workerTrackOwner(participant: Participant, trackName: string): string | undefined {
+  if (participant.attributes.role !== "worker") return undefined;
+  const owner = processedTrackOwner(trackName);
+  const assigned = participant.attributes.userId?.toLowerCase();
+  return owner && assigned === owner ? owner : undefined;
 }
 
 /**
@@ -98,7 +115,7 @@ function liveRemoteTracks(
   return [...connection.remoteParticipants.values()].flatMap((participant) =>
     [...participant.trackPublications.values()].flatMap((publication) => {
       if (isWorkerIdentity(participant.identity) !== wantWorkers) return [];
-      const owner = wantWorkers ? processedTrackOwner(publication.trackName) : undefined;
+      const owner = wantWorkers ? workerTrackOwner(participant, publication.trackName) : undefined;
       if (wantWorkers && !owner) return [];
       const remoteTrack = publication.track;
       const mediaTrack = remoteTrack?.mediaStreamTrack;
@@ -114,9 +131,19 @@ function liveRemoteTracks(
         trackId: publication.trackSid,
         track: mediaTrack,
         attach: (element: HTMLMediaElement) => {
+          if (wantWorkers) {
+            // Bypass remoteTrack.attach so LiveKit adaptiveStream does not pause the hidden 2px video.
+            if (typeof publication.setEnabled === "function") publication.setEnabled(true);
+            element.srcObject = new MediaStream([mediaTrack]);
+            return;
+          }
           remoteTrack.attach(element);
         },
         detach: (element: HTMLMediaElement) => {
+          if (wantWorkers) {
+            element.srcObject = null;
+            return;
+          }
           remoteTrack.detach(element);
         },
       };
@@ -489,8 +516,8 @@ export function createRealRealtime({
       }
     });
     if (LiveKitEvent.TrackSubscribed) {
-      connection.on(LiveKitEvent.TrackSubscribed, (_track, publication) => {
-        capCallQuality(publication);
+      connection.on(LiveKitEvent.TrackSubscribed, (_track, publication, participant) => {
+        capCallQuality(publication, participant);
         onTracksChanged();
       });
     }

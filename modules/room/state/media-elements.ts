@@ -28,11 +28,11 @@ function play(element: HTMLMediaElement) {
   void element.play().catch(() => {});
 }
 
-/** Not shown; the picture is only read from it. Off-screen rather than hidden, so it keeps decoding. */
+/** Not shown; the picture is only read from it. Kept in-viewport with tiny opacity so Safari decodes it. */
 function createProcessedVideo(): HTMLVideoElement {
   const video = createVideo();
   video.style.cssText =
-    "position:fixed;left:-9999px;top:0;width:2px;height:2px;opacity:0;pointer-events:none";
+    "position:fixed;left:0;top:0;width:2px;height:2px;opacity:0.01;pointer-events:none";
   video.setAttribute("aria-hidden", "true");
   document.body.appendChild(video);
   return video;

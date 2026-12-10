@@ -44,6 +44,11 @@ describe("worker pictures", () => {
     expect(processedElement).toBeDefined();
     expect(processedElement).not.toBe(cameraElement);
     expect(processed.attach).toHaveBeenCalledWith(processedElement);
+    const css =
+      (processedElement as unknown as { style: { cssText?: string } }).style.cssText ?? "";
+    expect(css).toContain("left:0");
+    expect(css).not.toContain("-9999px");
+    expect(css).toContain("opacity:0.01");
 
     elements.sync([camera], [], []);
     expect(elements.getProcessed?.("an")).toBeUndefined();
