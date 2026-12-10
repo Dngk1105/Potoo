@@ -645,8 +645,8 @@ describe("real Gói 4 room API actions and HTTP status error handling", () => {
   });
 });
 
-describe("ArchiveLobbyHubView rendering (unified 1-create + 1-join max 4 people)", () => {
-  test("renders single create form (max 4 people + session limit) and single join form without 3 mode tabs", () => {
+describe("ArchiveLobbyHubView rendering (vertical 1-column hub: Create -> hoặc -> Join)", () => {
+  test("renders vertical 1-column stack with Tạo phòng above, hoặc divider in center, Vào phòng sẵn below, and no session limit setting", () => {
     const html = renderToStaticMarkup(
       <ToastProvider>
         <ArchiveLobbyHubView userId="user-1" />
@@ -656,48 +656,44 @@ describe("ArchiveLobbyHubView rendering (unified 1-create + 1-join max 4 people)
     expect(ROOM_MAX_PARTICIPANTS).toBe(4);
     expect(ROOM_MAX_SESSIONS_OPTIONS.some((opt) => opt.value === null)).toBe(true);
     expect(html).toContain('data-slot="archive-lobby-hub"');
+    expect(html).toContain('data-slot="room-hub-stack"');
     expect(html).toContain('data-slot="create-room-section"');
+    expect(html).toContain('data-slot="room-hub-or-divider"');
+    expect(html).toContain(">hoặc<");
     expect(html).toContain('data-slot="join-room-section"');
     expect(html).toContain('data-slot="room-capacity-badge"');
-    expect(html).toContain("Tối đa 4 người");
-    expect(html).toContain('data-slot="create-room-max-sessions"');
-    expect(html).toContain("Không giới hạn");
+    expect(html).toContain("1–4 người");
     expect(html).toContain('data-slot="create-room-button"');
     expect(html).toContain('data-slot="join-room-button"');
-    expect(html).toContain("Mã phòng");
+    expect(html).toContain("Tạo phòng");
+    expect(html).toContain("Vào phòng sẵn");
+
+    // Strict vertical DOM ordering: Create card -> "hoặc" divider -> Join card.
+    const createIdx = html.indexOf('data-slot="create-room-section"');
+    const dividerIdx = html.indexOf('data-slot="room-hub-or-divider"');
+    const joinIdx = html.indexOf('data-slot="join-room-section"');
+    expect(createIdx).toBeGreaterThan(-1);
+    expect(dividerIdx).toBeGreaterThan(createIdx);
+    expect(joinIdx).toBeGreaterThan(dividerIdx);
+
+    // Session limit setting and room sharing card must NOT appear on /room (moved to Config / Lobby).
+    expect(html).not.toContain('data-slot="create-room-max-sessions"');
+    expect(html).not.toContain('data-slot="created-room-card"');
     expect(html).not.toContain('data-slot="room-tab-solo"');
     expect(html).not.toContain('data-slot="room-tab-duo"');
     expect(html).not.toContain('data-slot="room-tab-group"');
-    expect(html).not.toContain("Chụp đơn");
-    expect(html).not.toContain("Chụp đôi");
-    expect(html).not.toContain("Chụp nhóm");
     expect(html).toContain("min-h-11");
     expect(html).not.toMatch(/#[0-9a-fA-F]{3,8}/);
   });
 
-  test("renders created room card with 6-digit PIN, Copy, QR dialog button, and roomId invite URL", () => {
-    const html = renderToStaticMarkup(
-      <ToastProvider>
-        <ArchiveLobbyHubView
-          userId="user-1"
-          origin="https://potoo.app"
-          initialCreatedRoom={{
-            roomId: SAMPLE_ROOM_ID,
-            pin: "482910",
-            mode: "group",
-            displayName: "Quân",
-          }}
-        />
-      </ToastProvider>,
-    );
-
-    expect(html).toContain('data-slot="created-room-card"');
-    expect(html).toContain("482 910");
-    expect(html).toContain('data-slot="copy-room-code-button"');
-    expect(html).toContain('data-slot="open-qr-dialog-button"');
-    expect(html).toContain('data-slot="enter-created-room-button"');
-    expect(html).toContain(`https://potoo.app/room?roomId=${SAMPLE_ROOM_ID}`);
-    expect(html).not.toMatch(/#[0-9a-fA-F]{3,8}/);
+  test("builds room config entry href cleanly for host flow", () => {
+    const configHref = buildRoomEnterHref({
+      roomId: SAMPLE_ROOM_ID,
+      displayName: "Quân",
+      step: "config",
+    });
+    expect(configHref).toBe(`/room/${SAMPLE_ROOM_ID}/lobby?identity=Qu%C3%A2n&step=config`);
+    expect(configHref).not.toContain("role=");
   });
 
   test("hides create and join action buttons when can() denies access (signed out)", () => {
@@ -714,7 +710,7 @@ describe("ArchiveLobbyHubView rendering (unified 1-create + 1-join max 4 people)
     expect(html).toContain('href="/login?next=%2Froom"');
   });
 
-  test("renders StepBar and active room banner when entering via invite link", () => {
+  test("renders active room invite banner when entering via invite link", () => {
     const html = renderToStaticMarkup(
       <ToastProvider>
         <ArchiveLobbyHubView
@@ -729,11 +725,9 @@ describe("ArchiveLobbyHubView rendering (unified 1-create + 1-join max 4 people)
     );
 
     expect(html).toContain('data-slot="active-room-banner"');
-    expect(html).toContain('data-slot="step-bar"');
-    expect(html).toContain('data-step-id="lobby"');
-    expect(html).toContain("01");
-    expect(html).toContain("Kết quả phiên");
+    expect(html).toContain('data-slot="active-room-join-button"');
     expect(html).toContain("123 456");
+    expect(html).toContain("Vào phòng");
     expect(html).not.toMatch(/#[0-9a-fA-F]{3,8}/);
   });
 });

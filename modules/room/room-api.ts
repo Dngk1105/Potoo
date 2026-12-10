@@ -218,7 +218,7 @@ export function buildRoomInviteUrl(
 export function buildRoomEnterHref(room: {
   roomId: string;
   mode?: RoomMode;
-  step?: "lobby" | "frame" | "capture" | "result" | "download";
+  step?: "config" | "lobby" | "frame" | "capture" | "result" | "download";
   displayName?: string;
 }): string {
   const targetId = room.roomId.trim();

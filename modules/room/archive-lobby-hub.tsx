@@ -11,7 +11,6 @@ import {
   Card,
   CardContent,
   CardDescription,
-  CardFooter,
   CardHeader,
   CardTitle,
   Dialog,
@@ -21,13 +20,12 @@ import {
   DialogHeader,
   DialogTitle,
   Input,
-  StepBar,
   useToast,
 } from "@/core/ui";
+import { setMockRoomConfigLocked, setMockRoomFlowStep, setMockRoomMode } from "./mock-room-store";
 import { RoomQrCode } from "./qr-code-svg";
 import {
   ROOM_MAX_PARTICIPANTS,
-  ROOM_MAX_SESSIONS_OPTIONS,
   buildRoomEnterHref,
   buildRoomInviteUrl,
   createRoomAction,
@@ -39,9 +37,7 @@ import {
   type CreatedRoomInfo,
   type RoomMode,
 } from "./room-api";
-import { setMockRoomMaxSessions, setMockRoomMode } from "./mock-room-store";
 import { getRoomBrowserAuthPort } from "./room-auth";
-import { ROOM_FLOW_STEPS } from "./types";
 
 export type ActiveRoomSummary = {
   readonly roomId: string;
@@ -57,7 +53,7 @@ export type ArchiveLobbyHubViewProps = {
   initialPin?: string;
   /** Active room loaded on `/room?roomId=...` from an invite link. */
   activeRoom?: ActiveRoomSummary | null;
-  /** Optional pre-populated created room card (useful for previews and SSR tests). */
+  /** Legacy optional prop kept for backward compatibility in tests. */
   initialCreatedRoom?: CreatedRoomInfo | null;
   /**
    * Explicit userId override for permission evaluation via `can()`.
@@ -117,7 +113,6 @@ async function copyTextToClipboard(text: string): Promise<boolean> {
 export function ArchiveLobbyHubView({
   initialPin = "",
   activeRoom = null,
-  initialCreatedRoom = null,
   userId: explicitUserId,
   authPort: injectedAuthPort,
   isRoomLocked = false,
@@ -129,14 +124,12 @@ export function ArchiveLobbyHubView({
 }: ArchiveLobbyHubViewProps) {
   const { toast } = useToast();
   const [displayName, setDisplayName] = React.useState("");
-  const [maxSessions, setMaxSessions] = React.useState<number | null>(null);
   const [joinCodeDraft, setJoinCodeDraft] = React.useState<string | null>(null);
   const joinCode = joinCodeDraft ?? initialPin;
   const [joinError, setJoinError] = React.useState<string | null>(null);
   const [createError, setCreateError] = React.useState<string | null>(null);
   const [isCreating, setIsCreating] = React.useState(false);
   const [isJoining, setIsJoining] = React.useState(false);
-  const [createdRoom, setCreatedRoom] = React.useState<CreatedRoomInfo | null>(initialCreatedRoom);
   const [qrRoom, setQrRoom] = React.useState<{
     roomId: string;
     pin: string;
@@ -277,26 +270,34 @@ export function ArchiveLobbyHubView({
 
       const created = result.data;
       setMockRoomMode(created.roomId, "group");
-      setMockRoomMaxSessions(created.roomId, maxSessions);
+      setMockRoomFlowStep(created.roomId, "config");
+      setMockRoomConfigLocked(created.roomId, false);
       const initialSettings: Record<string, unknown> = {
         roomMode: "group",
-        maxSessions,
+        flowStep: "config",
+        configLocked: false,
         ...(authUserId ? { admittedIdentities: [authUserId] } : {}),
       };
-      // Await initial settings PATCH so maxSessions & host admission persist before user enters lobby.
       await updateRoomSettingsAction(created.roomId, initialSettings, { fetchImpl }).catch(
         () => undefined,
       );
       setIsCreating(false);
-      setCreatedRoom(created);
 
       toast({
         title: "Đã tạo phòng chụp mới",
-        description: `Mã phòng ${formatRoomPinDisplay(created.pin)} sẵn sàng cho tối đa ${ROOM_MAX_PARTICIPANTS} người.`,
+        description: "Chuyển sang bước Cấu hình phòng để chọn số người, frame và giới hạn phiên.",
         variant: "accent",
       });
+
+      navigateTo(
+        buildRoomEnterHref({
+          roomId: created.roomId,
+          displayName: created.displayName,
+          step: "config",
+        }),
+      );
     },
-    [authUserId, displayName, fetchImpl, isCreating, maxSessions, permissions.canCreateRoom, toast],
+    [authUserId, displayName, fetchImpl, isCreating, navigateTo, permissions.canCreateRoom, toast],
   );
 
   const executeJoinRoom = React.useCallback(
@@ -323,8 +324,8 @@ export function ArchiveLobbyHubView({
       toast({
         title: "Đã gửi yêu cầu vào phòng",
         description: joined.pin
-          ? `Đang chuyển vào phòng chờ cho mã ${formatRoomPinDisplay(joined.pin)}.`
-          : "Đang chuyển vào phòng chờ để host duyệt.",
+          ? `Đang mở Phòng chờ cho mã ${formatRoomPinDisplay(joined.pin)}.`
+          : "Đang mở Phòng chờ để bạn kiểm tra camera trước khi host duyệt.",
         variant: "accent",
       });
       navigateTo(
@@ -347,9 +348,6 @@ export function ArchiveLobbyHubView({
   );
 
   const showActiveRoomPanel = Boolean(activeRoom && dismissedRoomId !== activeRoom.roomId);
-  const createdInviteUrl = createdRoom
-    ? buildRoomInviteUrl(resolvedOrigin, { roomId: createdRoom.roomId, pin: createdRoom.pin })
-    : "";
   const qrInviteUrl = qrRoom
     ? buildRoomInviteUrl(resolvedOrigin, { roomId: qrRoom.roomId, pin: qrRoom.pin })
     : "";
@@ -357,35 +355,11 @@ export function ArchiveLobbyHubView({
   return (
     <section
       data-slot="archive-lobby-hub"
-      className="mx-auto flex w-full max-w-4xl flex-col items-center px-4 py-8 sm:px-6 sm:py-12"
+      className="mx-auto flex w-full max-w-lg flex-col items-stretch px-4 py-8 sm:px-6 sm:py-12"
     >
       {/* Active room invite banner when opening /room?roomId=... */}
       {showActiveRoomPanel && activeRoom ? (
-        <div data-slot="active-room-banner" className="mb-8 flex w-full max-w-2xl flex-col gap-4">
-          <StepBar
-            steps={ROOM_FLOW_STEPS}
-            currentStep="lobby"
-            backHref="/"
-            backLabel="Trang chủ"
-            roomCode={
-              activeRoom.pin ? formatRoomPinDisplay(activeRoom.pin) : activeRoom.roomId.slice(0, 8)
-            }
-            onCopyRoomCode={
-              activeRoom.pin
-                ? () =>
-                    void handleCopy(
-                      buildRoomInviteUrl(resolvedOrigin, {
-                        roomId: activeRoom.roomId,
-                        pin: activeRoom.pin,
-                      }),
-                      `step-${activeRoom.pin}`,
-                      "Đã sao chép link mời room",
-                      `Mã phòng ${formatRoomPinDisplay(activeRoom.pin!)} đã được lưu vào clipboard.`,
-                    )
-                : undefined
-            }
-          />
-
+        <div data-slot="active-room-banner" className="mb-6 flex w-full flex-col gap-3">
           <Card>
             <CardHeader className="pb-3">
               <div className="flex flex-wrap items-center justify-between gap-2">
@@ -401,25 +375,43 @@ export function ArchiveLobbyHubView({
               </div>
               <CardTitle className="pt-1 text-xl">Tham gia phòng chụp</CardTitle>
               <CardDescription>
-                Bấm Vào phòng để đứng ở phòng chờ; host sẽ duyệt bạn vào lobby trước khi bật camera.
+                Bấm Vào phòng để vào Phòng chờ kiểm tra camera và micro trong lúc đợi host duyệt.
               </CardDescription>
             </CardHeader>
-            <CardContent className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+            <CardContent className="flex flex-col gap-3">
               <div className="rounded-md border border-border bg-secondary px-4 py-2.5 text-secondary-foreground">
                 <p className="text-xs font-medium tracking-wider text-muted-foreground uppercase">
                   Mã phòng
                 </p>
                 <p
                   data-slot="active-room-code"
-                  className="font-mono text-2xl font-bold tracking-widest"
+                  className="truncate font-mono text-xl font-bold tracking-widest"
                 >
                   {activeRoom.pin ? formatRoomPinDisplay(activeRoom.pin) : activeRoom.roomId}
                 </p>
               </div>
               <div className="flex flex-wrap items-center gap-2">
+                {permissions.canJoinRoom ? (
+                  <Button
+                    type="button"
+                    variant="default"
+                    disabled={isJoining}
+                    data-slot="active-room-join-button"
+                    onClick={() => void executeJoinRoom(activeRoom.roomId)}
+                    className="flex-1"
+                  >
+                    {isJoining ? (
+                      <Loader2 className="size-4 animate-spin" aria-hidden="true" />
+                    ) : (
+                      <ArrowRight className="size-4" aria-hidden="true" />
+                    )}
+                    <span>Vào phòng</span>
+                  </Button>
+                ) : null}
                 {activeRoom.pin ? (
                   <>
                     <Button
+                      type="button"
                       variant="outline"
                       onClick={() =>
                         void handleCopy(
@@ -438,6 +430,7 @@ export function ArchiveLobbyHubView({
                       <span>Copy</span>
                     </Button>
                     <Button
+                      type="button"
                       variant="secondary"
                       onClick={() =>
                         setQrRoom({
@@ -452,22 +445,11 @@ export function ArchiveLobbyHubView({
                     </Button>
                   </>
                 ) : null}
-                {permissions.canJoinRoom ? (
-                  <Button
-                    type="button"
-                    variant="default"
-                    disabled={isJoining}
-                    onClick={() => void executeJoinRoom(activeRoom.roomId)}
-                  >
-                    {isJoining ? (
-                      <Loader2 className="size-4 animate-spin" aria-hidden="true" />
-                    ) : (
-                      <ArrowRight className="size-4" aria-hidden="true" />
-                    )}
-                    <span>Vào phòng</span>
-                  </Button>
-                ) : null}
-                <Button variant="ghost" onClick={() => setDismissedRoomId(activeRoom.roomId)}>
+                <Button
+                  type="button"
+                  variant="ghost"
+                  onClick={() => setDismissedRoomId(activeRoom.roomId)}
+                >
                   Đổi phòng khác
                 </Button>
               </div>
@@ -476,16 +458,16 @@ export function ArchiveLobbyHubView({
         </div>
       ) : null}
 
-      <header data-slot="archive-lobby-header" className="mb-8 text-center">
+      <header data-slot="archive-lobby-header" className="mb-6 text-center">
         <h1
           data-slot="archive-lobby-title"
           className="font-display text-3xl leading-tight font-bold tracking-tight text-foreground sm:text-4xl"
         >
           Chụp ảnh
         </h1>
-        <p className="mx-auto mt-2.5 max-w-lg text-sm text-muted-foreground sm:text-base">
-          Tạo một phòng chụp duy nhất cho tối đa {ROOM_MAX_PARTICIPANTS} người hoặc nhập mã phòng để
-          vào phòng chờ duyệt.
+        <p className="mx-auto mt-2 max-w-md text-sm text-muted-foreground">
+          Tạo phòng mới để cấu hình buổi chụp hoặc vào phòng có sẵn bằng mã PIN 6 số, UUID hoặc link
+          mời.
         </p>
         {initialPin ? (
           <div className="mt-3 flex flex-wrap items-center justify-center gap-2">
@@ -496,21 +478,20 @@ export function ArchiveLobbyHubView({
         ) : null}
       </header>
 
-      {/* Unified 2-card hub: 1 Create Room form (max 4 people) + 1 Join Room form */}
-      <div className="grid w-full grid-cols-1 gap-6 md:grid-cols-2">
-        {/* Create room card */}
-        <Card data-slot="create-room-section" className="flex flex-col justify-between">
-          <CardHeader>
+      {/* Single-column vertical flow: Create Room card -> "hoặc" divider -> Join Room card */}
+      <div data-slot="room-hub-stack" className="flex w-full flex-col gap-5">
+        {/* Top card: Create room */}
+        <Card data-slot="create-room-section">
+          <CardHeader className="pb-3">
             <div className="flex flex-wrap items-center justify-between gap-2">
-              <CardTitle className="text-xl">Tạo phòng mới</CardTitle>
+              <CardTitle className="text-xl">Tạo phòng</CardTitle>
               <Badge variant="outline" data-slot="room-capacity-badge">
                 <Users className="size-3.5" aria-hidden="true" />
-                Tối đa {ROOM_MAX_PARTICIPANTS} người
+                1–{ROOM_MAX_PARTICIPANTS} người
               </Badge>
             </div>
             <CardDescription>
-              Mở room nhận mã PIN 6 số, link mời và mã QR. Host duyệt bạn bè vào lobby trước khi
-              chọn khung ảnh.
+              Mở phòng mới rồi chọn số người, khung ảnh và giới hạn phiên ở bước Cấu hình.
             </CardDescription>
           </CardHeader>
 
@@ -535,34 +516,6 @@ export function ArchiveLobbyHubView({
                   />
                 </div>
 
-                <div className="space-y-2">
-                  <span className="block text-sm font-medium text-foreground">
-                    Giới hạn số phiên chụp
-                  </span>
-                  <div
-                    role="group"
-                    aria-label="Chọn giới hạn số phiên chụp"
-                    data-slot="create-room-max-sessions"
-                    className="flex flex-wrap gap-1.5"
-                  >
-                    {ROOM_MAX_SESSIONS_OPTIONS.map((option) => {
-                      const active = maxSessions === option.value;
-                      return (
-                        <Button
-                          key={option.label}
-                          type="button"
-                          size="sm"
-                          variant={active ? "default" : "outline"}
-                          aria-pressed={active}
-                          onClick={() => setMaxSessions(option.value)}
-                        >
-                          {option.label}
-                        </Button>
-                      );
-                    })}
-                  </div>
-                </div>
-
                 <Button
                   type="submit"
                   variant="default"
@@ -577,7 +530,10 @@ export function ArchiveLobbyHubView({
                       <span>Đang tạo phòng…</span>
                     </>
                   ) : (
-                    <span>Tạo phòng</span>
+                    <>
+                      <span>Tạo phòng</span>
+                      <ArrowRight className="size-4" aria-hidden="true" />
+                    </>
                   )}
                 </Button>
               </form>
@@ -588,10 +544,10 @@ export function ArchiveLobbyHubView({
               >
                 <div className="space-y-1">
                   <p className="text-sm font-semibold text-foreground">
-                    Đăng nhập để mở phòng chụp
+                    Đăng nhập để tạo phòng chụp
                   </p>
                   <p className="text-xs text-muted-foreground">
-                    Tài khoản giúp lưu mã phòng, duyệt thành viên và lưu strip vào Thư viện ảnh.
+                    Tài khoản giúp cấu hình phòng, duyệt thành viên và lưu strip về Thư viện ảnh.
                   </p>
                 </div>
                 <Button asChild variant="default" className="w-full">
@@ -612,109 +568,28 @@ export function ArchiveLobbyHubView({
                 {createError}
               </p>
             ) : null}
-
-            {createdRoom ? (
-              <div
-                data-slot="created-room-card"
-                className="space-y-3 rounded-lg border border-border bg-secondary/50 p-4"
-              >
-                <div className="flex flex-wrap items-center justify-between gap-2">
-                  <span className="text-sm font-semibold text-foreground">Mã phòng của bạn</span>
-                  <Badge variant="secondary">Room đang mở</Badge>
-                </div>
-
-                <div className="flex flex-wrap items-center justify-between gap-2 rounded-md border border-border bg-background px-3.5 py-2.5">
-                  <code
-                    data-slot="created-room-pin"
-                    className="font-mono text-2xl font-bold tracking-widest text-foreground"
-                  >
-                    {formatRoomPinDisplay(createdRoom.pin)}
-                  </code>
-                  <div className="flex items-center gap-1.5">
-                    <Button
-                      type="button"
-                      variant="outline"
-                      size="sm"
-                      data-slot="copy-room-code-button"
-                      onClick={() =>
-                        void handleCopy(
-                          createdRoom.pin,
-                          `pin-${createdRoom.pin}`,
-                          "Đã sao chép mã phòng",
-                          `Mã phòng ${formatRoomPinDisplay(createdRoom.pin)} đã ở trong clipboard.`,
-                        )
-                      }
-                    >
-                      {copiedTarget === `pin-${createdRoom.pin}` ? (
-                        <Check className="size-4" aria-hidden="true" />
-                      ) : (
-                        <Copy className="size-4" aria-hidden="true" />
-                      )}
-                      <span>Copy</span>
-                    </Button>
-                    <Button
-                      type="button"
-                      variant="secondary"
-                      size="sm"
-                      data-slot="open-qr-dialog-button"
-                      onClick={() => setQrRoom(createdRoom)}
-                    >
-                      <QrCode className="size-4" aria-hidden="true" />
-                      <span>QR</span>
-                    </Button>
-                  </div>
-                </div>
-
-                <div className="flex items-center justify-between gap-2 text-xs text-muted-foreground">
-                  <span className="truncate font-mono">{createdInviteUrl}</span>
-                  <Button
-                    type="button"
-                    variant="ghost"
-                    size="sm"
-                    onClick={() =>
-                      void handleCopy(
-                        createdInviteUrl,
-                        `link-${createdRoom.pin}`,
-                        "Đã sao chép link mời",
-                        "Gửi link này để bạn bè vào thẳng phòng chờ.",
-                      )
-                    }
-                  >
-                    <Link2 className="size-3.5" aria-hidden="true" />
-                    <span>Copy link</span>
-                  </Button>
-                </div>
-
-                <Button
-                  type="button"
-                  variant="default"
-                  data-slot="enter-created-room-button"
-                  className="w-full"
-                  onClick={() =>
-                    navigateTo(
-                      buildRoomEnterHref({
-                        roomId: createdRoom.roomId,
-                        displayName: createdRoom.displayName,
-                        step: "lobby",
-                      }),
-                    )
-                  }
-                >
-                  <span>Vào lobby chụp ảnh</span>
-                  <ArrowRight className="size-4" aria-hidden="true" />
-                </Button>
-              </div>
-            ) : null}
           </CardContent>
         </Card>
 
-        {/* Join room card */}
-        <Card data-slot="join-room-section" className="flex flex-col justify-between">
-          <CardHeader>
-            <CardTitle className="text-xl">Vào phòng có sẵn</CardTitle>
+        {/* Center divider: "hoặc" */}
+        <div
+          role="separator"
+          aria-label="hoặc"
+          data-slot="room-hub-or-divider"
+          className="flex items-center gap-3 py-1"
+        >
+          <span className="h-px flex-1 bg-border" aria-hidden="true" />
+          <span className="text-sm font-medium text-muted-foreground">hoặc</span>
+          <span className="h-px flex-1 bg-border" aria-hidden="true" />
+        </div>
+
+        {/* Bottom card: Join existing room */}
+        <Card data-slot="join-room-section">
+          <CardHeader className="pb-3">
+            <CardTitle className="text-xl">Vào phòng sẵn</CardTitle>
             <CardDescription>
-              Nhập mã PIN 6 số, UUID phòng hoặc dán link mời từ bạn bè. Bạn sẽ đợi tại phòng chờ cho
-              tới khi host bấm Accept.
+              Nhập mã PIN 6 số, UUID phòng hoặc dán link mời. Bạn sẽ kiểm tra camera tại Phòng chờ
+              trước khi host Accept.
             </CardDescription>
           </CardHeader>
 
@@ -726,14 +601,14 @@ export function ArchiveLobbyHubView({
                     htmlFor="join-room-code-input"
                     className="block text-sm font-medium text-foreground"
                   >
-                    Mã phòng
+                    Mã phòng hoặc link mời
                   </label>
                   <Input
                     id="join-room-code-input"
                     name="roomCode"
                     inputMode="text"
                     autoComplete="off"
-                    placeholder="Nhập mã 6 số (VD: 482910), UUID hoặc dán link mời"
+                    placeholder="PIN 6 số (VD: 482910), UUID hoặc link mời"
                     aria-invalid={Boolean(joinError)}
                     value={joinCode}
                     onChange={(event) => {
@@ -745,7 +620,7 @@ export function ArchiveLobbyHubView({
 
                 <Button
                   type="submit"
-                  variant="default"
+                  variant="outline"
                   size="lg"
                   data-slot="join-room-button"
                   disabled={isJoining}
@@ -797,21 +672,16 @@ export function ArchiveLobbyHubView({
               </p>
             ) : null}
           </CardContent>
-
-          <CardFooter className="border-t border-border pt-4 text-xs text-muted-foreground">
-            Khi đã vào phòng chụp, hai mục Thư viện ảnh và Chỉnh ảnh sẽ tạm khóa để tránh gián đoạn
-            kết nối camera.
-          </CardFooter>
         </Card>
       </div>
 
-      {/* Invite QR & Link Dialog */}
+      {/* Invite QR & Link Dialog (for invite link banner) */}
       <Dialog open={Boolean(qrRoom)} onOpenChange={(open) => !open && setQrRoom(null)}>
         <DialogContent data-slot="room-qr-dialog" className="sm:max-w-md">
           <DialogHeader>
             <DialogTitle>Mời bạn vào phòng chụp</DialogTitle>
             <DialogDescription>
-              Quét mã QR bằng camera điện thoại hoặc sao chép link mời để vào thẳng phòng chờ.
+              Quét mã QR bằng camera điện thoại hoặc sao chép link mời để vào thẳng Phòng chờ.
             </DialogDescription>
           </DialogHeader>
 
@@ -918,13 +788,12 @@ function ArchiveLobbyHubSkeleton() {
   return (
     <div
       data-slot="archive-lobby-skeleton"
-      className="mx-auto flex w-full max-w-4xl animate-pulse flex-col items-center gap-6 px-4 py-8 sm:py-12"
+      className="mx-auto flex w-full max-w-lg animate-pulse flex-col items-stretch gap-5 px-4 py-8 sm:py-12"
     >
-      <div className="h-10 w-48 rounded-md bg-muted" />
-      <div className="grid w-full grid-cols-1 gap-6 md:grid-cols-2">
-        <div className="h-72 rounded-lg border border-border bg-card" />
-        <div className="h-72 rounded-lg border border-border bg-card" />
-      </div>
+      <div className="mx-auto h-10 w-44 rounded-md bg-muted" />
+      <div className="h-56 rounded-lg border border-border bg-card" />
+      <div className="mx-auto h-4 w-16 rounded-md bg-muted" />
+      <div className="h-52 rounded-lg border border-border bg-card" />
     </div>
   );
 }
@@ -935,7 +804,7 @@ export type ArchiveLobbyHubProps = Omit<
 >;
 
 /**
- * Top-level unified room hub wrapped in Suspense for Next.js App Router.
+ * Top-level vertical room hub wrapped in Suspense for Next.js App Router.
  */
 export function ArchiveLobbyHub(props: ArchiveLobbyHubProps) {
   return (
