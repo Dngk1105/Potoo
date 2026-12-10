@@ -147,11 +147,6 @@
       "count": 1
     }
   },
-  "core/adapters/real/supabase-storage.ts": {
-    "sonarjs/cognitive-complexity": {
-      "count": 1
-    }
-  },
   "core/ui/empty-state.tsx": {
     "sonarjs/no-nested-conditional": {
       "count": 1

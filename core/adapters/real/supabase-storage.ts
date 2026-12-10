@@ -8,6 +8,14 @@ import type {
 } from "@/core/contracts";
 import { shotQueue, type PendingShot } from "./storage-queue";
 
+const MAX_QUEUE_AGE_MS = 60 * 60 * 1000;
+const PERMANENT_STATUS = new Set([400, 403, 404]);
+
+function isPermanentError(error: { statusCode?: string | number; status?: number }): boolean {
+  const code = Number(error.statusCode ?? error.status);
+  return PERMANENT_STATUS.has(code);
+}
+
 function storageError(error: unknown): StorageError {
   if (typeof error === "object" && error !== null && "message" in error) {
     const message = typeof error.message === "string" ? error.message : "Storage request failed";
@@ -73,6 +81,29 @@ export function createSupabaseStorage(client: SupabaseClient): StoragePort {
     return left.every((byte, i) => byte === right[i]);
   }
 
+  async function flushShot(
+    shot: PendingShot,
+    userId: string,
+  ): Promise<"uploaded" | "drop" | "keep"> {
+    if (typeof shot.createdAt === "number" && Date.now() - shot.createdAt > MAX_QUEUE_AGE_MS) {
+      return "drop";
+    }
+    if (shot.bucket !== "media" || shot.userId !== userId || !isShot(shot.path, userId)) {
+      return "keep";
+    }
+    const result = await uploadShot(shot, userId);
+    await requireSameUser(userId);
+    if (!result.error) return "uploaded";
+    if (
+      result.error.statusCode === "409" ||
+      result.error.status === 409 ||
+      result.error.message === "The resource already exists"
+    ) {
+      return (await matchesRemote(shot)) ? "uploaded" : "keep";
+    }
+    return isPermanentError(result.error) ? "drop" : "keep";
+  }
+
   let activeFlush: Promise<StorageResult<{ uploaded: number; failed: number }>> | undefined;
   let disposed = false;
   let unsubscribe = () => {};
@@ -115,6 +146,7 @@ export function createSupabaseStorage(client: SupabaseClient): StoragePort {
             bucket: input.bucket,
             path: input.path,
             body: input.body,
+            createdAt: Date.now(),
           });
         } catch (error) {
           return {
@@ -139,36 +171,24 @@ export function createSupabaseStorage(client: SupabaseClient): StoragePort {
         let failed = 0;
         for (const shot of shots) {
           await requireSameUser(current.user.id);
-          let success = false;
+          let outcome: "uploaded" | "drop" | "keep" = "keep";
           try {
-            if (
-              shot.bucket === "media" &&
-              shot.userId === current.user.id &&
-              isShot(shot.path, current.user.id)
-            ) {
-              const result = await uploadShot(shot, current.user.id);
-              await requireSameUser(current.user.id);
-              if (!result.error) success = true;
-              else if (
-                result.error.statusCode === "409" ||
-                result.error.status === 409 ||
-                result.error.message === "The resource already exists"
-              ) {
-                success = await matchesRemote(shot);
-              }
-            }
+            outcome = await flushShot(shot, current.user.id);
           } catch {
-            success = false;
+            outcome = "keep";
           }
           await requireSameUser(current.user.id);
-          if (success) {
-            try {
-              await shotQueue.remove(shot.id);
-              uploaded++;
-            } catch {
-              failed++;
-            }
-          } else failed++;
+          if (outcome === "keep") {
+            failed++;
+            continue;
+          }
+          try {
+            await shotQueue.remove(shot.id);
+            if (outcome === "uploaded") uploaded++;
+            else failed++;
+          } catch {
+            failed++;
+          }
         }
         await requireSameUser(current.user.id);
         return { ok: true, data: { uploaded, failed } };

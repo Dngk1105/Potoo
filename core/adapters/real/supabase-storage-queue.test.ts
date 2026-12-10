@@ -153,4 +153,36 @@ describe("shot queue orchestration", () => {
     expect(await createSupabaseStorage(client).flushPending()).toMatchObject({ ok: false });
     expect(records).toHaveLength(1);
   });
+
+  test.each(["400", "403", "404"])(
+    "removes a queued shot on permanent Storage error %s (G31)",
+    async (statusCode) => {
+      const { client, upload } = setup();
+      await createSupabaseStorage(client).upload({ bucket: "media", path, body: new Blob(["a"]) });
+      upload.mockResolvedValueOnce({ error: { statusCode, message: "denied" } });
+      expect(await createSupabaseStorage(client).flushPending()).toEqual({
+        ok: true,
+        data: { uploaded: 0, failed: 1 },
+      });
+      expect(records).toHaveLength(0);
+    },
+  );
+
+  test("removes a queued shot older than 1 hour without re-uploading (G31)", async () => {
+    const { client, upload } = setup();
+    records.push({
+      id: "old-1",
+      userId: userA,
+      bucket: "media",
+      path,
+      body: new Blob(["old"]),
+      createdAt: Date.now() - 61 * 60 * 1000,
+    });
+    expect(await createSupabaseStorage(client).flushPending()).toEqual({
+      ok: true,
+      data: { uploaded: 0, failed: 1 },
+    });
+    expect(upload).not.toHaveBeenCalled();
+    expect(records).toHaveLength(0);
+  });
 });
