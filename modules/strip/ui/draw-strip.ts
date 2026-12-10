@@ -1,5 +1,7 @@
 import type { FrameSlot } from "@/core/contracts";
-import { buildRenderPlan, type DrawCommand } from "../logic/render";
+import { buildRenderPlan, type DrawCommand, type DrawImage } from "../logic/render";
+import { canvasFilter, colorMatrix, recolor } from "../logic/filter";
+import { placeAccessory, placeShot } from "../logic/shot";
 import type { ShotRef, StripDoc, StripFilter } from "../logic/types";
 
 /** Servers add the shot row id to every shot, so a strip still draws after an account is deleted. */
@@ -30,27 +32,6 @@ function loadImage(url: string): Promise<Loaded | null> {
   });
 }
 
-const FILTERS: Record<string, string> = {
-  bw: "grayscale(1) contrast(1.1)",
-  warm: "sepia(0.5) contrast(1.05)",
-  cool: "saturate(0.75) contrast(1.05)",
-};
-
-/** Canvas filter string for a strip filter; unknown names draw the image as it is. */
-export function canvasFilter(filter: StripFilter | null): string {
-  if (!filter) return "none";
-  const preset = FILTERS[filter.name];
-  if (preset) return preset;
-  const { brightness, contrast, saturate, blur } = filter.params;
-  const parts = [
-    brightness !== undefined && `brightness(${brightness})`,
-    contrast !== undefined && `contrast(${contrast})`,
-    saturate !== undefined && `saturate(${saturate})`,
-    blur !== undefined && `blur(${blur}px)`,
-  ].filter(Boolean);
-  return parts.length ? parts.join(" ") : "none";
-}
-
 function clipPath(ctx: CanvasRenderingContext2D, clip: FrameSlot) {
   ctx.beginPath();
   if (clip.radius && ctx.roundRect)
@@ -59,36 +40,73 @@ function clipPath(ctx: CanvasRenderingContext2D, clip: FrameSlot) {
   ctx.clip();
 }
 
-/** Draw the image like CSS `object-fit: cover` inside the box, mirrored when asked. */
-function drawCover(
+/** Draw the image like CSS `object-fit: cover`. */
+function drawCover(ctx: CanvasRenderingContext2D, image: Loaded, clip: FrameSlot) {
+  if (!image.width || !image.height) return;
+  const { x, y, width, height } = placeShot(clip, image.width / image.height, null);
+  ctx.drawImage(image, x, y, width, height);
+}
+
+const canvasHasFilter = () => "filter" in CanvasRenderingContext2D.prototype;
+
+/** Safari has no canvas filter, so there the pixels are changed one by one. */
+function recolored(image: Loaded, filter: StripFilter): Loaded | HTMLCanvasElement {
+  const canvas = document.createElement("canvas");
+  canvas.width = image.width;
+  canvas.height = image.height;
+  const ctx = canvas.getContext("2d");
+  if (!ctx) return image;
+  ctx.drawImage(image, 0, 0);
+  const pixels = ctx.getImageData(0, 0, canvas.width, canvas.height);
+  recolor(pixels.data, colorMatrix(filter));
+  ctx.putImageData(pixels, 0, 0);
+  return canvas;
+}
+
+/** A shot with its filter, cropped around the face, then the accessories on that face. */
+function drawShot(
   ctx: CanvasRenderingContext2D,
   image: Loaded,
-  box: { x: number; y: number; width: number; height: number },
-  mirrored: boolean,
+  command: DrawImage,
+  accessoryImage: (asset: string) => Loaded | null,
 ) {
-  const iw = image.width;
-  const ih = image.height;
-  if (!iw || !ih) return;
-  const scale = Math.max(box.width / iw, box.height / ih);
-  const sw = box.width / scale;
-  const sh = box.height / scale;
-  ctx.save();
-  if (mirrored) {
-    ctx.translate(box.x + box.width, box.y);
+  if (!image.width || !image.height) return;
+  const { x, y, width, height, face, filter } = command;
+  ctx.beginPath();
+  ctx.rect(x, y, width, height);
+  ctx.clip();
+  if (command.mirrored) {
+    ctx.translate(2 * x + width, 0);
     ctx.scale(-1, 1);
-    ctx.drawImage(image, (iw - sw) / 2, (ih - sh) / 2, sw, sh, 0, 0, box.width, box.height);
-  } else {
-    ctx.drawImage(image, (iw - sw) / 2, (ih - sh) / 2, sw, sh, box.x, box.y, box.width, box.height);
   }
-  ctx.restore();
+  const rect = placeShot(command, image.width / image.height, face);
+  let picture: Loaded | HTMLCanvasElement = image;
+  if (canvasHasFilter()) ctx.filter = canvasFilter(filter);
+  else if (filter) picture = recolored(image, filter);
+  ctx.drawImage(picture, rect.x, rect.y, rect.width, rect.height);
+  ctx.filter = "none";
+  if (!face) return;
+  for (const accessory of command.accessories) {
+    const worn = accessoryImage(accessory.asset);
+    if (!worn) continue;
+    const place = placeAccessory(rect, face, accessory);
+    ctx.save();
+    ctx.translate(place.x, place.y);
+    ctx.rotate((place.rotation * Math.PI) / 180);
+    ctx.drawImage(worn, -place.size / 2, -place.size / 2, place.size, place.size);
+    ctx.restore();
+  }
 }
 
 /** Width and height of the box a sticker of scale 1 is fitted into, in frame pixels. */
 export const STICKER_SIZE = 200;
 
-/** A path starting with "/" is a file of the app itself, such as a built-in sticker. */
+/**
+ * A path starting with "/" is a file of the app itself, such as a built-in sticker. Not "//host":
+ * that would be somebody else's server.
+ */
 export function assetUrlOf(path: string, signed: StripImageSource["asset"]): string | null {
-  return path.startsWith("/") ? path : signed(path);
+  return /^\/\w/.test(path) ? path : signed(path);
 }
 
 function urlOf(command: DrawCommand, source: StripImageSource): string | null {
@@ -125,14 +143,18 @@ export async function drawStrip(
 
   // Fetch every image at once, then draw in plan order.
   const urls = plan.commands.map((command) => urlOf(command, source));
-  const cache = new Map<string, Promise<Loaded | null>>();
-  const images = await Promise.all(
-    urls.map((url) => {
-      if (!url) return null;
-      if (!cache.has(url)) cache.set(url, loadImage(url));
-      return cache.get(url)!;
+  const worn = plan.commands.flatMap((command) =>
+    command.kind === "image" ? command.accessories : [],
+  );
+  const accessoryUrl = (asset: string) => assetUrlOf(asset, source.asset);
+  const wanted = new Set([...urls, ...worn.map(({ asset }) => accessoryUrl(asset))]);
+  const loaded = new Map<string | null, Loaded | null>();
+  await Promise.all(
+    [...wanted].map(async (url) => {
+      if (url) loaded.set(url, await loadImage(url));
     }),
   );
+  const images = urls.map((url) => loaded.get(url) ?? null);
 
   ctx.scale(ratio, ratio);
   if (options.background) {
@@ -146,14 +168,13 @@ export async function drawStrip(
       case "image":
         if (image) {
           clipPath(ctx, command.clip);
-          ctx.filter = canvasFilter(command.filter);
-          drawCover(ctx, image, command, command.mirrored);
+          drawShot(ctx, image, command, (asset) => loaded.get(accessoryUrl(asset)) ?? null);
         }
         break;
       case "scene":
         if (image) {
           clipPath(ctx, command.clip);
-          drawCover(ctx, image, command.clip, false);
+          drawCover(ctx, image, command.clip);
         }
         break;
       case "overlay":

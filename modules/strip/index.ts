@@ -16,6 +16,7 @@ export { MAX_ROOM_MEMBERS } from "./logic/types";
 export type {
   FaceBox,
   LayerPlacement,
+  ShotLook,
   ShotRef,
   SlotScene,
   StripAccessory,
@@ -26,8 +27,9 @@ export type {
   StripMode,
   StripSlot,
 } from "./logic/types";
+export { canvasFilter } from "./logic/filter";
+export { applyLooks, placeAccessory, placeShot, withLook } from "./logic/shot";
 export {
-  canvasFilter,
   canvasToPng,
   downloadBlob,
   drawStrip,

@@ -11,7 +11,7 @@ import youMightNotNeedAnEffect from "eslint-plugin-react-you-might-not-need-an-e
 // Another element may be imported only through its index.ts.
 const ENTRY = "index.{ts,tsx}";
 const CORE_SHARED = ["core-ui", "core-auth", "core-config", "core-db"];
-const CORE_ALL = ["core-contracts", "core-adapters", ...CORE_SHARED];
+const CORE_ALL = ["core-contracts", "core-adapters", "core-vision", ...CORE_SHARED];
 
 const viaEntry = (types) => ({ to: { element: { types, fileInternalPath: ENTRY } } });
 
@@ -39,6 +39,7 @@ const eslintConfig = defineConfig([
         { type: "core-auth", pattern: "core/auth" },
         { type: "core-config", pattern: "core/config" },
         { type: "core-db", pattern: "core/db" },
+        { type: "core-vision", pattern: "core/vision" },
         // Layers, see proposals/architecture.md 5.6: app > screen > capability > core.
         { type: "screen", pattern: "modules/{lobby,booth,gallery,studio}", capture: ["name"] },
         { type: "strip", pattern: "modules/strip" },

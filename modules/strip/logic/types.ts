@@ -28,12 +28,24 @@ export type LayerPlacement = {
 /** Shots keep the original pixels, so a filter is only a name plus numbers and can be removed. */
 export type StripFilter = { name: string; params: Record<string, number> };
 
-/** Face at capture time, as fractions of the shot. Rotation in degrees. */
-export type FaceBox = { x: number; y: number; width: number; height: number; rotation: number };
+/** Face at capture time, as fractions of the shot. Rotation in degrees, around the box's center. */
+export type FaceBox = {
+  x: number;
+  y: number;
+  width: number;
+  height: number;
+  rotation: number;
+  /** Width / height of the shot. */
+  aspect: number;
+};
 
-/** Offset, scale and rotation (degrees) are relative to the layer's `face`. */
+/**
+ * Relative to the layer's `face`: x, y from its center in face widths and heights, `scale` 1 as wide
+ * as the face, rotation in degrees. Images are square.
+ */
 export type StripAccessory = {
   id: string;
+  /** A file of the app (starts with "/") or a storage path. */
   asset: string;
   x: number;
   y: number;
@@ -50,6 +62,9 @@ export type StripLayer = {
   face: FaceBox | null;
   accessories: StripAccessory[];
 };
+
+/** What a person wore when a shot was taken; saved with the shot. */
+export type ShotLook = Pick<StripLayer, "filter" | "face" | "accessories">;
 
 /** Images behind and in front of the group. Shared mode only. */
 export type SlotScene = { background: string; foreground: string | null };

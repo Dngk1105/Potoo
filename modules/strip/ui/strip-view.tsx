@@ -5,8 +5,9 @@ import type { FrameSlot } from "@/core/contracts";
 import { cn } from "@/core/ui";
 import { DecorLayer, type DecorLayerProps } from "./decor-layer";
 import { assetUrlOf } from "./draw-strip";
-import { buildRenderPlan, type DrawImage } from "../logic/render";
+import { buildRenderPlan } from "../logic/render";
 import type { ShotRef, StripDoc, StripSlot } from "../logic/types";
+import { ShotImage } from "./shot-image";
 
 /** Where a shot is found in `shotUrls`. */
 export const shotKey = ({ round, userId }: ShotRef): string => `${round}:${userId}`;
@@ -28,24 +29,6 @@ export type StripViewProps = {
 };
 
 const noAssets = () => null;
-
-function ShotImage({ image, href, clipId }: { image: DrawImage; href: string; clipId: string }) {
-  const { x, y, width, height, mirrored } = image;
-  return (
-    <g clipPath={`url(#${clipId})`}>
-      <image
-        data-slot="strip-shot"
-        href={href}
-        x={x}
-        y={y}
-        width={width}
-        height={height}
-        preserveAspectRatio="xMidYMid slice"
-        transform={mirrored ? `translate(${2 * x + width} 0) scale(-1 1)` : undefined}
-      />
-    </g>
-  );
-}
 
 /** Largest text that fits the slot: names can be 40 characters long. */
 function fontSizeFor(text: string, slot: FrameSlot): number {

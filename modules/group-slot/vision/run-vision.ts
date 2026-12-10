@@ -1,4 +1,4 @@
-import { FaceDetector, FilesetResolver, ImageSegmenter } from "@mediapipe/tasks-vision";
+import { createFaceDetector, createSegmenter, type VisionDelegate } from "@/core/vision";
 import {
   faceToFractions,
   maskStats,
@@ -7,14 +7,7 @@ import {
   type MaskStats,
 } from "../logic/mask";
 
-export type VisionDelegate = "GPU" | "CPU";
-
-// Pinned to the installed package version; models come from Google's public model bucket.
-const WASM_URL = "https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@1.3.0/wasm";
-const SEGMENTER_MODEL =
-  "https://storage.googleapis.com/mediapipe-models/image_segmenter/selfie_segmenter/float16/latest/selfie_segmenter.tflite";
-const FACE_MODEL =
-  "https://storage.googleapis.com/mediapipe-models/face_detector/blaze_face_short_range/float16/1/blaze_face_short_range.tflite";
+export type { VisionDelegate };
 
 export type VisionResult = {
   delegate: VisionDelegate;
@@ -46,19 +39,9 @@ export async function runVision(
   delegate: VisionDelegate,
 ): Promise<VisionResult> {
   const [models, loadMs] = await timed(async () => {
-    const files = await FilesetResolver.forVisionTasks(WASM_URL);
-    const baseOptions = (modelAssetPath: string) => ({ modelAssetPath, delegate });
     const [segmenter, detector] = await Promise.all([
-      ImageSegmenter.createFromOptions(files, {
-        baseOptions: baseOptions(SEGMENTER_MODEL),
-        runningMode: "IMAGE",
-        outputConfidenceMasks: true,
-        outputCategoryMask: false,
-      }),
-      FaceDetector.createFromOptions(files, {
-        baseOptions: baseOptions(FACE_MODEL),
-        runningMode: "IMAGE",
-      }),
+      createSegmenter(delegate),
+      createFaceDetector(delegate),
     ]);
     return { segmenter, detector };
   });
