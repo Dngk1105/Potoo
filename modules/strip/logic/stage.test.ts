@@ -26,8 +26,8 @@ describe("placePerson", () => {
   it("makes every head the same size, near or far from the camera", () => {
     const near = placePerson(slot, placement, face(0.6));
     const far = placePerson(slot, placement, face(0.2));
-    expect(near.height * 0.6).toBeCloseTo(120);
-    expect(far.height * 0.2).toBeCloseTo(120);
+    expect(near.height * 0.6).toBeCloseTo(100);
+    expect(far.height * 0.2).toBeCloseTo(100);
   });
   it("puts the face on the spot, also mirrored", () => {
     const off = face(0.2, 0.1); // center at 0.2

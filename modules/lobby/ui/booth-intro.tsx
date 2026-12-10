@@ -12,6 +12,11 @@ import {
 import { useRoom } from "@/modules/room";
 import { FrameThumbnail, useFrames, useTheme } from "@/modules/theme";
 
+export const MODE_LABELS = {
+  "per-person": "Mỗi người một slot",
+  shared: "Chung một slot",
+} as const;
+
 function IntroFrame({ frameId }: { frameId: string }) {
   const { frames } = useFrames();
   const frame = frames?.find(({ id }) => id === frameId);
@@ -42,8 +47,8 @@ export function BoothIntro() {
           <DialogTitle>{changed ? "Host vừa đổi booth" : "Booth của room"}</DialogTitle>
           <DialogDescription>
             {changed
-              ? "Mọi người cần bấm READY lại."
-              : "Mỗi người một slot. Mọi người cùng READY thì host bắt đầu chụp."}
+              ? `${MODE_LABELS[info.mode]}. Mọi người cần bấm READY lại.`
+              : `${MODE_LABELS[info.mode]}. Mọi người cùng READY thì host bắt đầu chụp.`}
           </DialogDescription>
         </DialogHeader>
         {theme ? (

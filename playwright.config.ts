@@ -15,6 +15,10 @@ export default defineConfig({
       args: [
         "--use-fake-device-for-media-stream",
         "--use-fake-ui-for-media-stream",
+        // A .mjpeg or .y4m film in place of the green test picture, to try things that need a face.
+        ...(process.env.E2E_CAMERA
+          ? [`--use-file-for-fake-video-capture=${process.env.E2E_CAMERA}`]
+          : []),
         // On some Windows machines the separate capture service crashes and the fake camera is gone.
         "--enable-features=RunVideoCaptureServiceInBrowserProcess",
       ],

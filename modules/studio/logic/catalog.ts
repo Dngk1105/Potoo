@@ -12,7 +12,7 @@ export const STICKERS = [
 
 export const FONTS = [
   { label: "Không chân", value: "sans-serif" },
-  { label: "Có chân", value: "Georgia, serif" },
+  { label: "Có chân", value: '"Times New Roman", serif' },
   { label: "Viết tay", value: "cursive" },
   { label: "Máy chữ", value: "monospace" },
 ] as const;

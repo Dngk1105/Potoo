@@ -1,9 +1,10 @@
 "use client";
 
 import * as React from "react";
-import { Badge, Button, cn, toast } from "@/core/ui";
+import { Button, cn, toast } from "@/core/ui";
+import { MODE_LABELS } from "./booth-intro";
 import { roomClient, useRoom } from "@/modules/room";
-import { isFrameValid, MAX_ROOM_MEMBERS } from "@/modules/strip";
+import { isFrameValid, MAX_ROOM_MEMBERS, type StripMode } from "@/modules/strip";
 import {
   FrameThumbnail,
   FrameUpload,
@@ -13,18 +14,22 @@ import {
   type Theme,
 } from "@/modules/theme";
 
+const MODES: readonly StripMode[] = ["per-person", "shared"];
+
 /** How many people a frame suits, e.g. "1, 2, 4 người". */
-function suits(slotCount: number): string {
+function suits(slotCount: number, mode: StripMode): string {
   const counts = Array.from({ length: MAX_ROOM_MEMBERS }, (_, i) => i + 1);
-  return `${counts.filter((n) => isFrameValid(slotCount, n, "per-person")).join(", ")} người`;
+  return `${counts.filter((n) => isFrameValid(slotCount, n, mode)).join(", ")} người`;
 }
 
 function FrameCard({
   frame,
+  mode,
   selected,
   onSelect,
 }: {
   frame: Frame;
+  mode: StripMode;
   selected: boolean;
   onSelect: () => void;
 }) {
@@ -43,7 +48,9 @@ function FrameCard({
         className="size-auto h-32"
       />
       <span className="font-semibold">{frame.name}</span>
-      <span className="text-xs text-muted-foreground">{suits(frame.manifest.slots.length)}</span>
+      <span className="text-xs text-muted-foreground">
+        {suits(frame.manifest.slots.length, mode)}
+      </span>
     </Button>
   );
 }
@@ -103,12 +110,13 @@ export function BoothSetup({ onDone }: { onDone: () => void }) {
     if (next) setFrameId(next.manifest.frames[0] ?? frameId);
     else if (!isPlain) setFrameId(null);
   }
+  const [mode, setMode] = React.useState(info.mode);
   const [saving, setSaving] = React.useState(false);
 
   async function save() {
     if (!frameId) return;
     setSaving(true);
-    const result = await roomClient.patch(info.id, { frameId, themeId, mode: "per-person" });
+    const result = await roomClient.patch(info.id, { frameId, themeId, mode });
     if (result.ok) await connection.roomChanged();
     setSaving(false);
     if (result.ok) onDone();
@@ -125,12 +133,17 @@ export function BoothSetup({ onDone }: { onDone: () => void }) {
       <section className="flex flex-col gap-2">
         <h2 className="text-sm font-medium">Kiểu chụp</h2>
         <div className="flex flex-wrap gap-2">
-          <Button type="button" aria-pressed>
-            Mỗi người một slot
-          </Button>
-          <Button type="button" variant="outline" disabled>
-            Chung một slot <Badge variant="secondary">Sắp có</Badge>
-          </Button>
+          {MODES.map((one) => (
+            <Button
+              key={one}
+              type="button"
+              variant={one === mode ? "default" : "outline"}
+              aria-pressed={one === mode}
+              onClick={() => setMode(one)}
+            >
+              {MODE_LABELS[one]}
+            </Button>
+          ))}
         </div>
       </section>
 
@@ -174,6 +187,7 @@ export function BoothSetup({ onDone }: { onDone: () => void }) {
             <FrameCard
               key={frame.id}
               frame={frame}
+              mode={mode}
               selected={frame.id === frameId}
               onSelect={() => setFrameId(frame.id)}
             />

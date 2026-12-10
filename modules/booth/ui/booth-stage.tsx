@@ -2,7 +2,8 @@
 
 import * as React from "react";
 import { Badge, cn } from "@/core/ui";
-import { LiveLook } from "@/modules/effects";
+import { findFace, LiveLook, lookForStage } from "@/modules/effects";
+import { GroupStage } from "@/modules/group-slot";
 import {
   CameraPermissionDialog,
   DeviceButtons,
@@ -10,7 +11,7 @@ import {
   ParticipantTile,
   useRoom,
 } from "@/modules/room";
-import { StripView, type StripSlot } from "@/modules/strip";
+import { StripView, type StripDoc, type StripSlot } from "@/modules/strip";
 import { useOverlayUrl } from "@/modules/theme";
 import { useTheme } from "@/modules/theme";
 import { poseOf } from "../logic/poses";
@@ -50,6 +51,12 @@ function Countdown({ stage, bounce }: { stage: Stage; bounce: boolean }) {
       </span>
     </div>
   );
+}
+
+/** In "shared" mode: the slot that this round fills. */
+function sharedSlot(doc: StripDoc, round: number) {
+  const slot = doc.slots.find((one) => one.round === round);
+  return doc.mode === "shared" && slot ? { doc, index: slot.index } : null;
 }
 
 /** The strip so far. */
@@ -95,6 +102,7 @@ export function BoothStage({ snapshot, onRetry, onCancel }: BoothStageProps) {
     userId: self,
   } = useRoom();
   const { stage, session, cameraMissed, retrying } = snapshot;
+  const slot = session && "round" in stage ? sharedSlot(session.doc, stage.round) : null;
   const { theme } = useTheme();
   const people = info.members.filter(
     ({ userId }) => !session || session.memberIds.includes(userId),
@@ -133,7 +141,20 @@ export function BoothStage({ snapshot, onRetry, onCancel }: BoothStageProps) {
 
       <div className="flex flex-col gap-4 lg:flex-row lg:items-start">
         <div className="relative flex-1">
-          <div className="grid grid-cols-2 gap-3">
+          {slot ? (
+            <GroupStage
+              doc={slot.doc}
+              slotIndex={slot.index}
+              people={people.map(({ userId }) => ({
+                userId,
+                video: connection.video(userId),
+                ...lookForStage(presence[userId]?.look),
+              }))}
+              findFace={findFace}
+              className="mx-auto mb-3 max-h-[60dvh] w-auto max-w-full"
+            />
+          ) : null}
+          <div className={cn("grid gap-3", slot ? "grid-cols-4" : "grid-cols-2")}>
             {people.map(({ userId }) => (
               <LiveLook
                 key={userId}
@@ -141,7 +162,7 @@ export function BoothStage({ snapshot, onRetry, onCancel }: BoothStageProps) {
                 video={connection.video(userId)}
                 mirrored={userId === self}
               >
-                <ParticipantTile userId={userId} />
+                <ParticipantTile userId={userId} compact={slot !== null} />
               </LiveLook>
             ))}
           </div>

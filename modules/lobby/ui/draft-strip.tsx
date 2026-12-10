@@ -10,6 +10,7 @@ export function draftSlotLabel(members: readonly RoomMember[]) {
   const names = new Map(members.map(({ userId, name }) => [userId, name]));
   return (slot: StripSlot) => {
     const people = slot.layers.map(({ shot }) => (shot && names.get(shot.userId)) ?? "?");
+    if (people.length > 1) return ["Cả nhóm", `Round ${slot.round}`] as const;
     return [people.join(", "), `Round ${slot.round}`] as const;
   };
 }
@@ -21,6 +22,8 @@ export function DraftStrip({ draft }: { draft: Draft }) {
   const { frame, doc, saving } = draft;
   if (!frame || !doc) return null;
 
+  // With the whole group in each slot there is nothing to swap.
+  const canSwap = isHost && doc.mode === "per-person";
   function pick(index: number) {
     if (saving) return;
     if (picked === null) {
@@ -38,12 +41,12 @@ export function DraftStrip({ draft }: { draft: Draft }) {
         assetUrl={draft.assetUrl}
         slotLabel={draftSlotLabel(info.members)}
         selectedSlot={picked}
-        onSlotClick={isHost ? pick : undefined}
+        onSlotClick={canSwap ? pick : undefined}
         className="h-96 w-auto max-w-full"
       />
       <figcaption className="text-center text-sm text-muted-foreground">
         {frame.name}, {doc.rounds} round.
-        {isHost ? " Bấm hai slot để đổi chỗ." : ""}
+        {canSwap ? " Bấm hai slot để đổi chỗ." : ""}
       </figcaption>
     </figure>
   );

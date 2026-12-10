@@ -5,7 +5,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { Images, LayoutGrid, Pencil } from "lucide-react";
 import { Badge, Button, cn } from "@/core/ui";
-import { LiveLook, LookPicker } from "@/modules/effects";
+import { findFace, LiveLook, LookPicker, NO_LOOK } from "@/modules/effects";
 import {
   CameraPermissionDialog,
   DeviceButtons,
@@ -20,6 +20,7 @@ import { BoothIntro } from "./booth-intro";
 import { useDraft } from "../state/use-draft";
 import { BoothSetup } from "./booth-setup";
 import { DraftStrip } from "./draft-strip";
+import { StageEditor } from "./stage-editor";
 import { PeopleDialog } from "./people-dialog";
 import { StartDialog } from "./start-dialog";
 
@@ -31,14 +32,66 @@ const STATUS_LABELS = {
   gone: "Bạn không còn trong room",
 } as const;
 
+function ReadyButton() {
+  const { status, info, presence, devices, userId, connection, changeLook } = useRoom();
+  const ready = isReady(presence[userId], info.boothVersion);
+
+  /** How large the person is in the picture. Kept as it is until they press READY again. */
+  async function measureFace() {
+    const video = connection.video(userId);
+    const anchor = video && (await findFace(video));
+    const look = connection.getSnapshot().presence[userId]?.look ?? NO_LOOK;
+    if (anchor) changeLook({ ...look, anchor });
+  }
+
+  return (
+    <Button
+      type="button"
+      aria-pressed={ready}
+      // No camera, no shot: such a person cannot be READY.
+      disabled={status !== "connected" || devices.camera !== "on" || !info.frameId}
+      data-slot="ready-toggle"
+      onClick={() => {
+        connection.setReady(!ready);
+        if (!ready) void measureFace();
+      }}
+    >
+      {ready ? "Bỏ READY" : "READY"}
+    </Button>
+  );
+}
+
+/** How the person looks in the photos. */
+function OwnLook() {
+  const { info, presence, userId, changeLook } = useRoom();
+  const { theme } = useTheme();
+  const look = presence[userId]?.look;
+  return (
+    <>
+      <LookPicker look={look} onChange={changeLook} suggested={theme?.manifest} />
+      {info.mode === "shared" ? (
+        <Button
+          type="button"
+          size="sm"
+          className="self-start"
+          variant={look?.alone ? "default" : "outline"}
+          aria-pressed={look?.alone ?? false}
+          onClick={() => changeLook({ ...(look ?? NO_LOOK), alone: !look?.alone })}
+        >
+          Chỉ lấy mình tôi
+        </Button>
+      ) : null}
+    </>
+  );
+}
+
 /** The call, the strip to come, READY, and the host's controls. */
 export function LobbyScreen() {
   const room = useRoom();
   const { status, info, isHost, presence, devices, deviceError, userId, connection } = room;
   const [choosing, setChoosing] = React.useState(false);
   const draft = useDraft();
-  const { theme } = useTheme();
-  const ready = isReady(presence[userId], info.boothVersion);
+  const isShared = info.mode === "shared";
   // On a phone one column each would push READY off the screen.
   const isPair = info.members.length > 1;
   const connected = status === "connected";
@@ -93,6 +146,8 @@ export function LobbyScreen() {
         </p>
       ) : null}
 
+      {isShared && draft.doc ? <StageEditor draft={draft} doc={draft.doc} /> : null}
+
       <div className="flex flex-col gap-4 lg:flex-row lg:items-start">
         <div className={cn("grid flex-1 gap-3 sm:grid-cols-2", isPair && "grid-cols-2")}>
           {info.members.map((member) => (
@@ -107,27 +162,14 @@ export function LobbyScreen() {
           ))}
         </div>
         <aside className="flex flex-col gap-4 lg:w-64">
-          <LookPicker
-            look={presence[userId]?.look}
-            onChange={room.changeLook}
-            suggested={theme?.manifest}
-          />
+          <OwnLook />
           <DraftStrip draft={draft} />
         </aside>
       </div>
 
       <div className="sticky bottom-0 z-20 -mx-4 flex flex-wrap items-center gap-2 border-t border-border bg-background px-4 py-2 sm:static sm:mx-0 sm:border-0 sm:px-0">
         <DeviceButtons status={devices} onToggle={room.toggleDevice} />
-        {/* No camera, no shot: such a person cannot be READY. */}
-        <Button
-          type="button"
-          aria-pressed={ready}
-          disabled={!connected || devices.camera !== "on" || !info.frameId}
-          data-slot="ready-toggle"
-          onClick={() => connection.setReady(!ready)}
-        >
-          {ready ? "Bỏ READY" : "READY"}
-        </Button>
+        <ReadyButton />
         {isHost ? <StartDialog draft={draft} /> : null}
         <Button asChild variant="ghost">
           <Link href={`/room/${info.id}/gallery`}>

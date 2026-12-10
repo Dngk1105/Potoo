@@ -41,7 +41,7 @@ export function keepOnStage(placement: LayerPlacement): LayerPlacement {
 }
 
 /** Height of a face at scale 1, as a share of the slot's short side. */
-const FACE_SIZE = 0.3;
+const FACE_SIZE = 0.25;
 /** The scene's foreground hides this much at the bottom, for people in the back row. */
 const FOREGROUND = 0.12;
 /** A face further away than this is not made any larger: it would be a blur. */

@@ -73,13 +73,21 @@ export function GroupStage({ doc, slotIndex, people, findFace, className }: Grou
     let stopped = false;
     let timer: ReturnType<typeof setTimeout>;
     const cuts = new Map<string, LiveCut>();
+    /** Of people who have not pressed READY yet: measured once, for now. */
+    const measured = new Map<string, FaceBox>();
     const asset = createAssets();
+    const anchorOf = (person: GroupStagePerson) =>
+      person.anchor ?? measured.get(person.userId) ?? null;
 
     async function cutEveryone() {
       for (const person of latest().people) {
-        const needsFace = person.accessories.length > 0;
-        const cut = await cutLive({ ...person, needsFace }, latest().findFace).catch(() => null);
+        const anchor = anchorOf(person);
+        const needsFace = anchor === null || person.accessories.length > 0;
+        const cut = await cutLive({ ...person, anchor, needsFace }, latest().findFace).catch(
+          () => null,
+        );
         if (stopped) return;
+        if (cut?.face && !anchor) measured.set(person.userId, cut.face);
         if (cut) cuts.set(person.userId, cut);
         else cuts.delete(person.userId);
       }
@@ -91,7 +99,7 @@ export function GroupStage({ doc, slotIndex, people, findFace, className }: Grou
         return {
           filter: person?.filter ?? null,
           accessories: person?.accessories ?? [],
-          anchor: person?.anchor ?? null,
+          anchor: person ? anchorOf(person) : null,
           face: cuts.get(userId)?.face ?? null,
         };
       });

@@ -27,6 +27,14 @@ export const ACCESSORIES: readonly Accessory[] = [
   accessory("blush", "Má hồng", 0.12, 1),
 ];
 
+/** A person's look the way modules/group-slot wants it. */
+export const lookForStage = (look: PersonLook = NO_LOOK) => ({
+  filter: filterOf(look.filter),
+  accessories: wearing(look.accessories),
+  anchor: look.anchor ?? null,
+  alone: look.alone ?? false,
+});
+
 export const NO_LOOK: PersonLook = { filter: null, accessories: [] };
 
 export const filterOf = (name: string | null | undefined): StripFilter | null =>

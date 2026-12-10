@@ -1,0 +1,55 @@
+import { expect } from "@playwright/test";
+import { dismissIntro, expectInLobby, gather, startSession, test } from "./helpers";
+
+test("the whole group in each slot: arranged live, cut out on the strip", async ({
+  browser,
+}, testInfo) => {
+  test.setTimeout(180_000);
+  const { host, members, everyone } = await gather(browser, ["an", "binh"], "2 ảnh");
+  const binh = members[0]!;
+
+  await host.getByRole("button", { name: "Đổi booth" }).click();
+  await host.locator('[data-slot="theme-option"]', { hasText: "Mùa đông" }).click();
+  await host.getByRole("button", { name: "Chung một slot" }).click();
+  await host.getByRole("button", { name: "Xong" }).click();
+  await expectInLobby(host);
+  await dismissIntro(binh, "Host vừa đổi booth");
+  for (const page of everyone)
+    await expect(page.locator('[data-slot="group-stage"]').filter({ visible: true })).toBeVisible();
+  await expect(binh.locator('[data-slot="stage-handle"]')).toHaveCount(0);
+
+  const handle = host.getByRole("button", { name: "Chỗ đứng của An" });
+  await handle.focus();
+  const before = await handle.getAttribute("style");
+  await handle.press("ArrowRight");
+  await expect(handle).not.toHaveAttribute("style", before!);
+  await host.getByRole("button", { name: "Đổi cảnh" }).click();
+
+  // The models are downloaded first.
+  const isDrawn = () =>
+    binh
+      .locator('[data-slot="group-stage"]')
+      .filter({ visible: true })
+      .evaluate((element) => {
+        const canvas = element as HTMLCanvasElement;
+        const pixel = canvas.getContext("2d")!.getImageData(10, 10, 1, 1).data;
+        return pixel[3] === 255;
+      });
+  await expect.poll(isDrawn, { timeout: 30_000 }).toBe(true);
+  await host.screenshot({ path: testInfo.outputPath("lobby.png"), fullPage: true });
+
+  await startSession(everyone);
+  await expect(binh.locator('[data-slot="group-stage"]').filter({ visible: true })).toBeVisible();
+  await expect(host.locator('[data-slot="countdown"]')).toBeVisible();
+  await host.screenshot({ path: testInfo.outputPath("booth.png"), fullPage: true });
+  for (const page of everyone) {
+    const result = page.locator('[data-slot="booth-result"]');
+    await expect(result).toBeVisible({ timeout: 60_000 });
+    await expect(result.locator('[data-slot="strip-shot"][href^="blob:"]')).toHaveCount(4, {
+      timeout: 20_000,
+    });
+    // Per slot: the background and the snow in front.
+    await expect(result.locator('[data-slot="strip-scene"]')).toHaveCount(4);
+  }
+  await host.screenshot({ path: testInfo.outputPath("strip.png"), fullPage: true });
+});

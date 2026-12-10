@@ -9,7 +9,7 @@ let segmenter: Promise<Segmenter | null> | null = null;
 const start = (delegate: "GPU" | "CPU") => createSegmenter(delegate).catch(() => null);
 
 /** Downloads the model ahead of time. Null when this device cannot run it. */
-export function warmUpSegmenter(): Promise<Segmenter | null> {
+function warmUpSegmenter(): Promise<Segmenter | null> {
   segmenter ??= start("GPU").then((ready) => ready ?? start("CPU"));
   return segmenter;
 }
