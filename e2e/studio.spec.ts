@@ -15,6 +15,9 @@ const photos = (strip: Locator) =>
     .evaluateAll((items) => items.map((item) => item.getAttribute("href")!.split("?")[0]));
 
 async function addText(page: Page, value: string) {
+  // A draft has only these tools, so no tabs.
+  const tab = studio(page).getByRole("tab", { name: "Chữ, sticker" });
+  if (await tab.isVisible()) await tab.click();
   await studio(page).locator('[data-slot="studio-add-text"]').click();
   await studio(page).getByLabel("Nội dung chữ").fill(value);
 }
