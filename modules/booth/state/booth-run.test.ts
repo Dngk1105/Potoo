@@ -133,3 +133,48 @@ describe("booth-run shoot waits for session (G20)", () => {
     t.stop();
   });
 });
+
+describe("booth-run host retry preserves requestId (G21)", () => {
+  test("reuses the failed startNext requestId on retry instead of burning an attempt", async () => {
+    const issued: StartShot[] = [];
+    let failFirst = true;
+    const run = createBoothRun({
+      sessionId: "ses-1",
+      userId: "me",
+      countdownSeconds: 3,
+      isHost: () => true,
+      fetchSession: async () => makeSession("shared", "me"),
+      fetchShotUrls: async () => ({}),
+      capture: vi.fn(async () => null),
+      send: vi.fn(async () => true),
+      startShot: async (payload) => {
+        issued.push(payload);
+        if (failFirst) {
+          failFirst = false;
+          throw new Error("publish failed after DB write");
+        }
+        // Simulates k407_issue_start_shot idempotent branch: only the same requestId succeeds
+        // during the active countdown window without retry: true.
+        if (!payload.retry && payload.requestId !== issued[0]?.requestId) {
+          throw new Error("CONFLICT");
+        }
+      },
+      onStartShot: () => () => {},
+      onNews: () => () => {},
+      announceShot: () => {},
+      onOver: () => {},
+    });
+    const stop = run.start();
+    // Initial refresh + BETWEEN_MS wait triggers startNext(1).
+    await vi.advanceTimersByTimeAsync(1500);
+    expect(issued).toHaveLength(1);
+    expect(run.getSnapshot().stage).toMatchObject({ kind: "stuck", round: 1 });
+
+    const ok = await run.retry();
+    expect(ok).toBe(true);
+    expect(issued).toHaveLength(2);
+    expect(issued[1]?.requestId).toBe(issued[0]?.requestId);
+    expect(issued[1]?.retry).toBeUndefined();
+    stop();
+  });
+});

@@ -61,6 +61,7 @@ export function createBoothRun(options: BoothRunOptions) {
   let session: LoadedSession | null = null;
   let command: ShotCommand | null = null;
   let failedRound: number | null = null;
+  let failedStart: { round: number; requestId: string } | null = null;
   let starting = false;
   let betweenSince: number | null = null;
   let refreshing: Promise<void> | null = null;
@@ -87,21 +88,26 @@ export function createBoothRun(options: BoothRunOptions) {
     stageOf({ session, command, failedRound, countdownSeconds, now: Date.now() });
 
   // Starting rounds ------------------------------------------------------------------------------
-  const startRound = (round: number, retry: boolean) =>
+  const startRound = (round: number, retry: boolean, requestId = crypto.randomUUID()) =>
     options.startShot({
       sessionId,
-      requestId: crypto.randomUUID(),
+      requestId,
       round,
       delayMs: POSE_MS + countdownSeconds * 1000,
       ...(retry && { retry: true }),
     });
   async function startNext(round: number) {
     starting = true;
+    const requestId = crypto.randomUUID();
     try {
-      await startRound(round, false);
+      await startRound(round, false, requestId);
+      if (failedStart?.round === round) failedStart = null;
     } catch {
       // Already started (this device was reloaded), or no network: retry is the way out.
-      if (command?.round !== round) failedRound = round;
+      if (command?.round !== round) {
+        failedRound = round;
+        failedStart = { round, requestId };
+      }
       void refresh();
     } finally {
       starting = false;
@@ -188,6 +194,7 @@ export function createBoothRun(options: BoothRunOptions) {
     const next = { round: payload.round, attempt, shootAt: Date.now() + payload.delayMs };
     command = next;
     failedRound = null;
+    failedStart = null;
     current.abort();
     current = new AbortController();
     const { signal } = current;
@@ -229,8 +236,10 @@ export function createBoothRun(options: BoothRunOptions) {
       if (stage.kind !== "stuck") return false;
       set({ retrying: true });
       try {
-        // Nobody may have received the command at all; then this does not count as a failed try.
-        await startRound(stage.round, false).catch(() => startRound(stage.round, true));
+        // Reuse the failed requestId so an idempotent reissue does not burn a retry attempt.
+        const savedId = failedStart?.round === stage.round ? failedStart.requestId : undefined;
+        await startRound(stage.round, false, savedId).catch(() => startRound(stage.round, true));
+        failedStart = null;
         return true;
       } catch {
         return false;
