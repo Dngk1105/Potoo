@@ -118,6 +118,10 @@ export function createRoomConnection({
       if (info) {
         // Polling mostly brings the same thing again; that is no reason to render.
         if (JSON.stringify(info) !== JSON.stringify(snapshot.info)) set({ info });
+        if (info.status === "ended") {
+          devices.stopAll();
+          await room.leave();
+        }
         return;
       }
       set({ status: "gone" });
@@ -172,6 +176,8 @@ export function createRoomConnection({
     if (arrived.length > 0 || left)
       set({ online, presence: onlyOnline(snapshot.presence, online) });
     if (arrived.length > 0) sendPresence();
+    // Reconnected or role update with the same people: ask for presence missed while away.
+    else if (!left) sendPresence(true);
     // Names of newcomers, and a possible new host.
     void reload().then(() => {
       const names = snapshot.info.members
@@ -206,6 +212,8 @@ export function createRoomConnection({
       if (device === "camera") {
         elements.setLocal(userId, stream, devices.facing() === "user");
         onTracks();
+        if (!stream && own().readyVersion !== null)
+          setOwnPresence({ ...own(), readyVersion: null });
       }
       // Stopping a published track takes it off LiveKit (core/adapters/real/realtime.ts).
       if (stream) publish(device);

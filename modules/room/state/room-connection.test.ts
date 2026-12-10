@@ -283,6 +283,21 @@ describe("READY", () => {
     t.connection.goTo("lobby");
     expect(ready()).toBe(false);
   });
+  test("is lost when the camera turns off or is unplugged", async () => {
+    await t.connection.startDevice("camera");
+    t.connection.setReady(true);
+    expect(ready()).toBe(true);
+    t.connection.stopDevice("camera");
+    expect(ready()).toBe(false);
+    expect(t.presences().at(-1)?.payload).toMatchObject({ readyVersion: null });
+
+    await t.connection.startDevice("camera");
+    t.connection.setReady(true);
+    expect(ready()).toBe(true);
+    t.tracks.at(-1)?.dispatchEvent(new Event("ended"));
+    expect(ready()).toBe(false);
+    expect(t.presences().at(-1)?.payload).toMatchObject({ readyVersion: null });
+  });
 });
 
 describe("room data", () => {
@@ -300,6 +315,29 @@ describe("room data", () => {
     t.receive("ROOM_CHANGED");
     await settle();
     expect(t.get()).toMatchObject({ status: "connected", info: { id: "room" } });
+  });
+
+  test("ended room: devices off and call left", async () => {
+    await t.connection.startDevice("camera");
+    await t.connection.startDevice("mic");
+    t.server(info({ status: "ended" }));
+    t.people();
+    await settle();
+    expect(t.get()).toMatchObject({
+      info: { status: "ended" },
+      devices: { camera: "off", mic: "off" },
+    });
+    expect(t.tracks[0]?.stop).toHaveBeenCalled();
+    expect(t.tracks[1]?.stop).toHaveBeenCalled();
+    expect(t.room.leave).toHaveBeenCalled();
+  });
+
+  test("re-asks presence when the call reconnects with the same participants", () => {
+    t.people("me", "bo");
+    t.sent.length = 0;
+    // LiveKit Reconnected fires onParticipantsChanged without changing the online set.
+    t.people("me", "bo");
+    expect(t.presences().at(-1)?.payload).toMatchObject({ ask: true });
   });
 
   test("no longer a member: devices off, call left", async () => {
