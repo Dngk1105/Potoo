@@ -5,7 +5,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { Images, LayoutGrid, Pencil } from "lucide-react";
 import { Badge, Button, cn } from "@/core/ui";
-import { findFace, LiveLook, LookPicker, NO_LOOK } from "@/modules/effects";
+import { findFace, LiveLook, LookPicker, NO_LOOK, ServerProcessing } from "@/modules/effects";
 import {
   CameraPermissionDialog,
   DeviceButtons,
@@ -70,6 +70,7 @@ function OwnLook() {
   return (
     <>
       <LookPicker look={look} onChange={changeLook} suggested={theme?.manifest} />
+      <ServerProcessing roomId={info.id} />
       {info.mode === "shared" ? (
         <Button
           type="button"

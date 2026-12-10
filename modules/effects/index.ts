@@ -4,3 +4,4 @@ export { findFace, warmUpFaces } from "./state/find-face";
 export { lookOfShot } from "./state/look-of-shot";
 export { LiveLook, type LiveLookProps } from "./ui/live-look";
 export { LookPicker, type LookPickerProps } from "./ui/look-picker";
+export { ServerProcessing } from "./ui/server-processing";

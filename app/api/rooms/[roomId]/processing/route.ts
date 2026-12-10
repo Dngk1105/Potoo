@@ -6,6 +6,24 @@ const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const error = (status: number, code: string, message: string) =>
   Response.json({ error: { code, message } }, { status, headers: { "Cache-Control": "no-store" } });
 
+/** Whether the feature is on here, and whether the caller has a job running. */
+export async function GET(request: NextRequest, context: { params: Promise<{ roomId: string }> }) {
+  return withRouteAuth(request, async ({ user, createAdminClient }) => {
+    const { roomId } = await context.params;
+    if (!uuid.test(roomId)) return error(400, "INVALID_REQUEST", "Invalid request");
+    const available = workerEnabled();
+    if (!available) return Response.json({ available, enabled: false });
+    const job = await createAdminClient()
+      .from("worker_jobs")
+      .select("id")
+      .eq("room_id", roomId.toLowerCase())
+      .eq("user_id", user.id)
+      .maybeSingle();
+    if (job.error) return error(503, "SERVICE_UNAVAILABLE", "Service unavailable");
+    return Response.json({ available, enabled: job.data !== null });
+  });
+}
+
 /**
  * Asks the worker cluster to process the caller's own camera, or stops it. The caller can only
  * switch their own job; there is no way to name someone else. Off unless the feature flag is set.

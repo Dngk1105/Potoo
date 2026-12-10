@@ -21,7 +21,7 @@ Mỗi việc xong là một commit đã qua `npm run check`, để hết hạn m
 | 4. Hiệu ứng, theme | Opus 5.5 medium | E3, E4, E5 | Xong cả ba (phần máy), chờ Dũng thử |
 | 5. Sửa theo vòng 15 | Sonnet 5.5 medium | Duyệt mặc định bật, gợi ý frame, đổi cam, Chụp tiếp, chụp lần lượt | Chụp lần lượt |
 | 6. Worker Python | Sonnet 5.5 medium | D2, D3, D4 | D2 |
-| 7. Worker phía app, demo | Sonnet 5.5 medium | E6, E9, phần máy của F2, F3, F5, F6 | E6 (server xong, LiveKit xong, còn giao diện) |
+| 7. Worker phía app, demo | Sonnet 5.5 medium | E6, E9, phần máy của F2, F3, F5, F6 | E6 xong phần app (chưa ghép worker thật); còn E9, F2, F3, F5, F6 |
 
 **Luật hạn mức:** không vượt 90%, cả 5 giờ lẫn tuần. Mốc ngừng mở việc mới: làn 7 65%, làn 6 70%, làn 5 75%.
 Mốc dừng hẳn: làn 7 78%, làn 6 80%, làn 5 84%.
@@ -50,7 +50,7 @@ Mốc dừng hẳn: làn 7 78%, làn 6 80%, làn 5 84%.
 | D3 Tách nền trên worker | [ ] | E3 Hiệu ứng | [?] | F3 Chuẩn bị main | [ ] |
 | D4 Hai worker | [ ] | E4 Theme | [?] | F4 Theme đẹp | [ ] |
 | D5 Quyết | [ ] | E5 Mode chung | [?] | F5 Tập demo | [ ] |
-| | | E6 Worker thật | [~] | F6 Đề xuất nhóm | [ ] |
+| | | E6 Worker thật | [?] | F6 Đề xuất nhóm | [ ] |
 | | | E7 Upload frame | [x] | | |
 | | | E8 Trang chủ | [?] | | |
 | | | E9 Trang theo dõi | [ ] | | |
@@ -164,6 +164,7 @@ Mới nhất ở trên. Mỗi dòng: ngày giờ, việc, kết quả kiểm tra
 
 | Lúc | Việc | Kết quả |
 |---|---|---|
+| 2026-12-10 | E6 giao diện: nút "Xử lý ảnh trên server" + popup đồng ý (`modules/effects/ui/server-processing.tsx`, gắn ở `OwnLook` trong lobby), cờ `NEXT_PUBLIC_WORKER_ENABLED`; adapter bỏ worker khỏi `remoteTracks`, thêm `processedTracks()`; sân khấu lobby dùng nửa trên làm hình, nửa dưới làm mặt nạ, đứng im 3 giây thì về đường cũ | test mới: layout 640×720, frozen, media-elements, adapter, webhook, route. Chưa thử với worker thật, chưa thử trên trình duyệt. Booth vẫn dùng cam gốc (không sửa `modules/booth`); "Chỉ lấy mình tôi" chưa áp cho mặt nạ của worker |
 | 2026-12-10 15:15 | E6 server + LiveKit: migration `20261210210000_e6_worker.sql` (máy, việc, claim `skip locked`, hạn 5 giây, trần số việc), `app/api/worker/{claim,jobs/[id]/renew,release}`, `rooms/[roomId]/processing`, `scripts/create-worker-key.mjs`; webhook kiểm `worker:{jobId}` với việc thật, `identities()` bỏ worker, hết người thì xoá việc | `tests/rls/e6-worker.sql` và `e6-worker-race.mjs` qua (hai máy giành một việc: đúng một máy được); 639 test qua, kiểu sạch, eslint sạch trên file đã sửa. `npm run check` đỏ ở lint vì quét `services/effect-worker/.venv314` (của làn 6, cần ignore). Giao thức: `worker-protocol.md` mục "Phía server". Chưa ghép với worker thật |
 | 2026-12-10 | Làn 5, việc 2: frame lệch số người thì dòng báo lỗi có nút "Dùng frame N slot" (frame hợp gần nhất, hơn nhau thì nhiều slot hơn), chỉ host thấy. `nearestValidFrame` ở `modules/strip/logic/frame.ts`, `framesFor` chuyển sang `modules/lobby/logic/frames.ts` | vitest lobby + strip 56 qua; `e2e/lobby.spec.ts` qua (member không thấy nút, host bấm thì strip còn 6 slot) |
 | 2026-12-10 | Làn 5, việc 1: duyệt người vào mặc định bật (`DEFAULT_SETTINGS`); room đã lưu `approveJoins` giữ nguyên; helper e2e `createRoom` bấm "Vào thẳng" trừ khi `approve: true` | vitest room + api/rooms 168 qua; e2e entry, lobby qua. Server (SQL) không đổi: nó đọc giá trị đã lưu |
