@@ -17,9 +17,11 @@ Mỗi lúc tối đa 2 làn. Mỗi việc xong là một commit đã qua `npm ru
 |---|---|---|---|
 | 1. Luồng chính | Opus 5.5 medium | C7, C8, C10, C11, C12 (phần máy) | Xong |
 | 2. Phụ | Sonnet 5.5 medium | C9, E8, D1 (phần máy) | Xong cả ba, chờ Dũng thử máy thật |
-| Sau khi C xong | Chưa mở | E1, E2, E3, E4, E5, E7; D2–D4; E6 | |
+| 3. Studio | Opus 5.5 low | E1, E2, E7, F1 | E1 |
+| 4. Hiệu ứng, theme | Opus 5.5 medium | E3, E4, E5 | E3 |
+| Chưa mở | | D2–D4 rồi E6 (chờ D5) | |
 
-**Luật hạn mức:** trước mỗi việc và giữa việc dài, xem hạn mức 5 giờ. Làn 2 không mở việc mới từ 60%, làn 1 từ 75%.
+**Luật hạn mức:** trước mỗi việc và giữa việc dài, xem hạn mức 5 giờ. Làn 3 không mở việc mới từ 65%, làn 4 từ 75%.
 Hạn mức tuần tới 90% thì cả hai làn dừng.
 
 ## Danh sách
@@ -131,6 +133,7 @@ Mới nhất ở trên. Mỗi dòng: ngày giờ, việc, kết quả kiểm tra
 
 | Lúc | Việc | Kết quả |
 |---|---|---|
+| 2026-12-10 08:50 | Phiên điều phối nghiệm thu chặng C tại `ae1c010` | Tự chạy lại: 12/12 test Playwright qua (4,8 phút), `npm run check` 566 test qua, 3 bỏ qua, lint 0 lỗi 4 cảnh báo |
 | 2026-12-10 | Kiểm cuối chặng C: `next build` và RLS | `next build` qua; 11/12 file test RLS qua. `four-users.sql` báo sai vì database local còn 57 room do e2e tạo (test cần database sạch), không chạy `db:reset` vì phiên khác đang dùng chung |
 | 2026-12-10 | C12 phần máy: 7/8 kịch bản có test, kịch bản điện thoại mới thử bằng cửa sổ cỡ điện thoại | 12 test e2e qua (`late-joiner`, `phone` mới thêm): người thứ tư vào giữa lúc chụp không làm hỏng round, không xem được strip; các màn không tràn ngang ở cỡ Pixel 7. Chưa thử điện thoại thật |
 | 2026-12-10 | C11: xoá màn room cũ, mock realtime, `REALTIME_ADAPTER`, gói tin `READY`; gallery của room dùng bản C9 | 10 test e2e qua sau khi xoá màn cũ; `npm run check` qua. `knip` không còn file thừa trong `modules/room`, `lobby`, `booth`, `strip` |
