@@ -16,7 +16,9 @@ export function roundCount(slotCount: number, memberCount: number, mode: StripMo
       `Frame of ${slotCount} slots does not fit ${memberCount} people (${mode})`,
     );
   }
-  return mode === "shared" ? slotCount : slotCount / memberCount;
+  if (mode === "per-person") return slotCount / memberCount;
+  // "shared" and "turns" have a round for every slot.
+  return slotCount;
 }
 
 /** Frames from `slotCounts` that stay valid for the current room size. */

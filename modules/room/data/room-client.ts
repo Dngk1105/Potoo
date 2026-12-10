@@ -74,7 +74,7 @@ export const roomClient = {
     change: {
       frameId?: string;
       themeId?: string | null;
-      mode?: "per-person" | "shared";
+      mode?: "per-person" | "turns" | "shared";
       name?: string;
       stripDraft?: StripDoc;
     },

@@ -23,6 +23,7 @@ function createRun(connection: RoomConnection, sessionId: string, userId: string
   const room = () => connection.getSnapshot().info;
   return createBoothRun({
     sessionId,
+    userId,
     countdownSeconds: room().settings.countdownSeconds,
     isHost: () => room().hostId === userId,
     fetchSession: () => fetchSession(client, sessionId),

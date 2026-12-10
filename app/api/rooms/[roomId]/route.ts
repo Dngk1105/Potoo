@@ -32,7 +32,7 @@ export async function PATCH(
           !["locked", "frameId", "settings", "name", "mode", "stripDraft", "themeId"].includes(key),
       ) ||
       ("name" in body && typeof body.name !== "string") ||
-      ("mode" in body && body.mode !== "per-person" && body.mode !== "shared") ||
+      ("mode" in body && !["per-person", "turns", "shared"].includes(String(body.mode))) ||
       ("locked" in body && typeof body.locked !== "boolean") ||
       ("frameId" in body && body.frameId !== null && !uuid(body.frameId)) ||
       ("themeId" in body && body.themeId !== null && !uuid(body.themeId)) ||

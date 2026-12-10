@@ -2,7 +2,7 @@
 
 import * as React from "react";
 import { roomClient, useRoom } from "@/modules/room";
-import { fitDraft, swapSlots, type StripDoc } from "@/modules/strip";
+import { fitDraft, swapSlots, swapTurns, type StripDoc } from "@/modules/strip";
 import { overlayUrlIn, useFrames, useTheme, withTheme, type Frame } from "@/modules/theme";
 import { toast } from "@/core/ui";
 
@@ -61,7 +61,7 @@ export function useDraft(): Draft {
     assetUrl: overlayUrlIn(frames),
     put,
     swap: async (a, b) => {
-      if (doc && a !== b) await put(swapSlots(doc, a, b));
+      if (doc && a !== b) await put((doc.mode === "turns" ? swapTurns : swapSlots)(doc, a, b));
     },
     save: async () => {
       if (!doc) return false;

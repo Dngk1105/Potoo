@@ -6,7 +6,9 @@ export {
   isPerPersonPlanValid,
   missingInRound,
   missingShots,
+  shootersOfRound,
   swapSlots,
+  swapTurns,
 } from "./logic/doc";
 export { applyEdit, type StripEdit } from "./logic/edit";
 export { buildRenderPlan } from "./logic/render";

@@ -84,7 +84,7 @@ export function StripEditor({ editor, title, actions, tools, ...view }: StripEdi
             }}
             className="h-[60dvh] w-auto max-w-full"
           />
-          {doc.mode === "per-person" ? (
+          {doc.mode !== "shared" ? (
             <figcaption className="text-sm text-muted-foreground">
               Bấm hai slot để đổi chỗ.
             </figcaption>

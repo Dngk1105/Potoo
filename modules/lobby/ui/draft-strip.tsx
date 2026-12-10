@@ -23,7 +23,7 @@ export function DraftStrip({ draft }: { draft: Draft }) {
   if (!frame || !doc) return null;
 
   // With the whole group in each slot there is nothing to swap.
-  const canSwap = isHost && doc.mode === "per-person";
+  const canSwap = isHost && doc.mode !== "shared";
   function pick(index: number) {
     if (saving) return;
     if (picked === null) {

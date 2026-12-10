@@ -16,6 +16,11 @@ import {
 } from "@/modules/theme";
 
 const MODES: readonly StripMode[] = ["per-person", "shared"];
+/** Of "Mỗi người một slot": all at once, or one person at a time in the order of the slots. */
+const SHOOT_WAYS: readonly { mode: StripMode; label: string }[] = [
+  { mode: "per-person", label: "Cùng lúc" },
+  { mode: "turns", label: "Lần lượt" },
+];
 
 /** How many people a frame suits, e.g. "1, 2, 4 người". */
 function suits(slotCount: number, mode: StripMode): string {
@@ -119,19 +124,41 @@ export function BoothSetup({ onDone }: { onDone: () => void }) {
       <section className="flex flex-col gap-2">
         <h2 className="text-sm font-medium">Kiểu chụp</h2>
         <div className="flex flex-wrap gap-2">
-          {MODES.map((one) => (
-            <Button
-              key={one}
-              type="button"
-              variant={one === mode ? "default" : "outline"}
-              aria-pressed={one === mode}
-              onClick={() => setMode(one)}
-            >
-              {MODE_LABELS[one]}
-            </Button>
-          ))}
+          {MODES.map((one) => {
+            const picked = (one === "shared") === (mode === "shared");
+            return (
+              <Button
+                key={one}
+                type="button"
+                variant={picked ? "default" : "outline"}
+                aria-pressed={picked}
+                onClick={() => setMode(picked ? mode : one)}
+              >
+                {MODE_LABELS[one]}
+              </Button>
+            );
+          })}
         </div>
       </section>
+
+      {mode === "shared" ? null : (
+        <section className="flex flex-col gap-2" data-slot="shoot-way">
+          <h2 className="text-sm font-medium">Cách chụp</h2>
+          <div className="flex flex-wrap gap-2">
+            {SHOOT_WAYS.map(({ mode: one, label }) => (
+              <Button
+                key={one}
+                type="button"
+                variant={one === mode ? "default" : "outline"}
+                aria-pressed={one === mode}
+                onClick={() => setMode(one)}
+              >
+                {label}
+              </Button>
+            ))}
+          </div>
+        </section>
+      )}
 
       {themes?.length ? (
         <section className="flex flex-col gap-2">

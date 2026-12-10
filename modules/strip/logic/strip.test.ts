@@ -11,7 +11,9 @@ import {
   missingShots,
   nearestValidFrame,
   roundCount,
+  shootersOfRound,
   swapSlots,
+  swapTurns,
   validFrames,
 } from "../index";
 
@@ -241,5 +243,47 @@ describe("fitDraft", () => {
     expect(fitDraft(null, frameOf(4), people(2), "per-person")).toEqual(
       createDraft(frameOf(4), people(2)),
     );
+  });
+});
+
+describe("turns mode", () => {
+  const draft = () => createDraft(frameOf(4), people(2), "turns");
+
+  test("the frame must still share out evenly, with a round for every slot", () => {
+    expect(isFrameValid(4, 2, "turns")).toBe(true);
+    expect(isFrameValid(6, 4, "turns")).toBe(false);
+    expect(roundCount(4, 2, "turns")).toBe(4);
+  });
+
+  test("slot i is shot in round i + 1 by member i % n, one person per round", () => {
+    const doc = draft();
+    expect(doc.rounds).toBe(4);
+    expect(doc.slots.map(({ round }) => round)).toEqual([1, 2, 3, 4]);
+    expect([1, 2, 3, 4].map((round) => shootersOfRound(doc, round))).toEqual([
+      ["a"],
+      ["b"],
+      ["a"],
+      ["b"],
+    ]);
+    expect(isPerPersonPlanValid(doc)).toBe(true);
+  });
+
+  test("a swap trades the people and keeps the order of the turns", () => {
+    const swapped = swapTurns(draft(), 0, 1);
+    expect(swapped.mode).toBe("turns");
+    expect(swapped.slots.map(({ round }) => round)).toEqual([1, 2, 3, 4]);
+    expect([1, 2, 3, 4].map((round) => shootersOfRound(swapped, round))).toEqual([
+      ["b"],
+      ["a"],
+      ["a"],
+      ["b"],
+    ]);
+    expect(swapped.slots[0]?.layers[0]?.shot).toEqual({ userId: "b", round: 1 });
+    expect(isPerPersonPlanValid(swapped)).toBe(true);
+  });
+
+  test("in per-person mode everybody shoots in every round", () => {
+    const doc = createDraft(frameOf(4), people(2), "per-person");
+    expect(shootersOfRound(doc, 1)).toEqual(["a", "b"]);
   });
 });

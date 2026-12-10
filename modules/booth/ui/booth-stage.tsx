@@ -11,7 +11,7 @@ import {
   ParticipantTile,
   useRoom,
 } from "@/modules/room";
-import { StripView, type StripDoc, type StripSlot } from "@/modules/strip";
+import { shootersOfRound, StripView, type StripDoc, type StripSlot } from "@/modules/strip";
 import { useOverlayUrl } from "@/modules/theme";
 import { useTheme } from "@/modules/theme";
 import { poseOf } from "../logic/poses";
@@ -105,6 +105,12 @@ export function BoothStage({ snapshot, onRetry, onCancel }: BoothStageProps) {
   const { stage, session, cameraMissed, retrying } = snapshot;
   const slot = session && "round" in stage ? sharedSlot(session.doc, stage.round) : null;
   const { theme } = useTheme();
+  // "turns": one person takes the round, and everybody sees who.
+  const turn =
+    session && "round" in stage && session.doc.mode === "turns"
+      ? (shootersOfRound(session.doc, stage.round)[0] ?? null)
+      : null;
+  const turnName = info.members.find(({ userId }) => userId === turn)?.name ?? null;
   const people = info.members.filter(
     ({ userId }) => !session || session.memberIds.includes(userId),
   );
@@ -122,6 +128,11 @@ export function BoothStage({ snapshot, onRetry, onCancel }: BoothStageProps) {
         {session && "round" in stage ? (
           <Badge variant="secondary">
             Round {stage.round}/{session.rounds}
+          </Badge>
+        ) : null}
+        {turnName ? (
+          <Badge data-slot="turn-of" variant="default">
+            Tới lượt {turnName}
           </Badge>
         ) : null}
       </div>
@@ -157,14 +168,22 @@ export function BoothStage({ snapshot, onRetry, onCancel }: BoothStageProps) {
           ) : null}
           <div className={cn("grid gap-3", slot ? "grid-cols-4" : "grid-cols-2")}>
             {people.map(({ userId }) => (
-              <LiveLook
+              <div
                 key={userId}
-                look={presence[userId]?.look}
-                video={connection.video(userId)}
-                mirrored={userId === self && camera.facing === "user"}
+                data-turn={turn === null ? undefined : userId === turn}
+                className={cn(
+                  "rounded-lg",
+                  turn !== null && (userId === turn ? "ring-4 ring-primary" : "opacity-50"),
+                )}
               >
-                <ParticipantTile userId={userId} compact={slot !== null} />
-              </LiveLook>
+                <LiveLook
+                  look={presence[userId]?.look}
+                  video={connection.video(userId)}
+                  mirrored={userId === self && camera.facing === "user"}
+                >
+                  <ParticipantTile userId={userId} compact={slot !== null} />
+                </LiveLook>
+              </div>
             ))}
           </div>
           <Countdown stage={stage} bounce={theme?.manifest.countdown === "bounce"} />

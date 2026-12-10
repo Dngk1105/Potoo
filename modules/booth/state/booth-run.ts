@@ -1,5 +1,5 @@
 import type { RoomEventPayloads, Unsubscribe } from "@/core/contracts";
-import { shotKey, type ShotLook } from "@/modules/strip";
+import { shootersOfRound, shotKey, type ShotLook } from "@/modules/strip";
 import { maskPath, type LoadedSession } from "../data/session";
 import { BETWEEN_MS, POSE_MS, stageOf, type ShotCommand, type Stage } from "../logic/stage";
 
@@ -26,6 +26,8 @@ export type CapturedShot = {
 
 export type BoothRunOptions = {
   sessionId: string;
+  /** This device's person. */
+  userId: string;
   countdownSeconds: number;
   isHost: () => boolean;
   fetchSession: () => Promise<LoadedSession>;
@@ -165,6 +167,8 @@ export function createBoothRun(options: BoothRunOptions) {
 
   // Taking the photo -----------------------------------------------------------------------------
   async function shoot({ round, attempt }: ShotCommand, signal: AbortSignal) {
+    // In "turns" the others only watch; the round waits for one shot.
+    if (session && !shootersOfRound(session.doc, round).includes(options.userId)) return;
     const shot = await options.capture(session?.doc.mode === "shared");
     if (signal.aborted) return;
     set({ cameraMissed: shot === null });

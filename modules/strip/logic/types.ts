@@ -2,8 +2,12 @@ import type { FrameManifest } from "@/core/contracts";
 
 export const MAX_ROOM_MEMBERS = 4;
 
-/** "per-person": each slot holds one shot of one person. "shared": one slot holds the whole group. */
-export type StripMode = "per-person" | "shared";
+/**
+ * "per-person": each slot holds one shot of one person, everyone shooting in every round.
+ * "turns": the same, but each round one person shoots one slot, in the order of the slots.
+ * "shared": one slot holds the whole group.
+ */
+export type StripMode = "per-person" | "turns" | "shared";
 
 /** Which shot fills a slot: the person who took it, in which round. */
 export type ShotRef = {

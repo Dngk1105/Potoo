@@ -14,6 +14,7 @@ import { FrameThumbnail, useFrames, useTheme } from "@/modules/theme";
 
 export const MODE_LABELS = {
   "per-person": "Mỗi người một slot",
+  turns: "Mỗi người một slot, chụp lần lượt",
   shared: "Chung một slot",
 } as const;
 

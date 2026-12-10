@@ -29,6 +29,23 @@ export function planShots(slotCount: number, members: readonly string[]): ShotRe
   }));
 }
 
+/** "turns": slot i belongs to member `i % n`, in round i + 1, so the slots go in order. */
+function planTurns(slotCount: number, members: readonly string[]): ShotRef[] {
+  return Array.from({ length: slotCount }, (_, index) => ({
+    userId: members[index % members.length]!,
+    round: index + 1,
+  }));
+}
+
+function ownSlots(shots: readonly ShotRef[]): StripSlot[] {
+  return shots.map((shot, index) => ({
+    index,
+    round: shot.round,
+    scene: null,
+    layers: [newLayer(layerId(index, 0), shot, {})],
+  }));
+}
+
 /** Empty strip for the lobby preview: every slot is planned but has no shot yet. */
 export function createDraft(
   frame: FrameManifest,
@@ -37,26 +54,7 @@ export function createDraft(
 ): StripDoc {
   const slotCount = frame.slots.length;
   const rounds = roundCount(slotCount, members.length, mode);
-  const slots: StripSlot[] =
-    mode === "per-person"
-      ? planShots(slotCount, members).map((shot, index) => ({
-          index,
-          round: shot.round,
-          scene: null,
-          layers: [newLayer(layerId(index, 0), shot, {})],
-        }))
-      : frame.slots.map((_, index) => ({
-          index,
-          round: index + 1,
-          scene: null,
-          layers: members.map((userId, layer) =>
-            newLayer(
-              layerId(index, layer),
-              { userId, round: index + 1 },
-              { ...spotsFor(members.length)[layer], mirrored: true },
-            ),
-          ),
-        }));
+  const slots: StripSlot[] = slotsFor(mode, frame, members);
   return { version: 1, mode, frame, members: [...members], rounds, slots, decor: [] };
 }
 
@@ -86,13 +84,35 @@ export function fitDraft(
   };
 }
 
+function slotsFor(
+  mode: StripDoc["mode"],
+  frame: FrameManifest,
+  members: readonly string[],
+): StripSlot[] {
+  if (mode === "per-person") return ownSlots(planShots(frame.slots.length, members));
+  if (mode === "turns") return ownSlots(planTurns(frame.slots.length, members));
+  return frame.slots.map((_, index) => ({
+    index,
+    round: index + 1,
+    scene: null,
+    layers: members.map((userId, layer) =>
+      newLayer(
+        layerId(index, layer),
+        { userId, round: index + 1 },
+        { ...spotsFor(members.length)[layer], mirrored: true },
+      ),
+    ),
+  }));
+}
+
 /** Swaps what fills two slots; layers keep their id, filter and accessories. Returns a new doc. */
 export function swapSlots(doc: StripDoc, a: number, b: number): StripDoc {
   if (a === b) return doc;
   const slotA = doc.slots.find((slot) => slot.index === a);
   const slotB = doc.slots.find((slot) => slot.index === b);
   if (!slotA || !slotB) throw new RangeError(`Unknown slot ${a} or ${b}`);
-  if (doc.mode !== "per-person") throw new Error("Slots can only be swapped in per-person mode");
+  if (doc.mode === "shared")
+    throw new Error("Slots can only be swapped when each holds one person");
   const fill = (slot: StripSlot, from: StripSlot): StripSlot => ({
     ...slot,
     round: from.round,
@@ -105,6 +125,26 @@ export function swapSlots(doc: StripDoc, a: number, b: number): StripDoc {
       if (slot === slotB) return fill(slot, slotA);
       return slot;
     }),
+  };
+}
+
+/**
+ * `swapSlots` for a draft in "turns" mode. The round belongs to the place in the strip (the slots
+ * are shot in order), so only the people trade.
+ */
+export function swapTurns(doc: StripDoc, a: number, b: number): StripDoc {
+  const swapped = swapSlots({ ...doc, mode: "per-person" }, a, b);
+  return {
+    ...swapped,
+    mode: doc.mode,
+    slots: swapped.slots.map((slot) => ({
+      ...slot,
+      round: slot.index + 1,
+      layers: slot.layers.map((layer) => ({
+        ...layer,
+        shot: layer.shot && { ...layer.shot, round: slot.index + 1 },
+      })),
+    })),
   };
 }
 
@@ -137,7 +177,7 @@ export function missingInRound(
 
 /** True when each (round, member) pair is used exactly once: the invariant swaps must keep. */
 export function isPerPersonPlanValid(doc: StripDoc): boolean {
-  if (doc.mode !== "per-person") return true;
+  if (doc.mode === "shared") return true;
   const seen = new Set<string>();
   for (const slot of doc.slots) {
     const shot = slot.layers[0]?.shot;
@@ -146,5 +186,13 @@ export function isPerPersonPlanValid(doc: StripDoc): boolean {
     if (seen.has(key) || !doc.members.includes(shot.userId)) return false;
     seen.add(key);
   }
-  return seen.size === doc.members.length * doc.rounds;
+  return seen.size === (doc.mode === "turns" ? doc.slots.length : doc.members.length * doc.rounds);
+}
+
+/** Who takes a shot in `round`: everybody in "per-person", one person in "turns". */
+export function shootersOfRound(doc: StripDoc, round: number): string[] {
+  const shooters = doc.slots.flatMap(({ layers }) =>
+    layers.flatMap(({ shot }) => (shot?.round === round ? [shot.userId] : [])),
+  );
+  return [...new Set(shooters)];
 }

@@ -19,7 +19,7 @@ Mỗi việc xong là một commit đã qua `npm run check`, để hết hạn m
 | 2. Phụ | Sonnet 5.5 medium | C9, E8, D1 (phần máy) | Xong cả ba, chờ Dũng thử máy thật |
 | 3. Studio | Opus 5.5 low | E1, E2, E7, F1 | Xong cả bốn (phần máy) |
 | 4. Hiệu ứng, theme | Opus 5.5 medium | E3, E4, E5 | Xong cả ba (phần máy), chờ Dũng thử |
-| 5. Sửa theo vòng 15 | Sonnet 5.5 medium | Duyệt mặc định bật, gợi ý frame, đổi cam, Chụp tiếp, chụp lần lượt | Chụp lần lượt |
+| 5. Sửa theo vòng 15 | Sonnet 5.5 medium | Duyệt mặc định bật, gợi ý frame, đổi cam, Chụp tiếp, chụp lần lượt | Xong năm việc, còn chạy toàn bộ kiểm |
 | 6. Worker Python | Sonnet 5.5 medium | D2, D3, D4 | Xong phần CPU, local; thiếu GPU, Docker, API thật (xem `cluster-test.md`) |
 | 7. Worker phía app, demo | Sonnet 5.5 medium | E6, E9, phần máy của F2, F3, F5, F6 | E6 xong phần app (chưa ghép worker thật); còn E9, F2, F3, F5, F6 |
 
@@ -81,6 +81,7 @@ Chi tiết chưa chốt mà AI tự chọn. Dũng thấy sai thì sửa.
 | Ngày | Việc | Chọn gì, vì sao |
 |---|---|---|
 | 2026-12-10 | E6 | Máy lấy việc theo cờ `NEXT_PUBLIC_WORKER_ENABLED=1` (mặc định tắt) và trần `WORKER_MAX_JOBS` (mặc định 8); `accessories` trả `[]` vì máy xem tự vẽ accessory. Server giữ số việc của máy theo `capacity` ở `claim`, không dùng `running` |
+| 2026-12-10 | Chụp lần lượt | **Thiết kế:** thêm giá trị thứ ba `turns` vào `rooms.mode`, `sessions.mode`, `StripMode` thay vì cột riêng (ít chỗ phải sửa hơn). Frame vẫn phải chia đều cho số người. Slot i do thành viên i % n chụp ở round i + 1; host đổi chỗ thì chỉ đổi người, thứ tự lượt theo slot. Round hoàn tất khi có shot của người đó; chụp lại, huỷ khi có người rời, người vào giữa chừng giữ nguyên luật cũ. Studio vẫn đổi chỗ slot của strip đã xong như per-person. Chưa làm: mode lần lượt không có luật riêng cho chụp lại ở máy người không tới lượt (host vẫn bấm chụp lại như cũ) |
 | 2026-12-10 | Chụp tiếp | Người bấm "Chụp tiếp" rồi một người khác mất kết nối thì group chờ tới khi người đó về hoặc bị loại sau 20 giây; host thấy tên người còn thiếu. Cancelled session chỉ có "Về lobby" | 
 | 2026-12-10 | Đổi cam | Máy tính có hai webcam cũng thấy nút Đổi cam nhưng thường không đổi được (cả hai đều `user`), khi đó báo lỗi và giữ cam cũ. Mode chung một slot soi gương ảnh trong strip theo `placement.mirrored`, chưa tính tới cam sau: ảnh cam sau trong strip chung có thể bị lật |
 | 2026-12-10 | E5 | Mặt nạ lưu cạnh shot (`{user}.mask.png`), strip dùng mặt nạ để cắt. Máy không chạy được bộ cắt nền thì dùng hình bầu dục quanh đầu và vai, thay cho "bóng người" ở bậc 3 |
