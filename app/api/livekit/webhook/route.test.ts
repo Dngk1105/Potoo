@@ -150,13 +150,22 @@ describe("LiveKit webhook route", () => {
     expect(absent).not.toHaveBeenCalled();
   });
 
-  it("switches the jobs off when a person leaves and nobody is left", async () => {
+  it("waits 20 seconds before switching jobs off when a person leaves (G17)", async () => {
     verify.mockResolvedValue({
       event: "participant_left",
       room: { name: id },
       participant: { identity: id },
     });
     expect((await POST(request())).status).toBe(200);
+    expect(dropJobs).not.toHaveBeenCalled();
+
+    vi.useFakeTimers();
+    const later = after.mock.calls[0]![0]();
+    await vi.advanceTimersByTimeAsync(19_000);
+    expect(dropJobs).not.toHaveBeenCalled();
+    await vi.advanceTimersByTimeAsync(1000);
+    await later;
+    vi.useRealTimers();
     expect(dropJobs).toHaveBeenCalledWith(expect.anything(), expect.anything(), id);
   });
 });

@@ -73,15 +73,15 @@ export async function POST(request: Request) {
     if (isWorker) return await handleWorker(db, liveKit, event.event, { roomId, identity });
     // On joining too: that finds people whose leaving went unseen while the room was empty.
     const absentBefore = await absentMembers(db, liveKit, roomId);
-    if (absentBefore.length > 0)
+    const isLeft = event.event === "participant_left";
+    if (absentBefore.length > 0 || isLeft)
       after(async () => {
         await new Promise((resolve) => setTimeout(resolve, GRACE_MS));
-        await dropAbsent(db, liveKit, { roomId, absentBefore });
+        if (absentBefore.length > 0) await dropAbsent(db, liveKit, { roomId, absentBefore });
+        // Wait the same 20s grace before dropping jobs so a quick F5 keeps the worker alive (G17).
+        if (isLeft) await dropJobsIfEmpty(db, liveKit, roomId);
       });
-    if (event.event === "participant_left") {
-      await dropJobsIfEmpty(db, liveKit, roomId);
-      return Response.json({ ok: true });
-    }
+    if (isLeft) return Response.json({ ok: true });
     const result = await reconcileJoined(db, liveKit, {
       roomId,
       userId,

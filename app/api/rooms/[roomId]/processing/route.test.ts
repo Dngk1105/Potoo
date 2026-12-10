@@ -1,8 +1,11 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { NextRequest } from "next/server";
 
-const { rpc } = vi.hoisted(() => ({ rpc: vi.fn() }));
+const { rpc, remove } = vi.hoisted(() => ({ rpc: vi.fn(), remove: vi.fn() }));
 vi.mock("server-only", () => ({}));
+vi.mock("../../../livekit-server", () => ({
+  liveKitRoomService: () => ({ remove }),
+}));
 vi.mock("../../../route-auth", () => ({
   withRouteAuth: (
     _request: unknown,
@@ -46,6 +49,12 @@ describe("POST /api/rooms/{roomId}/processing", () => {
     vi.stubEnv("NEXT_PUBLIC_WORKER_ENABLED", "");
     expect((await call({ enabled: true })).status).toBe(409);
     expect((await call({ enabled: false })).status).toBe(200);
+  });
+
+  it("removes worker:{jobId} from LiveKit when switched off (G6)", async () => {
+    rpc.mockResolvedValue({ data: { code: "OK", jobId: "job-9" }, error: null });
+    expect((await call({ enabled: false })).status).toBe(200);
+    expect(remove).toHaveBeenCalledWith(roomId, "worker:job-9");
   });
 
   it("maps the database answers", async () => {

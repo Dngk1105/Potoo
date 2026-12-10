@@ -1,4 +1,4 @@
-import { authenticateWorker, workerError } from "../../../../worker-machine";
+import { authenticateWorker, workerEnabled, workerError } from "../../../../worker-machine";
 
 const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
@@ -7,6 +7,7 @@ export async function POST(request: Request, context: { params: Promise<{ id: st
   if (!auth.ok) return auth.response;
   const { id } = await context.params;
   if (!uuid.test(id)) return workerError(400, "INVALID_REQUEST", "Invalid request");
+  if (!workerEnabled()) return workerError(410, "GONE", "Worker disabled");
   try {
     const renewed = await auth.db.rpc("k408_worker_renew", {
       p_machine: auth.machineId,

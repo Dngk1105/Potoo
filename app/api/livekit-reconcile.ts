@@ -194,6 +194,13 @@ export async function dropJobsIfEmpty(
   roomId: string,
 ): Promise<void> {
   if ((await liveKit.identities(roomId)).length > 0) return;
-  const { error } = await db.from("worker_jobs").delete().eq("room_id", roomId.toLowerCase());
+  const { data, error } = await db
+    .from("worker_jobs")
+    .delete()
+    .eq("room_id", roomId.toLowerCase())
+    .select("id");
   if (error) throw error;
+  for (const row of (data ?? []) as { id: string }[]) {
+    await liveKit.remove(roomId, `${WORKER_IDENTITY_PREFIX}${row.id}`);
+  }
 }

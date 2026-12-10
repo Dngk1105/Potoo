@@ -3,6 +3,7 @@ import {
   WORKER_IDLE_RETRY_SECONDS,
   WORKER_PROTOCOL_VERSION,
   authenticateWorker,
+  workerEnabled,
   workerError,
 } from "../../worker-machine";
 
@@ -25,12 +26,13 @@ export async function POST(request: Request) {
   if (body.version < WORKER_PROTOCOL_VERSION) {
     return workerError(426, "UPGRADE_REQUIRED", "Worker version too old");
   }
-  const config = liveKitConfig();
-  if (!config) return workerError(503, "SERVICE_UNAVAILABLE", "Unavailable");
   const idle = new Response(null, {
     status: 204,
     headers: { "Retry-After": String(WORKER_IDLE_RETRY_SECONDS), "Cache-Control": "no-store" },
   });
+  if (!workerEnabled()) return idle;
+  const config = liveKitConfig();
+  if (!config) return workerError(503, "SERVICE_UNAVAILABLE", "Unavailable");
   try {
     const claimed = await auth.db.rpc("k408_worker_claim", {
       p_machine: auth.machineId,

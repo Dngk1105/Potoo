@@ -65,13 +65,13 @@ function ReadyButton() {
 
 /** How the person looks in the photos. */
 function OwnLook() {
-  const { info, presence, userId, changeLook } = useRoom();
+  const { status, info, presence, userId, changeLook } = useRoom();
   const { theme } = useTheme();
   const look = presence[userId]?.look;
   return (
     <>
       <LookPicker look={look} onChange={changeLook} suggested={theme?.manifest} />
-      <ServerProcessing roomId={info.id} />
+      <ServerProcessing roomId={info.id} connected={status === "connected"} />
       {info.mode === "shared" ? (
         <Button
           type="button"

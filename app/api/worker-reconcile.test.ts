@@ -10,7 +10,7 @@ const identity = `worker:${jobId}`;
 
 type Job = { room_id: string; machine_id: string | null; lease_expires_at: string | null } | null;
 
-function fakeDb(job: Job) {
+function fakeDb(job: Job, deletedRows: { id: string }[] = [{ id: jobId }]) {
   const deleted = vi.fn();
   const from = (table: string) => {
     const query = {
@@ -18,9 +18,13 @@ function fakeDb(job: Job) {
       eq: () => query,
       maybeSingle: async () => ({ data: table === "worker_jobs" ? job : null, error: null }),
       delete: () => ({
-        eq: async (column: string, value: string) => {
+        eq: (column: string, value: string) => {
           deleted(table, column, value);
-          return { error: null };
+          return {
+            select: async () => ({ data: deletedRows, error: null }),
+            then: (resolve: (value: { error: null }) => unknown) =>
+              Promise.resolve({ error: null }).then(resolve),
+          };
         },
       }),
     };
@@ -69,11 +73,12 @@ describe("reconcileWorkerJoined", () => {
 });
 
 describe("dropJobsIfEmpty", () => {
-  it("switches off the room's jobs when no person is left", async () => {
+  it("switches off the room's jobs and removes workers from LiveKit when no person is left (G6)", async () => {
     liveKit.identities.mockResolvedValue([]);
     const { db, deleted } = fakeDb(null);
     await dropJobsIfEmpty(db, liveKit, roomId);
     expect(deleted).toHaveBeenCalledWith("worker_jobs", "room_id", roomId);
+    expect(liveKit.remove).toHaveBeenCalledWith(roomId, `worker:${jobId}`);
   });
 
   it("leaves the jobs while somebody is connected", async () => {

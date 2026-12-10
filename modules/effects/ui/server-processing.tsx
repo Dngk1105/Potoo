@@ -25,20 +25,26 @@ async function setProcessing(roomId: string, enabled: boolean): Promise<boolean>
 }
 
 /** The person's own switch: let a machine of the cluster cut them out of their video. */
-export function ServerProcessing({ roomId }: { roomId: string }) {
+export function ServerProcessing({
+  roomId,
+  connected = true,
+}: {
+  roomId: string;
+  connected?: boolean;
+}) {
   const [on, setOn] = React.useState(false);
   const [asking, setAsking] = React.useState(false);
   const [problem, setProblem] = React.useState(false);
 
   React.useEffect(() => {
-    if (!FEATURE_ON) return;
+    if (!FEATURE_ON || !connected) return;
     const abort = new AbortController();
     fetch(`/api/rooms/${roomId}/processing`, { signal: abort.signal })
       .then((response) => (response.ok ? response.json() : null))
       .then((state: { enabled?: boolean } | null) => setOn(state?.enabled === true))
       .catch(() => {});
     return () => abort.abort();
-  }, [roomId]);
+  }, [roomId, connected]);
 
   if (!FEATURE_ON) return null;
 

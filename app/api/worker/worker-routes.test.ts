@@ -33,6 +33,7 @@ const post = (url: string, body: unknown, key: string | null = "wk_test") =>
 const params = { params: Promise.resolve({ id: jobId }) };
 
 beforeEach(() => {
+  vi.stubEnv("NEXT_PUBLIC_WORKER_ENABLED", "1");
   vi.stubEnv("NEXT_PUBLIC_SUPABASE_URL", "https://db.example.test");
   vi.stubEnv("SUPABASE_SECRET_KEY", "sb_secret_test");
   vi.stubEnv("NEXT_PUBLIC_LIVEKIT_URL", "wss://lk.example.test");
@@ -60,6 +61,14 @@ describe("POST /api/worker/claim", () => {
     expect((await ask({ version: 0, capacity: 1, running: [] })).status).toBe(426);
     expect((await ask({ version: 1, capacity: -1, running: [] })).status).toBe(400);
     expect((await ask("nope")).status).toBe(400);
+  });
+
+  it("answers 204 and skips claiming when NEXT_PUBLIC_WORKER_ENABLED is off (G4)", async () => {
+    vi.stubEnv("NEXT_PUBLIC_WORKER_ENABLED", "");
+    const response = await ask();
+    expect(response.status).toBe(204);
+    expect(response.headers.get("Retry-After")).toBe("10");
+    expect(rpc).not.toHaveBeenCalled();
   });
 
   it("answers 204 with Retry-After when there is no job", async () => {
@@ -93,6 +102,12 @@ describe("POST /api/worker/claim", () => {
 });
 
 describe("worker job routes", () => {
+  it("renew returns 410 immediately when NEXT_PUBLIC_WORKER_ENABLED is off (G4)", async () => {
+    vi.stubEnv("NEXT_PUBLIC_WORKER_ENABLED", "");
+    expect((await renew(post(`/api/worker/jobs/${jobId}/renew`, {}), params)).status).toBe(410);
+    expect(rpc).not.toHaveBeenCalled();
+  });
+
   it("renew returns the new expiry, or 410 when the job is gone", async () => {
     rpc.mockResolvedValue({ data: "2026-12-10T10:00:05Z", error: null });
     const ok = await renew(post(`/api/worker/jobs/${jobId}/renew`, {}), params);
