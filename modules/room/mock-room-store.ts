@@ -25,6 +25,7 @@ export interface MockRoomMetadata {
   readonly isLocked: boolean;
   readonly kickedIdentities: readonly string[];
   readonly selectedFrameId: FrameLayoutKind | null;
+  readonly slotAssignments: readonly (string | null)[] | null;
   readonly activeEffectId: BoothEffectId;
   readonly readyResetNonce: number;
   readonly readyByIdentity: Readonly<Record<string, boolean>>;
@@ -52,6 +53,7 @@ const EMPTY_STATE: MockRoomMetadata = {
   isLocked: false,
   kickedIdentities: [],
   selectedFrameId: null,
+  slotAssignments: null,
   activeEffectId: "original",
   readyResetNonce: 0,
   readyByIdentity: {},
@@ -145,7 +147,10 @@ function parseMetadata(raw: unknown): MockRoomMetadata {
       : 0;
   const readyByIdentity = parseBooleanRecord(record.readyByIdentity);
   const camEnabledByIdentity = parseBooleanRecord(record.camEnabledByIdentity);
-  const parsedSync = parseRoomSyncSettings({ shotSync: record.shotSync });
+  const parsedSync = parseRoomSyncSettings({
+    shotSync: record.shotSync,
+    slotAssignments: record.slotAssignments,
+  });
 
   return {
     hostIdentity,
@@ -159,6 +164,7 @@ function parseMetadata(raw: unknown): MockRoomMetadata {
     isLocked,
     kickedIdentities,
     selectedFrameId,
+    slotAssignments: parsedSync.slotAssignments ?? null,
     activeEffectId,
     readyResetNonce,
     readyByIdentity,
@@ -256,6 +262,16 @@ export function setMockRoomFrameId(roomId: string, frameId: FrameLayoutKind): vo
   updateMockRoomMetadata(roomId, (current) => ({
     ...current,
     selectedFrameId: frameId,
+  }));
+}
+
+export function setMockRoomSlotAssignments(
+  roomId: string,
+  slotAssignments: readonly (string | null)[] | null,
+): void {
+  updateMockRoomMetadata(roomId, (current) => ({
+    ...current,
+    slotAssignments: slotAssignments ? [...slotAssignments] : null,
   }));
 }
 

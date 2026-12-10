@@ -37,6 +37,11 @@ import {
   type CameraPermissionErrorReason,
 } from "@/core/ui";
 import { CameraPermissionDialog } from "./camera-permission-dialog";
+import {
+  RemoteParticipantVideo,
+  syncRemoteVideoAttachment,
+  type RemoteVideoAttachment,
+} from "./remote-participant-video";
 import { StripPreview } from "./strip-preview";
 import {
   BOOTH_EFFECTS,
@@ -44,8 +49,10 @@ import {
   canEnterResultStep,
   canHostStartCapture,
   canKickTargetParticipant,
-  computeBoothCameraGrid,
+  computeEqualBoothCameraGrid,
   isEffectSelectable,
+  resolveActiveTurnInfo,
+  resolveSlotAssignments,
   type ActiveCountdownState,
   type BoothEffectId,
   type CameraFacingMode,
@@ -54,6 +61,8 @@ import {
   type RoomMode,
   type RoomPermissions,
 } from "./types";
+
+export { syncRemoteVideoAttachment, type RemoteVideoAttachment };
 
 function getCameraGridColsClass(cols: number): string {
   switch (cols) {
@@ -70,129 +79,6 @@ function getCameraGridColsClass(cols: number): string {
 
 function getCameraGridRowsClass(rows: number): string {
   return rows >= 2 ? "grid-rows-2" : "grid-rows-1";
-}
-
-export interface RemoteVideoAttachment {
-  readonly element: HTMLVideoElement;
-  readonly trackId: string;
-  readonly mediaTrack: MediaStreamTrack;
-  readonly remoteTrack: RemoteMediaTrack;
-}
-
-/**
- * Reconcile a LiveKit remote track with a `<video>` element without detaching/re-attaching
- * when snapshot refreshes create a new wrapper object for the same `(trackId, mediaTrack)`.
- */
-export function syncRemoteVideoAttachment(
-  current: RemoteVideoAttachment | null,
-  element: HTMLVideoElement | null,
-  track: RemoteMediaTrack | null,
-): RemoteVideoAttachment | null {
-  if (!element || !track) {
-    if (current) {
-      try {
-        current.remoteTrack.detach(current.element);
-      } catch {
-        // Ignore detach errors when LiveKit has already disposed the remote track.
-      }
-    }
-    return null;
-  }
-
-  if (
-    current &&
-    current.element === element &&
-    current.trackId === track.trackId &&
-    current.mediaTrack === track.track
-  ) {
-    if (element.paused && typeof element.play === "function") {
-      void element.play().catch(() => {
-        // Autoplay promise rejection is safe to ignore on muted inline previews.
-      });
-    }
-    return current;
-  }
-
-  if (current) {
-    try {
-      current.remoteTrack.detach(current.element);
-    } catch {
-      // Ignore detach errors when LiveKit has already disposed the remote track.
-    }
-  }
-
-  track.attach(element);
-  if (typeof element.play === "function") {
-    void element.play().catch(() => {
-      // Autoplay promise rejection is safe to ignore on muted inline previews.
-    });
-  }
-
-  return {
-    element,
-    trackId: track.trackId,
-    mediaTrack: track.track,
-    remoteTrack: track,
-  };
-}
-
-function RemoteParticipantVideo({
-  identity,
-  track,
-  effectId,
-  onRegisterVideo,
-}: {
-  identity: string;
-  track: RemoteMediaTrack;
-  effectId: BoothEffectId;
-  onRegisterVideo?: (identity: string, element: HTMLVideoElement | null) => void;
-}) {
-  const localRef = React.useRef<HTMLVideoElement | null>(null);
-  const attachedRef = React.useRef<RemoteVideoAttachment | null>(null);
-  const latestTrackRef = React.useRef(track);
-
-  React.useEffect(() => {
-    latestTrackRef.current = track;
-  }, [track]);
-
-  const { trackId, track: mediaTrack } = track;
-
-  React.useEffect(() => {
-    attachedRef.current = syncRemoteVideoAttachment(
-      attachedRef.current,
-      localRef.current,
-      latestTrackRef.current,
-    );
-  }, [trackId, mediaTrack]);
-
-  React.useEffect(() => {
-    return () => {
-      attachedRef.current = syncRemoteVideoAttachment(attachedRef.current, null, null);
-    };
-  }, []);
-
-  const setRef = React.useCallback(
-    (element: HTMLVideoElement | null) => {
-      localRef.current = element;
-      onRegisterVideo?.(identity, element);
-    },
-    [identity, onRegisterVideo],
-  );
-
-  return (
-    <video
-      ref={setRef}
-      autoPlay
-      muted
-      playsInline
-      data-slot="booth-remote-video"
-      data-identity={identity}
-      className={cn(
-        "h-full w-full object-cover transition-all",
-        effectId === "bw" && "grayscale contrast-110",
-      )}
-    />
-  );
 }
 
 export interface BoothMembersDialogBodyProps {
@@ -471,6 +357,7 @@ export interface BoothCaptureStepProps {
   permissions: RoomPermissions;
   activeFrame: RoomFramePreset;
   shots: readonly CapturedShot[];
+  slotAssignments?: readonly (string | null)[];
   canUndoLastShot?: boolean;
   activeEffectId: BoothEffectId;
   onSelectEffect: (effectId: BoothEffectId) => void;
@@ -521,6 +408,7 @@ export function BoothCaptureStep({
   permissions,
   activeFrame,
   shots,
+  slotAssignments,
   canUndoLastShot = false,
   activeEffectId,
   onSelectEffect,
@@ -561,6 +449,20 @@ export function BoothCaptureStep({
   const nextSlotIndex = allSlotsFilled ? null : shots.length;
   const activeEffectOption = BOOTH_EFFECTS.find((item) => item.id === activeEffectId);
 
+  const resolvedAssignments = React.useMemo(
+    () => resolveSlotAssignments(visibleParticipants, totalSlots, slotAssignments),
+    [slotAssignments, totalSlots, visibleParticipants],
+  );
+  const activeTurn = React.useMemo(
+    () =>
+      resolveActiveTurnInfo({
+        capturedCount: shots.length,
+        totalSlots,
+        slotAssignments: resolvedAssignments,
+      }),
+    [resolvedAssignments, shots.length, totalSlots],
+  );
+
   const isTileCameraOn = React.useCallback(
     (identity: string): boolean => {
       if (identity === currentIdentity) {
@@ -577,17 +479,9 @@ export function BoothCaptureStep({
     [cameraActive, currentIdentity, providedCamMap, remoteTracksByIdentity],
   );
 
-  const resolvedCamEnabledMap = React.useMemo(() => {
-    const map: Record<string, boolean> = {};
-    for (const participant of visibleParticipants) {
-      map[participant.identity] = isTileCameraOn(participant.identity);
-    }
-    return map;
-  }, [isTileCameraOn, visibleParticipants]);
-
   const cameraGrid = React.useMemo(
-    () => computeBoothCameraGrid(visibleParticipants, hostIdentity, resolvedCamEnabledMap),
-    [hostIdentity, resolvedCamEnabledMap, visibleParticipants],
+    () => computeEqualBoothCameraGrid(visibleParticipants, hostIdentity),
+    [hostIdentity, visibleParticipants],
   );
 
   const canTriggerCapture = canHostStartCapture({
@@ -627,6 +521,12 @@ export function BoothCaptureStep({
                 <Badge variant="outline" data-slot="booth-round-progress">
                   Round {Math.min(shots.length, totalSlots)}/{totalSlots}
                 </Badge>
+                {activeTurn ? (
+                  <Badge variant="default" data-slot="booth-turn-banner">
+                    Round {activeTurn.roundNumber}/{activeTurn.totalSlots} · Lượt của{" "}
+                    {activeTurn.activeIdentity ?? "…"} · Slot {activeTurn.slotNumber}
+                  </Badge>
+                ) : null}
                 {activeEffectOption && activeEffectOption.id !== "original" ? (
                   <Badge variant="secondary" data-slot="booth-active-effect-badge">
                     {activeEffectOption.label}
@@ -721,6 +621,9 @@ export function BoothCaptureStep({
                   const isSelf = identity === currentIdentity;
                   const remoteTrack = !isSelf ? remoteTracksByIdentity[identity] : undefined;
                   const tileCamOn = isTileCameraOn(identity);
+                  const isActiveTurn = Boolean(
+                    activeTurn && activeTurn.activeIdentity === identity,
+                  );
 
                   return (
                     <div
@@ -728,15 +631,29 @@ export function BoothCaptureStep({
                       data-slot="booth-camera-tile"
                       data-identity={identity}
                       data-role={tile.isHost ? "host" : "member"}
-                      data-featured-host={tile.isFeaturedHost ? "true" : "false"}
+                      data-featured-host="false"
+                      data-active-turn={isActiveTurn ? "true" : "false"}
+                      data-assigned-slot={
+                        isActiveTurn && activeTurn ? String(activeTurn.slotNumber) : undefined
+                      }
                       data-col-span={tile.colSpan}
                       data-row-span={tile.rowSpan}
                       data-camera-state={tileCamOn ? "on" : "off"}
                       className={cn(
-                        "relative flex h-full w-full items-center justify-center overflow-hidden bg-muted text-foreground",
-                        tile.rowSpan === 2 && "row-span-2",
+                        "relative flex h-full w-full items-center justify-center overflow-hidden bg-muted text-foreground transition-shadow",
+                        isActiveTurn && "z-10 border-2 border-primary ring-2 ring-primary/50",
                       )}
                     >
+                      {isActiveTurn && activeTurn ? (
+                        <Badge
+                          variant="default"
+                          data-slot="booth-active-turn-tile-badge"
+                          className="pointer-events-none absolute top-1.5 left-1.5 z-20 max-w-5/6 truncate shadow-xs"
+                        >
+                          Lượt của {identity} · Slot {activeTurn.slotNumber}
+                        </Badge>
+                      ) : null}
+
                       {isSelf ? (
                         <video
                           ref={setLocalVideoRef}
@@ -805,10 +722,12 @@ export function BoothCaptureStep({
                   role="status"
                   aria-live="assertive"
                   data-slot="booth-countdown-overlay"
-                  className="absolute inset-0 flex flex-col items-center justify-center gap-1 bg-foreground/65 text-background backdrop-blur-xs"
+                  className="absolute inset-0 z-30 flex flex-col items-center justify-center gap-1 bg-foreground/65 text-background backdrop-blur-xs"
                 >
                   <span className="text-xs font-semibold tracking-widest uppercase">
-                    Round {countdown?.round} · Chuẩn bị
+                    Round {activeTurn?.roundNumber ?? countdown?.round}/{totalSlots} · Lượt của{" "}
+                    {activeTurn?.activeIdentity ?? "…"} · Slot{" "}
+                    {activeTurn?.slotNumber ?? countdown?.round}
                   </span>
                   <span
                     data-slot="booth-countdown-value"
@@ -889,8 +808,8 @@ export function BoothCaptureStep({
                       data-slot="booth-host-camera-required-hint"
                       className="rounded-md border border-border bg-secondary px-3 py-2 text-xs text-foreground"
                     >
-                      Hãy <strong>bật camera của host</strong> trước khi bấm chụp. Các member tắt
-                      cam sẽ không xuất hiện trên lưới chụp.
+                      Hãy <strong>bật camera của host</strong> trước khi bấm chụp. Đến lượt của ai,
+                      hệ thống sẽ chụp trực tiếp camera của người đó vào đúng slot.
                     </p>
                   ) : null}
 
@@ -928,6 +847,7 @@ export function BoothCaptureStep({
         <StripPreview
           preset={activeFrame}
           shots={shots}
+          slotAssignments={resolvedAssignments}
           effectId={activeEffectId}
           roomCode={mode === "solo" ? null : roomCode}
           activeSlotIndex={nextSlotIndex}

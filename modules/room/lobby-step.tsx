@@ -13,9 +13,11 @@ import {
   Crown,
   Link2,
   Lock,
+  LogOut,
   Mic,
   MicOff,
   QrCode,
+  Share2,
   SwitchCamera,
   Unlock,
   UserCheck,
@@ -23,7 +25,7 @@ import {
   Users,
   X,
 } from "lucide-react";
-import type { RoomParticipant } from "@/core/contracts";
+import type { RemoteMediaTrack, RoomParticipant } from "@/core/contracts";
 import {
   Badge,
   Button,
@@ -37,23 +39,104 @@ import {
   DialogDescription,
   DialogHeader,
   DialogTitle,
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
   cn,
   type CameraPermissionErrorReason,
 } from "@/core/ui";
 import { CameraPermissionDialog } from "./camera-permission-dialog";
 import { RoomQrCode } from "./qr-code-svg";
+import { RemoteParticipantVideo } from "./remote-participant-video";
 import { buildRoomInviteUrl } from "./room-api";
-import { StripPreview } from "./strip-preview";
 import {
   canAdmitMoreParticipants,
   canHostStartFromLobby,
   canKickTargetParticipant,
+  getAssignedSlotsForIdentity,
   getRoundCountForFrame,
   normalizeTargetParticipantCount,
+  resolveSlotAssignments,
   type CameraFacingMode,
+  type FrameLayoutKind,
   type RoomFramePreset,
   type RoomPermissions,
 } from "./types";
+
+function getLobbySlotGridClass(layout: FrameLayoutKind): string {
+  switch (layout) {
+    case "slots-4":
+    case "slots-6":
+    case "slots-8":
+      return "grid grid-cols-1 gap-3 sm:grid-cols-2";
+    case "slots-2":
+    case "slots-3":
+    default:
+      return "mx-auto grid w-full max-w-md grid-cols-1 gap-3";
+  }
+}
+
+function LobbyLocalPreviewVideo({
+  stream,
+  primaryVideoRef,
+  isPrimaryRefHolder,
+  cameraActive,
+  cameraFacingMode,
+  slotIndex,
+}: {
+  stream: MediaStream | null;
+  primaryVideoRef: React.RefObject<HTMLVideoElement | null>;
+  isPrimaryRefHolder: boolean;
+  cameraActive: boolean;
+  cameraFacingMode: CameraFacingMode;
+  slotIndex: number;
+}) {
+  const localElementRef = React.useRef<HTMLVideoElement | null>(null);
+
+  React.useEffect(() => {
+    const element = localElementRef.current;
+    if (!element) return;
+    const desiredStream = cameraActive ? stream : null;
+    if (desiredStream && element.srcObject !== desiredStream) {
+      element.srcObject = desiredStream;
+    } else if (!desiredStream && element.srcObject !== null) {
+      element.srcObject = null;
+    }
+    if (desiredStream && element.paused && typeof element.play === "function") {
+      void element.play().catch(() => {
+        // Autoplay promise rejection is safe to ignore on muted inline previews.
+      });
+    }
+  }, [cameraActive, stream]);
+
+  const setRef = React.useCallback(
+    (element: HTMLVideoElement | null) => {
+      localElementRef.current = element;
+      if (isPrimaryRefHolder) {
+        primaryVideoRef.current = element;
+      }
+    },
+    [isPrimaryRefHolder, primaryVideoRef],
+  );
+
+  return (
+    <video
+      ref={setRef}
+      autoPlay
+      muted
+      playsInline
+      data-slot="lobby-local-video"
+      data-slot-index={slotIndex}
+      className={cn(
+        "h-full w-full object-cover",
+        cameraFacingMode === "user" && "-scale-x-100",
+        !cameraActive && "hidden",
+      )}
+    />
+  );
+}
 
 export interface LobbyShareDialogBodyProps {
   roomCode: string;
@@ -64,7 +147,7 @@ export interface LobbyShareDialogBodyProps {
   onCopyLink: () => void;
 }
 
-/** Room sharing content rendered inside the Lobby invite popup Dialog (and directly testable in SSR). */
+/** Room sharing content rendered inside the Lobby QR/invite popup Dialog (and testable in SSR). */
 export function LobbyShareDialogBody({
   roomCode,
   inviteUrl,
@@ -131,6 +214,7 @@ export interface LobbyMembersDialogBodyProps {
   pendingParticipants: readonly RoomParticipant[];
   readyByIdentity: Readonly<Record<string, boolean>>;
   camEnabledByIdentity: Readonly<Record<string, boolean>>;
+  slotAssignments?: readonly (string | null)[];
   permissions: RoomPermissions;
   isRoomLocked: boolean;
   onToggleLockRoom: () => void;
@@ -139,7 +223,7 @@ export interface LobbyMembersDialogBodyProps {
   onKickParticipant: (identity: string) => void;
 }
 
-/** Admitted member list + host waiting-room approval queue rendered inside Lobby members Dialog. */
+/** Admitted member list (with assigned slots) + host waiting-room approval queue. */
 export function LobbyMembersDialogBody({
   roomCode,
   currentIdentity,
@@ -149,6 +233,7 @@ export function LobbyMembersDialogBody({
   pendingParticipants,
   readyByIdentity,
   camEnabledByIdentity,
+  slotAssignments,
   permissions,
   isRoomLocked,
   onToggleLockRoom,
@@ -166,7 +251,7 @@ export function LobbyMembersDialogBody({
           <div className="flex items-center gap-2 text-sm font-semibold text-foreground">
             <Users className="size-4" aria-hidden="true" />
             <span>
-              Trong phòng ({admittedCount}/{requiredCount})
+              Mọi người · {admittedCount}/{requiredCount}
             </span>
           </div>
           <Badge variant={admittedCount === requiredCount ? "default" : "outline"}>
@@ -176,7 +261,7 @@ export function LobbyMembersDialogBody({
           </Badge>
         </div>
 
-        <ul data-slot="lobby-admitted-list" className="max-h-60 space-y-2 overflow-y-auto pr-1">
+        <ul data-slot="lobby-admitted-list" className="max-h-72 space-y-2 overflow-y-auto pr-1">
           {admittedParticipants.map((participant) => {
             const isSelf = participant.identity === currentIdentity;
             const isHost =
@@ -185,6 +270,9 @@ export function LobbyMembersDialogBody({
                 : participant.attributes.role === "host";
             const isParticipantReady = Boolean(readyByIdentity[participant.identity]);
             const camOn = Boolean(camEnabledByIdentity[participant.identity]);
+            const assignedSlots = slotAssignments
+              ? getAssignedSlotsForIdentity(slotAssignments, participant.identity)
+              : [];
             const canKickThis = canKickTargetParticipant({
               userId: currentIdentity,
               hostId: hostIdentity,
@@ -230,6 +318,15 @@ export function LobbyMembersDialogBody({
                       {isParticipantReady ? "Sẵn sàng" : "Chờ"}
                     </Badge>
                     <Badge variant="outline">{camOn ? "Bật cam" : "Tắt cam"}</Badge>
+                    {slotAssignments ? (
+                      <Badge
+                        variant={assignedSlots.length > 0 ? "secondary" : "outline"}
+                        data-slot="lobby-participant-slots-badge"
+                        data-assigned-slots={assignedSlots.join(",")}
+                      >
+                        {assignedSlots.length > 0 ? `Slot ${assignedSlots.join(", ")}` : "Chờ slot"}
+                      </Badge>
+                    ) : null}
                   </div>
 
                   {canKickThis ? (
@@ -297,8 +394,8 @@ export function LobbyMembersDialogBody({
               className="rounded-lg border border-dashed border-border bg-secondary/40 px-3.5 py-3 text-xs text-muted-foreground"
             >
               {requiredCount === 1
-                ? "Phòng cấu hình 1 người — bạn có thể bấm Sẵn sàng và bắt đầu chụp ngay."
-                : `Chưa có ai ở Phòng chờ. Mở Mời bạn (QR/PIN) với mã ${roomCode} để bạn bè vào hàng chờ.`}
+                ? "Phòng cấu hình 1 người — bấm Sẵn sàng để bắt đầu chụp."
+                : `Chưa có ai ở Phòng chờ. Bấm Chia sẻ hoặc Mã QR (${roomCode}) để bạn bè vào.`}
             </p>
           ) : (
             <ul data-slot="waiting-queue-list" className="max-h-56 space-y-2 overflow-y-auto pr-1">
@@ -364,6 +461,10 @@ export interface LobbyStepProps {
   pendingParticipants: readonly RoomParticipant[];
   readyByIdentity: Readonly<Record<string, boolean>>;
   camEnabledByIdentity: Readonly<Record<string, boolean>>;
+  slotAssignments?: readonly (string | null)[];
+  onAssignSlot?: (slotIndex: number, identity: string) => void;
+  localStream?: MediaStream | null;
+  remoteTracksByIdentity?: Readonly<Record<string, RemoteMediaTrack>>;
   permissions: RoomPermissions;
   isRoomLocked: boolean;
   onToggleLockRoom: () => void;
@@ -386,6 +487,8 @@ export interface LobbyStepProps {
   localReady: boolean;
   onToggleReady: () => void;
   onStartCapture: () => void;
+  onLeaveRoom?: () => void;
+  isLeaving?: boolean;
   onCopyPin?: () => void;
   onCopyInviteLink?: () => void;
   /** Optional origin override (defaults to active client window.location.origin via useSyncExternalStore). */
@@ -428,11 +531,13 @@ async function copyTextToClipboard(text: string): Promise<boolean> {
 }
 
 /**
- * Step 02 (Lobby): Focused 2-card layout + bottom media control dock:
- * - Card 1: Local camera preview & compact StripPreview, with header popup buttons for
- *   "Mời bạn (QR/PIN)" (LobbyShareDialogBody) and "Thành viên (x/y)" (LobbyMembersDialogBody)
- * - Card 2: Compact locked-config badges, "Sẵn sàng" toggle, and Host "Bắt đầu chụp" CTA
- *   gated on exact `x` admitted participants AND all admitted participants Ready.
+ * Step 02 (Lobby — matching `#scr-lobby-d` in `wireframes-photobooth.html`):
+ * - Appbar: Room name + config summary, PIN badge, Quick Share dropdown (Copy link / Copy PIN / QR), QR button, Rời phòng
+ * - 3-column body:
+ *   1) Mọi người (admitted list with assigned slots + host waiting queue)
+ *   2) Strip xem trước (live camera preview per frame slot + host slot assignee selector)
+ *   3) Sẵn sàng & Bắt đầu chụp (Sẵn sàng toggle + Host Start Capture gated on exact `x` + all Ready)
+ * - Bottom media dock: camera toggle, mic toggle, front/rear camera switch
  */
 export function LobbyStep({
   roomId,
@@ -446,6 +551,10 @@ export function LobbyStep({
   pendingParticipants,
   readyByIdentity,
   camEnabledByIdentity,
+  slotAssignments,
+  onAssignSlot,
+  localStream = null,
+  remoteTracksByIdentity = {},
   permissions,
   isRoomLocked,
   onToggleLockRoom,
@@ -468,12 +577,13 @@ export function LobbyStep({
   localReady,
   onToggleReady,
   onStartCapture,
+  onLeaveRoom,
+  isLeaving = false,
   onCopyPin,
   onCopyInviteLink,
   origin: explicitOrigin,
 }: LobbyStepProps) {
-  const [shareDialogOpen, setShareDialogOpen] = React.useState(false);
-  const [membersDialogOpen, setMembersDialogOpen] = React.useState(false);
+  const [qrDialogOpen, setQrDialogOpen] = React.useState(false);
   const [copiedPin, setCopiedPin] = React.useState(false);
   const [copiedLink, setCopiedLink] = React.useState(false);
   const pinTimerRef = React.useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -511,8 +621,20 @@ export function LobbyStep({
   });
 
   const fixedRounds = getRoundCountForFrame(activeFrame);
+  const resolvedAssignments = React.useMemo(
+    () => resolveSlotAssignments(admittedParticipants, fixedRounds, slotAssignments),
+    [admittedParticipants, fixedRounds, slotAssignments],
+  );
+  const firstLocalSlotIndex = resolvedAssignments.findIndex(
+    (identity) => identity === currentIdentity,
+  );
   const inviteUrl = buildRoomInviteUrl(resolvedOrigin, { roomId, pin: roomPin ?? undefined });
   const facingLabel = cameraFacingMode === "environment" ? "Cam sau" : "Cam trước";
+  const roomDisplayTitle = hostIdentity ? `Room của ${hostIdentity}` : `Room ${roomCode}`;
+  const sessionSummaryLabel =
+    maxSessions === null
+      ? `Không giới hạn (${completedSessions})`
+      : `${completedSessions}/${maxSessions} phiên`;
 
   const startGateReason = React.useMemo(() => {
     if (admittedCount < requiredCount) {
@@ -558,105 +680,276 @@ export function LobbyStep({
       data-camera-error-dialog={cameraErrorReason ? "open" : "closed"}
       className="flex flex-col gap-5"
     >
-      {/* Focused 2-card Lobby grid (secondary share & member queue live inside Dialog popups) */}
+      {/* Top Lobby Appbar matching #scr-lobby-d: Room title + config summary, PIN badge, Quick Share + QR, Leave */}
+      <header
+        data-slot="lobby-appbar"
+        className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-border bg-card px-4 py-3 text-card-foreground"
+      >
+        <div className="min-w-0 space-y-1">
+          <div className="flex flex-wrap items-center gap-2">
+            <h1 className="font-display truncate text-base font-bold text-foreground sm:text-lg">
+              {roomDisplayTitle}
+            </h1>
+            {permissions.canManageRoom && pendingParticipants.length > 0 ? (
+              <Badge variant="default" data-slot="lobby-pending-count-badge">
+                +{pendingParticipants.length} chờ duyệt
+              </Badge>
+            ) : null}
+          </div>
+          <p data-slot="lobby-appbar-summary" className="text-xs text-muted-foreground">
+            {requiredCount} người · {activeFrame.label} ({fixedRounds} slot) · {sessionSummaryLabel}
+          </p>
+        </div>
+
+        <div className="flex flex-wrap items-center gap-2">
+          <Badge variant="secondary" data-slot="lobby-appbar-pin" className="font-mono text-xs">
+            PIN {roomCode}
+          </Badge>
+
+          <DropdownMenu>
+            <DropdownMenuTrigger asChild>
+              <Button
+                type="button"
+                size="sm"
+                variant="outline"
+                data-slot="lobby-quick-share-button"
+              >
+                <Share2 className="size-4" aria-hidden="true" />
+                <span>{copiedLink ? "Đã copy link" : copiedPin ? "Đã copy PIN" : "Chia sẻ"}</span>
+              </Button>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align="end" data-slot="lobby-quick-share-menu">
+              <DropdownMenuItem
+                data-slot="lobby-quick-copy-link"
+                onSelect={() => {
+                  void handleCopyLinkClick();
+                }}
+              >
+                <Link2 className="size-4" aria-hidden="true" />
+                <span>{copiedLink ? "Đã copy link mời" : "Copy link mời"}</span>
+              </DropdownMenuItem>
+              <DropdownMenuItem
+                data-slot="lobby-quick-copy-pin"
+                onSelect={() => {
+                  void handleCopyPinClick();
+                }}
+              >
+                <Copy className="size-4" aria-hidden="true" />
+                <span>{copiedPin ? "Đã copy mã PIN" : `Copy mã PIN (${roomCode})`}</span>
+              </DropdownMenuItem>
+              <DropdownMenuSeparator />
+              <DropdownMenuItem
+                data-slot="lobby-quick-open-qr"
+                onSelect={() => {
+                  setQrDialogOpen(true);
+                }}
+              >
+                <QrCode className="size-4" aria-hidden="true" />
+                <span>Mở mã QR</span>
+              </DropdownMenuItem>
+            </DropdownMenuContent>
+          </DropdownMenu>
+
+          <Button
+            type="button"
+            size="sm"
+            variant="outline"
+            aria-haspopup="dialog"
+            data-slot="lobby-open-qr-dialog-button"
+            onClick={() => setQrDialogOpen(true)}
+          >
+            <QrCode className="size-4" aria-hidden="true" />
+            <span>Mã QR</span>
+          </Button>
+
+          {onLeaveRoom ? (
+            <Button
+              type="button"
+              size="sm"
+              variant="destructive"
+              disabled={isLeaving}
+              data-slot="lobby-leave-room-button"
+              onClick={onLeaveRoom}
+            >
+              <LogOut className="size-4" aria-hidden="true" />
+              <span>{isLeaving ? "Đang rời…" : "Rời phòng"}</span>
+            </Button>
+          ) : null}
+        </div>
+      </header>
+
+      {/* 3-Column Lobby Body matching #scr-lobby-d (stacked cleanly on mobile) */}
       <div
-        data-slot="lobby-main-grid"
+        data-slot="lobby-3col-grid"
         className="grid grid-cols-1 items-start gap-5 lg:grid-cols-12"
       >
-        {/* CORE CARD 1: Camera preview + Compact StripPreview + Dialog triggers */}
-        <Card data-slot="lobby-strip-preview-card" className="lg:col-span-7">
+        {/* Column 1: Mọi người + Host waiting queue */}
+        <Card data-slot="lobby-members-column" className="lg:col-span-3">
+          <CardHeader className="pb-3">
+            <CardTitle className="text-base">
+              Mọi người ({admittedCount}/{requiredCount})
+            </CardTitle>
+            <CardDescription>Trạng thái sẵn sàng, camera và slot được gán.</CardDescription>
+          </CardHeader>
+          <CardContent>
+            <LobbyMembersDialogBody
+              roomCode={roomCode}
+              currentIdentity={currentIdentity}
+              hostIdentity={hostIdentity}
+              requiredCount={requiredCount}
+              admittedParticipants={admittedParticipants}
+              pendingParticipants={pendingParticipants}
+              readyByIdentity={readyByIdentity}
+              camEnabledByIdentity={camEnabledByIdentity}
+              slotAssignments={resolvedAssignments}
+              permissions={permissions}
+              isRoomLocked={isRoomLocked}
+              onToggleLockRoom={onToggleLockRoom}
+              onAcceptPending={onAcceptPending}
+              onRejectPending={onRejectPending}
+              onKickParticipant={onKickParticipant}
+            />
+          </CardContent>
+        </Card>
+
+        {/* Column 2: Strip xem trước & gán người vào từng slot */}
+        <Card data-slot="lobby-strip-preview-card" className="lg:col-span-6">
           <CardHeader className="pb-3">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div>
-                <CardTitle className="text-base">Xem trước camera &amp; strip</CardTitle>
+                <CardTitle className="text-base">Strip xem trước · {activeFrame.label}</CardTitle>
                 <CardDescription>
-                  Kiểm tra khung hình, mời bạn qua QR/PIN và duyệt thành viên vào Lobby.
+                  {permissions.canManageRoom
+                    ? "Mặc định chia vòng tròn. Host có thể chọn hoặc đổi người chụp cho từng slot."
+                    : "Thứ tự chụp từng slot đang được đồng bộ từ host."}
                 </CardDescription>
               </div>
-
-              <div className="flex flex-wrap items-center gap-2">
-                <Button
-                  type="button"
-                  size="sm"
-                  variant="outline"
-                  aria-haspopup="dialog"
-                  data-slot="lobby-open-share-dialog-button"
-                  onClick={() => setShareDialogOpen(true)}
-                >
-                  <QrCode className="size-4" aria-hidden="true" />
-                  <span>Mời bạn (QR/PIN)</span>
-                </Button>
-
-                <Button
-                  type="button"
-                  size="sm"
-                  variant="outline"
-                  aria-haspopup="dialog"
-                  data-slot="lobby-open-members-dialog-button"
-                  onClick={() => setMembersDialogOpen(true)}
-                >
-                  <Users className="size-4" aria-hidden="true" />
-                  <span>
-                    Thành viên ({admittedCount}/{requiredCount})
-                  </span>
-                  {permissions.canManageRoom && pendingParticipants.length > 0 ? (
-                    <Badge variant="default" data-slot="lobby-pending-count-badge">
-                      +{pendingParticipants.length} chờ
-                    </Badge>
-                  ) : null}
-                </Button>
-              </div>
+              <Badge variant="outline">
+                {fixedRounds} slot · {fixedRounds} round
+              </Badge>
             </div>
           </CardHeader>
 
-          <CardContent className="grid grid-cols-1 items-start gap-4 sm:grid-cols-12">
-            {/* Local camera monitor */}
-            <div className="relative aspect-video w-full overflow-hidden rounded-lg border border-border bg-muted sm:col-span-7">
-              <video
-                ref={videoRef}
-                autoPlay
-                muted
-                playsInline
-                data-slot="lobby-local-video"
-                className={cn(
-                  "h-full w-full object-cover",
-                  cameraFacingMode === "user" && "-scale-x-100",
-                  !cameraActive && "hidden",
-                )}
-              />
-              {!cameraActive ? (
-                <div className="flex h-full w-full flex-col items-center justify-center gap-1.5 p-3 text-center text-muted-foreground">
-                  <CameraOff className="size-6 opacity-60" aria-hidden="true" />
-                  <p className="text-xs font-medium text-foreground">Camera đang tắt</p>
-                  <p className="text-xs">Dùng thanh điều khiển bên dưới để bật camera.</p>
-                </div>
-              ) : null}
-              <div className="pointer-events-none absolute top-2 left-2 flex items-center gap-1.5">
-                <Badge variant="outline" className="bg-background/85">
-                  {facingLabel}
-                </Badge>
-              </div>
-            </div>
+          <CardContent>
+            {/* Keep primary local <video> mounted offscreen if currentIdentity has 0 assigned slots */}
+            {firstLocalSlotIndex === -1 ? (
+              <video ref={videoRef} autoPlay muted playsInline className="hidden" />
+            ) : null}
 
-            {/* Compact layout StripPreview */}
-            <div className="flex flex-col items-center sm:col-span-5">
-              <StripPreview
-                preset={activeFrame}
-                shots={[]}
-                effectId="original"
-                roomCode={roomCode}
-                caption="Phô tô bút"
-                size="compact"
-              />
+            <div
+              data-slot="lobby-slot-preview-grid"
+              data-layout={activeFrame.id}
+              className={getLobbySlotGridClass(activeFrame.id)}
+            >
+              {activeFrame.manifest.slots.map((slot, index) => {
+                const assignedIdentity = resolvedAssignments[index] ?? null;
+                const isSelfSlot =
+                  assignedIdentity !== null && assignedIdentity === currentIdentity;
+                const remoteTrack =
+                  assignedIdentity && !isSelfSlot
+                    ? remoteTracksByIdentity[assignedIdentity]
+                    : undefined;
+                const slotCamOn = assignedIdentity
+                  ? isSelfSlot
+                    ? cameraActive
+                    : Boolean(remoteTrack || camEnabledByIdentity[assignedIdentity])
+                  : false;
+
+                return (
+                  <div
+                    key={`${activeFrame.id}-lobby-slot-${slot.x}-${slot.y}-${index}`}
+                    data-slot="lobby-slot-card"
+                    data-slot-index={index}
+                    data-assigned-identity={assignedIdentity ?? ""}
+                    data-camera-state={slotCamOn ? "on" : "off"}
+                    className="flex flex-col gap-2 rounded-lg border border-border bg-secondary/45 p-2"
+                  >
+                    <div className="relative aspect-4/3 w-full overflow-hidden rounded-md border border-border bg-muted">
+                      {isSelfSlot ? (
+                        <LobbyLocalPreviewVideo
+                          stream={localStream}
+                          primaryVideoRef={videoRef}
+                          isPrimaryRefHolder={index === firstLocalSlotIndex}
+                          cameraActive={cameraActive}
+                          cameraFacingMode={cameraFacingMode}
+                          slotIndex={index}
+                        />
+                      ) : remoteTrack && slotCamOn && assignedIdentity ? (
+                        <RemoteParticipantVideo
+                          identity={assignedIdentity}
+                          track={remoteTrack}
+                          effectId="original"
+                          dataSlot="lobby-remote-video"
+                        />
+                      ) : null}
+
+                      {!slotCamOn ? (
+                        <div className="flex h-full w-full flex-col items-center justify-center gap-1 p-3 text-center text-muted-foreground">
+                          <CameraOff className="size-5 opacity-60" aria-hidden="true" />
+                          <p className="text-xs font-medium text-foreground">
+                            {isSelfSlot
+                              ? "Camera của bạn đang tắt"
+                              : assignedIdentity
+                                ? `${assignedIdentity} chưa bật camera`
+                                : "Chưa gán người"}
+                          </p>
+                        </div>
+                      ) : null}
+
+                      <div className="pointer-events-none absolute top-2 left-2 flex max-w-5/6 items-center gap-1.5">
+                        <Badge
+                          variant="default"
+                          data-slot="lobby-slot-badge"
+                          className="truncate shadow-xs"
+                        >
+                          Slot {index + 1} · {assignedIdentity ?? "Trống"}
+                        </Badge>
+                      </div>
+                    </div>
+
+                    {permissions.canManageRoom &&
+                    onAssignSlot &&
+                    admittedParticipants.length > 0 ? (
+                      <label className="flex items-center justify-between gap-2 text-xs">
+                        <span className="shrink-0 font-medium text-muted-foreground">
+                          Slot {index + 1}
+                        </span>
+                        <select
+                          aria-label={`Chọn người cho Slot ${index + 1}`}
+                          data-slot="lobby-slot-assignee-select"
+                          data-slot-index={index}
+                          value={assignedIdentity ?? ""}
+                          onChange={(event) => onAssignSlot(index, event.target.value)}
+                          className="min-h-8 min-w-0 flex-1 rounded-md border border-border bg-card px-2 py-1 text-xs font-medium text-foreground outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                        >
+                          {admittedParticipants.map((participant) => (
+                            <option key={participant.identity} value={participant.identity}>
+                              {participant.identity}
+                              {participant.identity === currentIdentity ? " (Bạn)" : ""}
+                            </option>
+                          ))}
+                        </select>
+                      </label>
+                    ) : (
+                      <p
+                        data-slot="lobby-slot-readonly-assignee"
+                        className="truncate px-1 text-xs font-medium text-muted-foreground"
+                      >
+                        Slot {index + 1} · {assignedIdentity ?? "Chưa gán"}
+                      </p>
+                    )}
+                  </div>
+                );
+              })}
             </div>
           </CardContent>
         </Card>
 
-        {/* CORE CARD 2: Compact locked-config badges + Readiness + Start Capture CTA */}
-        <Card data-slot="lobby-readiness-card" className="lg:col-span-5">
+        {/* Column 3: Sẵn sàng & Bắt đầu chụp */}
+        <Card data-slot="lobby-readiness-card" className="lg:col-span-3">
           <CardHeader className="pb-3">
             <div className="flex flex-wrap items-center justify-between gap-2">
-              <CardTitle className="text-base">Trạng thái sẵn sàng</CardTitle>
+              <CardTitle className="text-base">Sẵn sàng</CardTitle>
               <Badge
                 variant={allAdmittedReady && admittedCount === requiredCount ? "default" : "accent"}
                 data-slot="lobby-ready-summary"
@@ -670,8 +963,8 @@ export function LobbyStep({
           </CardHeader>
 
           <CardContent className="space-y-4">
-            {/* Locked configuration summary badges */}
-            <div data-slot="lobby-config-badges" className="flex flex-wrap items-center gap-2">
+            {/* Compact configuration summary badges */}
+            <div data-slot="lobby-config-badges" className="flex flex-wrap items-center gap-1.5">
               <Badge variant="secondary" data-slot="lobby-summary-count">
                 {requiredCount} người
               </Badge>
@@ -679,9 +972,7 @@ export function LobbyStep({
                 {activeFrame.label} · {fixedRounds} round
               </Badge>
               <Badge variant="outline" data-slot="lobby-summary-sessions">
-                {maxSessions === null
-                  ? `Không giới hạn (${completedSessions})`
-                  : `${completedSessions}/${maxSessions} phiên`}
+                {sessionSummaryLabel}
               </Badge>
             </div>
 
@@ -697,7 +988,7 @@ export function LobbyStep({
               {localReady ? (
                 <>
                   <CheckCircle2 className="size-4" aria-hidden="true" />
-                  <span>Sẵn sàng (bấm để chuyển Chờ)</span>
+                  <span>Sẵn sàng (bấm để Chờ)</span>
                 </>
               ) : (
                 <>
@@ -828,8 +1119,8 @@ export function LobbyStep({
         onClose={onDismissCameraError ?? (() => {})}
       />
 
-      {/* Popup Dialog 1: Room share PIN / invite link / QR */}
-      <Dialog open={shareDialogOpen} onOpenChange={setShareDialogOpen}>
+      {/* QR / Quick Share Popup Dialog triggered from Lobby appbar */}
+      <Dialog open={qrDialogOpen} onOpenChange={setQrDialogOpen}>
         <DialogContent data-slot="lobby-share-dialog" className="sm:max-w-md">
           <DialogHeader>
             <DialogTitle>Chia sẻ phòng ({roomCode})</DialogTitle>
@@ -848,37 +1139,6 @@ export function LobbyStep({
             onCopyLink={() => {
               void handleCopyLinkClick();
             }}
-          />
-        </DialogContent>
-      </Dialog>
-
-      {/* Popup Dialog 2: Admitted members + Host waiting-room approval queue */}
-      <Dialog open={membersDialogOpen} onOpenChange={setMembersDialogOpen}>
-        <DialogContent
-          data-slot="lobby-members-dialog"
-          className="max-h-screen overflow-y-auto sm:max-w-lg"
-        >
-          <DialogHeader>
-            <DialogTitle>Thành viên &amp; Hàng chờ duyệt</DialogTitle>
-            <DialogDescription>
-              Cần đủ đúng {requiredCount} người đã duyệt trong Lobby trước khi host bắt đầu chụp.
-            </DialogDescription>
-          </DialogHeader>
-          <LobbyMembersDialogBody
-            roomCode={roomCode}
-            currentIdentity={currentIdentity}
-            hostIdentity={hostIdentity}
-            requiredCount={requiredCount}
-            admittedParticipants={admittedParticipants}
-            pendingParticipants={pendingParticipants}
-            readyByIdentity={readyByIdentity}
-            camEnabledByIdentity={camEnabledByIdentity}
-            permissions={permissions}
-            isRoomLocked={isRoomLocked}
-            onToggleLockRoom={onToggleLockRoom}
-            onAcceptPending={onAcceptPending}
-            onRejectPending={onRejectPending}
-            onKickParticipant={onKickParticipant}
           />
         </DialogContent>
       </Dialog>

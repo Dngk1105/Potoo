@@ -68,7 +68,6 @@ import {
   canHostStartCapture,
   canHostStartFromLobby,
   canStartNextSession,
-  computeBoothCameraGrid,
   detectNewlyJoinedParticipantIds,
   formatRoomCode,
   getOppositeCameraFacingMode,
@@ -86,6 +85,7 @@ import {
   resolveAuthoritativeFlowStep,
   resolveCameraErrorReason,
   resolveRoomPermissions,
+  resolveSlotAssignments,
   resolveStepAfterRemoteShotSync,
   resolveStreamTrackFacingMode,
   resolveValidFrameForParticipantCount,
@@ -95,11 +95,9 @@ import {
   shouldKeepResultOpenAfterRoomEnd,
   undoLastCapturedShot,
   type ActiveCountdownState,
-  type BoothCameraGridLayout,
   type BoothEffectId,
   type CameraFacingMode,
   type CapturedShot,
-  type CapturedShotTile,
   type FrameLayoutKind,
   type RoomFlowStep,
   type RoomMode,
@@ -261,25 +259,23 @@ function drawCoverSource(
 }
 
 /**
- * Composite the active-camera grid into a single JPEG shot.
- * Only active-camera participants (host + camera-on members) occupy grid tiles.
+ * Capture ONLY the active turn participant's live `<video>` element full-frame into a JPEG shot.
  * Visual filters (e.g. B&W) are applied once at render/export time to avoid double contrast.
  */
-function captureBoothGridDataUrl(
-  gridLayout: BoothCameraGridLayout,
+export function captureSingleParticipantDataUrl(
+  targetIdentity: string | null | undefined,
   tileVideos: ReadonlyMap<string, HTMLVideoElement>,
   camEnabledByIdentity: Readonly<Record<string, boolean>>,
+  options?: { readonly mirror?: boolean },
 ): string | null {
-  if (typeof document === "undefined" || gridLayout.tiles.length === 0) {
+  if (typeof document === "undefined" || !targetIdentity) {
     return null;
   }
-
-  const hasAnyLiveVideo = gridLayout.tiles.some((tile) => {
-    const video = tileVideos.get(tile.participant.identity);
-    const camOn = Boolean(camEnabledByIdentity[tile.participant.identity]);
-    return Boolean(camOn && video && video.videoWidth > 0 && video.videoHeight > 0);
-  });
-  if (!hasAnyLiveVideo) {
+  if (!camEnabledByIdentity[targetIdentity]) {
+    return null;
+  }
+  const video = tileVideos.get(targetIdentity);
+  if (!video || video.videoWidth <= 0 || video.videoHeight <= 0) {
     return null;
   }
 
@@ -290,30 +286,22 @@ function captureBoothGridDataUrl(
     const context = canvas.getContext("2d");
     if (!context) return null;
 
-    const styles = window.getComputedStyle(document.documentElement);
-    const mutedColor = styles.getPropertyValue("--muted").trim() || "Canvas";
-
-    context.fillStyle = mutedColor;
-    context.fillRect(0, 0, canvas.width, canvas.height);
-
-    for (const tile of gridLayout.tiles) {
-      const dx = (tile.colStart / gridLayout.cols) * canvas.width;
-      const dy = (tile.rowStart / gridLayout.rows) * canvas.height;
-      const dw = (tile.colSpan / gridLayout.cols) * canvas.width;
-      const dh = (tile.rowSpan / gridLayout.rows) * canvas.height;
-      const identity = tile.participant.identity;
-      const video = tileVideos.get(identity);
-      const camOn = Boolean(camEnabledByIdentity[identity]);
-
-      context.save();
-      if (camOn && video && video.videoWidth > 0 && video.videoHeight > 0) {
-        drawCoverSource(context, video, video.videoWidth, video.videoHeight, dx, dy, dw, dh);
-      } else {
-        context.fillStyle = mutedColor;
-        context.fillRect(dx, dy, dw, dh);
-      }
-      context.restore();
+    context.save();
+    if (options?.mirror) {
+      context.translate(canvas.width, 0);
+      context.scale(-1, 1);
     }
+    drawCoverSource(
+      context,
+      video,
+      video.videoWidth,
+      video.videoHeight,
+      0,
+      0,
+      canvas.width,
+      canvas.height,
+    );
+    context.restore();
 
     return canvas.toDataURL("image/jpeg", 0.92);
   } catch {
@@ -487,6 +475,9 @@ export function RoomLobbyFlow({
   const [selectedFrameId, setSelectedFrameId] = React.useState<FrameLayoutKind>(
     () => resolveValidFrameForParticipantCount(initialFrameId, resolvedInitialTargetCount).id,
   );
+  const [customSlotAssignments, setCustomSlotAssignments] = React.useState<
+    readonly (string | null)[] | null
+  >(() => initialRoomSettings?.slotAssignments ?? null);
   const [activeEffectId, setActiveEffectId] = React.useState<BoothEffectId>(
     initialRoomSettings?.effectId ?? "original",
   );
@@ -569,6 +560,9 @@ export function RoomLobbyFlow({
     completedSessions: initialRoomSettings?.completedSessions ?? 0,
     framePresetId: resolveValidFrameForParticipantCount(initialFrameId, resolvedInitialTargetCount)
       .id,
+    ...(initialRoomSettings?.slotAssignments !== undefined
+      ? { slotAssignments: initialRoomSettings.slotAssignments }
+      : {}),
     effectId: initialRoomSettings?.effectId ?? "original",
     readyResetNonce: initialRoomSettings?.readyResetNonce ?? 0,
   });
@@ -664,6 +658,7 @@ export function RoomLobbyFlow({
   }, []);
 
   const [cameraActive, setCameraActive] = React.useState(false);
+  const [localCameraStream, setLocalCameraStream] = React.useState<MediaStream | null>(null);
   const [cameraFacingMode, setCameraFacingMode] = React.useState<CameraFacingMode>("user");
   const [cameraStreamVersion, setCameraStreamVersion] = React.useState(0);
   const [cameraLoading, setCameraLoading] = React.useState(false);
@@ -689,6 +684,26 @@ export function RoomLobbyFlow({
     () => resolveValidFrameForParticipantCount(selectedFrameId, targetParticipantCount),
     [selectedFrameId, targetParticipantCount],
   );
+  const resolvedSlotAssignments = React.useMemo(
+    () =>
+      resolveSlotAssignments(
+        admittedParticipants,
+        activeFrame.manifest.slots.length,
+        customSlotAssignments,
+      ),
+    [activeFrame.manifest.slots.length, admittedParticipants, customSlotAssignments],
+  );
+  const resolvedSlotAssignmentsRef =
+    React.useRef<readonly (string | null)[]>(resolvedSlotAssignments);
+  const currentIdentityRef = React.useRef<string>(currentIdentity);
+
+  React.useEffect(() => {
+    resolvedSlotAssignmentsRef.current = resolvedSlotAssignments;
+  }, [resolvedSlotAssignments]);
+
+  React.useEffect(() => {
+    currentIdentityRef.current = currentIdentity;
+  }, [currentIdentity]);
 
   // Never show solo mode for a joined member or a multi-participant room.
   const effectiveMode: RoomMode = React.useMemo(() => {
@@ -829,6 +844,7 @@ export function RoomLobbyFlow({
 
     const stream = streamRef.current;
     streamRef.current = null;
+    setLocalCameraStream(null);
     publishedTrackIdRef.current = null;
     publishInFlightTrackIdRef.current = null;
     if (stream) {
@@ -981,6 +997,10 @@ export function RoomLobbyFlow({
         }
       }
 
+      if (incoming.slotAssignments !== undefined) {
+        setCustomSlotAssignments(incoming.slotAssignments);
+      }
+
       if (incoming.effectId) {
         setActiveEffectId(incoming.effectId);
       }
@@ -1118,6 +1138,9 @@ export function RoomLobbyFlow({
           ? { completedSessions: merged.completedSessions }
           : {}),
         ...(merged.framePresetId ? { selectedFrameId: merged.framePresetId } : {}),
+        ...(merged.slotAssignments !== undefined
+          ? { slotAssignments: merged.slotAssignments }
+          : {}),
         ...(merged.effectId ? { activeEffectId: merged.effectId } : {}),
         ...(merged.readyResetNonce !== undefined
           ? { readyResetNonce: merged.readyResetNonce, readyByIdentity: {} }
@@ -1267,6 +1290,7 @@ export function RoomLobbyFlow({
         maxSessions: meta.maxSessions,
         completedSessions: meta.completedSessions,
         ...(meta.selectedFrameId ? { framePresetId: meta.selectedFrameId } : {}),
+        ...(meta.slotAssignments !== null ? { slotAssignments: meta.slotAssignments } : {}),
         effectId: meta.activeEffectId,
         readyResetNonce: meta.readyResetNonce,
         ...(meta.shotSync ? { shotSync: meta.shotSync } : {}),
@@ -1726,28 +1750,28 @@ export function RoomLobbyFlow({
       const currentParticipants = participantsRef.current;
       const currentCameraMap = camEnabledByIdentityRef.current;
       const currentEffect = effectiveEffectIdRef.current;
-      const gridLayout = computeBoothCameraGrid(
-        currentParticipants,
-        hostIdentityRef.current,
-        currentCameraMap,
+      const totalSlots = activeFrameSlotsRef.current;
+      const targetSlotIndex = Math.min(
+        shotHistoryRef.current.shots.length,
+        Math.max(0, totalSlots - 1),
       );
-      const snapshotUrl = captureBoothGridDataUrl(
-        gridLayout,
+      const fallbackParticipant =
+        currentParticipants[targetSlotIndex % Math.max(1, currentParticipants.length)]?.identity ??
+        null;
+      const targetIdentity =
+        resolvedSlotAssignmentsRef.current[targetSlotIndex] ?? fallbackParticipant;
+      const snapshotUrl = captureSingleParticipantDataUrl(
+        targetIdentity,
         tileVideoElementsRef.current,
         currentCameraMap,
+        {
+          mirror:
+            targetIdentity !== null &&
+            targetIdentity === currentIdentityRef.current &&
+            cameraFacingModeRef.current === "user",
+        },
       );
-      const shotTiles: CapturedShotTile[] = gridLayout.tiles.map((tile) => ({
-        identity: tile.participant.identity,
-        role: tile.isHost ? "host" : "member",
-        cameraActive: Boolean(currentCameraMap[tile.participant.identity]),
-        colStart: tile.colStart,
-        rowStart: tile.rowStart,
-        colSpan: tile.colSpan,
-        rowSpan: tile.rowSpan,
-        isFeaturedHost: tile.isFeaturedHost,
-      }));
 
-      const totalSlots = activeFrameSlotsRef.current;
       const nextRound = activeCountdown.round + 1;
       setRoundCounter(nextRound);
 
@@ -1757,13 +1781,11 @@ export function RoomLobbyFlow({
           id: createUniqueUuid(),
           round: activeCountdown.round,
           slotIndex: previous.shots.length,
+          ownerIdentity: targetIdentity,
           capturedAt: formatShotTime(),
           effectId: currentEffect,
           dataUrl: snapshotUrl,
           participantCount: currentParticipants.length,
-          gridCols: gridLayout.cols,
-          gridRows: gridLayout.rows,
-          tiles: shotTiles,
         };
         const updated = appendCapturedShot(previous, newShot, totalSlots);
         shotHistoryRef.current = updated;
@@ -1862,6 +1884,7 @@ export function RoomLobbyFlow({
         const [videoTrack] = stream.getVideoTracks();
         const resolvedFacing = resolveStreamTrackFacingMode(videoTrack, requestedFacing);
         streamRef.current = stream;
+        setLocalCameraStream(stream);
         cameraActiveRef.current = true;
         cameraFacingModeRef.current = resolvedFacing;
         setCameraFacingMode(resolvedFacing);
@@ -2179,6 +2202,7 @@ export function RoomLobbyFlow({
 
       setConfigLocked(true);
       setAdmittedIdentities(nextAdmitted);
+      setCustomSlotAssignments(null);
       stepRef.current = "lobby";
       setStep("lobby");
       await persistAndBroadcastHostSettings({
@@ -2186,6 +2210,7 @@ export function RoomLobbyFlow({
         targetParticipantCount: normalizedCount,
         configLocked: true,
         framePresetId: validFrame.id,
+        slotAssignments: [],
         maxSessions,
         flowStep: "lobby",
         admittedIdentities: nextAdmitted,
@@ -2208,6 +2233,39 @@ export function RoomLobbyFlow({
     targetParticipantCount,
     toast,
   ]);
+
+  const handleAssignSlot = React.useCallback(
+    (slotIndex: number, targetIdentity: string) => {
+      if (!permissions.canManageRoom) return;
+      const totalSlots = activeFrame.manifest.slots.length;
+      if (slotIndex < 0 || slotIndex >= totalSlots) return;
+      const normalizedIdentity = targetIdentity.trim();
+      if (
+        !admittedParticipants.some((participant) => participant.identity === normalizedIdentity)
+      ) {
+        return;
+      }
+      const nextAssignments = [...resolvedSlotAssignmentsRef.current];
+      while (nextAssignments.length < totalSlots) {
+        nextAssignments.push(null);
+      }
+      nextAssignments[slotIndex] = normalizedIdentity;
+      const normalizedAssignments = resolveSlotAssignments(
+        admittedParticipants,
+        totalSlots,
+        nextAssignments,
+      );
+      resolvedSlotAssignmentsRef.current = normalizedAssignments;
+      setCustomSlotAssignments(normalizedAssignments);
+      void persistAndBroadcastHostSettings({ slotAssignments: normalizedAssignments });
+    },
+    [
+      activeFrame.manifest.slots.length,
+      admittedParticipants,
+      permissions.canManageRoom,
+      persistAndBroadcastHostSettings,
+    ],
+  );
 
   // Host Step 02 -> Step 03: Start Capture ONLY when exact `x` participants are in Lobby AND all are Ready.
   const handleStartCaptureFromLobby = React.useCallback(() => {
@@ -2251,6 +2309,7 @@ export function RoomLobbyFlow({
     void persistAndBroadcastHostSettings({
       flowStep: "capture",
       framePresetId: activeFrame.id,
+      slotAssignments: resolvedSlotAssignmentsRef.current,
       configLocked: true,
     });
   }, [
@@ -3036,6 +3095,10 @@ export function RoomLobbyFlow({
             pendingParticipants={pendingParticipants}
             readyByIdentity={readyByIdentity}
             camEnabledByIdentity={camEnabledByIdentity}
+            slotAssignments={resolvedSlotAssignments}
+            onAssignSlot={handleAssignSlot}
+            localStream={localCameraStream}
+            remoteTracksByIdentity={remoteTracksByIdentity}
             permissions={permissions}
             isRoomLocked={isRoomLocked}
             onToggleLockRoom={() => {
@@ -3070,6 +3133,10 @@ export function RoomLobbyFlow({
               void handleToggleReady();
             }}
             onStartCapture={handleStartCaptureFromLobby}
+            onLeaveRoom={() => {
+              void handleLeaveRoom("/room", { allowEndRoomOnConflict: true });
+            }}
+            isLeaving={isLeavingRoom}
             onCopyPin={() => {
               toast({
                 title: "Đã sao chép mã PIN",
@@ -3109,6 +3176,7 @@ export function RoomLobbyFlow({
             permissions={permissions}
             activeFrame={activeFrame}
             shots={shots}
+            slotAssignments={resolvedSlotAssignments}
             canUndoLastShot={canUndoLastShot}
             activeEffectId={effectiveEffectId}
             onSelectEffect={handleSelectEffect}
@@ -3142,6 +3210,7 @@ export function RoomLobbyFlow({
             roomCode={displayRoomCode}
             activeFrame={activeFrame}
             shots={shots}
+            slotAssignments={resolvedSlotAssignments}
             activeEffectId={effectiveEffectId}
             canStartAnotherSession={permissions.canManageRoom}
             roomEndedByHost={isRoomEnded}

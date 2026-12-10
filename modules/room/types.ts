@@ -47,6 +47,7 @@ export interface CapturedShot {
   readonly id: string;
   readonly round: number;
   readonly slotIndex: number;
+  readonly ownerIdentity?: string | null;
   readonly capturedAt: string;
   readonly effectId: BoothEffectId;
   readonly dataUrl: string | null;
@@ -91,6 +92,21 @@ export interface BoothCameraGridLayout {
   readonly tiles: readonly BoothCameraGridTile[];
 }
 
+export interface EqualBoothCameraGridLayout {
+  readonly cols: number;
+  readonly rows: number;
+  readonly pattern: "1x1" | "1x2" | "1x3" | "2x2";
+  readonly tiles: readonly BoothCameraGridTile[];
+}
+
+export interface BoothTurnInfo {
+  readonly slotIndex: number;
+  readonly slotNumber: number;
+  readonly roundNumber: number;
+  readonly totalSlots: number;
+  readonly activeIdentity: string | null;
+}
+
 export interface ShotHistoryState {
   readonly shots: readonly CapturedShot[];
   readonly canUndoLastShot: boolean;
@@ -109,6 +125,7 @@ export interface RoomSyncSettings {
   readonly maxSessions?: number | null;
   readonly completedSessions?: number;
   readonly framePresetId?: FrameLayoutKind;
+  readonly slotAssignments?: readonly (string | null)[];
   readonly effectId?: BoothEffectId;
   readonly readyResetNonce?: number;
   readonly shotSync?: RoomShotSyncAction;
@@ -812,6 +829,128 @@ export function computeBoothCameraGrid(
   return { cols, rows, pattern, tiles };
 }
 
+/**
+ * Resolve slot -> participant assignments for `slotCount` frame slots.
+ * Preserves valid host assignments when present and auto-assigns remaining slots round-robin.
+ */
+export function resolveSlotAssignments(
+  admittedParticipants: readonly RoomParticipant[],
+  slotCount: number,
+  currentAssignments?: readonly (string | null)[] | null,
+): readonly (string | null)[] {
+  const safeSlotCount = Math.max(0, Math.floor(slotCount));
+  if (safeSlotCount === 0) {
+    return [];
+  }
+
+  const validIds: string[] = [];
+  const seen = new Set<string>();
+  for (const participant of admittedParticipants) {
+    const id = participant.identity.trim();
+    if (!id || seen.has(id)) continue;
+    seen.add(id);
+    validIds.push(id);
+  }
+
+  if (validIds.length === 0) {
+    return Array.from({ length: safeSlotCount }, () => null);
+  }
+
+  return Array.from({ length: safeSlotCount }, (_, index) => {
+    const candidate = currentAssignments?.[index];
+    if (typeof candidate === "string") {
+      const normalized = candidate.trim();
+      if (normalized && seen.has(normalized)) {
+        return normalized;
+      }
+    }
+    return validIds[index % validIds.length] ?? null;
+  });
+}
+
+/** Return 1-based slot numbers assigned to `identity`. */
+export function getAssignedSlotsForIdentity(
+  assignments: readonly (string | null)[],
+  identity: string,
+): readonly number[] {
+  const normalized = identity.trim();
+  if (!normalized) return [];
+  const slots: number[] = [];
+  assignments.forEach((assigned, index) => {
+    if (assigned === normalized) {
+      slots.push(index + 1);
+    }
+  });
+  return slots;
+}
+
+/** Resolve which participant & slot corresponds to the upcoming capture round. */
+export function resolveActiveTurnInfo(input: {
+  readonly capturedCount: number;
+  readonly totalSlots: number;
+  readonly slotAssignments: readonly (string | null)[];
+}): BoothTurnInfo | null {
+  const { capturedCount, totalSlots, slotAssignments } = input;
+  if (totalSlots <= 0 || capturedCount >= totalSlots) {
+    return null;
+  }
+  const slotIndex = Math.max(0, Math.min(capturedCount, totalSlots - 1));
+  const slotNumber = slotIndex + 1;
+  return {
+    slotIndex,
+    slotNumber,
+    roundNumber: slotNumber,
+    totalSlots,
+    activeIdentity: slotAssignments[slotIndex] ?? null,
+  };
+}
+
+/**
+ * Compute an equal-sized Booth camera grid for all admitted participants (1..4)
+ * without hiding camera-off members or giving host an oversized featured span.
+ */
+export function computeEqualBoothCameraGrid(
+  participants: readonly RoomParticipant[],
+  hostIdentity: string | null,
+): EqualBoothCameraGridLayout {
+  const capped = participants.slice(0, MAX_ROOM_PARTICIPANTS);
+  if (capped.length === 0) {
+    return { cols: 1, rows: 1, pattern: "1x1", tiles: [] };
+  }
+
+  const hostIndexById =
+    hostIdentity !== null
+      ? capped.findIndex((participant) => participant.identity === hostIdentity)
+      : -1;
+  const hostIndex =
+    hostIndexById !== -1
+      ? hostIndexById
+      : capped.findIndex((participant) => participant.attributes.role === "host");
+
+  const ordered =
+    hostIndex > 0
+      ? [capped[hostIndex], ...capped.slice(0, hostIndex), ...capped.slice(hostIndex + 1)]
+      : [...capped];
+
+  const count = ordered.length;
+  const cols = count === 1 ? 1 : count === 2 ? 2 : count === 3 ? 3 : 2;
+  const rows = count === 4 ? 2 : 1;
+  const pattern =
+    count === 1 ? "1x1" : count === 2 ? "1x2" : count === 3 ? "1x3" : ("2x2" as const);
+
+  const tiles: BoothCameraGridTile[] = ordered.map((participant, index) => ({
+    participant,
+    isHost: index === 0,
+    isFeaturedHost: false,
+    colStart: index % cols,
+    rowStart: Math.floor(index / cols),
+    colSpan: 1,
+    rowSpan: 1,
+  }));
+
+  return { cols, rows, pattern, tiles };
+}
+
 /** Append a newly captured shot and enable single-step undo (`canUndoLastShot = true`). */
 export function appendCapturedShot(
   state: ShotHistoryState,
@@ -974,6 +1113,11 @@ export function parseRoomSyncSettings(raw: unknown): RoomSyncSettings {
       ? Math.floor(record.completedSessions)
       : undefined;
   const framePresetId = normalizeFrameLayoutKind(record.framePresetId);
+  const slotAssignments = Array.isArray(record.slotAssignments)
+    ? record.slotAssignments
+        .slice(0, 8)
+        .map((item) => (typeof item === "string" && item.trim().length > 0 ? item.trim() : null))
+    : undefined;
   const effectId = isBoothEffectId(record.effectId) ? record.effectId : undefined;
   const readyResetNonce =
     typeof record.readyResetNonce === "number" &&
@@ -1015,6 +1159,7 @@ export function parseRoomSyncSettings(raw: unknown): RoomSyncSettings {
     ...(hasMaxSessionsKey && maxSessions !== undefined ? { maxSessions } : {}),
     ...(completedSessions !== undefined ? { completedSessions } : {}),
     ...(framePresetId ? { framePresetId } : {}),
+    ...(slotAssignments !== undefined ? { slotAssignments } : {}),
     ...(effectId ? { effectId } : {}),
     ...(readyResetNonce !== undefined ? { readyResetNonce } : {}),
     ...(shotSync ? { shotSync } : {}),
@@ -1103,6 +1248,8 @@ export function mergeMonotonicRoomSyncSettings(
       ? Math.max(current.completedSessions ?? 0, incoming.completedSessions)
       : current.completedSessions;
   const framePresetId = incoming.framePresetId ?? current.framePresetId;
+  const slotAssignments =
+    incoming.slotAssignments !== undefined ? incoming.slotAssignments : current.slotAssignments;
   const effectId = incoming.effectId ?? current.effectId;
   const readyResetNonce =
     typeof incoming.readyResetNonce === "number"
@@ -1127,6 +1274,7 @@ export function mergeMonotonicRoomSyncSettings(
     ...(maxSessions !== undefined ? { maxSessions } : {}),
     ...(completedSessions !== undefined ? { completedSessions } : {}),
     ...(framePresetId ? { framePresetId } : {}),
+    ...(slotAssignments !== undefined ? { slotAssignments } : {}),
     ...(effectId ? { effectId } : {}),
     ...(readyResetNonce !== undefined ? { readyResetNonce } : {}),
     ...(shotSync ? { shotSync } : {}),
@@ -1179,6 +1327,9 @@ export function mergeRoomSettingsForPatch(
   }
   if (syncSettings.framePresetId) {
     merged.framePresetId = syncSettings.framePresetId;
+  }
+  if (syncSettings.slotAssignments !== undefined) {
+    merged.slotAssignments = [...syncSettings.slotAssignments];
   }
   if (syncSettings.effectId) {
     merged.effectId = syncSettings.effectId;

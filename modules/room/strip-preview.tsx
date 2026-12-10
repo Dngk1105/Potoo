@@ -134,6 +134,7 @@ export interface StripPreviewProps {
   preset: RoomFramePreset;
   shots: readonly CapturedShot[];
   effectId: BoothEffectId;
+  slotAssignments?: readonly (string | null)[];
   roomCode?: string | null;
   caption?: string;
   size?: "compact" | "full";
@@ -141,11 +142,12 @@ export interface StripPreviewProps {
   className?: string;
 }
 
-/** Realtime strip preview shared by Step 02 (booth) and Step 03 (download). */
+/** Realtime strip preview shared by Step 03 (booth) and Step 04 (result). */
 export function StripPreview({
   preset,
   shots,
   effectId,
+  slotAssignments,
   roomCode,
   caption = "Phô tô bút",
   size = "compact",
@@ -176,12 +178,14 @@ export function StripPreview({
             const shot = shots[index];
             const isActiveTarget = activeSlotIndex === index && !shot;
             const slotEffect = shot?.effectId ?? effectId;
+            const slotOwner = shot?.ownerIdentity ?? slotAssignments?.[index] ?? null;
 
             return (
               <div
                 key={`${preset.id}-slot-${slot.x}-${slot.y}-${index}`}
                 data-slot="strip-preview-slot"
                 data-slot-index={index}
+                data-owner-identity={slotOwner ?? ""}
                 data-filled={shot ? "true" : "false"}
                 className={cn(
                   "relative flex items-center justify-center overflow-hidden rounded-md border transition-colors",
@@ -195,13 +199,26 @@ export function StripPreview({
               >
                 {shot ? (
                   shot.dataUrl ? (
-                    // Using a plain <img> for client-side canvas data URLs.
-                    // eslint-disable-next-line @next/next/no-img-element
-                    <img
-                      src={shot.dataUrl}
-                      alt={`Shot ${index + 1}`}
-                      className={cn("h-full w-full object-cover", getEffectFilterClass(slotEffect))}
-                    />
+                    <>
+                      {/* Using a plain <img> for client-side canvas data URLs. */}
+                      {/* eslint-disable-next-line @next/next/no-img-element */}
+                      <img
+                        src={shot.dataUrl}
+                        alt={slotOwner ? `Slot ${index + 1} · ${slotOwner}` : `Shot ${index + 1}`}
+                        className={cn(
+                          "h-full w-full object-cover",
+                          getEffectFilterClass(slotEffect),
+                        )}
+                      />
+                      {slotOwner ? (
+                        <span
+                          data-slot="strip-slot-owner-badge"
+                          className="pointer-events-none absolute bottom-1.5 left-1.5 max-w-5/6 truncate rounded-sm border border-border bg-card/90 px-1.5 py-0.5 text-xs font-medium text-foreground shadow-xs"
+                        >
+                          {slotOwner}
+                        </span>
+                      ) : null}
+                    </>
                   ) : shot.tiles && shot.tiles.length > 1 ? (
                     <div
                       data-slot="strip-shot-composite-grid"
@@ -237,7 +254,9 @@ export function StripPreview({
                       <span className="inline-flex size-7 items-center justify-center rounded-full bg-primary text-primary-foreground">
                         <Check className="size-3.5" aria-hidden="true" />
                       </span>
-                      <span className="font-display text-xs font-semibold">Shot #{shot.round}</span>
+                      <span className="font-display text-xs font-semibold">
+                        {slotOwner ? `Slot ${index + 1} · ${slotOwner}` : `Shot #${shot.round}`}
+                      </span>
                       <span className="text-xs text-muted-foreground">{shot.capturedAt}</span>
                     </div>
                   )
@@ -245,6 +264,14 @@ export function StripPreview({
                   <div className="flex flex-col items-center justify-center gap-1 px-2 text-center text-muted-foreground">
                     <Camera className="size-4 opacity-60" aria-hidden="true" />
                     <span className="text-xs font-medium">Slot {index + 1}</span>
+                    {slotOwner ? (
+                      <span
+                        data-slot="strip-slot-assignee"
+                        className="max-w-full truncate text-xs text-foreground"
+                      >
+                        {slotOwner}
+                      </span>
+                    ) : null}
                   </div>
                 )}
 

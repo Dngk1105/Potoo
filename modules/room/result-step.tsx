@@ -44,6 +44,7 @@ export interface StripResultStepProps {
   roomCode: string;
   activeFrame: RoomFramePreset;
   shots: readonly CapturedShot[];
+  slotAssignments?: readonly (string | null)[];
   activeEffectId: BoothEffectId;
   canStartAnotherSession?: boolean;
   roomEndedByHost?: boolean;
@@ -71,6 +72,7 @@ export function StripResultStep({
   roomCode,
   activeFrame,
   shots,
+  slotAssignments,
   activeEffectId,
   canStartAnotherSession = true,
   roomEndedByHost = false,
@@ -148,6 +150,7 @@ export function StripResultStep({
           <StripPreview
             preset={activeFrame}
             shots={shots}
+            slotAssignments={slotAssignments}
             effectId={activeEffectId}
             roomCode={roomCode}
             caption="Phô tô bút"

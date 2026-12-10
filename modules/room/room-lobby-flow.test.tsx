@@ -26,7 +26,9 @@ import {
   canEnterResultStep,
   canHostStartCapture,
   canKickTargetParticipant,
+  captureSingleParticipantDataUrl,
   computeBoothCameraGrid,
+  computeEqualBoothCameraGrid,
   detectNewlyJoinedParticipantIds,
   filterBoothGridParticipants,
   getMockRoomHostIdentity,
@@ -42,6 +44,7 @@ import {
   parseRoomSyncSettings,
   resetMockRoomStore,
   resetReadyMapForParticipants,
+  resolveActiveTurnInfo,
   resolveCameraErrorReason,
   resolveRoomPermissions,
   resolveStepAfterRemoteShotSync,
@@ -488,7 +491,7 @@ describe("4-step UI rendering, READY state, and CameraPermissionGuide", () => {
     );
     expect(hostLobbyHtml).toContain('data-slot="step-bar-room-code"');
     expect(hostLobbyHtml).toContain("ABCxyz");
-    expect(hostLobbyHtml).toContain('data-slot="lobby-main-grid"');
+    expect(hostLobbyHtml).toContain('data-slot="lobby-3col-grid"');
 
     const soloCaptureHtml = renderToStaticMarkup(
       <ToastProvider>
@@ -817,11 +820,18 @@ describe("Symmetric camera grid (1-4 participants, even/odd) and camera-off memb
     }
   });
 
-  test("renders white tile for camera-off member in BoothCaptureStep and StripPreview while allowing host capture", () => {
+  test("renders equal camera grid with active-turn highlight & full-frame per-slot capture", () => {
     const videoRef = React.createRef<HTMLVideoElement>();
     const threeParticipants = buildParticipants(3, 0);
 
-    // Host camera ON, member-2 OFF, member-3 ON -> host can still shoot; member-2 tile is white.
+    // Equal camera grid layouts for 1..4 participants without hiding camera-off members.
+    expect(computeEqualBoothCameraGrid(buildParticipants(1, 0), "host-quan").pattern).toBe("1x1");
+    expect(computeEqualBoothCameraGrid(buildParticipants(2, 0), "host-quan").pattern).toBe("1x2");
+    expect(computeEqualBoothCameraGrid(buildParticipants(3, 0), "host-quan").pattern).toBe("1x3");
+    expect(computeEqualBoothCameraGrid(buildParticipants(4, 0), "host-quan").pattern).toBe("2x2");
+
+    // Round 1/4: Host camera ON, member-2 OFF, member-3 ON -> ALL 3 stay on equal 1x3 grid;
+    // host-quan has active-turn border & badge for Slot 1.
     const hostCamOnHtml = renderToStaticMarkup(
       <BoothCaptureStep
         mode="group"
@@ -838,6 +848,7 @@ describe("Symmetric camera grid (1-4 participants, even/odd) and camera-off memb
         permissions={resolveRoomPermissions({ userId: "host-quan", hostId: "host-quan" })}
         activeFrame={getRoomFramePreset("vertical-4")}
         shots={[]}
+        slotAssignments={["host-quan", "member-2", "member-3", "host-quan"]}
         activeEffectId="original"
         onSelectEffect={() => {}}
         countdown={null}
@@ -858,13 +869,64 @@ describe("Symmetric camera grid (1-4 participants, even/odd) and camera-off memb
       />,
     );
 
-    expect(hostCamOnHtml).toContain('data-grid-pattern="1x2"');
+    expect(hostCamOnHtml).toContain('data-grid-pattern="1x3"');
     expect(hostCamOnHtml).toContain(
-      'data-identity="host-quan" data-role="host" data-featured-host="false"',
+      'data-identity="host-quan" data-role="host" data-featured-host="false" data-active-turn="true" data-assigned-slot="1"',
     );
+    expect(hostCamOnHtml).toContain(
+      'data-identity="member-2" data-role="member" data-featured-host="false" data-active-turn="false"',
+    );
+    expect(hostCamOnHtml).toContain("member-2 chưa bật camera");
     expect(hostCamOnHtml).toContain('data-identity="member-3" data-role="member"');
-    // Camera-off member-2 does NOT occupy a grid tile, and stays in BoothMembersDialogBody with "Tắt cam".
-    expect(hostCamOnHtml).not.toContain('data-slot="booth-camera-tile" data-identity="member-2"');
+    expect(hostCamOnHtml).toContain('data-slot="booth-turn-banner"');
+    expect(hostCamOnHtml).toContain("Round 1/4 · Lượt của host-quan · Slot 1");
+    expect(hostCamOnHtml).toContain('data-slot="booth-active-turn-tile-badge"');
+
+    // Round 2/4 (1 shot already captured) shifts active turn highlight to member-2 / Slot 2.
+    const round2Html = renderToStaticMarkup(
+      <BoothCaptureStep
+        mode="group"
+        roomCode="ABCxyz"
+        currentIdentity="host-quan"
+        hostIdentity="host-quan"
+        participants={threeParticipants}
+        readyByIdentity={{ "host-quan": true, "member-2": true, "member-3": true }}
+        localReady
+        onToggleReady={() => {}}
+        isRoomLocked={false}
+        onToggleLockRoom={() => {}}
+        onKickParticipant={() => {}}
+        permissions={resolveRoomPermissions({ userId: "host-quan", hostId: "host-quan" })}
+        activeFrame={getRoomFramePreset("vertical-4")}
+        shots={[SAMPLE_SHOTS[0]]}
+        slotAssignments={["host-quan", "member-2", "member-3", "host-quan"]}
+        activeEffectId="original"
+        onSelectEffect={() => {}}
+        countdown={null}
+        flashActive={false}
+        cameraActive
+        cameraLoading={false}
+        cameraErrorReason={null}
+        cameraActiveByIdentity={{ "host-quan": true, "member-2": true, "member-3": true }}
+        videoRef={videoRef}
+        onToggleCamera={() => {}}
+        onRetryCamera={() => {}}
+        onStartAutoCapture={() => {}}
+        onStartSingleCapture={() => {}}
+        onContinueToResult={() => {}}
+        onRetakeAll={() => {}}
+        onUndoLastShot={() => {}}
+        onChangeFrame={() => {}}
+      />,
+    );
+    expect(round2Html).toContain("Round 2/4 · Lượt của member-2 · Slot 2");
+    expect(round2Html).toContain(
+      'data-identity="member-2" data-role="member" data-featured-host="false" data-active-turn="true" data-assigned-slot="2"',
+    );
+    expect(round2Html).toContain(
+      'data-identity="host-quan" data-role="host" data-featured-host="false" data-active-turn="false"',
+    );
+
     const membersOffDialogHtml = renderToStaticMarkup(
       <BoothMembersDialogBody
         currentIdentity="host-quan"
@@ -893,48 +955,28 @@ describe("Symmetric camera grid (1-4 participants, even/odd) and camera-off memb
     expect(autoOnBtns[0]).not.toContain('disabled=""');
     expect(singleOnBtns[0]).not.toContain('disabled=""');
 
-    // Composite fallback in StripPreview renders only camera-on tiles without per-slot delete button.
-    const compositeShot: CapturedShot = {
-      id: "shot-comp-1",
+    // Per-slot owner metadata in StripPreview renders slot assignee & owner badges without per-slot delete.
+    const perSlotShot: CapturedShot = {
+      id: "shot-single-1",
       round: 1,
       slotIndex: 0,
+      ownerIdentity: "member-3",
       capturedAt: "12:00:00",
       effectId: "original",
-      dataUrl: null,
-      participantCount: 2,
-      gridCols: 2,
-      gridRows: 1,
-      tiles: [
-        {
-          identity: "host-quan",
-          role: "host",
-          cameraActive: true,
-          colStart: 0,
-          rowStart: 0,
-          colSpan: 1,
-          rowSpan: 1,
-          isFeaturedHost: false,
-        },
-        {
-          identity: "member-3",
-          role: "member",
-          cameraActive: true,
-          colStart: 1,
-          rowStart: 0,
-          colSpan: 1,
-          rowSpan: 1,
-          isFeaturedHost: false,
-        },
-      ],
+      dataUrl: "data:image/jpeg;base64,ZmFrZQ==",
+      participantCount: 3,
     };
     const stripHtml = renderToStaticMarkup(
       <StripPreview
         preset={getRoomFramePreset("vertical-4")}
-        shots={[compositeShot]}
+        shots={[perSlotShot]}
+        slotAssignments={["member-3", "host-quan", "member-2", "member-3"]}
         effectId="original"
       />,
     );
-    expect(stripHtml).toContain('data-slot="strip-shot-composite-grid"');
+    expect(stripHtml).toContain('data-slot="strip-slot-owner-badge"');
+    expect(stripHtml).toContain("member-3");
+    expect(stripHtml).toContain('data-slot="strip-slot-assignee"');
     expect(stripHtml).not.toContain('data-slot="strip-delete-slot-button"');
     expect(stripHtml).not.toContain("bg-white");
     expect(stripHtml).not.toMatch(/#[0-9a-fA-F]{3,8}/);
@@ -1567,11 +1609,13 @@ describe("Host-only Booth controls (Merge, delete slot, retake confirm, Đổi F
         onChangeFrame={() => {}}
       />,
     );
-    expect(transferHtml).toContain('data-grid-pattern="1x2"');
+    expect(transferHtml).toContain('data-grid-pattern="1x3"');
     expect(transferHtml).toContain(
       'data-identity="new-host" data-role="host" data-featured-host="false"',
     );
-    expect(transferHtml).not.toContain('data-slot="booth-camera-tile" data-identity="old-host"');
+    expect(transferHtml).toContain(
+      'data-identity="old-host" data-role="member" data-featured-host="false"',
+    );
     const transferMembersHtml = renderToStaticMarkup(
       <BoothMembersDialogBody
         currentIdentity="new-host"
@@ -1644,7 +1688,7 @@ describe("Host-only Booth controls (Merge, delete slot, retake confirm, Đổi F
     expect(cursor.arr).toEqual(["keep", 42]);
   });
 
-  test("syncs camera streams (RemoteMediaTrack + camEnabledByIdentity) and excludes camera-off members from grid", () => {
+  test("syncs camera streams (RemoteMediaTrack + camEnabledByIdentity) and keeps equal Booth grid tiles", () => {
     const roomId = "room-cam-sync";
     setMockRoomCamEnabled(roomId, "host-quan", true);
     setMockRoomCamEnabled(roomId, "member-cam-on", true);
@@ -1669,13 +1713,9 @@ describe("Host-only Booth controls (Merge, delete slot, retake confirm, Đổi F
     );
     expect(gridFiltered.map((p) => p.identity)).toEqual(["host-quan", "member-cam-on"]);
 
-    const gridLayout = computeBoothCameraGrid(
-      threePeers,
-      "host-quan",
-      getMockRoomMetadata(roomId).camEnabledByIdentity,
-    );
-    expect(gridLayout.pattern).toBe("1x2");
-    expect(gridLayout.tiles).toHaveLength(2);
+    const equalGrid = computeEqualBoothCameraGrid(threePeers, "host-quan");
+    expect(equalGrid.pattern).toBe("1x3");
+    expect(equalGrid.tiles).toHaveLength(3);
 
     const fakeRemoteTrack: RemoteMediaTrack = {
       participantIdentity: "member-cam-on",
@@ -1721,7 +1761,8 @@ describe("Host-only Booth controls (Merge, delete slot, retake confirm, Đổi F
       />,
     );
     expect(html).toContain('data-slot="booth-remote-video" data-identity="member-cam-on"');
-    expect(html).not.toContain('data-slot="booth-camera-tile" data-identity="member-cam-off"');
+    expect(html).toContain('data-slot="booth-camera-tile" data-identity="member-cam-off"');
+    expect(html).toContain("member-cam-off chưa bật camera");
     const camSyncMembersHtml = renderToStaticMarkup(
       <BoothMembersDialogBody
         currentIdentity="host-quan"
@@ -1742,6 +1783,95 @@ describe("Host-only Booth controls (Merge, delete slot, retake confirm, Đổi F
     );
     expect(camSyncMembersHtml).toContain("Tắt cam");
     expect(camSyncMembersHtml).toContain("Bật cam");
+  });
+
+  test("captureSingleParticipantDataUrl captures ONLY the active turn participant's live video full-frame", () => {
+    const drawImage = vi.fn();
+    const save = vi.fn();
+    const restore = vi.fn();
+    const translate = vi.fn();
+    const scale = vi.fn();
+    const fakeContext = {
+      drawImage,
+      save,
+      restore,
+      translate,
+      scale,
+    } as unknown as CanvasRenderingContext2D;
+    const fakeCanvas = {
+      width: 0,
+      height: 0,
+      getContext: vi.fn(() => fakeContext),
+      toDataURL: vi.fn(() => "data:image/jpeg;base64,c2luZ2xlLXNob3Q="),
+    } as unknown as HTMLCanvasElement;
+
+    vi.stubGlobal("document", {
+      createElement: vi.fn(() => fakeCanvas),
+    });
+
+    try {
+      const hostVideo = { videoWidth: 1280, videoHeight: 720 } as unknown as HTMLVideoElement;
+      const memberVideo = { videoWidth: 1280, videoHeight: 720 } as unknown as HTMLVideoElement;
+      const emptyVideo = { videoWidth: 0, videoHeight: 0 } as unknown as HTMLVideoElement;
+
+      const videoMap = new Map<string, HTMLVideoElement>([
+        ["host-quan", hostVideo],
+        ["member-linh", memberVideo],
+        ["member-empty", emptyVideo],
+      ]);
+      const camMap = {
+        "host-quan": true,
+        "member-linh": true,
+        "member-empty": true,
+        "member-off": false,
+      };
+
+      // Capturing member-linh draws ONLY memberVideo full-frame (960x540), never hostVideo.
+      const shotUrl = captureSingleParticipantDataUrl("member-linh", videoMap, camMap);
+      expect(shotUrl).toBe("data:image/jpeg;base64,c2luZ2xlLXNob3Q=");
+      expect(drawImage).toHaveBeenCalledTimes(1);
+      expect(drawImage.mock.calls[0]?.[0]).toBe(memberVideo);
+      expect(drawImage.mock.calls[0]?.slice(5)).toEqual([0, 0, 960, 540]);
+
+      // Self mirror flips canvas horizontally before drawing.
+      drawImage.mockClear();
+      const selfUrl = captureSingleParticipantDataUrl("host-quan", videoMap, camMap, {
+        mirror: true,
+      });
+      expect(selfUrl).toBe("data:image/jpeg;base64,c2luZ2xlLXNob3Q=");
+      expect(translate).toHaveBeenCalledWith(960, 0);
+      expect(scale).toHaveBeenCalledWith(-1, 1);
+      expect(drawImage.mock.calls[0]?.[0]).toBe(hostVideo);
+
+      // Returns null cleanly when camera is off or video frame has 0 dimensions.
+      expect(captureSingleParticipantDataUrl("member-off", videoMap, camMap)).toBeNull();
+      expect(captureSingleParticipantDataUrl("member-empty", videoMap, camMap)).toBeNull();
+      expect(captureSingleParticipantDataUrl(null, videoMap, camMap)).toBeNull();
+
+      // Active turn helper stops cleanly once all slots are captured.
+      expect(
+        resolveActiveTurnInfo({
+          capturedCount: 1,
+          totalSlots: 4,
+          slotAssignments: ["host-quan", "member-linh", "host-quan", "member-linh"],
+        }),
+      ).toEqual({
+        slotIndex: 1,
+        slotNumber: 2,
+        roundNumber: 2,
+        totalSlots: 4,
+        activeIdentity: "member-linh",
+      });
+      expect(
+        resolveActiveTurnInfo({
+          capturedCount: 4,
+          totalSlots: 4,
+          slotAssignments: ["host-quan", "member-linh", "host-quan", "member-linh"],
+        }),
+      ).toBeNull();
+    } finally {
+      vi.unstubAllGlobals();
+    }
   });
 
   test("persists readyByIdentity for late joiners, syncs roomMode for members, and shows camera error only in popup state", () => {
