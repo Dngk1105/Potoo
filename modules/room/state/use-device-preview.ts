@@ -30,7 +30,7 @@ export function useDevicePreview(media: "real" | "mock") {
   return {
     ...state,
     streams,
-    retry: () => void devices.start("camera"),
+    retry: (device: Device) => void devices.start(device),
     async flip(): Promise<boolean> {
       const changed = await devices.switchCamera();
       if (!changed) {

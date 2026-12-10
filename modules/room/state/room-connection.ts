@@ -9,13 +9,13 @@ import type {
   RoomPresence,
   Unsubscribe,
 } from "@/core/contracts";
-import type { CameraPermissionErrorReason } from "@/core/ui";
 import type { RoomInfo } from "../data/room-info";
 import { moveTo, UNKNOWN_PRESENCE, withAgain, withReady } from "../logic/presence";
 import {
   createDevices,
   DEVICES_OFF,
   type Device,
+  type DeviceErrors,
   type DevicesState,
   type DeviceStatus,
 } from "./devices";
@@ -38,7 +38,7 @@ export type RoomSnapshot = {
   /** People whose picture a worker machine is making, so screens redraw when it starts or stops. */
   withProcessed: ReadonlySet<string>;
   devices: Readonly<Record<Device, DeviceStatus>>;
-  deviceError: CameraPermissionErrorReason | null;
+  deviceErrors: DeviceErrors;
   /** Which camera is in use, and how many the browser sees. */
   camera: Pick<DevicesState, "facing" | "cameras">;
 };
@@ -85,7 +85,7 @@ export function createRoomConnection({
     withVideo: new Set(),
     withProcessed: new Set(),
     devices: DEVICES_OFF.status,
-    deviceError: null,
+    deviceErrors: {},
     camera: { facing: DEVICES_OFF.facing, cameras: DEVICES_OFF.cameras },
   };
   const listeners = new Set<() => void>();
@@ -213,8 +213,8 @@ export function createRoomConnection({
   // Devices ------------------------------------------------------------------------------------
   const devices = createDevices({
     mediaSource,
-    onState: ({ status, error, facing, cameras }) =>
-      set({ devices: status, deviceError: error, camera: { facing, cameras } }),
+    onState: ({ status, errors, facing, cameras }) =>
+      set({ devices: status, deviceErrors: errors, camera: { facing, cameras } }),
     onStream(device, stream) {
       if (device === "camera") {
         elements.setLocal(userId, stream, devices.facing() === "user");
@@ -321,7 +321,7 @@ export function createRoomConnection({
     stopDevice: devices.stop,
     /** Front camera to back one and back; false when it stayed as it was. */
     switchCamera: devices.switchCamera,
-    dismissDeviceError: devices.dismissError,
+    dismissDeviceErrors: devices.dismissError,
     /** For shots: the camera at full size, or undefined when it is off. */
     cameraTrack: () => devices.stream("camera")?.getVideoTracks()[0],
     /** Host: remind someone to press READY. */

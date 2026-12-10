@@ -1,6 +1,5 @@
 "use client";
 
-import * as React from "react";
 import {
   Button,
   CameraPermissionGuide,
@@ -11,99 +10,72 @@ import {
   DialogTitle,
   type CameraPermissionErrorReason,
 } from "@/core/ui";
+import type { Device } from "./state/devices";
 
-export interface CameraPermissionDialogBodyProps {
-  errorReason: CameraPermissionErrorReason;
-  isRetrying?: boolean;
-  onRetry: () => void;
-  onClose: () => void;
-  onUseVirtualCamera?: () => void;
-}
+const NAMES: Record<Device, string> = { camera: "cam", mic: "mic" };
 
-/** Popup body wrapping CameraPermissionGuide with Retry, optional dev Virtual Camera, and Close actions. */
-function CameraPermissionDialogBody({
-  errorReason,
-  isRetrying = false,
-  onRetry,
-  onClose,
-  onUseVirtualCamera,
-}: CameraPermissionDialogBodyProps) {
-  return (
-    <CameraPermissionGuide
-      errorReason={errorReason}
-      onRetry={onRetry}
-      isRetrying={isRetrying}
-      retryLabel="Thử lại"
-      secondaryAction={
-        <div className="flex flex-wrap items-center gap-2">
-          {onUseVirtualCamera ? (
-            <Button
-              type="button"
-              variant="secondary"
-              disabled={isRetrying}
-              data-slot="camera-permission-virtual-cam"
-              onClick={onUseVirtualCamera}
-            >
-              Dùng Camera giả lập (Test)
-            </Button>
-          ) : null}
-          <Button
-            type="button"
-            variant="outline"
-            data-slot="camera-permission-close"
-            onClick={onClose}
-          >
-            Đóng
-          </Button>
-        </div>
-      }
-    />
-  );
+function titleOf(device: Device, reason: CameraPermissionErrorReason): string {
+  const name = NAMES[device];
+  const titles: Record<CameraPermissionErrorReason, string> = {
+    denied: `Trình duyệt đang chặn ${name}`,
+    "not-found": `Không tìm thấy ${name}`,
+    "in-use": `Ứng dụng khác đang dùng ${name}`,
+    unknown: `Chưa mở được ${name}`,
+  };
+  return titles[reason];
 }
 
 export interface CameraPermissionDialogProps {
+  device: Device;
   errorReason: CameraPermissionErrorReason | null;
   isRetrying?: boolean;
   onRetry: () => void;
   onClose: () => void;
-  onUseVirtualCamera?: () => void;
 }
 
-/** Modal Dialog popup showing browser camera/microphone troubleshooting without displacing booth layout. */
+/** How to get a camera or mic that did not open. */
 export function CameraPermissionDialog({
+  device,
   errorReason,
   isRetrying = false,
   onRetry,
   onClose,
-  onUseVirtualCamera,
 }: CameraPermissionDialogProps) {
   return (
     <Dialog
-      open={Boolean(errorReason)}
+      open={errorReason !== null}
       onOpenChange={(open) => {
-        if (!open) {
-          onClose();
-        }
+        if (!open) onClose();
       }}
     >
       <DialogContent
         data-slot="camera-permission-dialog"
-        className="max-h-screen overflow-y-auto p-3 sm:max-w-2xl sm:p-5"
+        className="max-h-dvh overflow-y-auto pb-0 sm:max-w-lg"
       >
-        <DialogHeader className="sr-only">
-          <DialogTitle>Lỗi quyền camera và micro</DialogTitle>
+        <DialogHeader>
+          <DialogTitle>{errorReason ? titleOf(device, errorReason) : ""}</DialogTitle>
           <DialogDescription>
-            Hướng dẫn cấp quyền camera và micro cho trình duyệt rồi bấm thử lại hoặc đóng hộp thoại.
+            {device === "camera"
+              ? "Không có cam thì chưa chụp được."
+              : "Không có mic thì mọi người không nghe thấy bạn. Vẫn chụp được."}
           </DialogDescription>
         </DialogHeader>
-
         {errorReason ? (
-          <CameraPermissionDialogBody
+          <CameraPermissionGuide
             errorReason={errorReason}
-            isRetrying={isRetrying}
             onRetry={onRetry}
-            onClose={onClose}
-            onUseVirtualCamera={onUseVirtualCamera}
+            isRetrying={isRetrying}
+            secondaryAction={
+              <Button
+                type="button"
+                size="lg"
+                variant="outline"
+                data-slot="camera-permission-close"
+                onClick={onClose}
+              >
+                Đóng
+              </Button>
+            }
           />
         ) : null}
       </DialogContent>

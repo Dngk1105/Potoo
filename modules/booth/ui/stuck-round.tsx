@@ -1,5 +1,6 @@
 "use client";
 
+import * as React from "react";
 import { Button, toast } from "@/core/ui";
 import { useRoom } from "@/modules/room";
 
@@ -19,6 +20,7 @@ async function run(action: () => Promise<boolean>) {
 /** A round that did not get everyone's shot: the host decides. */
 export function StuckRound({ missing, retrying, onRetry, onCancel }: StuckRoundProps) {
   const { info, isHost, online } = useRoom();
+  const [asking, setAsking] = React.useState(false);
   const names = (ids: readonly string[]) =>
     ids
       .map((id) => info.members.find(({ userId }) => userId === id)?.name ?? "Một người")
@@ -45,9 +47,24 @@ export function StuckRound({ missing, retrying, onRetry, onCancel }: StuckRoundP
           >
             Chụp lại round này
           </Button>
-          <Button type="button" variant="outline" onClick={() => void run(onCancel)}>
-            Huỷ session
-          </Button>
+          {asking ? null : (
+            <Button type="button" variant="outline" onClick={() => setAsking(true)}>
+              Huỷ session
+            </Button>
+          )}
+          {asking ? (
+            <div role="alert" className="flex w-full flex-wrap items-center gap-2">
+              <p className="w-full text-sm font-medium">
+                Huỷ thì mất mọi ảnh của session này. Huỷ thật không?
+              </p>
+              <Button type="button" variant="destructive" onClick={() => void run(onCancel)}>
+                Huỷ session
+              </Button>
+              <Button type="button" variant="outline" onClick={() => setAsking(false)}>
+                Không huỷ
+              </Button>
+            </div>
+          ) : null}
         </div>
       ) : (
         <p className="text-sm">Chờ host chụp lại round này.</p>

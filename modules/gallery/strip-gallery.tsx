@@ -67,7 +67,10 @@ function StripCard({
       // The list only loads thumbnails; the PNG needs the full-size shots.
       const full = await fetchStrip(strip.id, { roomId });
       if (!full) throw new Error("Strip is not available");
-      const canvas = await drawStrip(full.doc, sourceOf(full), { background: "#ffffff" });
+      const canvas = await drawStrip(full.doc, sourceOf(full), {
+        background: "#ffffff",
+        complete: true,
+      });
       downloadBlob(await canvasToPng(canvas), `photobooth-${strip.id.slice(0, 8)}.png`);
     } catch {
       toast({ title: "Chưa tải được ảnh", description: "Thử lại sau ít phút." });
@@ -142,6 +145,7 @@ type State =
 
 function useStrips(roomId?: string) {
   const [state, setState] = React.useState<State>({ status: "loading" });
+  const [tries, setTries] = React.useState(0);
   React.useEffect(() => {
     const controller = new AbortController();
     fetchStrips(roomId, controller.signal)
@@ -150,7 +154,7 @@ function useStrips(roomId?: string) {
         if ((error as Error).name !== "AbortError") setState({ status: "error" });
       });
     return () => controller.abort();
-  }, [roomId]);
+  }, [roomId, tries]);
   const markSaved = React.useCallback((id: string) => {
     setState((prev) =>
       prev.status === "ready"
@@ -161,7 +165,11 @@ function useStrips(roomId?: string) {
         : prev,
     );
   }, []);
-  return { state, markSaved };
+  const retry = () => {
+    setState({ status: "loading" });
+    setTries((count) => count + 1);
+  };
+  return { state, markSaved, retry };
 }
 
 function StripCards({
@@ -222,12 +230,20 @@ function OwnStrips({
 }
 
 function Grid({ roomId, empty }: { roomId?: string; empty: React.ReactNode }) {
-  const { state, markSaved } = useStrips(roomId);
+  const { state, markSaved, retry } = useStrips(roomId);
   if (state.status === "loading")
     return <p className="text-sm text-muted-foreground">Đang tải strip...</p>;
   if (state.status === "error")
     return (
-      <EmptyState title="Không tải được strip" description="Kiểm tra mạng rồi tải lại trang." />
+      <EmptyState
+        title="Không tải được strip"
+        description="Kiểm tra mạng rồi thử lại."
+        action={
+          <Button type="button" onClick={retry}>
+            Thử lại
+          </Button>
+        }
+      />
     );
   if (state.strips.length === 0) return empty;
   if (!roomId) return <OwnStrips strips={state.strips} onSaved={markSaved} />;

@@ -195,14 +195,9 @@ describe("CameraPermissionGuide and helpers", () => {
 
       expect(html).toContain('data-slot="camera-permission-guide"');
       expect(html).toContain(`data-error-reason="${reason}"`);
-      expect(html).toContain(CAMERA_ERROR_COPY[reason].title);
-      expect(html).toContain(CAMERA_ERROR_COPY[reason].badge);
-      expect(html).toContain('data-slot="camera-guide-tab-chrome-desktop"');
-      expect(html).toContain('data-slot="camera-guide-tab-chrome-android"');
-      expect(html).toContain('data-slot="camera-guide-tab-safari-ios"');
-      expect(html).toContain('data-slot="camera-guide-tab-safari-macos"');
+      expect(html).toContain(CAMERA_ERROR_COPY[reason].tip);
       expect(html).toContain('data-slot="camera-permission-retry"');
-      expect(html).toContain("Thử lại quyền camera");
+      expect(html).toContain("Thử lại");
       expect(html).toContain("min-h-11");
       expect(html).not.toMatch(/#[0-9a-fA-F]{3,8}/);
     }
@@ -212,13 +207,13 @@ describe("CameraPermissionGuide and helpers", () => {
     const html = renderToStaticMarkup(
       <CameraPermissionGuide
         errorReason="denied"
-        defaultPlatform="safari-ios"
+        platform="safari-ios"
         isRetrying
         onRetry={() => {}}
       />,
     );
 
-    expect(html).toContain("Đang kiểm tra quyền…");
+    expect(html).toContain("Đang mở…");
     expect(html).toContain("disabled");
     expect(html).toContain("Safari (iPhone / iPad)");
     expect(html).toContain("Cài đặt trang web");

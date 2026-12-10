@@ -51,6 +51,7 @@ export {
 export {
   canvasToPng,
   downloadBlob,
+  IncompleteStripError,
   drawStrip,
   paint,
   safeCanvasSize,

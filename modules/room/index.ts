@@ -21,4 +21,4 @@ export {
   type ParticipantTileProps,
 } from "./ui/participant-tile";
 export { isRoomUuid } from "./logic/join-input";
-export { CameraPermissionDialog } from "./camera-permission-dialog";
+export { CallDeviceErrors } from "./ui/device-error-dialog";

@@ -7,9 +7,11 @@ import { useRoom } from "../state/room-provider";
 
 /** People the host still has to let in. Nothing for anyone else. */
 export function JoinRequests() {
-  const { info, isHost, connection } = useRoom();
+  const { info, isHost, presence, userId: self, connection } = useRoom();
   const [busy, setBusy] = React.useState<string | null>(null);
-  if (!isHost || info.requests.length === 0) return null;
+  // Not while photos are being taken: the bar would push the pictures down mid-countdown.
+  const shooting = info.session !== null && presence[self]?.place === "booth";
+  if (!isHost || shooting || info.requests.length === 0) return null;
 
   async function answer(userId: string, admit: boolean) {
     setBusy(userId);
@@ -25,7 +27,8 @@ export function JoinRequests() {
     <section
       aria-label="Người xin vào room"
       data-slot="join-requests"
-      className="border-b border-border bg-secondary"
+      aria-live="polite"
+      className="sticky top-0 z-30 border-b border-border bg-sun text-sun-ink"
     >
       <ul className="mx-auto flex w-full max-w-6xl flex-col gap-2 px-4 py-2 sm:px-6">
         {info.requests.map(({ userId, name }) => (

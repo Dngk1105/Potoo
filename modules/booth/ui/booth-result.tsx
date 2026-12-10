@@ -38,13 +38,17 @@ function SaveButton({ stripId }: { stripId: string | null }) {
   );
 }
 
-function Cancelled({ onLeave }: { onLeave: () => void }) {
+function Cancelled({ leftNames, onLeave }: { leftNames: readonly string[]; onLeave: () => void }) {
+  const why =
+    leftNames.length > 0
+      ? `${leftNames.join(", ")} đã rời room.`
+      : "Host đã huỷ, hoặc có round chụp hỏng quá nhiều lần.";
   return (
     <main className="mx-auto flex w-full max-w-2xl flex-1 items-center justify-center px-4 py-8">
       <EmptyState
         headingAs="h1"
         title="Session đã huỷ"
-        description="Không có strip nào được tạo. Về lobby, READY lại rồi chụp session mới."
+        description={`${why} Không có strip nào được tạo. Về lobby, READY lại rồi chụp session mới.`}
         action={
           <Button type="button" data-slot="booth-leave" onClick={onLeave}>
             Về lobby
@@ -59,16 +63,25 @@ export type BoothResultProps = {
   /** Null when the session was cancelled. */
   doc: StripDoc | null;
   stripId: string | null;
+  /** Who was in the session and is not in the room any more. */
+  leftNames: readonly string[];
   shotUrls: Readonly<Record<string, string>>;
   maskUrls: Readonly<Record<string, string>>;
   onLeave: () => void;
 };
 
 /** The whole group looks at the strip that just came out. */
-export function BoothResult({ doc, stripId, shotUrls, maskUrls, onLeave }: BoothResultProps) {
+export function BoothResult({
+  doc,
+  stripId,
+  leftNames,
+  shotUrls,
+  maskUrls,
+  onLeave,
+}: BoothResultProps) {
   const { info } = useRoom();
   const assetUrl = useOverlayUrl();
-  if (!doc) return <Cancelled onLeave={onLeave} />;
+  if (!doc) return <Cancelled leftNames={leftNames} onLeave={onLeave} />;
 
   return (
     <main

@@ -5,21 +5,22 @@ import { Copy, ExternalLink } from "lucide-react";
 import { Button, useToast } from "@/core/ui";
 import { chromeLink, mobileOs, safeNextPath } from "./in-app-browser";
 
+const neverChanges = () => () => {};
+
 /** Buttons that take the visitor out of the app's web view. Needs the browser, so it is a client component. */
 export function OpenInBrowserActions({ next }: { next: string }) {
   const { toast } = useToast();
-  const target = React.useMemo(
-    () =>
-      new URL(
-        safeNextPath(next),
-        typeof window === "undefined" ? "http://localhost" : window.location.origin,
-      ),
-    [next],
+  // The server knows neither; both appear once the page runs.
+  const origin = React.useSyncExternalStore(
+    neverChanges,
+    () => window.location.origin,
+    () => null,
   );
-  const chrome =
-    typeof navigator === "undefined" ? null : chromeLink(mobileOs(navigator.userAgent), target);
+  const target = origin ? new URL(safeNextPath(next), origin) : null;
+  const chrome = target && chromeLink(mobileOs(navigator.userAgent), target);
 
   const copy = async () => {
+    if (!target) return;
     try {
       await navigator.clipboard.writeText(target.href);
       toast({ title: "Đã sao chép link", description: "Dán vào Chrome hoặc Safari để mở." });
@@ -43,7 +44,7 @@ export function OpenInBrowserActions({ next }: { next: string }) {
         <span>Sao chép link</span>
       </Button>
       <p className="text-xs break-all text-muted-foreground" data-slot="open-in-browser-url">
-        {target.href}
+        {target?.href}
       </p>
     </div>
   );

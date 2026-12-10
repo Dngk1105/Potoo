@@ -14,7 +14,6 @@ import {
   Menu,
   Shield,
   SlidersHorizontal,
-  User,
   X,
 } from "lucide-react";
 import { Button } from "./button";
@@ -359,12 +358,6 @@ function UserProfileMenu({
         </DropdownMenuLabel>
         <DropdownMenuSeparator />
         <DropdownMenuItem asChild>
-          <Link href="/account">
-            <User className="size-4" aria-hidden="true" />
-            <span>Tài khoản</span>
-          </Link>
-        </DropdownMenuItem>
-        <DropdownMenuItem asChild>
           <Link href="/gallery">
             <Images className="size-4" aria-hidden="true" />
             <span>Thư viện ảnh</span>
@@ -509,14 +502,6 @@ function AppShell({
                         </div>
                       </div>
                       <div className="flex flex-col gap-1 pt-1">
-                        <Link
-                          href="/account"
-                          onClick={closeMobileMenu}
-                          className="inline-flex min-h-11 items-center gap-2 rounded-lg px-3 text-sm font-medium text-foreground transition-colors hover:bg-accent hover:text-accent-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
-                        >
-                          <User className="size-4" aria-hidden="true" />
-                          <span>Tài khoản</span>
-                        </Link>
                         <Button
                           variant="ghost"
                           className="w-full justify-start text-destructive hover:bg-destructive/10 hover:text-destructive"

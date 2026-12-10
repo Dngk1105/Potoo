@@ -31,7 +31,11 @@ export function CallStatus() {
   return (
     <span
       data-slot="call-status"
-      className={cn("truncate", status !== "connected" && "font-semibold text-destructive")}
+      className={cn(
+        "whitespace-nowrap",
+        // On a phone there is only room for trouble.
+        status === "connected" ? "sr-only sm:not-sr-only" : "font-semibold text-destructive",
+      )}
     >
       {STATUS_LABELS[status]}
     </span>

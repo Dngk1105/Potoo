@@ -13,7 +13,7 @@ import {
   warmUpFaces,
 } from "@/modules/effects";
 import {
-  CameraPermissionDialog,
+  CallDeviceErrors,
   DeviceButtons,
   isReady,
   ParticipantTile,
@@ -33,7 +33,8 @@ import { PeopleDialog } from "./people-dialog";
 import { StartDialog } from "./start-dialog";
 
 function ReadyButton() {
-  const { status, info, presence, devices, userId, connection, changeLook } = useRoom();
+  const { status, info, presence, devices, userId, connection, changeLook, toggleDevice } =
+    useRoom();
   const ready = isReady(presence[userId], info.boothVersion);
 
   /** How large the person is in the picture. Kept as it is until they press READY again. */
@@ -44,12 +45,25 @@ function ReadyButton() {
     if (anchor) changeLook({ ...look, anchor });
   }
 
+  // No camera, no shot: such a person cannot be READY.
+  if (status === "connected" && devices.camera !== "on")
+    return (
+      <Button
+        type="button"
+        size="lg"
+        data-slot="camera-for-ready"
+        className="flex-1 bg-sun px-3 text-sun-ink hover:bg-sun/90 sm:flex-none sm:px-8"
+        disabled={devices.camera === "starting"}
+        onClick={() => toggleDevice("camera")}
+      >
+        {devices.camera === "starting" ? "Đang mở cam…" : "Bật cam để READY"}
+      </Button>
+    );
   return (
     <Button
       type="button"
       aria-pressed={ready}
-      // No camera, no shot: such a person cannot be READY.
-      disabled={status !== "connected" || devices.camera !== "on" || !info.frameId}
+      disabled={status !== "connected" || !info.frameId}
       size="lg"
       className={cn(
         "flex-1 px-3 sm:flex-none sm:px-8",
@@ -129,7 +143,7 @@ function tileColumns(people: number, isShared: boolean): string {
 /** The call, the strip to come, READY, and the host's controls. */
 export function LobbyScreen() {
   const room = useRoom();
-  const { info, isHost, presence, devices, deviceError, userId, connection, camera } = room;
+  const { info, isHost, presence, devices, userId, connection, camera } = room;
   const [choosing, setChoosing] = React.useState(false);
   const draft = useDraft();
   const noDefault = useDefaultFrame();
@@ -156,7 +170,7 @@ export function LobbyScreen() {
 
       {info.frameId ? null : <NoFrame failed={noDefault} onChoose={() => setChoosing(true)} />}
 
-      {draft.frame && !draft.doc ? <FrameMismatch frame={draft.frame} /> : null}
+      {draft.frame && !draft.doc && !draft.loading ? <FrameMismatch frame={draft.frame} /> : null}
       {info.session ? (
         <p className="rounded-xl bg-sun px-4 py-3 text-sm font-medium text-sun-ink">
           Nhóm đang chụp. Chờ xong session này rồi READY nhé.
@@ -210,12 +224,7 @@ export function LobbyScreen() {
         </div>
       </div>
 
-      <CameraPermissionDialog
-        errorReason={deviceError}
-        isRetrying={devices.camera === "starting"}
-        onRetry={() => void connection.startDevice("camera")}
-        onClose={connection.dismissDeviceError}
-      />
+      <CallDeviceErrors />
     </main>
   );
 }

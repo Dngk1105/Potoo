@@ -130,7 +130,6 @@ export {
   CameraPermissionGuide,
   detectCameraGuidePlatform,
   mapMediaErrorToReason,
-  type CameraErrorCopy,
   type CameraGuidePlatform,
   type CameraGuidePlatformSpec,
   type CameraPermissionErrorReason,

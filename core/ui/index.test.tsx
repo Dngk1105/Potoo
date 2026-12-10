@@ -172,7 +172,7 @@ describe("Toast", () => {
     );
     expect(infoHtml).toContain('role="status"');
     expect(infoHtml).toContain("Đã lưu strip");
-    expect(infoHtml).toContain('aria-label="Close notification"');
+    expect(infoHtml).toContain('aria-label="Đóng thông báo"');
 
     const errorHtml = renderToStaticMarkup(
       <Toast variant="destructive" title="Upload shot thất bại" />,
@@ -195,7 +195,7 @@ describe("Toast", () => {
         <Toaster />
       </ToastProvider>,
     );
-    expect(ssrHtml).toBe("");
+    expect(ssrHtml).toContain('data-slot="toast-viewport"');
 
     vi.advanceTimersByTime(2000);
     // Calling dismissToast on an already auto-dismissed toast is a safe no-op.

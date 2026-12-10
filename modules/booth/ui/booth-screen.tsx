@@ -6,7 +6,7 @@ import { createSupabaseBrowserAuthClient, createSupabaseStorage } from "@/core/a
 import { lookOfShot, warmUpFaces } from "@/modules/effects";
 import { shotMask } from "@/modules/group-slot";
 import { useRoom, type RoomConnection } from "@/modules/room";
-import { useTheme } from "@/modules/theme";
+import { PLAIN_SOUND, useTheme } from "@/modules/theme";
 import { cancelSession, fetchSession, fetchShotUrls } from "../data/session";
 import { sendMask, sendShot } from "../data/send-shot";
 import { createBoothRun } from "../state/booth-run";
@@ -61,7 +61,9 @@ function createRun(connection: RoomConnection, sessionId: string, userId: string
 }
 
 function BoothSessionView({ sessionId, onLeave }: { sessionId: string; onLeave: () => void }) {
-  const { connection, userId } = useRoom();
+  const { connection, userId, info } = useRoom();
+  // Someone who leaves takes their name along.
+  const [together] = React.useState(info.members);
   const [run] = React.useState(() => createRun(connection, sessionId, userId));
   // A "Chụp tiếp" from the session before has been answered by this one.
   React.useEffect(() => connection.setAgain(false), [connection]);
@@ -72,8 +74,8 @@ function BoothSessionView({ sessionId, onLeave }: { sessionId: string; onLeave: 
     return run.start();
   }, [run]);
 
-  const sound = useTheme().theme?.manifest.sound;
-  React.useEffect(() => (sound ? playCues(run, sound) : undefined), [run, sound]);
+  const sound = useTheme().theme?.manifest.sound ?? PLAIN_SOUND;
+  React.useEffect(() => playCues(run, sound), [run, sound]);
 
   const { session, shotUrls, maskUrls, stage } = snapshot;
   if (session && (stage.kind === "done" || stage.kind === "cancelled"))
@@ -81,6 +83,9 @@ function BoothSessionView({ sessionId, onLeave }: { sessionId: string; onLeave: 
       <BoothResult
         doc={stage.kind === "done" ? session.doc : null}
         stripId={session.stripId}
+        leftNames={together
+          .filter(({ userId: id }) => !info.members.some((member) => member.userId === id))
+          .map(({ name }) => name)}
         shotUrls={shotUrls}
         maskUrls={maskUrls}
         onLeave={onLeave}

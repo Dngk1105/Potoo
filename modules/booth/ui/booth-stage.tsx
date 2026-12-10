@@ -5,11 +5,13 @@ import { Badge, Button, cn } from "@/core/ui";
 import { findFace, LiveLook, lookForStage } from "@/modules/effects";
 import { GroupStage } from "@/modules/group-slot";
 import {
-  CameraPermissionDialog,
+  CallDeviceErrors,
+  CallStatus,
   DeviceButtons,
   LeaveRoomButton,
   ParticipantTile,
   personFill,
+  RejoinButton,
   RoomBar,
   useRoom,
 } from "@/modules/room";
@@ -38,6 +40,12 @@ function headline(stage: Stage, poses?: readonly string[]): string {
     default:
       return "Chuẩn bị nhé…";
   }
+}
+
+/** For someone who cannot see the numbers. */
+function spoken(stage: Stage): string {
+  if (stage.kind === "countdown") return String(stage.seconds);
+  return stage.kind === "collecting" ? "Đã chụp" : "";
 }
 
 function Countdown({ stage, bounce }: { stage: Stage; bounce: boolean }) {
@@ -144,9 +152,9 @@ export type BoothStageProps = {
 
 export function BoothStage({ snapshot, onRetry, onCancel }: BoothStageProps) {
   const {
+    status,
     info,
     devices,
-    deviceError,
     toggleDevice,
     connection,
     presence,
@@ -185,18 +193,26 @@ export function BoothStage({ snapshot, onRetry, onCancel }: BoothStageProps) {
           </h1>
         }
         detail={
-          session && "round" in stage ? (
-            <RoundDots round={stage.round} rounds={session.rounds} />
-          ) : null
+          <>
+            {session && "round" in stage ? (
+              <RoundDots round={stage.round} rounds={session.rounds} />
+            ) : null}
+            {status === "connected" ? null : <CallStatus />}
+          </>
         }
       >
         {turnName ? (
           <Badge data-slot="turn-of" variant="default" className="px-3 py-1.5 text-sm">
             Tới lượt {turnName}
+            {turn === self ? " (bạn)" : ""}
           </Badge>
         ) : null}
+        <RejoinButton />
         <LeaveRoomButton />
       </RoomBar>
+      <p role="status" aria-live="assertive" className="sr-only">
+        {spoken(stage)}
+      </p>
 
       {stage.kind === "stuck" ? (
         <StuckRound
@@ -269,12 +285,7 @@ export function BoothStage({ snapshot, onRetry, onCancel }: BoothStageProps) {
           </Button>
         ) : null}
       </div>
-      <CameraPermissionDialog
-        errorReason={deviceError}
-        isRetrying={devices.camera === "starting"}
-        onRetry={() => void connection.startDevice("camera")}
-        onClose={connection.dismissDeviceError}
-      />
+      <CallDeviceErrors />
     </main>
   );
 }

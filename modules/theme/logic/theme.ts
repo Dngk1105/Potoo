@@ -9,6 +9,9 @@ export type ThemeSound = {
   shot: number;
 };
 
+/** For a booth without a theme. */
+export const PLAIN_SOUND: ThemeSound = { wave: "sine", tick: 660, shot: 990 };
+
 /**
  * The parts of a theme. Pictures are paths as in strips; filters and accessories are names from
  * modules/effects.

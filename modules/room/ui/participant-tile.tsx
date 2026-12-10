@@ -17,11 +17,13 @@ const PLACE_LABELS: Record<RoomPlace, string> = {
 
 /** Where someone is, or READY. */
 export function useParticipantLabel(userId: string): { ready: boolean; label: string } {
-  const { presence, online, info } = useRoom();
+  const { presence, online, info, withVideo } = useRoom();
   if (!online.has(userId)) return { ready: false, label: "Mất kết nối" };
   const current = presence[userId] ?? UNKNOWN_PRESENCE;
   const ready = isReady(current, info.boothVersion);
-  return { ready, label: ready ? "READY" : PLACE_LABELS[current.place] };
+  if (ready) return { ready, label: "READY" };
+  if (current.place === "lobby" && !withVideo.has(userId)) return { ready, label: "Chưa bật cam" };
+  return { ready, label: PLACE_LABELS[current.place] };
 }
 
 /** Shows the person's video element here. The last tile to mount gets it. */

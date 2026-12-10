@@ -17,9 +17,19 @@ import { lobbyWaitingFor } from "../logic/again-invite";
 import type { Draft } from "../state/use-draft";
 
 function NotReady({ member }: { member: RoomMember }) {
-  const { connection, online, userId } = useRoom();
+  const { info, connection, online, userId } = useRoom();
   const { label } = useParticipantLabel(member.userId);
   const [nudged, setNudged] = React.useState(false);
+  const [removing, setRemoving] = React.useState(false);
+
+  async function remove() {
+    setRemoving(true);
+    const result = await roomClient.command(info.id, "kick", member.userId);
+    if (!result.ok) toast({ title: result.message, variant: "destructive" });
+    await connection.roomChanged();
+    setRemoving(false);
+  }
+
   return (
     <li data-slot="not-ready" className="flex flex-wrap items-center gap-2 py-1.5">
       <span className="flex-1">
@@ -41,6 +51,20 @@ function NotReady({ member }: { member: RoomMember }) {
           {nudged ? "Đã nhắc" : "Nhắc"}
         </Button>
       ) : null}
+      {online.has(member.userId) ? null : (
+        <div className="flex w-full items-center gap-2 text-sm text-muted-foreground">
+          <p className="flex-1">Không vào lại trong 20 giây thì tự ra khỏi room.</p>
+          <Button
+            type="button"
+            size="sm"
+            variant="outline"
+            disabled={removing}
+            onClick={() => void remove()}
+          >
+            Cho ra ngay
+          </Button>
+        </div>
+      )}
     </li>
   );
 }

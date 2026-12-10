@@ -28,7 +28,9 @@ vi.mock("@/modules/theme", () => ({
   useTheme: () => ({ theme: null }),
 }));
 vi.mock("@/modules/room", () => ({
-  CameraPermissionDialog: () => null,
+  CallDeviceErrors: () => null,
+  CallStatus: () => null,
+  RejoinButton: () => null,
   DeviceButtons: () => null,
   LeaveRoomButton: () => null,
   ParticipantTile: () => null,
@@ -54,13 +56,12 @@ describe("BoothStage worker track (G16)", () => {
     mocks.room = {
       info: { id: "r1", members: [{ userId: "u1", name: "An" }] },
       devices: { camera: "on", mic: "on" },
-      deviceError: null,
+      status: "connected",
       toggleDevice: vi.fn(),
       connection: {
         video: () => rawVideo,
         processedVideo: () => workerVideo,
         startDevice: vi.fn(),
-        dismissDeviceError: vi.fn(),
       },
       presence: { u1: { place: "booth", readyVersion: 1 } },
       userId: "u1",
@@ -107,13 +108,12 @@ describe("BoothStage worker track (G16)", () => {
     mocks.room = {
       info: { id: "r1", members: [{ userId: "u1", name: "An" }] },
       devices: { camera: "on", mic: "on" },
-      deviceError: null,
+      status: "connected",
       toggleDevice: vi.fn(),
       connection: {
         video: () => null,
         processedVideo: () => null,
         startDevice: vi.fn(),
-        dismissDeviceError: vi.fn(),
       },
       presence: { u1: { place: "booth", readyVersion: 1 } },
       userId: "u1",

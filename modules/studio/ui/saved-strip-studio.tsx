@@ -38,7 +38,8 @@ function Notice({
   title,
   description,
   galleryHref,
-}: GalleryHref & Record<"title" | "description", string>) {
+  onRetry,
+}: GalleryHref & Record<"title" | "description", string> & { onRetry?: () => void }) {
   return (
     <main className="mx-auto flex w-full max-w-4xl flex-1 items-center justify-center px-4 py-12">
       <EmptyState
@@ -46,7 +47,16 @@ function Notice({
         icon={<SlidersHorizontal className="size-6" aria-hidden="true" />}
         title={title}
         description={description}
-        action={<GalleryLink galleryHref={galleryHref} />}
+        action={
+          <div className="flex flex-wrap justify-center gap-2">
+            {onRetry ? (
+              <Button type="button" size="sm" onClick={onRetry}>
+                Thử lại
+              </Button>
+            ) : null}
+            <GalleryLink galleryHref={galleryHref} />
+          </div>
+        }
       />
     </main>
   );
@@ -80,11 +90,11 @@ function Loaded({ strip, galleryHref }: GalleryHref & { strip: OpenedStrip }) {
       const canvas = await drawStrip(
         doc,
         { shot, mask, asset: assetUrl },
-        { background: "#ffffff" },
+        { background: "#ffffff", complete: true },
       );
       downloadBlob(await canvasToPng(canvas), `photobooth-${strip.id.slice(0, 8)}.png`);
     } catch {
-      toast({ title: "Chưa tải được ảnh. Thử lại sau ít giây.", variant: "destructive" });
+      toast({ title: "Chưa tải đủ ảnh của strip. Thử lại sau ít giây.", variant: "destructive" });
     }
     setExporting(false);
   }
@@ -123,7 +133,11 @@ function Loaded({ strip, galleryHref }: GalleryHref & { strip: OpenedStrip }) {
 
 type State = "loading" | "failed" | "missing" | OpenedStrip;
 
-function Loader({ stripId, galleryHref }: GalleryHref & { stripId: string }) {
+function Loader({
+  stripId,
+  galleryHref,
+  onRetry,
+}: GalleryHref & { stripId: string; onRetry: () => void }) {
   const [state, setState] = React.useState<State>("loading");
   React.useEffect(() => {
     const controller = new AbortController();
@@ -141,8 +155,9 @@ function Loader({ stripId, galleryHref }: GalleryHref & { stripId: string }) {
     return (
       <Notice
         title="Chưa mở được strip"
-        description="Kiểm tra mạng rồi tải lại trang."
+        description="Kiểm tra mạng rồi thử lại."
         galleryHref={galleryHref}
+        onRetry={onRetry}
       />
     );
   if (state === "missing")
@@ -165,7 +180,16 @@ export function SavedStripStudio({
   fallback,
 }: GalleryHref & { fallback?: React.ReactNode }) {
   const stripId = useSearchParams().get("stripId");
-  if (stripId) return <Loader key={stripId} stripId={stripId} galleryHref={galleryHref} />;
+  const [tries, setTries] = React.useState(0);
+  if (stripId)
+    return (
+      <Loader
+        key={`${stripId} ${tries}`}
+        stripId={stripId}
+        galleryHref={galleryHref}
+        onRetry={() => setTries((count) => count + 1)}
+      />
+    );
   return (
     fallback ?? (
       <Notice

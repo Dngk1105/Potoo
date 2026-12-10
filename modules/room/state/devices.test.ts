@@ -1,5 +1,5 @@
 import { beforeEach, expect, test, vi } from "vitest";
-import { createDevices } from "./devices";
+import { createDevices, type DevicesState } from "./devices";
 
 function fakeStream(label: string) {
   const track = Object.assign(new EventTarget(), { stop: vi.fn(), label });
@@ -96,4 +96,26 @@ test("turning the camera off during a switch still tells the call (G9)", async (
   expect(await switching).toBe(false);
   expect(devices.stream("camera")).toBeUndefined();
   expect(onStream).toHaveBeenLastCalledWith("camera", null);
+});
+
+test("a device that fails says which one it is, and opening it again clears only that", async () => {
+  const states: DevicesState[] = [];
+  let micBlocked = true;
+  const getStream = vi.fn(async (constraints?: MediaStreamConstraints) => {
+    const blocked = constraints?.audio ? micBlocked : true;
+    if (blocked) throw Object.assign(new Error("no"), { name: "NotAllowedError" });
+    return fakeStream("mic");
+  });
+  const devices = createDevices({
+    mediaSource: { getStream },
+    onState: (state) => states.push(state),
+    onStream: vi.fn(),
+  });
+  await devices.start("camera");
+  await devices.start("mic");
+  expect(states.at(-1)?.errors).toEqual({ camera: "denied", mic: "denied" });
+  micBlocked = false;
+  await devices.start("mic");
+  expect(states.at(-1)?.errors).toEqual({ camera: "denied", mic: undefined });
+  expect(states.at(-1)?.status).toEqual({ camera: "off", mic: "on" });
 });

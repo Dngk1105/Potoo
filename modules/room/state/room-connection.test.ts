@@ -391,7 +391,10 @@ describe("devices", () => {
   test("a refused camera says why", async () => {
     t.getStream.mockRejectedValueOnce(new DOMException("", "NotAllowedError"));
     await t.connection.startDevice("camera");
-    expect(t.get()).toMatchObject({ devices: { camera: "off" }, deviceError: "denied" });
+    expect(t.get()).toMatchObject({
+      devices: { camera: "off" },
+      deviceErrors: { camera: "denied" },
+    });
   });
 
   test("a camera that opens after leaving is closed at once", async () => {

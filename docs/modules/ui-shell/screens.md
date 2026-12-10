@@ -71,11 +71,11 @@ video nhỏ dưới đáy (`CallDock`). `CallGate` thay màn khi user bị đưa
 | Giai đoạn | Màn hiện |
 |---|---|
 | Chuẩn bị | Dáng gợi ý của theme, 3 giây |
-| Countdown | Số đếm, âm thanh của theme. Trình duyệt chặn tiếng thì có nút "Bật tiếng" |
+| Countdown | Số đếm, âm thanh của theme, không có theme thì tiếng mặc định. Trình duyệt chặn tiếng thì có nút "Bật tiếng" |
 | Gom ảnh | Shot hiện dần trên strip |
-| Thiếu ảnh | host: "Chụp lại round này" hoặc "Huỷ session". Người khác: chờ host |
+| Thiếu ảnh | host: "Chụp lại round này" hoặc "Huỷ session" (hỏi lại trước khi huỷ). Người khác: chờ host |
 | Xong | Strip của cả nhóm, nút Lưu, Chụp tiếp, Gallery của room, Về lobby |
-| Huỷ | Báo session đã huỷ, về lobby |
+| Huỷ | Báo session đã huỷ và vì sao, về lobby |
 
 Mode `turns`: màn ghi ai đang đến lượt.
 
@@ -102,5 +102,5 @@ host trang trí strip nháp: chữ, sticker. Người khác thấy thay đổi.
 | Mất kết nối | Nhãn "Mất kết nối", nút "Vào lại"; máy tự thử lại mỗi 4 giây |
 | Bị mời ra, vắng quá 20 giây, room kết thúc | `CallGate` báo lý do, có nút mở `/gallery` |
 | Cùng tài khoản mở ở máy khác | Nút "Dùng máy này" |
-| Cam bị chặn, bận hoặc không có | `CameraPermissionDialog`. Vẫn ở lobby được, không READY được |
+| Cam hoặc mic bị chặn, bận, không có | `CallDeviceErrors`: hướng dẫn theo đúng máy, "Thử lại" đúng thiết bị lỗi. Không có cam thì vẫn ở lobby được; nút READY thành "Bật cam để READY" |
 | Số người làm frame không hợp lệ | Nút gợi ý frame hợp lệ |

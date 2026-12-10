@@ -23,7 +23,11 @@ export type DrawStripOptions = {
   /** Output width in pixels; height keeps the frame's ratio. Default is the frame width. */
   width?: number;
   background?: string;
+  /** Fail with `IncompleteStripError` instead of leaving out a picture that did not load. */
+  complete?: boolean;
 };
+
+export class IncompleteStripError extends Error {}
 
 function clipPath(ctx: CanvasRenderingContext2D, clip: FrameSlot) {
   ctx.beginPath();
@@ -224,9 +228,21 @@ export function safeCanvasSize(
   return { width, height, ratio: width / planWidth };
 }
 
+/** Whether every photo, and every other picture that has an address, is there. */
+function isComplete(
+  commands: readonly DrawCommand[],
+  source: StripImageSource,
+  loaded: ReadonlyMap<string | null, unknown>,
+): boolean {
+  const photos = commands.filter((command) => command.kind === "image");
+  return (
+    photos.every(({ src }) => source.shot(src) !== null) && [...loaded.values()].every(Boolean)
+  );
+}
+
 /**
  * Draw a strip onto a new canvas by walking `buildRenderPlan`. Images that cannot be loaded are
- * skipped, so a missing shot leaves a hole instead of failing the whole strip.
+ * skipped, so a missing shot leaves a hole instead of failing the whole strip, unless `complete`.
  */
 export async function drawStrip(
   doc: StripDoc,
@@ -256,9 +272,11 @@ export async function drawStrip(
   const loaded = new Map<string | null, HTMLImageElement | null>();
   await Promise.all(
     [...wanted].map(async (url) => {
-      if (url) loaded.set(url, await loadImage(url));
+      if (url) loaded.set(url, (await loadImage(url)) ?? (await loadImage(url)));
     }),
   );
+  if (options.complete && !isComplete(plan.commands, source, loaded))
+    throw new IncompleteStripError("A picture of the strip did not load");
   const pictureOf = (url: string | null) => loaded.get(url) ?? null;
 
   ctx.scale(ratio, ratio);

@@ -12,6 +12,8 @@ export type Draft = {
   /** Null also when the frame does not suit the people in the room. */
   doc: StripDoc | null;
   saving: boolean;
+  /** Not known yet whether the frame suits. */
+  loading: boolean;
   /** Where to find the picture of the frame. */
   assetUrl: (path: string) => string | null;
   /** Host only. */
@@ -58,6 +60,7 @@ export function useDraft(): Draft {
     frame,
     doc,
     saving,
+    loading,
     assetUrl: overlayUrlIn(frames),
     put,
     swap: async (a, b) => {

@@ -16,7 +16,8 @@ import {
  * the same frame and mode. The server still decides whether it starts.
  */
 export function AgainControls({ onLeave }: { onLeave: () => void }) {
-  const { status, devices, info, presence, online, userId, isHost, connection } = useRoom();
+  const { status, devices, info, presence, online, userId, isHost, connection, toggleDevice } =
+    useRoom();
   const waiting = waitingForAgain(info.members, online, presence, info.boothVersion);
   const pressed = wantsAgain(presence[userId], info.boothVersion);
   const allowed = canShootAgain(info.finishedSessions, info.settings.maxSessions);
@@ -78,6 +79,12 @@ export function AgainControls({ onLeave }: { onLeave: () => void }) {
   const waitMessage = pressed
     ? againStatusMessage({ hostId: info.hostId, presence, waiting })
     : null;
+  if (status === "connected" && devices.camera === "off")
+    return (
+      <Button type="button" size="lg" variant="secondary" onClick={() => toggleDevice("camera")}>
+        Bật cam để chụp tiếp
+      </Button>
+    );
   return (
     <div className="flex flex-col gap-1">
       <Button

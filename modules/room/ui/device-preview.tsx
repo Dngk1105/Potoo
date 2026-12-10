@@ -3,9 +3,9 @@
 import * as React from "react";
 import { CameraOff } from "lucide-react";
 import { cn } from "@/core/ui";
-import { CameraPermissionDialog } from "../camera-permission-dialog";
 import type { useDevicePreview } from "../state/use-device-preview";
 import { DeviceButtons } from "./device-buttons";
+import { DeviceErrorsDialog } from "./device-error-dialog";
 
 function CameraPreview({ stream, mirrored }: { stream: MediaStream; mirrored: boolean }) {
   const video = React.useRef<HTMLVideoElement>(null);
@@ -48,7 +48,7 @@ function MicLevel({ stream }: { stream: MediaStream }) {
 
 /** Camera picture, mic level and their switches. */
 export function DevicePreview({ preview }: { preview: ReturnType<typeof useDevicePreview> }) {
-  const { status, streams, error } = preview;
+  const { status, streams, errors } = preview;
   return (
     <div className="flex flex-col gap-3">
       <div className="flex aspect-4/3 items-center justify-center overflow-hidden rounded-2xl border-4 border-sticker bg-muted shadow-md">
@@ -71,9 +71,9 @@ export function DevicePreview({ preview }: { preview: ReturnType<typeof useDevic
           {streams.mic ? <MicLevel stream={streams.mic} /> : null}
         </div>
       </div>
-      <CameraPermissionDialog
-        errorReason={error}
-        isRetrying={status.camera === "starting"}
+      <DeviceErrorsDialog
+        errors={errors}
+        status={status}
         onRetry={preview.retry}
         onClose={preview.dismissError}
       />

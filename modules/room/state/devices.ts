@@ -5,9 +5,11 @@ import { readFacing, saveFacing, type Facing } from "./device-choice";
 
 export type Device = "camera" | "mic";
 export type DeviceStatus = "off" | "starting" | "on";
+/** Devices that did not open, and why. */
+export type DeviceErrors = Readonly<Partial<Record<Device, CameraPermissionErrorReason>>>;
 export type DevicesState = {
   status: Readonly<Record<Device, DeviceStatus>>;
-  error: CameraPermissionErrorReason | null;
+  errors: DeviceErrors;
   /** Which way the camera looks; "environment" is the back camera of a phone. */
   facing: Facing;
   /** Cameras the browser sees, counted once the camera is on. */
@@ -43,7 +45,7 @@ async function countCameras(): Promise<number> {
 
 export const DEVICES_OFF: DevicesState = {
   status: { camera: "off", mic: "off" },
-  error: null,
+  errors: {},
   facing: "user",
   cameras: 0,
 };
@@ -69,8 +71,8 @@ export function createDevices({
   /** The old camera is let go, the new one not open yet. */
   let switching = false;
 
-  function set(device: Device, status: DeviceStatus, error = state.error) {
-    state = { ...state, status: { ...state.status, [device]: status }, error };
+  function set(device: Device, status: DeviceStatus, errors = state.errors) {
+    state = { ...state, status: { ...state.status, [device]: status }, errors };
     onState(state);
   }
   function watch(device: Device, stream: MediaStream) {
@@ -113,7 +115,7 @@ export function createDevices({
     async start(device: Device) {
       if (state.status[device] !== "off") return;
       const attempt = ++attempts[device];
-      set(device, "starting", null);
+      set(device, "starting", { ...state.errors, [device]: undefined });
       try {
         const constraints = device === "camera" ? cameraConstraints(state.facing) : MIC;
         const stream = await mediaSource.getStream(constraints);
@@ -127,7 +129,8 @@ export function createDevices({
         onStream(device, stream);
         if (device === "camera") void countCameras().then(setCameras);
       } catch (error) {
-        if (attempts[device] === attempt) set(device, "off", resolveCameraErrorReason(error));
+        if (attempts[device] !== attempt) return;
+        set(device, "off", { ...state.errors, [device]: resolveCameraErrorReason(error) });
       }
     },
     /**
@@ -168,7 +171,7 @@ export function createDevices({
       return opened.facing === next;
     },
     dismissError() {
-      state = { ...state, error: null };
+      state = { ...state, errors: {} };
       onState(state);
     },
   };

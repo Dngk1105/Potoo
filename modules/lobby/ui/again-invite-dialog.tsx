@@ -40,7 +40,9 @@ export function AgainInviteDialog() {
         <DialogHeader>
           <DialogTitle>{againInviteText(requesters.map(({ name }) => name))}</DialogTitle>
           <DialogDescription>
-            Bấm READY để vào chụp cùng nhóm, hoặc Để sau nếu bạn chưa sẵn sàng.
+            {devices.camera === "on"
+              ? "Bấm READY để vào chụp cùng nhóm, hoặc Để sau nếu bạn chưa sẵn sàng."
+              : "Bật cam ở lobby trước thì mới READY được."}
           </DialogDescription>
         </DialogHeader>
         <DialogFooter className="gap-2">
