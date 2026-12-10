@@ -7,6 +7,7 @@ import { useRoom } from "@/modules/room";
 import { useOverlayUrl } from "@/modules/theme";
 import { StripView, type StripDoc } from "@/modules/strip";
 import { saveStrip } from "../data/session";
+import { AgainControls } from "./again-controls";
 
 const SAVE_LABELS = { no: "Lưu strip", busy: "Đang lưu…", saved: "Đã lưu" } as const;
 
@@ -80,8 +81,9 @@ export function BoothResult({ doc, stripId, shotUrls, maskUrls, onLeave }: Booth
         assetUrl={assetUrl}
         className="h-[60dvh] w-auto max-w-full"
       />
-      <div className="flex flex-wrap justify-center gap-2">
+      <div className="flex flex-wrap items-start justify-center gap-2">
         <SaveButton stripId={stripId} />
+        <AgainControls />
         <Button type="button" size="lg" variant="outline" data-slot="booth-leave" onClick={onLeave}>
           Về lobby
         </Button>

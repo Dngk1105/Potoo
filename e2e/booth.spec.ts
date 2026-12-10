@@ -78,3 +78,30 @@ test("someone leaves during a session: no strip, back to the lobby", async ({ br
   await host.locator('[data-slot="booth-leave"]').click();
   await expectInLobby(host);
 });
+
+test("'Chụp tiếp': each person presses once and the next session starts by itself", async ({
+  browser,
+}) => {
+  test.setTimeout(180_000);
+  const { host, members, everyone } = await gather(browser, ["an", "binh"], "2 ảnh");
+  const binh = members[0]!;
+  await startSession(everyone);
+  for (const page of everyone) await expect(result(page)).toBeVisible({ timeout: 60_000 });
+  const first = await result(host).locator('[data-slot="strip-shot"]').first().getAttribute("href");
+
+  // One press is not enough; the other one is named.
+  await binh.locator('[data-slot="shoot-again"]').click();
+  await expect(binh.locator('[data-slot="again-waiting"]')).toContainText("An");
+  await expect(result(host)).toBeVisible();
+  await host.locator('[data-slot="shoot-again"]').click();
+
+  // The same frame and mode, a new strip, no trip through the lobby.
+  for (const page of everyone) {
+    await expect(result(page).locator('[data-slot="strip-shot"]').first()).not.toHaveAttribute(
+      "href",
+      first!,
+      { timeout: 90_000 },
+    );
+    await expect(result(page).locator('[data-slot="strip-shot"]')).toHaveCount(2);
+  }
+});

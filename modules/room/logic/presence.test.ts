@@ -1,5 +1,5 @@
 import { describe, expect, test } from "vitest";
-import { isReady, moveTo, UNKNOWN_PRESENCE, withReady } from "./presence";
+import { isReady, moveTo, UNKNOWN_PRESENCE, wantsAgain, withAgain, withReady } from "./presence";
 
 describe("presence", () => {
   const ready = withReady(UNKNOWN_PRESENCE, true, 3);
@@ -21,5 +21,17 @@ describe("presence", () => {
 
   test("staying put keeps READY", () => {
     expect(moveTo(ready, "lobby")).toBe(ready);
+  });
+
+  test("wanting another session counts in the booth only, and never as READY", () => {
+    const inBooth = moveTo(ready, "booth");
+    const again = withAgain(inBooth, true, 3);
+    expect(wantsAgain(again, 3)).toBe(true);
+    expect(isReady(again, 3)).toBe(false);
+    expect(wantsAgain(again, 4)).toBe(false);
+    expect(wantsAgain(withAgain(again, false, 3), 3)).toBe(false);
+    expect(wantsAgain(moveTo(again, "lobby"), 3)).toBe(false);
+    expect(wantsAgain(withAgain(UNKNOWN_PRESENCE, true, 3), 3)).toBe(false);
+    expect(wantsAgain(undefined, 0)).toBe(false);
   });
 });

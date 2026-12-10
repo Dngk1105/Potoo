@@ -1,7 +1,7 @@
 // Public API of modules/room. Other modules import only from this file.
 export { fetchRoomInfo, type RoomInfo, type RoomMember } from "./data/room-info";
 export { roomClient, type RoomResult } from "./data/room-client";
-export { isReady } from "./logic/presence";
+export { isReady, wantsAgain } from "./logic/presence";
 export type { RoomConnection } from "./state/room-connection";
 export { RoomProvider, useRoom, type RoomProviderProps } from "./state/room-provider";
 export { CallDock } from "./ui/call-dock";

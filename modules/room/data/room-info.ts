@@ -19,6 +19,8 @@ export type RoomInfo = {
   boothVersion: number;
   stripDraft: StripDoc | null;
   settings: RoomSettings;
+  /** Sessions that came out with a strip; `settings.maxSessions` counts these. */
+  finishedSessions: number;
   /** The session being taken right now. */
   session: RunningSession | null;
   /** In joining order, host included, blocked people excluded. */
@@ -38,7 +40,7 @@ export async function fetchRoomInfo(
   client: SupabaseClient,
   roomId: string,
 ): Promise<RoomInfo | null> {
-  const [room, members, requests, sessions, auth] = await Promise.all([
+  const [room, members, requests, sessions, finished, auth] = await Promise.all([
     client
       .from("rooms")
       .select(
@@ -67,12 +69,19 @@ export async function fetchRoomInfo(
       // Sessions of the old screens have no draft.
       .not("strip_draft", "is", null)
       .limit(1),
+    client
+      .from("sessions")
+      .select("id", { count: "exact", head: true })
+      .eq("room_id", roomId)
+      .eq("status", "done")
+      .not("strip_draft", "is", null),
     client.auth.getClaims(),
   ]);
   if (room.error) throw room.error;
   if (members.error) throw members.error;
   if (requests.error) throw requests.error;
   if (sessions.error) throw sessions.error;
+  if (finished.error) throw finished.error;
   if (auth.error) throw auth.error;
   const userId = auth.data?.claims.sub;
   if (!room.data || !members.data.some((member) => member.user_id === userId)) return null;
@@ -90,6 +99,7 @@ export async function fetchRoomInfo(
     boothVersion: room.data.booth_version,
     stripDraft: room.data.strip_draft,
     settings: parseSettings(room.data.settings),
+    finishedSessions: finished.count ?? 0,
     session: session
       ? { id: session.id, memberIds: session.session_members.map(({ user_id }) => user_id) }
       : null,
