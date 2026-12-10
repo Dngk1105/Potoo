@@ -133,7 +133,12 @@ export function createDevices({
       delete streams.camera;
       set("camera", "starting");
       for (const track of before.getTracks()) track.stop();
-      const opened = (await open(next, true)) ?? (await open(state.facing));
+      const switched = await open(next, true);
+      if (attempts.camera !== attempt) {
+        for (const track of switched?.stream.getTracks() ?? []) track.stop();
+        return false;
+      }
+      const opened = switched ?? (await open(state.facing));
       if (attempts.camera !== attempt) {
         for (const track of opened?.stream.getTracks() ?? []) track.stop();
         return false;

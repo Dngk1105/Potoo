@@ -59,3 +59,31 @@ test("nothing to switch while the camera is off", async () => {
   const { devices } = setup(true);
   expect(await devices.switchCamera()).toBe(false);
 });
+
+test("does not reopen old camera when stopped during a failing switch (G29)", async () => {
+  let rejectNext!: (err: Error) => void;
+  const getStream = vi
+    .fn()
+    .mockResolvedValueOnce(fakeStream("front"))
+    .mockImplementationOnce(
+      () =>
+        new Promise((_resolve, reject) => {
+          rejectNext = reject;
+        }),
+    )
+    .mockResolvedValueOnce(fakeStream("front-reopened"));
+  const devices = createDevices({
+    mediaSource: { getStream },
+    onState: vi.fn(),
+    onStream: vi.fn(),
+  });
+  await devices.start("camera");
+
+  const switching = devices.switchCamera();
+  devices.stopAll();
+  rejectNext(new Error("OverconstrainedError"));
+
+  expect(await switching).toBe(false);
+  // Only 2 calls: initial start + attempted switch; never a 3rd call to reopen the old camera.
+  expect(getStream).toHaveBeenCalledTimes(2);
+});
