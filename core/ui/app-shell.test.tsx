@@ -170,6 +170,7 @@ describe("AppShell helpers and layout rendering", () => {
     ]);
     expect(html).toContain('data-slot="app-shell"');
     expect(html).toContain('data-capture-locked="false"');
+    expect(html).toContain('data-shell-chrome="visible"');
     expect(html).toContain('data-slot="app-shell-header"');
     expect(html).toContain("sticky top-0");
     expect(html).toContain("overflow-x-clip");
@@ -192,11 +193,10 @@ describe("AppShell helpers and layout rendering", () => {
     expect(html).toContain('href="/privacy"');
     expect(html).toContain("Quyền riêng tư");
     expect(html).toContain("<main>Nội dung trang</main>");
-    expect(html).not.toContain('data-slot="app-shell-leave-room-button"');
-    expect(html).not.toContain('data-slot="app-shell-lock-notice"');
   });
 
-  test("locks Thư viện ảnh and Chỉnh ảnh and shows Rời phòng button on /room/[id]/lobby", () => {
+  test("hides entire AppShell header and footer on /room/[id]/lobby during active capture flow", () => {
+    expect(DEFAULT_CAPTURE_LOCK_NOTICE.length).toBeGreaterThan(0);
     expect(isActiveRoomCapturePath("/room/12345678-1234-4234-8234-123456789abc/lobby")).toBe(true);
     expect(isActiveRoomCapturePath("/room")).toBe(false);
     expect(isActiveRoomCapturePath("/gallery")).toBe(false);
@@ -207,6 +207,7 @@ describe("AppShell helpers and layout rendering", () => {
       <ThemeProvider>
         <AppShell
           activePath="/room/12345678-1234-4234-8234-123456789abc/lobby"
+          user={{ name: "Minh Quân", email: "quan@potoo.vn" }}
           onLeaveRoom={() => {}}
         >
           <main>Phòng chụp</main>
@@ -215,27 +216,26 @@ describe("AppShell helpers and layout rendering", () => {
     );
 
     expect(html).toContain('data-capture-locked="true"');
-    expect(html).toContain('data-slot="app-shell-nav-locked"');
-    expect(html).toContain('data-locked-target="/gallery"');
-    expect(html).toContain('data-locked-target="/studio"');
-    expect(html).toContain('aria-disabled="true"');
-    expect(html).toContain('data-slot="app-shell-lock-notice"');
-    expect(html).toContain(DEFAULT_CAPTURE_LOCK_NOTICE);
-    expect(html).toContain('data-slot="app-shell-leave-room-button"');
-    expect(html).toContain("Rời phòng");
-    expect(html).toContain('data-slot="app-shell-nav-active-locked"');
-    expect(html).not.toContain('href="/room"');
+    expect(html).toContain('data-shell-chrome="hidden"');
+    expect(html).toContain("<main>Phòng chụp</main>");
+    // Header (3-app nav, avatar, theme toggle) and footer must be completely hidden.
+    expect(html).not.toContain('data-slot="app-shell-header"');
+    expect(html).not.toContain('data-slot="app-shell-nav"');
+    expect(html).not.toContain('data-slot="user-menu-trigger"');
+    expect(html).not.toContain('data-slot="theme-toggle"');
+    expect(html).not.toContain('data-slot="app-shell-footer"');
     expect(html).not.toContain('href="/gallery"');
     expect(html).not.toContain('href="/studio"');
     expect(html).not.toMatch(/#[0-9a-fA-F]{3,8}/);
   });
 
-  test("unlocks header navigation when captureLocked is explicitly false on /room/[id]/lobby (ended/kicked/error)", () => {
+  test("restores full AppShell header (3 apps, avatar, theme toggle) and footer when captureLocked is explicitly false", () => {
     const html = renderToStaticMarkup(
       <ThemeProvider>
         <AppShell
           activePath="/room/12345678-1234-4234-8234-123456789abc/lobby"
           captureLocked={false}
+          user={{ name: "Minh Quân", email: "quan@potoo.vn" }}
         >
           <main>Phòng đã kết thúc</main>
         </AppShell>
@@ -243,11 +243,14 @@ describe("AppShell helpers and layout rendering", () => {
     );
 
     expect(html).toContain('data-capture-locked="false"');
+    expect(html).toContain('data-shell-chrome="visible"');
+    expect(html).toContain('data-slot="app-shell-header"');
+    expect(html).toContain('data-slot="app-shell-footer"');
+    expect(html).toContain('data-slot="theme-toggle"');
+    expect(html).toContain('data-slot="user-menu-trigger"');
+    expect(html).toContain('href="/room"');
     expect(html).toContain('href="/gallery"');
     expect(html).toContain('href="/studio"');
-    expect(html).not.toContain('data-slot="app-shell-nav-locked"');
-    expect(html).not.toContain('data-slot="app-shell-leave-room-button"');
-    expect(html).not.toContain('data-slot="app-shell-lock-notice"');
   });
 
   test("renders user avatar menu trigger instead of login CTA when user is provided", () => {

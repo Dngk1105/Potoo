@@ -157,14 +157,6 @@
       "count": 1
     }
   },
-  "core/ui/app-shell.tsx": {
-    "sonarjs/cognitive-complexity": {
-      "count": 1
-    },
-    "sonarjs/no-nested-conditional": {
-      "count": 1
-    }
-  },
   "core/ui/empty-state.tsx": {
     "sonarjs/no-nested-conditional": {
       "count": 1
@@ -175,32 +167,9 @@
       "count": 1
     }
   },
-  "core/ui/step-bar.tsx": {
-    "sonarjs/no-nested-conditional": {
-      "count": 2
-    }
-  },
   "core/ui/theme.tsx": {
     "sonarjs/no-nested-conditional": {
       "count": 2
-    }
-  },
-  "modules/gallery/gallery-studio.test.tsx": {
-    "boundaries/dependencies": {
-      "count": 1
-    }
-  },
-  "modules/gallery/gallery-view.tsx": {
-    "sonarjs/no-nested-conditional": {
-      "count": 1
-    }
-  },
-  "modules/gallery/strip-draft-store.ts": {
-    "sonarjs/cognitive-complexity": {
-      "count": 1
-    },
-    "sonarjs/pseudo-random": {
-      "count": 1
     }
   },
   "modules/room/qr-code.ts": {
@@ -212,17 +181,6 @@
     },
     "sonarjs/updated-loop-counter": {
       "count": 1
-    }
-  },
-  "modules/studio/studio-editor-view.tsx": {
-    "boundaries/dependencies": {
-      "count": 1
-    },
-    "sonarjs/cognitive-complexity": {
-      "count": 1
-    },
-    "sonarjs/no-nested-conditional": {
-      "count": 3
     }
   },
   "scripts/check-migrations.mjs": {

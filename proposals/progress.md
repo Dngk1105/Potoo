@@ -59,6 +59,7 @@ Việc máy đã xong, cần Dũng thử hoặc quyết.
 
 | Ngày | Việc | Cần gì |
 |---|---|---|
+| 2026-12-10 | Quân đang làm luồng trái 5 điều đã chốt (`quan-2026-12-10.md`) | Nói chuyện với Quân trước khi Quân làm tiếp trên màn cũ |
 | 2026-12-10 | E5: chụp chung một slot bằng người thật, 2–4 máy, có điện thoại | Host bấm Đổi booth, chọn Mùa đông, "Chung một slot". Xem: mép cắt có sạch không, người ngồi gần và xa đầu có bằng nhau không, hình có giật trên điện thoại không (4 người là nặng nhất), iPhone có chạy không, "Chỉ lấy mình tôi" có bỏ được người đi phía sau không. Mới thử trên Windows với hình vẽ người |
 | 2026-12-10 | E4: nghe và nhìn theme | Âm thanh mỗi giây đếm ngược và lúc chụp, số đếm nhảy, màu lobby. Đồ tạm tự vẽ, chờ nhóm thay (F4) |
 | 2026-12-10 | F1: đặt sức chứa | Đặt biến `ROOM_CAPACITY` (số room mở cùng lúc) trên Vercel. Để trống là không giới hạn. Ước tính ban đầu 15 room, tức 60 người; chốt sau khi đo ở F2 |
@@ -158,6 +159,7 @@ Mới nhất ở trên. Mỗi dòng: ngày giờ, việc, kết quả kiểm tra
 
 | Lúc | Việc | Kết quả |
 |---|---|---|
+| 2026-12-10 | Merge `feat/redesign-ui` của Quân (`4d57bc4`): lấy `app-shell`, `step-bar`, docs; bỏ 16 file màn cũ và 2 file mới chỉ chạy cùng màn cũ. Khảo sát ở `quan-2026-12-10.md` | 18/18 test Playwright qua (7,6 phút), `npm run check` 611 test qua, 3 bỏ qua, lint 0 lỗi 1 cảnh báo |
 | 2026-12-10 14:35 | E5 phần máy: cắt nền, cảnh chung trực tiếp trong lobby và booth, strip ghép. Migration `20261210170000_e5_anchor.sql`, `20261210180000_e4_font.sql` | 18/18 test e2e qua, `npm run check` 610 test qua, 3 bỏ qua. Tự xem ảnh màn hình với cam giả có hình vẽ người, 2 và 4 người: bố cục strip khớp hình trực tiếp, nhưng chưa có test so từng điểm ảnh. Kính trên hình vẽ bị nghiêng 10–30 độ vì bộ dò mặt đọc sai hình hoạt hoạ; chưa biết với mặt thật |
 | 2026-12-10 | E4: theme "Mùa đông" đủ 10 phần. Migration `20261210160000_e4_themes.sql` | `e2e/theme.spec.ts` qua: host đổi theme thì máy kia hiện lại màn giới thiệu, đổi màu lobby, dáng và chữ trên strip theo |
 | 2026-12-10 | E3 xong: đổi accessory, filter trong studio | `e2e/studio.spec.ts` qua; test thuần kiểm kính nằm đúng giữa hai mắt khi nghiêng đầu |

@@ -94,9 +94,11 @@ describe("StepBar", () => {
     expect(html).toContain("Tải về máy");
     expect(html).toContain("bg-primary");
     expect(html).toContain("text-primary-foreground");
-    expect(html).toContain('data-step-id="frame" data-state="completed"');
-    expect(html).toContain('data-step-id="capture" data-state="active" aria-current="step"');
-    expect(html).toContain('data-step-id="download" data-state="upcoming"');
+    expect(html).toContain('data-step-id="frame" data-state="completed" data-locked="false"');
+    expect(html).toContain(
+      'data-step-id="capture" data-state="active" data-locked="false" aria-current="step"',
+    );
+    expect(html).toContain('data-step-id="download" data-state="upcoming" data-locked="false"');
     expect(html).toContain('data-slot="step-bar-room-code"');
     expect(html).toContain("Mã phòng");
     expect(html).toContain("POTOO-88");
@@ -117,9 +119,37 @@ describe("StepBar", () => {
     );
 
     expect(html).not.toContain('data-slot="step-bar-back"');
-    expect(html).toContain('data-step-id="download" data-state="active" aria-current="step"');
+    expect(html).toContain(
+      'data-step-id="download" data-state="active" data-locked="false" aria-current="step"',
+    );
     expect(html).toContain("<button");
     expect(html).toContain('data-slot="custom-badge"');
     expect(html).not.toContain('data-slot="step-bar-room-code"');
+  });
+
+  test("disables completed steps in oneWay mode and supports sticky destructive Rời phòng button", () => {
+    const html = renderToStaticMarkup(
+      <StepBar
+        oneWay
+        sticky
+        currentStep="capture"
+        backLabel="Rời phòng"
+        backVariant="destructive"
+        onBack={() => {}}
+        onStepSelect={() => {}}
+        roomCode="482 910"
+      />,
+    );
+
+    expect(html).toContain('data-one-way="true"');
+    expect(html).toContain("sticky top-0");
+    expect(html).toContain('data-slot="step-bar-back-button"');
+    expect(html).toContain("Rời phòng");
+    expect(html).toContain('data-step-id="frame" data-state="completed" data-locked="true"');
+    expect(html).toContain('disabled="" aria-disabled="true"');
+    expect(html).toContain(
+      'data-step-id="capture" data-state="active" data-locked="false" aria-current="step"',
+    );
+    expect(html).not.toMatch(/#[0-9a-fA-F]{3,8}/);
   });
 });
