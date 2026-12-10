@@ -131,6 +131,7 @@ Mới nhất ở trên. Mỗi dòng: ngày giờ, việc, kết quả kiểm tra
 
 | Lúc | Việc | Kết quả |
 |---|---|---|
+| 2026-12-10 | Kiểm cuối chặng C: `next build` và RLS | `next build` qua; 11/12 file test RLS qua. `four-users.sql` báo sai vì database local còn 57 room do e2e tạo (test cần database sạch), không chạy `db:reset` vì phiên khác đang dùng chung |
 | 2026-12-10 | C12 phần máy: 7/8 kịch bản có test, kịch bản điện thoại mới thử bằng cửa sổ cỡ điện thoại | 12 test e2e qua (`late-joiner`, `phone` mới thêm): người thứ tư vào giữa lúc chụp không làm hỏng round, không xem được strip; các màn không tràn ngang ở cỡ Pixel 7. Chưa thử điện thoại thật |
 | 2026-12-10 | C11: xoá màn room cũ, mock realtime, `REALTIME_ADAPTER`, gói tin `READY`; gallery của room dùng bản C9 | 10 test e2e qua sau khi xoá màn cũ; `npm run check` qua. `knip` không còn file thừa trong `modules/room`, `lobby`, `booth`, `strip` |
 | 2026-12-10 | C10: popup Rời room, chờ 20 giây, máy mới thay máy cũ, room trống 5 phút | `e2e/leave.spec.ts` qua: host F5 vẫn là host; host đóng tab thì người kế thành host sau 20 giây; giao host rồi rời, đóng room; hai máy cùng tài khoản. `npm run check` qua. Chưa chờ thử đủ 5 phút, chỉ xem số 300 giây trên LiveKit local |
