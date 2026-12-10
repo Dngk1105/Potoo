@@ -1,14 +1,17 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-const { verify, joined, absent, drop, finished, service, after } = vi.hoisted(() => ({
-  verify: vi.fn(),
-  finished: vi.fn(),
-  joined: vi.fn(),
-  absent: vi.fn(),
-  drop: vi.fn(),
-  after: vi.fn(),
-  service: vi.fn(),
-}));
+const { verify, joined, absent, drop, finished, service, after, workerJoined, dropJobs } =
+  vi.hoisted(() => ({
+    workerJoined: vi.fn(),
+    dropJobs: vi.fn(),
+    verify: vi.fn(),
+    finished: vi.fn(),
+    joined: vi.fn(),
+    absent: vi.fn(),
+    drop: vi.fn(),
+    after: vi.fn(),
+    service: vi.fn(),
+  }));
 vi.mock("server-only", () => ({}));
 vi.mock("next/server", () => ({ after }));
 vi.mock("../../livekit-webhook", () => ({ verifyLiveKitWebhook: verify }));
@@ -18,6 +21,8 @@ vi.mock("../../livekit-reconcile", () => ({
   absentMembers: absent,
   dropAbsent: drop,
   reconcileFinished: finished,
+  reconcileWorkerJoined: workerJoined,
+  dropJobsIfEmpty: dropJobs,
 }));
 import { POST } from "./route";
 
@@ -115,5 +120,43 @@ describe("LiveKit webhook route", () => {
     expect((await POST(request())).status).toBe(503);
     service.mockReturnValue(null);
     expect((await POST(request())).status).toBe(503);
+  });
+  it("checks a joining worker against its job instead of room_members", async () => {
+    verify.mockResolvedValue({
+      event: "participant_joined",
+      room: { name: id },
+      participant: { identity: "worker:00000000-0000-4000-8000-0000000000e1" },
+    });
+    workerJoined.mockResolvedValue({ action: "removed" });
+    const response = await POST(request());
+    expect(response.status).toBe(200);
+    expect(await response.json()).toEqual({ ok: true, action: "removed" });
+    expect(workerJoined).toHaveBeenCalledWith(expect.anything(), expect.anything(), {
+      roomId: id,
+      identity: "worker:00000000-0000-4000-8000-0000000000e1",
+    });
+    expect(joined).not.toHaveBeenCalled();
+    expect(absent).not.toHaveBeenCalled();
+  });
+
+  it("ignores a worker leaving", async () => {
+    verify.mockResolvedValue({
+      event: "participant_left",
+      room: { name: id },
+      participant: { identity: "worker:00000000-0000-4000-8000-0000000000e1" },
+    });
+    expect((await POST(request())).status).toBe(200);
+    expect(dropJobs).not.toHaveBeenCalled();
+    expect(absent).not.toHaveBeenCalled();
+  });
+
+  it("switches the jobs off when a person leaves and nobody is left", async () => {
+    verify.mockResolvedValue({
+      event: "participant_left",
+      room: { name: id },
+      participant: { identity: id },
+    });
+    expect((await POST(request())).status).toBe(200);
+    expect(dropJobs).toHaveBeenCalledWith(expect.anything(), expect.anything(), id);
   });
 });

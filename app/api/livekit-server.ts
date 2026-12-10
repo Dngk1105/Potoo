@@ -1,5 +1,6 @@
 import "server-only";
 
+import { isWorkerIdentity, WORKER_IDENTITY_PREFIX } from "./worker-identity";
 import { AccessToken, RoomConfiguration, RoomServiceClient, TrackSource } from "livekit-server-sdk";
 
 export type LiveKitRole = "host" | "member";
@@ -56,9 +57,35 @@ export async function issueLiveKitToken(
   return token.toJwt();
 }
 
+// A worker only connects right after it got the token, so a minute is plenty.
+const WORKER_TOKEN_TTL_SECONDS = 60;
+
+/** Token for a worker machine: one room, one video track out, no data, no way to edit attributes. */
+export async function issueWorkerToken(
+  config: LiveKitConfig,
+  input: { roomId: string; jobId: string; userId: string },
+): Promise<string> {
+  const token = new AccessToken(config.apiKey, config.apiSecret, {
+    identity: `${WORKER_IDENTITY_PREFIX}${input.jobId}`,
+    ttl: WORKER_TOKEN_TTL_SECONDS,
+    attributes: { role: "worker", userId: input.userId },
+  });
+  token.addGrant({
+    room: input.roomId.toLowerCase(),
+    roomJoin: true,
+    canPublish: true,
+    canSubscribe: true,
+    canPublishData: false,
+    canPublishSources: [TrackSource.CAMERA],
+    canUpdateOwnMetadata: false,
+  });
+  return token.toJwt();
+}
+
 export type LiveKitRoomService = {
   remove(roomId: string, userId: string): Promise<void>;
   setRole(roomId: string, userId: string, role: LiveKitRole): Promise<void>;
+  /** People only: worker machines are left out. */
   identities(roomId: string): Promise<string[]>;
   /** Disconnects everyone and closes the LiveKit room. */
   close(roomId: string): Promise<void>;
@@ -90,7 +117,9 @@ function createLiveKitRoomService(config: LiveKitConfig): LiveKitRoomService {
     },
     async identities(roomId) {
       try {
-        return (await client.listParticipants(roomId.toLowerCase())).map((p) => p.identity);
+        return (await client.listParticipants(roomId.toLowerCase()))
+          .map((p) => p.identity)
+          .filter((identity) => !isWorkerIdentity(identity));
       } catch (cause) {
         if (isNotFound(cause)) return [];
         throw cause;

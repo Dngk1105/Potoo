@@ -1,5 +1,8 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { LiveKitRole, LiveKitRoomService } from "./livekit-server";
+import { WORKER_IDENTITY_PREFIX } from "./worker-identity";
+
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
 
 // Brings a LiveKit participant back in line with the DB, which is the source of truth.
 // Called from the LiveKit webhook; every step is idempotent so LiveKit retries are safe.
@@ -99,4 +102,46 @@ export async function reconcileFinished(
   // NOT_FOUND: the room was deleted; nothing left to end.
   if (!data || data.code !== "OK") return { action: "none" };
   return { action: "room_ended" };
+}
+
+/**
+ * A worker machine joined as `worker:{jobId}`. It stays only if that job is real, belongs to this
+ * room, and its lease is fresh. Anyone else with that name is removed: a name alone proves nothing.
+ */
+export async function reconcileWorkerJoined(
+  db: SupabaseClient,
+  liveKit: LiveKitRoomService,
+  input: { roomId: string; identity: string },
+): Promise<ReconcileResult> {
+  const jobId = input.identity.slice(WORKER_IDENTITY_PREFIX.length).toLowerCase();
+  const job = UUID.test(jobId)
+    ? await db
+        .from("worker_jobs")
+        .select("room_id,machine_id,lease_expires_at")
+        .eq("id", jobId)
+        .maybeSingle()
+    : null;
+  if (job?.error) throw job.error;
+  const live =
+    job?.data &&
+    job.data.room_id === input.roomId.toLowerCase() &&
+    job.data.machine_id !== null &&
+    new Date(job.data.lease_expires_at ?? 0).getTime() > Date.now();
+  if (live) return { action: "none" };
+  await liveKit.remove(input.roomId, input.identity);
+  return { action: "removed" };
+}
+
+/**
+ * Switches off every job of the room once no person is connected. Workers do not count as people,
+ * so without this a worker alone would keep the LiveKit room open forever.
+ */
+export async function dropJobsIfEmpty(
+  db: SupabaseClient,
+  liveKit: LiveKitRoomService,
+  roomId: string,
+): Promise<void> {
+  if ((await liveKit.identities(roomId)).length > 0) return;
+  const { error } = await db.from("worker_jobs").delete().eq("room_id", roomId.toLowerCase());
+  if (error) throw error;
 }

@@ -32,3 +32,16 @@ Token do server cấp: đúng room, được nghe, được phát video, hết h
 ## Biến môi trường của worker
 
 `POTOO_URL`, `WORKER_KEY`, `WORKER_CAPACITY` (bỏ trống thì tự đo lúc bật).
+
+## Phía server (E6, đã làm)
+
+- Tạo khoá cho một máy: `node scripts/create-worker-key.mjs <tên máy>`. In khoá đúng một lần; database chỉ giữ mã băm.
+  Thu khoá: `update public.worker_machines set revoked_at = now() where name = '...'` (máy đó nhận 401 từ lời gọi kế tiếp).
+- Lỗi chung: `{ "error": { "code", "message" } }`. `claim` trả 400 khi thân sai, 503 khi server chưa sẵn sàng (worker thử lại sau).
+- `accessories` hiện luôn là `[]`: máy xem tự vẽ accessory. Worker chỉ cắt người ra khỏi nền.
+- `renew` và `release` chỉ có tác dụng với máy đang giữ việc. Không cần gửi `running`; server tự đếm số việc của máy theo
+  `capacity` ở lần `claim`.
+- Token LiveKit sống 60 giây (chỉ kiểm lúc kết nối), `canPublishSources` chỉ có camera, không gửi được data, không sửa được
+  thuộc tính. Identity là `worker:{jobId}`; webhook đuổi tên này nếu việc không có thật, sai room hoặc hết hạn.
+- Cờ: `NEXT_PUBLIC_WORKER_ENABLED=1` bật tính năng (mặc định tắt). `WORKER_MAX_JOBS` là trần số việc chạy cùng lúc (mặc định 8).
+- Hết người trong room (không tính worker) thì mọi việc của room bị xoá; worker nhận 410 ở lần `renew` kế tiếp và rời room.

@@ -781,6 +781,93 @@ export type Database = {
           },
         ];
       };
+      worker_jobs: {
+        Row: {
+          claimed_at: string | null;
+          created_at: string;
+          id: string;
+          lease_expires_at: string | null;
+          machine_id: string | null;
+          room_id: string;
+          user_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          claimed_at?: string | null;
+          created_at?: string;
+          id?: string;
+          lease_expires_at?: string | null;
+          machine_id?: string | null;
+          room_id: string;
+          user_id: string;
+        };
+        Update: {
+          claimed_at?: string | null;
+          created_at?: string;
+          id?: string;
+          lease_expires_at?: string | null;
+          machine_id?: string | null;
+          room_id?: string;
+          user_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "worker_jobs_machine_id_fkey";
+            columns: ["machine_id"];
+            isOneToOne: false;
+            referencedRelation: "worker_machines";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "worker_jobs_room_id_fkey";
+            columns: ["room_id"];
+            isOneToOne: false;
+            referencedRelation: "rooms";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "worker_jobs_user_id_fkey";
+            columns: ["user_id"];
+            isOneToOne: false;
+            referencedRelation: "profiles";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      worker_machines: {
+        Row: {
+          capacity: number;
+          created_at: string;
+          id: string;
+          key_hash: string;
+          last_seen_at: string | null;
+          name: string;
+          revoked_at: string | null;
+          version: number;
+        };
+        ComputedFields: never;
+        Insert: {
+          capacity?: number;
+          created_at?: string;
+          id?: string;
+          key_hash: string;
+          last_seen_at?: string | null;
+          name: string;
+          revoked_at?: string | null;
+          version?: number;
+        };
+        Update: {
+          capacity?: number;
+          created_at?: string;
+          id?: string;
+          key_hash?: string;
+          last_seen_at?: string | null;
+          name?: string;
+          revoked_at?: string | null;
+          version?: number;
+        };
+        Relationships: [];
+      };
     };
     Views: {
       [_ in never]: never;
@@ -926,6 +1013,13 @@ export type Database = {
         Returns: Json;
       };
       k407_valid_look: { Args: { p_look: Json }; Returns: boolean };
+      k408_set_processing: {
+        Args: { p_enabled: boolean; p_max_jobs: number; p_room: string; p_user: string };
+        Returns: Json;
+      };
+      k408_worker_claim: { Args: { p_capacity: number; p_machine: string }; Returns: Json };
+      k408_worker_release: { Args: { p_job: string; p_machine: string }; Returns: undefined };
+      k408_worker_renew: { Args: { p_job: string; p_machine: string }; Returns: string };
       shot_path_of_file: { Args: { p_name: string }; Returns: string };
       try_uuid: { Args: { p: string }; Returns: string };
     };
