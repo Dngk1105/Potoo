@@ -16,10 +16,11 @@ Không giữ khoá LiveKit, không mở cổng, không lưu gì trên máy.
 
 ```powershell
 cd services/effect-worker
-python -m venv .venv; .venv\Scripts\pip install -r requirements-dev.txt
+# đặt venv NGOÀI repo (ESLint của repo quét cả venv nếu để trong repo)
+python -m venv $HOME\potoo-effect-venv; & $HOME\potoo-effect-venv\Scripts\pip install -r requirements-dev.txt
 # model (không commit): tải từ Google MediaPipe vào models/selfie_segmenter.tflite
-.venv\Scripts\python -m potoo_worker.main
-.venv\Scripts\python -m pytest tests
+& $HOME\potoo-effect-venv\Scripts\python -m potoo_worker.main
+& $HOME\potoo-effect-venv\Scripts\python -m pytest tests
 ```
 
 ## Công cụ đo (`tools/`)
