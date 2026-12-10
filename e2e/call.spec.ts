@@ -68,7 +68,7 @@ test("the call keeps running through lobby, gallery, studio, lobby", async ({ br
     await expect(an.locator('[data-slot="call-dock"] video')).toHaveCount(2);
     await expect(status).toHaveText(seenByFriend);
     await an.waitForTimeout(1500);
-    await an.getByRole("link", { name: "Về lobby" }).click();
+    await an.locator('[data-slot="call-dock"]').getByRole("link", { name: "Về lobby" }).click();
     await expect(an.locator('[data-slot="call-dock"]')).toHaveCount(0);
     await expect(friend(an).locator("video")).toBeVisible();
     await expect(status).toHaveText("Chưa READY"); // READY was lost on the way
