@@ -1,4 +1,4 @@
-export const DEV_MODULES = ["ui", "canvas", "filter"] as const;
+export const DEV_MODULES = ["ui", "canvas", "filter", "vision"] as const;
 
 export type DevModuleId = (typeof DEV_MODULES)[number];
 
@@ -57,6 +57,21 @@ export const DEV_MODULE_CATALOG: readonly DevModuleMeta[] = [
       "Chuyển nhanh preset filter mẫu và mức cường độ",
       "Tùy chọn bật cam giả từ createMockMediaSource",
       "Xuất cấu hình EffectParams đúng contract core/contracts",
+    ],
+  },
+  {
+    id: "vision",
+    href: "/dev/vision",
+    title: "Tách nền và dò mặt",
+    shortLabel: "Vision",
+    badge: "group-slot",
+    statusLabel: "Chờ thử trên máy thật",
+    description:
+      "Chọn một ảnh, chạy MediaPipe tách nền và dò mặt ngay trong trình duyệt, thử cả GPU lẫn CPU, đo thời gian.",
+    highlights: [
+      "Thời gian tải model, tách nền, dò mặt",
+      "Hình cắt nền trên ô caro để soi viền",
+      "Sao chép kết quả để dán về cho nhóm",
     ],
   },
 ] as const;

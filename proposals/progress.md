@@ -16,7 +16,7 @@ Mỗi lúc tối đa 2 làn. Mỗi việc xong là một commit đã qua `npm ru
 | Làn | Model | Việc, theo thứ tự | Đang ở |
 |---|---|---|---|
 | 1. Luồng chính | Opus 5.5 medium | C7, C8, C10, C11, C12 (phần máy) | C8 |
-| 2. Phụ | Sonnet 5.5 medium | C9, E8, D1 (phần máy) | D1 |
+| 2. Phụ | Sonnet 5.5 medium | C9, E8, D1 (phần máy) | Xong cả ba, chờ Dũng thử máy thật |
 | Sau khi C xong | Chưa mở | E1, E2, E3, E4, E5, E7; D2–D4; E6 | |
 
 **Luật hạn mức:** trước mỗi việc và giữa việc dài, xem hạn mức 5 giờ. Làn 2 không mở việc mới từ 60%, làn 1 từ 75%.
@@ -41,7 +41,7 @@ Hạn mức tuần tới 90% thì cả hai làn dừng.
 
 | Chặng D | | Chặng E | | Chặng F | |
 |---|---|---|---|---|---|
-| D1 Trang thử ảnh | [ ] | E1 Studio | [ ] | F1 Hàng đợi | [ ] |
+| D1 Trang thử ảnh | [?] | E1 Studio | [ ] | F1 Hàng đợi | [ ] |
 | D2 Một worker | [ ] | E2 Strip nháp | [ ] | F2 Đo thật | [ ] |
 | D3 Tách nền trên worker | [ ] | E3 Hiệu ứng | [ ] | F3 Chuẩn bị main | [ ] |
 | D4 Hai worker | [ ] | E4 Theme | [ ] | F4 Theme đẹp | [ ] |
@@ -60,6 +60,7 @@ Việc máy đã xong, cần Dũng thử hoặc quyết.
 | 2026-12-10 | C2–C4: ba migration mới chỉ mới chạy trên máy local | Trước khi lên cloud: job dọn C4 sẽ xoá thật strip chưa lưu và shot thừa của room kết thúc quá 24 giờ (room kết thúc trước đó được tính lại từ lúc chạy migration) |
 | 2026-12-10 | C9: lưu trên laptop, mở thấy trên điện thoại | Chụp một session thật, bấm Lưu ở gallery room, mở `/gallery` trên điện thoại (cùng tài khoản). Chưa thử trên máy thật; chưa chạy e2e có ảnh thật, mới kiểm API bằng test mock và kiểm PostgREST embed trên database local |
 | 2026-12-10 | E8: mở link từ Zalo, Messenger | Mở link mời `/room/{id}` bằng Zalo trên iPhone và Android: phải ra trang "Mở bằng Chrome", bấm nút mở được Chrome. Chưa thử trên máy thật (mới thử bằng curl giả User-Agent Zalo) |
+| 2026-12-10 | D1: trang `/dev/vision` | Mở `http://<địa chỉ máy dev>:3000/dev/vision` (hoặc bản preview Vercel) trên iPhone Safari, Android Chrome, Windows Chrome. Chọn một ảnh của chính mình, bấm "Chạy thử" (mặc định GPU rồi CPU), bấm "Sao chép kết quả" rồi dán về cho nhóm. Cần xem: thời gian, viền trên ô caro có sạch không, iPhone chạy GPU có lỗi hay sai không. Cần mạng (tải model từ Google và wasm từ jsdelivr) |
 | 2026-12-10 | C4: bước xoá file trong job hằng ngày đang tự bỏ qua | Thêm secret `NEXT_PUBLIC_SUPABASE_URL` và `SUPABASE_SECRET_KEY` vào environment `staging`, `main` trên GitHub |
 
 ## Tự quyết
@@ -74,6 +75,7 @@ Chi tiết chưa chốt mà AI tự chọn. Dũng thấy sai thì sửa.
 | 2026-12-10 | C7 | Số session tối đa trong settings: server đếm session đã xong, đủ thì không cho bắt đầu |
 | 2026-12-10 | C7 | Trong room vẫn bấm được các link trên đầu trang; rời `/room/{id}` mà không bấm Rời room thì tính như rớt mạng |
 | 2026-12-10 | C1 sửa | Mode chung một slot: khi chưa có theme thì chia đều mọi người theo chiều ngang, cỡ 1, hàng trước, soi gương. Mode mỗi người một slot không soi gương |
+| 2026-12-10 | D1 | Dùng `@mediapipe/tasks-vision` 1.3.0 (thêm vào `package.json`): ImageSegmenter (selfie_segmenter) và FaceDetector (blaze_face_short_range), chạy một ảnh, GPU rồi CPU. Model và wasm tải từ CDN lúc chạy, không đưa vào repo. Ảnh do người thử tự chọn, không có ảnh người thật trong repo. Mã nằm ở `modules/group-slot/vision` (đo và chạy) và `modules/group-slot/logic/mask.ts` (hàm thuần, có test) |
 | 2026-12-10 | E8 | Nhận ra trình duyệt trong app (Zalo, Facebook, Messenger, Instagram, Line, WeChat, TikTok, Snapchat, Twitter) ở `proxy.ts`: khách chưa đăng nhập vào route cần đăng nhập hoặc `/login` thì chuyển sang `/open-in-browser?next=...` thay vì trang đăng nhập. Android dùng link `intent://`, iPhone dùng `googlechromes://`, máy khác chỉ có nút sao chép link |
 | 2026-12-10 | E8 | Nút trang chủ đổi thành "Vào chụp", trỏ `/room/new`. Hàng "Strip gần đây" (6 strip cá nhân) và link Thư viện chỉ hiện khi đã đăng nhập (API trả 401 thì không hiện gì). Giữ nguyên kiểu giao diện của Quân |
 | 2026-12-10 | C9 | Danh sách strip lấy qua `GET /api/strips` (server ký URL ảnh), không đọc bảng từ trình duyệt vì RLS giờ chỉ cho chủ strip thấy dòng; strip không có mặt mình trả về `mine:false` không kèm nội dung |
@@ -117,6 +119,7 @@ Mới nhất ở trên. Mỗi dòng: ngày giờ, việc, kết quả kiểm tra
 | Lúc | Việc | Kết quả |
 |---|---|---|
 | 2026-12-10 | C7: strip xem trước có tên và round, host đổi chỗ slot, popup bắt đầu kèm nút nhắc, danh sách người (mời ra, chặn, giao host), API bắt đầu session | `e2e/lobby.spec.ts` qua với 4 trình duyệt; `npm run check`: 600 test qua, 3 bỏ qua. Chưa thử điện thoại thật |
+| 2026-12-10 | D1: `/dev/vision` chạy MediaPipe tách nền, dò mặt, đo thời gian, vẽ cắt nền trên ô caro, sao chép kết quả | eslint `--max-warnings=0` sạch, 13 test qua; mở trên trình duyệt trong app (Windows) với ảnh vẽ bằng canvas: GPU tải 3688 ms, tách 3024 ms; CPU tải 279 ms, tách 60 ms, dò mặt 23 ms (ảnh hoạt hình nên không thấy mặt, chỉ để kiểm đường ống). Chưa thử iPhone, Android, ảnh người thật |
 | 2026-12-10 | E8: trang `/open-in-browser`, nhận ra trình duyệt trong app ở proxy, trang chủ có nút Vào chụp và strip gần đây | test của proxy, trang chủ, nhận diện qua; eslint `--max-warnings=0` sạch trên file đã sửa; curl giả Zalo ra 307 tới `/open-in-browser`, Chrome thường ra `/login` |
 | 2026-12-10 | C9: `GET /api/strips`, `POST /api/strips/{id}/save`, `RoomGallery`, `PersonalGallery`, vẽ PNG bằng canvas, nút Lưu và Tải PNG, nhãn "sắp mất" | `npm run check` qua (607 test); chưa chạy trên trình duyệt thật |
 | 2026-12-10 | C6: tạo room, nhập PIN, prejoin, duyệt người vào, chọn frame, giới thiệu booth | `e2e/entry.spec.ts` qua (link mời lúc chưa đăng nhập; duyệt người vào, token bị chặn 403); 12 file test RLS qua. Chưa thử điện thoại thật |

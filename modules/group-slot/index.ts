@@ -1,2 +1,5 @@
 // Public API of modules/group-slot. Other modules import only from this file.
-export {};
+export { faceToFractions, maskStats, maskToRgba } from "./logic/mask";
+export type { FaceFraction, MaskStats } from "./logic/mask";
+export { runVision } from "./vision/run-vision";
+export type { VisionDelegate, VisionInput, VisionResult } from "./vision/run-vision";

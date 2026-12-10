@@ -94,7 +94,7 @@ describe("dev sandbox environment guard", () => {
 
 describe("dev module routing and index page", () => {
   test("validates supported module ids and rejects unknown routes via notFound()", async () => {
-    expect(DEV_MODULE_CATALOG.map((item) => item.id)).toEqual(["ui", "canvas", "filter"]);
+    expect(DEV_MODULE_CATALOG.map((item) => item.id)).toEqual(["ui", "canvas", "filter", "vision"]);
     expect(isDevModuleId("ui")).toBe(true);
     expect(isDevModuleId("room")).toBe(false);
     expect(isDevModuleId("canvas")).toBe(true);
