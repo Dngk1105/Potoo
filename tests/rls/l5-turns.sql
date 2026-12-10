@@ -31,7 +31,7 @@ begin
     where not exists (select 1 from public.rooms where rooms.pin = lpad(x::text, 6, '0')) limit 1;
   insert into public.assets (kind, name, storage_path, visibility, manifest) values ('frame', 'F4', 'x', 'public',
     '{"version":1,"slots":[{},{},{},{}]}') returning id into frame;
-  room := public.k405_create_room(a, pin);
+  room := public.k405_create_room(a, pin, '', '', '{"approveJoins":false}');
   perform public.k405_join_room(b, room, null);
   r := public.k405_patch_room(a, room, jsonb_build_object('frameId', frame, 'mode', 'turns'));
   if r->>'mode' <> 'turns' then raise exception 'Mode turns refused: %', r; end if;

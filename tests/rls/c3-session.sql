@@ -32,7 +32,7 @@ begin
     where not exists (select 1 from public.rooms where rooms.pin = lpad(x::text, 6, '0')) limit 1;
   insert into public.assets (kind, name, storage_path, visibility, manifest) values ('frame', 'F4', 'x', 'public',
     '{"version":1,"slots":[{},{},{},{}]}') returning id into frame;
-  room := public.k405_create_room(a, pin);
+  room := public.k405_create_room(a, pin, '', '', '{"approveJoins":false}');
   perform public.k405_join_room(b, room, null);
   perform public.k405_patch_room(a, room, jsonb_build_object('frameId', frame));
 
@@ -179,7 +179,7 @@ begin
       'public.k407_start_session(uuid,uuid,integer,uuid[])', 'public.k407_retry_start_shot(uuid,uuid,uuid,uuid,integer,integer)']) fn
       where has_function_privilege(role_name, fn, 'execute'))
      or has_column_privilege('authenticated', 'public.sessions', 'strip_draft', 'insert')
-     or not has_column_privilege('authenticated', 'public.sessions', 'started_at', 'insert') then
+     or has_column_privilege('authenticated', 'public.sessions', 'started_at', 'insert') then
     raise exception 'Incorrect privileges';
   end if;
 end $$;

@@ -45,7 +45,7 @@ const cleanup = `
 
 async function lastSeat() {
   await sql(`
-    insert into public.rooms (id, host_id, pin) values ('${room}', '${user(1)}', '98765432');
+    insert into public.rooms (id, host_id, pin, settings) values ('${room}', '${user(1)}', '98765432', '{"approveJoins":false}');
     insert into public.room_members (room_id, user_id)
       select '${room}', x::uuid from unnest(array['${user(1)}','${user(2)}','${user(3)}']) x;`);
   const join = (n) => `select public.k405_join_room('${user(n)}', '${room}', null)`;
@@ -59,7 +59,7 @@ async function lastSeat() {
 async function lastShots() {
   await sql(`
     delete from public.rooms where id = '${room}';
-    insert into public.rooms (id, host_id, pin) values ('${room}', '${user(1)}', '98765432');
+    insert into public.rooms (id, host_id, pin, settings) values ('${room}', '${user(1)}', '98765432', '{"approveJoins":false}');
     insert into public.room_members (room_id, user_id) values ('${room}', '${user(1)}'), ('${room}', '${user(2)}');
     insert into public.sessions (id, room_id, started_at, rounds, strip_draft) values ('${session}', '${room}', now(), 1,
       '{"version":1,"slots":[

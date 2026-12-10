@@ -69,8 +69,8 @@ begin
     select lpad(x::text, 6, '0') x from generate_series(0, 999999) x
     where not exists (select 1 from public.rooms where rooms.pin = lpad(x::text, 6, '0')) limit 2) free;
   set local role service_role;
-  mine := public.k405_create_room(pg_temp.u(1), pin1);
-  theirs := public.k405_create_room(pg_temp.u(2), pin2);
+  mine := public.k405_create_room(pg_temp.u(1), pin1, '', '', '{"approveJoins":false}');
+  theirs := public.k405_create_room(pg_temp.u(2), pin2, '', '', '{"approveJoins":false}');
   perform public.k405_join_room(pg_temp.u(1), theirs, null, '');
   perform public.k405_join_room(pg_temp.u(3), mine, null, '');
   if public.k405_patch_room(pg_temp.u(2), theirs, jsonb_build_object('frameId', f))->>'code' is distinct from 'CONFLICT' then raise exception 'Another host used it'; end if;

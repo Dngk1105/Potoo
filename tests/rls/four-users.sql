@@ -198,7 +198,7 @@ select pg_temp.check_write('E03 stranger cannot join R1', 'DUY', format($q$inser
 select pg_temp.check_write('E04 cannot add someone else', 'CHI', format($q$insert into public.room_members (room_id, user_id) values (%L, %L)$q$, pg_temp.id('R2'), pg_temp.id('BINH')), 0);
 select pg_temp.check_write('E05 host cannot kick directly', 'AN', $q$update public.room_members set kicked_at = now() where user_id = pg_temp.id('BINH')$q$, 0);
 select pg_temp.check_write('E06 cannot leave directly', 'BINH', $q$delete from public.room_members where user_id = pg_temp.id('BINH')$q$, 0);
-select pg_temp.check_write('E07 create own room', 'CHI', format($q$insert into public.rooms (host_id, pin) values (%L, '333333')$q$, pg_temp.id('CHI')), 1);
+select pg_temp.check_write('E07 cannot create room directly', 'CHI', format($q$insert into public.rooms (host_id, pin) values (%L, '333333')$q$, pg_temp.id('CHI')), 0);
 select pg_temp.check_write('E08 create room as someone else', 'CHI', format($q$insert into public.rooms (host_id, pin) values (%L, '444444')$q$, pg_temp.id('AN')), 0);
 
 -- friendships

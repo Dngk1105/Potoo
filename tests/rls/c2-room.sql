@@ -16,7 +16,7 @@ begin
       and not exists (select 1 from public.rooms where rooms.pin = lpad(x::text, 6, '0')) limit 1;
 
   -- Old two-argument call still works; new arguments are stored trimmed.
-  room := public.k405_create_room(p_actor => u[1], p_pin => pin, p_name => ' Sinh nhat ', p_display_name => 'An');
+  room := public.k405_create_room(p_actor => u[1], p_pin => pin, p_name => ' Sinh nhat ', p_display_name => 'An', p_settings => '{"approveJoins":false}');
   if (select name from public.rooms where id = room) <> 'Sinh nhat'
      or (select display_name from public.room_members where room_id = room) <> 'An' then
     raise exception 'Names not stored';
