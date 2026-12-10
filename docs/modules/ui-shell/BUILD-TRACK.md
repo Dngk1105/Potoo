@@ -9,30 +9,31 @@ Nguồn mã việc: Google Sheet "Checklist khung". Sheet và file này lệch n
 | Mã | Việc | Trạng thái | File | Ghi chú |
 |---|---|---|---|---|
 | K5-01 | Thư viện component, token, design system | [x] | `core/ui/`, `app/globals.css`, `app/layout.tsx`, `docs/design/ui.md` | Quân. Đã chốt shadcn/ui + Tailwind 4 + Minimal Monochrome (Trắng – Đen – Xám, Light/Dark), font duy nhất `Montserrat`, `FolderTabs` và `StepBar` phẳng tối giản |
-| K5-02 | Layout, navigation | [x] | `core/ui/theme.tsx`, `core/ui/app-shell.tsx`, `core/ui/index.ts`, `app/layout.tsx` | Quân. Đã dựng ThemeProvider, ThemeToggle, AppShell (Header 3 mục `Trang chủ`/`Chụp ảnh`/`Thư viện`, Mobile Drawer, Avatar menu, Footer) |
-| K5-03 | Đăng nhập, đăng ký, route guard | [x] | `app/(auth)/`, `app/auth-port.ts`, `app/auth-shell.tsx`, `app/layout.tsx`, `proxy.ts`, `proxy.test.ts`, `docs/modules/ui-shell/screens.md` | Quân. Đã dựng `/login`, `/register` validate `react-hook-form` + `zod` nối `AuthPort`, nối `AuthShell` vào `AppShell` và mở rộng auth guard trong `proxy.ts` |
-| K5-04 | Sảnh tạo room, vào room | [x] | `modules/room/` (`archive-lobby-hub.tsx`, `room-api.ts`, `room-auth.ts`, `qr-code.ts`, `qr-code-svg.tsx`, `archive-lobby-hub.test.tsx`, `index.ts`), `app/page.tsx`, `app/room/page.tsx`, `docs/modules/ui-shell/screens.md` | Quân. Đã dựng `ArchiveLobbyHub` (3 tab `Chụp đơn`/`Chụp đôi`/`Chụp nhóm` phẳng tối giản), tạo/vào room qua API + fallback mock offline, Copy + Toast, Dialog mã QR SVG, phân quyền `can()` |
-| K5-05 | Trang `/dev/*` chạy bằng mock | [x] | `app/dev/` (`layout.tsx`, `page.tsx`, `[module]/page.tsx`, `_lib/`, `_components/`, `dev-sandbox.test.tsx`) | Quân. Đã dựng Dev Sandbox `/dev`, `/dev/ui`, `/dev/room` (BroadcastChannel + `createMockMediaSource`), `/dev/canvas`, `/dev/filter` và guard ẩn trên `production` |
-| K5-06 | Lobby | [x] | `modules/room/` (`room-lobby-flow.tsx`, `frame-step.tsx`, `booth-step.tsx`, `result-step.tsx`, `strip-preview.tsx`, `mock-room-store.ts`, `types.ts`, `room-lobby-flow.test.tsx`), `app/room/[id]/lobby/` (`page.tsx`, `page.test.tsx`), `docs/modules/ui-shell/screens.md` | Quân. Đã dựng luồng 3 bước (`01 Chọn khung ảnh` → `02 Chụp ảnh` → `03 Tải về máy`) bằng mock `RoomPort`, `RoomBus`, `MediaSource` (qua `createAdapterSelector`) và phân quyền `host`/`member` bằng `can()` |
+| K5-02 | Layout, navigation | [x] | `core/ui/theme.tsx`, `core/ui/app-shell.tsx`, `app/layout.tsx` | Quân. Header 3 mục Chụp ảnh, Thư viện ảnh, Chỉnh ảnh |
+| K5-03 | Đăng nhập, route guard | [x] | `app/(auth)/`, `app/auth-port.ts`, `proxy.ts` | Quân. Chỉ Google; máy dev có 4 tài khoản mẫu. Bỏ đăng ký email 2026-12-10 |
+| K5-04 | Tạo room, vào room | [x] | `modules/room/ui/new-room-screen.tsx`, `prejoin-screen.tsx`, `app/room/` | Làm lại 2026-12-10 |
+| K5-05 | Trang `/dev/*` | [x] | `app/dev/` | Quân. `/dev/ui`, `/dev/canvas`, `/dev/filter`, `/dev/vision`. Bỏ `/dev/room` 2026-12-10 |
+| K5-06 | Lobby, booth, gallery, studio | [x] | `modules/lobby/`, `modules/booth/`, `modules/gallery/`, `modules/studio/`, `app/room/[id]/(call)/` | Làm lại 2026-12-10. Còn lobby 3 cột cho màn rộng (Quân) |
 | K5-07 | Trang lỗi, hướng dẫn bật camera | [x] | `app/not-found.tsx`, `app/error.tsx`, `app/_components/error-view.tsx`, `app/error-pages.test.tsx`, `core/ui/empty-state.tsx`, `core/ui/offline-banner.tsx`, `core/ui/camera-permission-guide.tsx`, `core/ui/status-states.test.tsx` | Quân. Đã dựng 404, 500, `OfflineBanner` (gắn trong `AppShell`), `EmptyState`, `CameraPermissionGuide` và preview `/dev/ui` |
 | K5-08 | Kiểm tra responsive mobile, laptop | [ ] | | |
 
 ## 2. Cần làm tiếp
 
-1. [ ] Quân review chữ ký `core/contracts/` với Phú
-2. [x] K5-05 trang `/dev/*`: Dũng chờ cho K6-01
-3. [x] Chốt các mục "Gói 5 tự quyết" trong `README.md` (đã ghi vào `docs/design/ui.md`)
-4. [x] K5-02 Layout, navigation
-5. [x] K5-03 Đăng nhập, đăng ký, route guard (`app/(auth)/`, `proxy.ts`)
-6. [x] K5-04 Sảnh tạo room, vào room (`modules/room/`, `app/page.tsx`, `app/room/page.tsx`)
-7. [x] K5-06 Lobby và khung luồng chụp 3 bước (`modules/room/`, `app/room/[id]/lobby/page.tsx`)
-8. [ ] K5-08 Kiểm tra responsive mobile, laptop
-9. [x] Tái cấu trúc luồng UI theo bản chốt `docs/ideas/room-3-apps-waiting-lobby.md` (1 form tạo room tối đa 4 người, sửa QR quét được, khóa điều hướng 2 app khi đang chụp, màn chờ duyệt Teams/Zoom cho member, chọn frame `2/3/4/6/8` sau khi mọi người sẵn sàng theo `slot % x === 0`, số round = số slot, lưu nháp phiên về Gallery hoặc xóa luôn, chỉnh ảnh riêng)
-10. [x] Cập nhật luồng 1 chiều theo bản chốt mới của `docs/ideas/room-3-apps-waiting-lobby.md` (sảnh `/room` Tạo phòng trên / "hoặc" / Vào phòng dưới; ẩn header `AppShell` giữ `StepBar` trên cùng + nút `Rời phòng`; không quay lại bước trước; `host`: Tạo phòng → Cấu hình `1–4` người, `frame` `2/3/4/6/8`, số phiên → `Lobby` 3 cột theo `wireframes-photobooth.html` + hiện chia sẻ PIN/QR ở `Lobby`; `member`: Phòng chờ thử cam, bật/tắt cam/mic, đổi cam trước/sau trên điện thoại)
-11. [x] Sửa đồng bộ kết quả phiên cho `member`, gom ~50% thẻ phụ ở `Lobby`/`Booth` vào `Dialog` và bỏ toàn bộ nút/badge test hệ thống khỏi `/room/*`
-12. [x] Cập nhật `Lobby` theo `#scr-lobby-d` (`wireframes-photobooth.html`) kèm nút chia sẻ link/mã phòng nhanh (có nút mở QR) và đổi logic chụp theo từng `slot` (gán người vào `slot` theo vòng tròn, `host` đổi được ở `Lobby`, Booth giữ lưới camera ngang nhau và viền sáng người đang đến lượt, chụp đúng camera của người ở `slot` đó vào `slot`)
+1. [ ] Lobby 3 cột cho màn rộng; điện thoại vẫn một cột (Quân)
+2. [ ] K5-08 Kiểm tra trên điện thoại và laptop thật
+3. [ ] Làm đẹp theme, thay đồ tạm của theme Mùa đông
 
 ## 3. Nhật ký phiên
+
+### 2026-12-10: Gộp luồng photobooth mới, đồng bộ docs
+
+**Người / agent:** Dũng / Claude, Gemini
+
+Thay màn room cũ bằng `modules/lobby`, `booth`, `gallery`, `studio`, `strip`, `theme`, `effects`, `group-slot`. Xoá `room-lobby-flow.tsx` và mock room. Màn mới ghi trong `screens.md`.
+
+**Kiểm chứng:** `npm run check` qua (692 test, 0 lỗi lint). `npx playwright test`: 20/20 qua, 3 test worker bỏ qua vì tính năng tắt; chạy riêng qua 3/3. `npm run test:rls`: 17/19 file qua; `four-users.sql`, `k406-k407-lifecycle.sql` đỏ trên máy có dữ liệu cũ, chưa chạy lại trên database sạch.
+
+**Cần follow-up:** Quân chuyển sang nhánh `feat/photobooth-core`, dựng lobby 3 cột cho màn rộng. Thử điện thoại thật (K5-08).
 
 ### 2026-12-10 (12:18): Dựng `Lobby` 3 cột theo `#scr-lobby-d`, chia sẻ nhanh/QR và chụp lần lượt từng `slot` (`feat/redesign-ui`)
 

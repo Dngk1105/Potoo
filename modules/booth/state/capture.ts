@@ -1,4 +1,4 @@
-/** Longest side of a shot (proposals/architecture.md 7.1). */
+/** Longest side of a shot (docs/design/strip.md). */
 const MAX_SIDE = 1280;
 const JPEG_QUALITY = 0.9;
 

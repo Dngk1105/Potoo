@@ -9,11 +9,11 @@ Người phụ trách: Dũng (K2-01 đến K2-03), My (K2-04 đến K2-06). Mã 
 
 ## Việc
 
-1. Viết migration 11 bảng theo `docs/design/database.md`.
+1. Viết migration theo `docs/design/database.md`.
 2. Viết hàm SQL dùng chung (`can_view_strip()`, `is_room_host()`...) và trigger tạo `profiles` khi đăng ký.
 3. Bật RLS trên mọi bảng; policy chỉ gọi hàm SQL dùng chung.
 4. Viết policy cho Storage: bucket private, đọc ảnh bằng signed URL.
-5. Viết `seed.sql`: 4 user mẫu, bạn bè, room, strip, asset có sẵn của hệ thống.
+5. Viết `seed.sql`: 4 user mẫu, bạn bè, room, strip. Asset có sẵn của hệ thống (frame, theme) nạp bằng migration.
 6. Viết test RLS với 4 user mẫu; sinh type TypeScript từ DB vào `core/db/`.
 
 ## Ràng buộc đã chốt
@@ -21,10 +21,10 @@ Người phụ trách: Dũng (K2-01 đến K2-03), My (K2-04 đến K2-06). Mã 
 | Ràng buộc | Nguồn |
 |---|---|
 | `uuid` cho mọi `id`; mọi bảng có `created_at`; `text` + `check` thay enum; khoá ngoại ghi rõ `on delete` | `database.md` mục 2 |
-| Visibility theo từng owner trong `strip_owners`; viewer xem được khi mọi owner cho phép | `permissions.md` mục 2 |
-| RLS xử lý `link` như `friends`; người có link mở strip qua Route Handler và `share_token` | `permissions.md` mục 2 |
+| Chỉ owner trong `strip_owners` xem được strip | `permissions.md` mục 2 |
+| Xoá room hoặc tài khoản không xoá strip đã lưu | `database.md` mục 3 |
 | Không có vai trò hệ thống; host lấy từ `rooms.host_id`, `room_members` không có cột role | `permissions.md` mục 1 |
-| Xoá asset là đặt `deleted_at` | `database.md` mục 3 |
+| Xoá asset là đặt `deleted_at` | `database.md` mục 4 |
 | Migration đã push không sửa; đổi cột theo hai bước | `database.md` mục 6 |
 | Schema chỉ đổi qua file migration, không sửa bằng Supabase Studio | `environments.md` mục 3 |
 

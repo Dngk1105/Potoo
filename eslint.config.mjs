@@ -40,7 +40,7 @@ const eslintConfig = defineConfig([
         { type: "core-config", pattern: "core/config" },
         { type: "core-db", pattern: "core/db" },
         { type: "core-vision", pattern: "core/vision" },
-        // Layers, see proposals/architecture.md 5.6: app > screen > capability > core.
+        // Layers, see docs/architecture.md: app > screen > capability > core.
         { type: "screen", pattern: "modules/{lobby,booth,gallery,studio}", capture: ["name"] },
         { type: "strip", pattern: "modules/strip" },
         {

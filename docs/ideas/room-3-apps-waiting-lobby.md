@@ -1,5 +1,7 @@
 # Luồng chụp ảnh 1 chiều, phòng chờ Teams, Lobby 3 cột và tách 3 app
 
+> Ý tưởng cũ, không còn khớp code từ 2026-12-10. Thiết kế hiện tại: `docs/architecture.md`.
+
 ## Problem Statement
 
 Làm thế nào để thiết kế lại luồng Chụp ảnh đi theo một chiều rõ ràng (`Tạo phòng → Cấu hình phòng → Lobby → Chụp ảnh → Kết thúc`), tách biệt 3 app (**Chụp ảnh**, **Thư viện ảnh**, **Chỉnh ảnh**), cho phép `member` kiểm tra camera/mic và đổi cam trước/sau ngay trong phòng chờ, đồng thời giữ nguyên DB và Route Handler của Gói 4?

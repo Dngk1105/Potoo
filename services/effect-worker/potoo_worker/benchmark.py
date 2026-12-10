@@ -7,7 +7,7 @@ import numpy as np
 from .compose import HALF_H, OUT_W
 from .segmenter import Segmenter
 
-MAX_PER_PROCESS = 4  # past this one Python process (GIL) drops frames, see proposals/cluster-test.md
+MAX_PER_PROCESS = 4  # past this one Python process (GIL) drops frames, see docs/design/effect-worker.md
 SAFETY = 0.7  # keep headroom for encode/decode, which this loop does not measure
 
 

@@ -1,7 +1,7 @@
 # Worker xử lý hình (Python)
 
 Máy làm việc của cụm: nhận việc từ server, vào room LiveKit, tách nền video của một người, phát lại track
-`processed:{userId}` (640×720: nửa trên hình, nửa dưới mặt nạ). Giao thức: `proposals/worker-protocol.md`.
+`processed:{userId}` (640×720: nửa trên hình, nửa dưới mặt nạ). Giao thức: `docs/design/effect-worker.md`.
 
 ## Chạy bằng Docker (một lệnh)
 
@@ -25,7 +25,7 @@ python -m venv $HOME\potoo-effect-venv; & $HOME\potoo-effect-venv\Scripts\pip in
 
 ## Công cụ đo (`tools/`)
 
-Chỉ để đo trên LiveKit local, dùng khoá `devkey` của LiveKit local. Kết quả ở `proposals/cluster-test.md`.
+Chỉ để đo trên LiveKit local, dùng khoá `devkey` của LiveKit local. Kết quả ở `docs/design/effect-worker.md`, mục 5.
 
 - `fake_server.py ROOM USERS [port]`: server giả đúng giao thức (dùng khi API thật chưa có).
 - `sender.py ROOM USER [fps] [giây]`: người gửi giả, mỗi khung có mã thời gian.

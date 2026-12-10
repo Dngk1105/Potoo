@@ -12,8 +12,8 @@ Người phụ trách: Bảo. Mã checklist: `K2-07`, `K4-01` đến `K4-08`.
 
 1. Viết bảng luật `can()` khớp với hàm SQL của Gói 2.
 2. Viết Route Handler cấp token LiveKit có attribute `role`.
-3. Viết Route Handler lệnh của host: tạo room (PIN 6 số), vào room, lock, kick, đổi frame, xếp slot, chuyển host.
-4. Viết Route Handler nhận webhook LiveKit: `participant_left` chuyển host, `participant_joined` đuổi người không còn là member và đặt lại attribute `role` theo DB.
+3. Viết Route Handler của room: tạo, vào, duyệt, kick, block, đổi booth, chuyển host, bắt đầu session.
+4. Viết Route Handler nhận webhook LiveKit: `participant_left` xoá người vắng quá 20 giây và chuyển host, `participant_joined` đuổi người không còn là member và đặt lại attribute `role` theo DB.
 5. Viết adapter real: Supabase Auth, Supabase Storage (kèm hàng đợi upload IndexedDB), LiveKit `RoomPort`, LiveKit `RoomBus`, webcam `MediaSource`.
 
 ## Ràng buộc đã chốt
@@ -21,14 +21,13 @@ Người phụ trách: Bảo. Mã checklist: `K2-07`, `K4-01` đến `K4-08`.
 | Ràng buộc | Nguồn |
 |---|---|
 | Token cấp với `canUpdateOwnMetadata = false`; chỉ server đổi attribute bằng `UpdateParticipant` | `realtime.md` mục 2 |
-| Không cấp token khi `kicked_at` khác null hoặc room đang lock | `realtime.md` mục 2 |
-| Kick: ghi `kicked_at`, gọi `RemoveParticipant` | `realtime.md` mục 3 |
+| Không cấp token cho người không phải member, bị block, hoặc khi room `ended` | `realtime.md` mục 2 |
+| Kick xoá membership, block ghi `kicked_at`; cả hai gọi `RemoveParticipant` | `realtime.md` mục 3 |
 | Server không gửi `ROOM_CHANGED`; client vừa gọi lệnh thành công tự gửi qua `RoomBus` | `realtime.md` mục 3 |
-| Room dùng mock: Route Handler bỏ qua lời gọi LiveKit server API | `contracts.md` mục 2 |
-| `START_SHOT` real phải được server xác minh chữ ký, state và claim; mock kiểm role giả lập | `realtime.md` mục 4 |
-| Strip mức `link` mở qua Route Handler kiểm tra `share_token`, trả signed URL | `permissions.md` mục 2 |
+| `START_SHOT` real phải được server xác minh chữ ký, state và claim | `realtime.md` mục 2 |
+| Chỉ người có mặt trong strip xem được; chia sẻ link đang khoá | `permissions.md` mục 2 |
 | Key secret Supabase và `LIVEKIT_API_SECRET` chỉ dùng trong Route Handler | `environments.md` mục 5 |
-| `livekit-server --dev` ở local có cùng server API, gọi webhook về `localhost` được | `realtime.md` mục 3 |
+| `livekit-server --dev` ở local có cùng server API, gọi webhook về `localhost` được | `realtime.md` mục 7 |
 
 ## Sở hữu
 
@@ -43,7 +42,7 @@ Người phụ trách: Bảo. Mã checklist: `K2-07`, `K4-01` đến `K4-08`.
 | Tên | Loại (component, hook, hàm) | Dùng bởi |
 |---|---|---|
 | `can()` | Hàm | Gói 5, mọi module có nút theo quyền |
-| Adapter real 5 port | Class hoặc hàm | `core/adapters/index.ts` |
+| Adapter real 5 port | Hàm | `core/adapters/index.ts` |
 
 ## Cần từ ai
 

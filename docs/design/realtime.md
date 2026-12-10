@@ -1,7 +1,6 @@
 # Realtime trong room
 
-Room có host và các member. Cả room video call qua LiveKit. Host điều khiển room: chọn frame, xếp slot, lock, kick,
-bấm chụp. Member vào sau, mất mạng rồi vào lại, hoặc bị kick đều phải thấy đúng state của room.
+Cả room (tối đa 4 người) video call qua LiveKit. Member vào sau, mất mạng rồi vào lại, hoặc bị kick đều phải thấy đúng state.
 
 ## 1. Tách state, lệnh quyền và event
 
@@ -9,18 +8,21 @@ bấm chụp. Member vào sau, mất mạng rồi vào lại, hoặc bị kick �
 
 - Host mất mạng: member vào sau không ai gửi state của room cho.
 - Client tự lọc lệnh quyền: member sửa code là vượt được.
-- LiveKit không lưu packet; Supabase Broadcast không cho biết ai gửi.
+- LiveKit không lưu packet.
 
 **Cách xử lý:** mỗi loại thông tin đi một đường.
 
 | Loại | Ví dụ | Nguồn sự thật | Đi qua |
 |---|---|---|---|
-| State | frame, slot, settings, lock, danh sách member, host | Bảng `rooms`, `room_members` | Đọc DB qua TanStack Query |
-| Lệnh quyền | đổi frame, xếp slot, lock, kick, chuyển host | Route Handler kiểm tra quyền rồi ghi DB | API |
-| Event chụp | `START_SHOT` | Event và claim trong DB; server xác thực | Route Handler và data packet của LiveKit |
-| Event tức thời khác | `READY`, `SHOT_UPLOADED` | Không lưu | Data packet của LiveKit |
+| State của room | theme, frame, mode, strip nháp, settings, member, host | `rooms`, `room_members` | Đọc DB |
+| State của session | đang chụp, xong, huỷ; ai chụp; mấy round | `sessions`, `session_members`, `shots` | Đọc DB |
+| Lệnh quyền | đổi frame, kick, chuyển host, bắt đầu session | Route Handler kiểm tra quyền rồi ghi DB | API |
+| Event chụp | `START_SHOT` | Event và claim trong DB; server ký và xác thực | Route Handler và data packet |
+| Event tức thời | `PRESENCE`, `SHOT_UPLOADED`, `ROOM_CHANGED`, `NUDGE` | Không lưu | Data packet |
+| Cam, mic, countdown | | Từng máy | |
 
-Không có message `ROOM_STATE`: member vào sau đọc state từ DB.
+- Không có message mang state của room: member vào sau đọc DB.
+- Client đọc lại DB khi nhận `ROOM_CHANGED`, khi `role` của một participant đổi, và mỗi 4 giây.
 
 ## 2. Role của participant
 
@@ -28,79 +30,85 @@ Không có message `ROOM_STATE`: member vào sau đọc state từ DB.
 
 **Cách xử lý:**
 
-- LiveKit server ghi đè danh tính người gửi lên mỗi data packet. Client không giả mạo được người gửi.
-- Role nằm trong participant attribute `role` (`host` hoặc `member`). Route Handler cấp token ghi role ban đầu.
-- Token cấp với `canUpdateOwnMetadata = false`. Bật quyền này thì member tự sửa được attribute `role` của mình.
-- Chỉ server đổi attribute, bằng `RoomService.UpdateParticipant`.
-- Route Handler từ chối cấp token khi `room_members.kicked_at` khác null hoặc room đang lock.
-- LiveKit không thu hồi được token đã cấp. Nhóm chốt hai lớp xử lý (2026-11-29):
-  1. Role không đủ làm bằng chứng. `START_SHOT` real phải được server ký, kiểm tra state hiện tại và claim chống replay. Mock tiếp tục mô phỏng theo role để phát triển offline.
-  2. Server sửa LiveKit theo DB. Token sống 5 phút và chỉ cho publish camera, mic. Kick gọi `RoomService.RemoveParticipant`. Chuyển host gọi `RoomService.UpdateParticipant` cho cả host mới và host cũ. Webhook `participant_joined` đuổi người đã bị kick, đã rời hoặc thuộc room `ended`, rồi đặt lại attribute `role` theo DB.
-- Người bị kick có thể còn trong room vài giây, từ lúc vào lại bằng token cũ đến lúc webhook xử lý.
+- LiveKit server ghi đè danh tính người gửi lên mỗi data packet. Client không giả mạo được.
+- Role nằm trong participant attribute `role` (`host` hoặc `member`). Chỉ server đổi. Token cấp với `canUpdateOwnMetadata = false`.
+- Role không đủ làm bằng chứng: `START_SHOT` phải được server ký, kiểm tra state hiện tại và claim chống replay.
+- Token sống 5 phút, chỉ cho publish camera và mic. Không cấp token cho người bị block, không phải member, hoặc room `ended`.
+- LiveKit không thu hồi được token đã cấp. Webhook `participant_joined` đuổi người không còn là member, rồi đặt lại `role` theo DB.
 
 ## 3. Lệnh quyền
 
-**Vấn đề:** lệnh đổi state phải chặn được ở server, và mọi người trong room phải thấy thay đổi ngay.
-
-**Cách xử lý:** lệnh của host là hàm trong `modules/room/`, gọi Route Handler; không qua port. Route Handler kiểm tra
-host, ghi DB, rồi gọi LiveKit server API khi lệnh cần.
+**Cách xử lý:** client gọi Route Handler. Route Handler kiểm tra host, ghi DB, rồi gọi LiveKit server API khi cần.
 
 | Lệnh | Route Handler làm | Room biết bằng |
 |---|---|---|
-| Đổi frame, xếp slot, đổi settings, lock | Ghi DB | Client vừa gọi gửi `ROOM_CHANGED` qua RoomBus khi API trả 2xx |
-| Kick | Ghi `kicked_at`, gọi `RoomService.RemoveParticipant`. LiveKit lỗi: trả 503, host gọi lại (kick idempotent) | Như trên. Người bị kick: LiveKit ngắt kết nối kèm lý do bị remove, client báo đã bị kick |
-| Chuyển host | Ghi `rooms.host_id`, gọi `RoomService.UpdateParticipant` đổi `role` của host mới và host cũ. LiveKit lỗi vẫn trả 200 vì DB đã đúng | Event `ParticipantAttributesChanged` và `ROOM_CHANGED` |
-| Vào room | Webhook `participant_joined`: đuổi người không còn là member, đặt lại `role` theo DB | Event `ParticipantAttributesChanged` khi `role` đổi |
-| Host rời room | Webhook `participant_left`: chuyển host cho member vào sớm nhất còn trong room, ghi DB, gọi `RoomService.UpdateParticipant` đổi attribute `role` | Event `ParticipantAttributesChanged` của LiveKit tới mọi client |
+| Đổi theme, frame, mode, strip nháp, settings | Ghi DB. Đổi theme, frame, mode thì tăng `rooms.booth_version` | `ROOM_CHANGED` |
+| Kick, block | Ghi DB, gọi `RemoveParticipant`. LiveKit lỗi: trả 503, host gọi lại | Người bị đuổi: LiveKit ngắt kết nối. Người khác: `ROOM_CHANGED` |
+| Chuyển host | Ghi `rooms.host_id`, gọi `UpdateParticipant` cho host mới và cũ | `ROOM_CHANGED`, attribute `role` đổi |
+| Bắt đầu session | Tạo `sessions`, `session_members` | `ROOM_CHANGED` |
+| Kết thúc room | Đặt `ended`, gọi `DeleteRoom` | LiveKit ngắt kết nối |
 
-- Client tải lại state từ DB khi nhận `ROOM_CHANGED` hoặc khi attribute `role` của một participant đổi.
-- UI nhận thay đổi participant qua `RoomPort.onParticipantsChanged` và đọc role mới qua `participants()`.
-- `ROOM_CHANGED` không mang dữ liệu, nên packet giả chỉ gây một lần tải lại.
-- `livekit-server --dev` ở local có cùng server API và gọi được webhook về `localhost`. LiveKit Cloud không gọi tới được máy local.
-- Adapter mock (không có LiveKit): Route Handler bỏ qua lời gọi LiveKit server API. Người bị kick biết qua `kicked_at` khi tải lại state.
+`ROOM_CHANGED` không mang dữ liệu, nên packet giả chỉ gây một lần tải lại.
 
-## 4. Event tức thời
+## 4. READY
 
-**Vấn đề:** event cần độ trễ thấp và không cần lưu.
+**Vấn đề:** host đổi frame thì mọi READY cũ phải mất hiệu lực, mà không ai phải phát lệnh huỷ.
+
+**Cách xử lý:** READY ghi kèm `rooms.booth_version`. Số cũ thì không tính.
+
+- READY nằm trong `PRESENCE`, không lưu DB. Người mới vào gửi `ask: true` để mọi người gửi lại `PRESENCE`.
+- Mở gallery hoặc studio là mất READY; call vẫn chạy.
+- Bắt đầu session: máy host kiểm tra mọi người READY; server kiểm tra lại `booth_version`, danh sách member và frame. Lệch thì trả `STALE`.
+
+## 5. Event tức thời
 
 **Cách xử lý:** gửi data packet reliable (giữ thứ tự, tối đa 15 KiB) trên LiveKit.
 
-| Event | Payload | Ai được gửi | Người nhận kiểm tra |
-|---|---|---|---|
-| `START_SHOT` | `sessionId`, `requestId`, `round`, `delayMs` | host | Real yêu cầu server xác minh chữ ký, state và claim; mock kiểm tra role giả lập |
-| `READY` | `ready` | Mọi member | |
-| `SHOT_UPLOADED` | `round` | Mọi member | |
-| `ROOM_CHANGED` | Không có | Client vừa gọi lệnh host thành công | Không kiểm tra; chỉ tải lại state |
+| Event | Payload | Ai gửi |
+|---|---|---|
+| `START_SHOT` | `sessionId`, `requestId`, `round`, `delayMs`; gửi: `retry`; nhận: `attempt` | host |
+| `PRESENCE` | Màn đang mở, `readyVersion`, filter và accessory, `ask` | Mọi người |
+| `SHOT_UPLOADED` | `round` | Người vừa upload |
+| `ROOM_CHANGED` | Không có | Client vừa đổi state của room |
+| `NUDGE` | `userId` | host, để nhắc một người READY |
 
-Packet không lưu trên LiveKit. Server lưu metadata `START_SHOT` và claim để chống replay; chưa có job dọn event. Member vào giữa round không nhận `START_SHOT` của round đó và chờ round sau.
+## 6. Một session
 
-## 5. Countdown
+**Vấn đề:** packet có thể mất, mạng có thể chập. Một máy thiếu shot thì strip không đủ.
 
-**Vấn đề:** mỗi máy nhận `START_SHOT` ở thời điểm khác nhau.
+**Cách xử lý:** chụp từng round, đủ shot mới sang round sau.
 
-**Cách xử lý:** mỗi máy chụp camera của chính mình, nên không cần đồng bộ đồng hồ. Máy xác minh và claim `START_SHOT` thành công thì đếm `delayMs` rồi chụp. Các máy có thể lệch nhau do độ trễ packet và xác minh; không bảo đảm mọi máy nhận event.
+1. Máy host xin server cấp `START_SHOT` cho round, rồi phát cho cả room.
+2. Mỗi máy xác minh và claim event, hiện dáng gợi ý 3 giây, countdown theo settings (3, 5 hoặc 10 giây), rồi chụp camera của mình.
+   Mode `turns`: chỉ người đến lượt chụp.
+3. Máy upload shot, ghi vào DB, gửi `SHOT_UPLOADED`. Cả nhóm thấy ảnh hiện dần lên strip.
+4. Đủ shot: nghỉ 1,5 giây, host tự bắt đầu round sau.
+5. Quá 15 giây vẫn thiếu: host thấy thiếu ảnh của ai, chọn chụp lại round hoặc huỷ session.
+6. Round cuối đủ shot: database tạo strip và đặt session `done`.
 
-## 6. Studio
+- Mỗi round chụp lại tối đa 3 lần; lần sau nữa thì session bị huỷ. Chụp lại thay shot của cả round.
+- Có người rời room, bị kick hoặc bị block giữa session: session bị huỷ, không có strip. Strip của session trước giữ nguyên.
+- Không đồng bộ đồng hồ giữa các máy. Các máy lệch nhau bằng độ trễ packet và xác minh.
+- Chụp xong, bấm "Chụp tiếp" là READY cho session sau với cùng frame. Mọi người bấm thì session mới tự bắt đầu.
 
-Studio không dùng LiveKit: studio chạy cả khi đã tắt video call và khi chỉnh riêng sau buổi chụp. Studio dùng Supabase
-Realtime Broadcast và Presence trên private channel.
+## 7. Rớt mạng và rời room
 
-Supabase kiểm tra quyền khi join channel, không kiểm tra từng message, và cache quyền suốt kết nối. Thu quyền một user
-chỉ có hiệu lực khi JWT của user đó hết hạn.
+| Chuyện | Cách xử lý |
+|---|---|
+| Rớt mạng, F5, đóng tab | Webhook `participant_left` ghi `disconnected_at`. Quá 20 giây chưa quay lại thì xoá khỏi room |
+| Người bị xoá là host | Chuyển host cho member vào sớm nhất còn trong room. Host cũ quay lại là member |
+| Host bấm rời | Giao host cho người khác rồi rời, hoặc đóng room |
+| Cùng tài khoản mở máy thứ hai | Máy mới thay máy cũ |
+| Room trống | LiveKit giữ room 5 phút, rồi gửi `room_finished`; room chuyển `ended` |
+| Worker vào room | Không tính là người; kiểm tra theo việc đang giữ |
 
-## 7. Adapter mock
-
-Adapter mock của `RoomPort` và `RoomBus` dùng `BroadcastChannel` giữa các tab cùng máy. Mock chỉ chấp nhận `START_SHOT` từ participant có role `host` theo state giả lập. Mock không mô phỏng chữ ký, claim hoặc bảo đảm quyền của bản real.
-
-Adapter mock nhận thông báo khi state của room đổi để cập nhật role trong snapshot. Adapter real có thể dùng các event
-participant của LiveKit cho cùng subscription.
+`livekit-server --dev` ở local gọi được webhook về máy dev. LiveKit Cloud không gọi tới được máy local.
 
 ## 8. Giới hạn gói free
 
 | Dịch vụ | Giới hạn |
 |---|---|
 | LiveKit Cloud (Build) | 5.000 phút-người mỗi tháng, 100 kết nối đồng thời, 50 GB downstream |
-| Supabase Realtime (Free) | 200 kết nối đồng thời, 100 message/s |
 
-Buổi 4 người chụp 15 phút tốn 60 phút-người. Dev test booth bằng `livekit-server --dev` hoặc mock; LiveKit Cloud chỉ dùng
-trên staging và main.
+Buổi 4 người chụp 15 phút tốn 60 phút-người; mỗi worker tính như một người. Dev dùng LiveKit local; LiveKit Cloud chỉ dùng trên
+staging và main. App không dùng Supabase Realtime.

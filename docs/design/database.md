@@ -1,86 +1,95 @@
 # Database và Storage
 
-Supabase Postgres giữ mọi state cần lưu: user, bạn bè, room, session, shot, strip, asset do user upload. Supabase Storage
-giữ file ảnh. Quyền đọc ghi chặn bằng RLS; luật quyền mô tả trong file thiết kế về vai trò và quyền.
+Supabase Postgres giữ mọi state cần lưu: user, room, session, shot, strip, asset. Supabase Storage giữ file ảnh. Quyền đọc ghi
+chặn bằng RLS; luật quyền mô tả trong file thiết kế về vai trò và quyền.
 
 ## 1. Bảng
 
 **Vấn đề:** 5 người viết code trên cùng schema. Bảng hoặc cột mơ hồ thì mỗi người hiểu một kiểu.
 
-**Cách xử lý:** 12 bảng dữ liệu, cộng 3 bảng nội bộ cho `START_SHOT`. Mỗi thông tin nằm ở đúng một bảng.
+**Cách xử lý:** mỗi thông tin nằm ở đúng một bảng.
 
-| Bảng | Cột | Ghi chú |
+| Bảng | Cột chính | Ghi chú |
 |---|---|---|
 | `profiles` | `id`, `username`, `display_name`, `avatar_url` | `id` trùng `auth.users.id`; trigger tạo dòng khi đăng ký |
-| `friendships` | `requester_id`, `addressee_id`, `status` (`pending`, `accepted`) | Mỗi cặp user một dòng, không phụ thuộc ai gửi. Huỷ kết bạn hoặc từ chối: xoá dòng |
-| `rooms` | `id`, `host_id`, `pin`, `status` (`open`, `locked`, `editing`, `ended`), `frame_id`, `settings` | `pin` không trùng giữa các room chưa `ended` |
-| `room_members` | `room_id`, `user_id`, `slot_index`, `kicked_at` | `created_at` là lúc vào room; dùng để chọn host mới. Không có cột role: host lấy từ `rooms.host_id` |
-| `sessions` | `id`, `room_id`, `frame_id`, `started_at`, `ended_at` | Một room có nhiều session. `ended_at` đặt một lần khi host kết thúc session hoặc room `ended`; không xoá, không đổi |
-| `shots` | `id`, `session_id`, `user_id`, `round`, `storage_path` | |
-| `strips` | `id`, `session_id`, `kind` (`shared`, `personal`), `created_by`, `canvas_json`, `export_path`, `share_token` | `share_token` có khi một owner tạo link |
-| `strip_shots` | `strip_id`, `shot_id` | Shot dùng trong strip `shared`. Owner của strip shared là tập `shots.user_id` của các shot này. Chỉ RPC server ghi |
-| `strip_owners` | `strip_id`, `user_id`, `visibility` (`private`, `session`, `friends`, `link`), `hidden_at` | `visibility` mặc định `session`. `hidden_at`: owner gỡ strip khỏi gallery của mình |
-| `reactions` | `strip_id`, `user_id`, `type` | Mỗi user một reaction trên một strip |
-| `comments` | `id`, `strip_id`, `user_id`, `body` | |
-| `assets` | `id`, `owner_id`, `kind` (`frame`, `sticker`, `filter`, `accessory`), `name`, `storage_path`, `manifest`, `visibility` (`private`, `public`), `deleted_at` | `owner_id` null: asset có sẵn của hệ thống, nạp bằng seed |
+| `rooms` | `host_id`, `pin`, `status` (`open`, `locked`, `editing`, `ended`), `name`, `theme_id`, `frame_id`, `mode`, `strip_draft`, `booth_version`, `settings`, `ended_at` | `pin` 6 số, không trùng giữa các room chưa `ended`. `booth_version` tăng khi đổi theme, frame hoặc mode. `settings`: `approveJoins`, `countdownSeconds`, `maxSessions` |
+| `room_members` | `room_id`, `user_id`, `display_name`, `kicked_at`, `disconnected_at` | Tối đa 4 dòng chưa bị block. `created_at` là lúc vào room; dùng để chọn host mới. `kicked_at` là block; kick thường xoá dòng. Không có cột role |
+| `room_requests` | `room_id`, `user_id`, `display_name`, `seen_at` | Người đang chờ host duyệt |
+| `room_queue` | `user_id`, `joined_at`, `seen_at` | Hàng đợi tạo room khi hết sức chứa |
+| `sessions` | `room_id`, `frame_id`, `mode`, `rounds`, `strip_draft`, `status` (`running`, `done`, `cancelled`), `started_at`, `ended_at` | Một room có nhiều session, một lúc chỉ một session `running` |
+| `session_members` | `session_id`, `user_id` | Người chụp, chốt lúc bắt đầu session |
+| `shots` | `session_id`, `user_id`, `round`, `attempt`, `storage_path`, `look` | `attempt` là lần thử của round. `look`: filter, accessory, khuôn mặt lúc chụp |
+| `strips` | `session_id`, `kind` (`shared`, `personal`), `created_by`, `canvas_json`, `source_strip_id`, `export_path`, `share_token` | `shared`: database tạo khi đủ shot. `personal`: bản lưu riêng, `source_strip_id` trỏ tới bản gốc |
+| `strip_shots` | `strip_id`, `shot_id` | Shot dùng trong strip |
+| `strip_owners` | `strip_id`, `user_id`, `visibility`, `hidden_at` | Người xem được strip |
+| `assets` | `owner_id`, `kind` (`frame`, `theme`, `sticker`, `filter`, `accessory`), `name`, `storage_path`, `manifest`, `visibility` (`private`, `public`), `deleted_at` | `owner_id` null: asset có sẵn của hệ thống |
+| `worker_machines` | `name`, `key_hash`, `capacity`, `version`, `last_seen_at`, `revoked_at` | Máy của cụm worker. Chỉ server đọc |
+| `worker_jobs` | `room_id`, `user_id`, `machine_id`, `lease_expires_at` | Việc xử lý video của một người. Chỉ server đọc |
+| `friendships`, `reactions`, `comments` | | Chưa có màn hình |
 
-`rooms.frame_id` và `sessions.frame_id` trỏ tới `assets` có `kind = 'frame'`.
+`rooms.frame_id` và `sessions.frame_id` trỏ tới `assets` có `kind = 'frame'`; `rooms.theme_id` trỏ tới `kind = 'theme'`.
 
-Bảng nội bộ `k407_shot_state`, `k407_shot_events`, `k407_shot_claims` lưu session đang chọn, event `START_SHOT` đã cấp và claim của từng member, để chống replay (`docs/modules/server-api/shot-events.md`). Client không đọc, không ghi; chỉ hàm `security definer` truy cập. Hàm `k407_cleanup()` xoá event và claim của session đã có `ended_at` quá 1 giờ, hoặc session đã bị xoá. Job keep-alive (`.github/workflows/keep-alive.yml`) gọi hàm này mỗi ngày trên staging và main.
+Bảng nội bộ, client không đọc, không ghi:
+
+| Bảng | Giữ gì |
+|---|---|
+| `k407_shot_state`, `k407_shot_events`, `k407_shot_claims` | Session đang chọn, event `START_SHOT` đã cấp và claim, để chống replay |
+| `k405_pin_failures` | Lần nhập PIN sai, để chặn đoán PIN |
 
 ## 2. Luật chung của schema
 
 - Mọi `id` dùng `uuid`.
-- Mọi bảng có cột `created_at`.
 - `status`, `kind`, `visibility`, `type` dùng `text` kèm `check`, không dùng enum của Postgres. Thêm giá trị mới chỉ cần sửa `check`.
-- `rooms.settings`, `assets.manifest` dùng `jsonb`.
+- `settings`, `manifest`, `strip_draft`, `canvas_json`, `look` dùng `jsonb`.
 - Mỗi khoá ngoại ghi rõ `on delete cascade` hoặc `on delete set null`.
-- `canvas_json` và `manifest` có trường `version`, để đổi cấu trúc sau này không vỡ dữ liệu cũ.
+- `canvas_json`, `strip_draft`, `manifest` có trường `version`, để đổi cấu trúc sau này không vỡ dữ liệu cũ.
 
-## 3. Asset do user upload
+## 3. Strip tách khỏi room
 
-**Vấn đề:** user tự upload frame, sticker, filter, accessory. Asset đang được strip dùng mà bị xoá thì strip đó không mở
-lại để chỉnh được.
+**Vấn đề:** room, session hoặc tài khoản bị xoá thì strip mọi người đã lưu không được mất theo.
 
-**Cách xử lý:**
+**Cách xử lý:** khoá ngoại từ `shots`, `strips` tới `sessions`, `profiles` dùng `on delete set null`.
 
-| `kind` | File | `manifest` |
-|---|---|---|
-| `frame` | PNG viền | FrameManifest: kích thước canvas, danh sách slot (x, y, rộng, cao, bo góc) |
-| `sticker` | PNG | |
-| `filter` | LUT PNG 512×512 (64³ màu, xếp 8×8 ô) | |
-| `accessory` | PNG | Điểm neo trên khuôn mặt |
+- Xoá room: strip personal và shot của nó còn nguyên.
+- Xoá tài khoản: ảnh của người đó trong strip của người khác còn nguyên. `StripDoc` trỏ tới shot bằng `shotId`.
 
-- Filter nhận file LUT PNG hoặc `.cube`. Client đổi `.cube` sang LUT PNG trước khi upload; Storage chỉ giữ PNG.
-- Filter chỉ là LUT, không nhận code shader. Shader của người khác có thể làm treo GPU của cả room.
-- Xoá asset: đặt `deleted_at`. Asset ẩn khỏi thư viện nhưng strip đang dùng vẫn đọc được.
+## 4. Asset
 
-## 4. Storage
+**Cách xử lý:** mọi thứ dùng để trang trí là một dòng trong `assets`.
 
-| File | Đường dẫn |
+| `kind` | `manifest` |
 |---|---|
-| Shot | `sessions/{sessionId}/{round}/{userId}.jpg`, JPEG chất lượng 0,92 |
+| `frame` | FrameManifest: kích thước canvas, danh sách slot |
+| `theme` | Frame, cảnh nền, filter và accessory gợi ý, sticker, màu lobby và booth, dáng gợi ý, âm thanh, kiểu countdown, chữ in sẵn |
+| `sticker` | Chưa dùng; sticker hiện nằm trong `public/stickers/` và trong theme |
+
+- User chỉ upload được frame, và frame đó là `private`: chỉ dùng trong room của người upload.
+- Filter và accessory có sẵn nằm trong code (`modules/effects`), không nằm trong `assets`.
+- Xoá asset: đặt `deleted_at`. Strip chép lại manifest lúc chụp nên vẫn mở được.
+
+## 5. Storage và dọn dẹp
+
+| File | Đường dẫn trong bucket `media` |
+|---|---|
+| Shot | `sessions/{sessionId}/{round}-{attempt}/{userId}.jpg` |
+| Mặt nạ của shot | Cạnh shot, đuôi `.mask.png` |
 | Strip xuất ra | `strips/{stripId}.png` |
 | Asset | `assets/{ownerId}/{assetId}.png` |
 
-- Bucket ảnh của user là private. Client lấy ảnh bằng signed URL.
-- Upload shot lỗi: shot lưu vào IndexedDB, đồng bộ lại khi có mạng.
+- Bucket là private. Client lấy ảnh bằng signed URL.
 - Storage gói free: 1 GB mỗi project.
 
-## 5. Dọn shot
+**Vấn đề:** Storage gói free có 1 GB, shot chiếm phần lớn. Strip đã lưu riêng vẫn cần shot gốc để chỉnh tiếp.
 
-**Vấn đề:** Storage gói free có 1 GB. Shot chiếm phần lớn dung lượng, nhưng strip personal cần shot gốc để chỉnh tiếp.
+**Cách xử lý:** job GitHub Actions chạy mỗi ngày trên staging và main (`.github/workflows/keep-alive.yml`).
 
-**Cách xử lý:** shot hết hạn sau `SHOT_RETENTION_HOURS` giờ tính từ `sessions.ended_at`.
+| Bước | Xoá gì |
+|---|---|
+| `k406_cleanup()` | Strip `shared` và shot không strip nào dùng, của room đã `ended` quá 24 giờ |
+| `k407_cleanup()` | Event `START_SHOT` của session đã kết thúc quá 1 giờ |
+| `scripts/cleanup-files.mjs` | File trong Storage không còn dòng nào trỏ tới, quá 24 giờ. Thiếu secret thì bước này tự bỏ qua |
 
-| Môi trường | `SHOT_RETENTION_HOURS` | Chạy dọn |
-|---|---|---|
-| local | 5 | Lệnh dọn chạy tay |
-| staging, main | 24 | Job GitHub Actions mỗi ngày |
-
-- Job dọn xoá file qua Storage API bằng key secret, rồi xoá dòng `shots`. Không xoá bằng SQL trên `storage.objects`: làm vậy chỉ mất dòng, file vẫn nằm trong bucket.
-- Xoá shot cũng xoá dòng `strip_shots` của shot đó; `strip_owners` giữ nguyên.
-- Shot đã xoá: strip vẫn còn ảnh ở `export_path`. Chỉnh tiếp thì chỉnh trên ảnh đã xuất, không tách lại được từng shot.
+File xoá qua Storage API, không xoá bằng SQL trên `storage.objects`: làm vậy chỉ mất dòng, file vẫn nằm trong bucket.
 
 ## 6. Migration
 

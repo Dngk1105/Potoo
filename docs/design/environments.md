@@ -24,7 +24,7 @@ migration lỗi là cả nhóm hỏng.
 
 | Môi trường | Nhánh | Supabase | LiveKit | Web |
 |---|---|---|---|---|
-| local | `dev`, `feat/*` | Docker, `supabase start` | `livekit-server --dev`, hoặc mock | `next dev` |
+| local | `dev`, `feat/*` | Docker, `supabase start` | `livekit-server --dev` | `next dev` |
 | staging | `staging` | Project `potoo-staging` | LiveKit Cloud | Vercel preview |
 | main | `main` | Project `potoo-main` | LiveKit Cloud | Vercel production |
 
@@ -36,12 +36,11 @@ migration lỗi là cả nhóm hỏng.
 - Web local mở ở `http://localhost:3000`, không dùng `127.0.0.1`: trình duyệt lưu cookie đăng nhập riêng cho từng host.
 - Container `vector` của Supabase local cần Docker daemon mở `tcp://localhost:2375` trên Windows; không mở thì container khởi động lại liên tục, chỉ mất trang Logs của Studio local. Máy nào muốn tắt: đặt `SUPABASE_ANALYTICS_ENABLED=false` trong `.env.local`.
 
-- Không có LiveKit hay webcam: đặt adapter mock trong `.env.local`. Database vẫn chạy Supabase local.
+- Máy không có webcam: đặt `MEDIA_ADAPTER=mock` trong `.env.local` để dùng video mẫu.
 - Máy dev không trỏ vào database staging. Dùng chung thì migration đang làm dở của một người làm hỏng database của cả nhóm và lệch lịch sử migration của nhánh `staging`.
 - Biến môi trường preview của Vercel chỉ gán cho nhánh `staging`. Nhánh khác không deploy lên cloud.
 - Vercel project `potoo` (gói Hobby): production `https://potoo-app.vercel.app` (nhánh `main`), staging `https://potoo-staging.vercel.app` (nhánh `staging`). `vercel.json` tắt deploy mọi nhánh trừ `main`, `staging`. Staging tắt Vercel Authentication: ai có link cũng mở được.
-- Project Supabase free tạm dừng sau 7 ngày không có request. Job GitHub Actions hằng ngày dọn shot hết hạn trên staging và main; job này cũng giữ hai project không bị tạm dừng.
-- Thời gian giữ shot đặt bằng `SHOT_RETENTION_HOURS`: local 5, staging và main 24.
+- Project Supabase free tạm dừng sau 7 ngày không có request. Job GitHub Actions hằng ngày dọn strip, shot hết hạn trên staging và main; job này cũng giữ hai project không bị tạm dừng.
 
 ## 3. Database local giống nhau trên mọi máy
 
@@ -81,7 +80,7 @@ Lệnh local:
 
 | Khi | Ở đâu | Chạy gì |
 |---|---|---|
-| Trước khi commit | Máy dev, Lefthook | Prettier format file đã stage |
+| Trước khi commit | Máy dev, Lefthook | Prettier format và ESLint trên file đã stage |
 | Trước khi push | Máy dev, Lefthook | lint, typecheck, format, test; `db:check` khi có file migration |
 | PR vào `dev` | GitHub Actions | lint, typecheck, Vitest; `db:check`, `supabase db reset` và test RLS trên Supabase chạy trong runner |
 | Push thẳng lên `dev` | GitHub Actions | Như PR vào `dev`; `db:check` so với commit trước lần push |
@@ -118,18 +117,20 @@ dữ liệu, sửa code, rồi mới drop cột cũ ở migration sau.
 | `LIVEKIT_API_KEY`, `LIVEKIT_API_SECRET` | Server | Route Handler ký token vào room |
 | `START_SHOT_SIGNING_KEY` | Server | 32 byte ngẫu nhiên mã hoá base64url; key riêng cho từng môi trường, Route Handler ký HMAC event |
 | `START_SHOT_ED25519_PRIVATE_KEY` | Server | Ed25519 PKCS#8 DER mã hoá base64url; key riêng cho từng môi trường, Route Handler ký event |
-| `REALTIME_ADAPTER` | Server | `real` hoặc `mock` cho `RoomPort` và `RoomBus`. Bỏ qua để dùng `real` |
 | `MEDIA_ADAPTER` | Server | `real` hoặc `mock` cho `MediaSource`. Bỏ qua để dùng `real` |
-| `SHOT_RETENTION_HOURS` | Server, job dọn shot | |
+| `ROOM_CAPACITY` | Server | Số room mở cùng lúc; hết chỗ thì xếp hàng. Để trống là không giới hạn |
+| `NEXT_PUBLIC_WORKER_ENABLED` | Server, trình duyệt | `1` để bật cụm worker và trang `/cluster`. Mặc định tắt |
+| `WORKER_MAX_JOBS` | Server | Số việc worker chạy cùng lúc. Mặc định 8 |
+| `SHOT_RETENTION_HOURS` | Server | Chỉ `/api/health` kiểm tra: local 5, staging và main 24. Job dọn luôn dùng 24 giờ |
 | `SUPABASE_AUTH_EXTERNAL_GOOGLE_CLIENT_ID`, `SUPABASE_AUTH_EXTERNAL_GOOGLE_SECRET` | Supabase CLI, chỉ local | Client `potoo-dev`. Staging, main điền trong Supabase Auth |
 | `SUPABASE_ANALYTICS_ENABLED` | Supabase CLI, chỉ local | `false` để bỏ container `vector`, `analytics` |
 
-- Chỉ URL và key public của Supabase được có prefix `NEXT_PUBLIC_`. Key secret của Supabase và `LIVEKIT_API_SECRET` chỉ dùng trong Route Handler.
-- Server kiểm tra hai biến chọn adapter rồi truyền cấu hình đã kiểm tra sang client. Khởi động lại dev server sau khi đổi
+- Chỉ URL, key public của Supabase và cờ bật tính năng được có prefix `NEXT_PUBLIC_`. Key secret của Supabase và `LIVEKIT_API_SECRET` chỉ dùng trong Route Handler.
+- Server kiểm tra `MEDIA_ADAPTER` rồi truyền cấu hình đã kiểm tra sang client. Khởi động lại dev server sau khi đổi
   `.env.local`. Trên Vercel, deploy lại sau khi đổi cấu hình môi trường.
 - Secret của staging và main lưu trong GitHub Actions secrets và Vercel, tách theo môi trường. `START_SHOT_SIGNING_KEY` và `START_SHOT_ED25519_PRIVATE_KEY`: staging đã cấp ngày 2026-11-29 (Vercel Preview nhánh `staging`); main chưa cấp, phải tạo bộ key riêng trước khi merge lên `main`.
 - Webhook LiveKit Cloud: mỗi project đăng ký URL `https://<web>/api/livekit/webhook`, ký bằng đúng key đang gán cho `LIVEKIT_API_KEY` của môi trường đó; key khác thì route trả 401. Staging đã đăng ký ngày 2026-11-29 (`potoo-staging.vercel.app`); main chưa đăng ký.
-- GitHub: 2 environment `staging`, `main`, mỗi environment chỉ cho nhánh cùng tên dùng. Secret `SUPABASE_DB_URL` là connection string Session pooler của project tương ứng (runner GitHub không có IPv6). Không dùng `SUPABASE_ACCESS_TOKEN`: token này có quyền trên mọi project của tài khoản.
+- GitHub: 2 environment `staging`, `main`, mỗi environment chỉ cho nhánh cùng tên dùng. Mỗi environment cần thêm `NEXT_PUBLIC_SUPABASE_URL` và `SUPABASE_SECRET_KEY` để job dọn xoá được file. Secret `SUPABASE_DB_URL` là connection string Session pooler của project tương ứng (runner GitHub không có IPv6). Không dùng `SUPABASE_ACCESS_TOKEN`: token này có quyền trên mọi project của tài khoản.
 - Vercel: 7 biến trong bảng dưới gán cho Production (giá trị main) và Preview nhánh `staging` (giá trị staging). Secret bật Sensitive.
 - Google OAuth: mỗi môi trường khai báo redirect URL riêng trong Google Cloud Console và Supabase Auth.
 

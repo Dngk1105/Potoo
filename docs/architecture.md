@@ -1,21 +1,35 @@
 # Kiến trúc tổng thể
 
-Web photobooth cho nhóm: host tạo room, member vào bằng link, QR hoặc PIN. Cả room video call qua LiveKit, chụp cùng
-countdown, ghép shot vào frame thành strip, chỉnh strip trong studio, lưu và chia sẻ trong gallery. Một bản code chạy
-trên điện thoại và laptop.
+Web photobooth cho nhóm tối đa 4 người: host tạo room, member vào bằng link, QR hoặc PIN. Cả room video call qua LiveKit, chụp
+cùng countdown; một session ra một strip. Mỗi người lưu strip về gallery của mình và chỉnh trong studio. Một bản code chạy trên
+điện thoại và laptop.
+
+## Một buổi chụp
+
+| Bước | Route | Chuyện xảy ra |
+|---|---|---|
+| Đăng nhập | `/login` | Chỉ Google; máy dev có thêm 4 tài khoản mẫu |
+| Tạo hoặc vào room | `/room`, `/room/{id}` | Đặt tên, thử cam và mic. Mặc định host duyệt người vào |
+| Lobby | `/room/{id}/lobby` | Host chọn theme, frame, mode. Mỗi người chọn filter, accessory rồi READY |
+| Booth | `/room/{id}/booth` | Chụp liền các round. Đủ shot thì database tạo strip |
+| Gallery của room | `/room/{id}/gallery` | Xem strip của room, lưu riêng |
+| Gallery, studio cá nhân | `/gallery`, `/studio` | Xem, chỉnh, tải PNG strip đã lưu |
+
+Lobby, booth, gallery, studio của room dùng chung một layout giữ kết nối LiveKit, nên chuyển màn không rớt call. Chuyển màn bằng
+`Link` hoặc `router.push`; tải lại cả trang là rớt call.
 
 ## Tech stack
 
 | Lớp | Dùng | Việc |
 |---|---|---|
 | Web + API | Next.js App Router, TypeScript | Routing, Route Handler cho API đặc quyền |
-| Giao diện | Tailwind 4; thư viện component do Gói 5 chọn | Component, responsive |
-| State | Zustand (client), TanStack Query (server) | |
-| Backend | Supabase: Auth, Postgres, Storage, Realtime | Đăng nhập Email và Google, RLS, lưu ảnh, chỉnh chung live |
-| Video call | LiveKit Cloud; local dùng `livekit-server --dev` | Video booth |
-| Camera | MediaPipe, WebGL | Tách nền, filter, phụ kiện |
-| Chỉnh ảnh | Fabric.js | Studio |
-| Chất lượng | ESLint + `eslint-plugin-boundaries`, Prettier, Lefthook, Vitest, GitHub Actions | |
+| Giao diện | Tailwind 4, `shadcn/ui` | Component, responsive |
+| Backend | Supabase: Auth, Postgres, Storage | Đăng nhập Google, RLS, lưu ảnh |
+| Video call | LiveKit Cloud; local dùng `livekit-server --dev` | Video booth, event trong room |
+| Camera | MediaPipe chạy trong trình duyệt | Tách nền, dò mặt |
+| Ảnh strip | Canvas 2D | Vẽ strip, xuất PNG |
+| Worker | Python, MediaPipe, Docker; bật tắt được | Tách nền thay máy người dùng |
+| Chất lượng | ESLint + `eslint-plugin-boundaries`, Prettier, Lefthook, Vitest, Playwright, GitHub Actions | |
 
 ### Version
 
@@ -36,27 +50,39 @@ trên điện thoại và laptop.
 
 | Thư mục | Chứa gì | Được import |
 |---|---|---|
-| `app/` | Chỉ routing và Route Handler | `core/`, `modules/` qua `index.ts` |
-| `core/contracts/` | Port, plugin interface, FrameManifest, message realtime | Không import gì trong repo |
-| `core/adapters/` | `index.ts` chọn adapter của từng port bằng `.env`; `mock/`, `real/` chứa adapter | `core/contracts/`, `core/db/`, `core/config/` |
+| `app/` | Routing, Route Handler, ghép các module | Mọi thư mục dưới, qua `index.ts` |
+| Màn hình: `modules/lobby`, `booth`, `gallery`, `studio` | Mỗi thư mục một màn | Năng lực, `strip`, `core/` |
+| Năng lực: `modules/room`, `theme`, `effects`, `group-slot` | Phần nhiều màn cùng dùng | `strip`, `core/` |
+| `modules/strip/` | Luật và cách vẽ strip | `core/` |
+| `core/contracts/` | Port, FrameManifest, event realtime | Không import gì trong repo |
+| `core/adapters/` | Adapter của từng port: `real/`, `mock/` | `core/contracts/`, `core/db/`, `core/config/` |
 | `core/ui/` | Token, component dùng chung | `core/contracts/` |
 | `core/auth/` | Hàm `can()` | `core/contracts/` |
-| `core/config/` | Cấu hình, feature flag | `core/contracts/` |
-| `core/db/` | Supabase client, type sinh từ DB | `core/contracts/` |
-| `modules/<tên>/` | Một khu chức năng, một người phụ trách | `core/`; module khác chỉ qua `index.ts` của nó |
+| `core/config/` | Đọc biến môi trường trên server | `core/contracts/` |
+| `core/db/` | Type sinh từ DB | `core/contracts/` |
+| `core/vision/` | Nạp MediaPipe | Không import gì trong repo |
+| `services/effect-worker/` | Worker Python | Không import gì, nói chuyện qua API |
 | `supabase/` | Migration, seed, `config.toml` | |
+| `e2e/`, `tests/rls/` | Test Playwright, test RLS | |
 
-| Module | Khu chức năng |
+| Module | Việc |
 |---|---|
-| `modules/room/` | Tạo room, vào bằng link/QR/PIN, lobby, lệnh của host |
-| `modules/booth/` | Video call, effect realtime, countdown, chụp shot |
-| `modules/studio/` | Chỉnh strip: chỉnh riêng, chỉnh chung live |
-| `modules/gallery/` | Thư viện strip của user, upload asset |
-| `modules/social/` | Bạn bè, reaction, comment, chia sẻ link |
+| `room` | Tạo và vào room, kết nối LiveKit, cam và mic, PRESENCE |
+| `lobby` | Chọn theme, frame, mode; strip nháp; READY; người trong room |
+| `booth` | Chạy session: round, countdown, chụp, upload shot, xem strip vừa ra |
+| `gallery` | Strip của room, strip đã lưu |
+| `studio` | Chỉnh strip nháp và strip đã lưu |
+| `strip` | `StripDoc`, frame hợp lệ, số round, vẽ strip |
+| `theme` | Theme, frame, âm thanh, upload frame |
+| `effects` | Filter, accessory, dò mặt, bật xử lý ảnh trên server |
+| `group-slot` | Mode chung một slot: tách nền, cảnh chung |
 
-- Mỗi module và mỗi thư mục trong `core/` export ra ngoài qua `index.ts`. `eslint-plugin-boundaries` chặn import sâu vào thư mục khác, và chặn import không có trong cột "Được import". Luật nằm trong `eslint.config.mjs`; đổi bảng này thì đổi luật cùng commit.
+- Import một chiều: `app` → màn hình → năng lực → `strip` → `core`. Hai màn không import nhau, hai năng lực không import nhau; hai bên cùng cần thì ghép ở `app/` hoặc đưa xuống `strip`, `core`.
+- Mỗi module export ra ngoài qua `index.ts`. `eslint-plugin-boundaries` chặn import sâu và import ngược tầng. Luật nằm trong `eslint.config.mjs`; đổi bảng này thì đổi luật cùng commit.
+- Trong module: `logic/` là hàm thuần có test, `data/` gọi API, `state/` là hook và store, `ui/` là component.
+- Lỗi ESLint cũ nằm trong `eslint-suppressions.json`; code mới phải sạch. `npm run check` chạy lint, kiểu và test.
 - Prettier format code (`npm run format`). File `.md`, `.yaml` không qua Prettier: Prettier dàn lại bảng làm lệch cột chữ tiếng Việt.
-- LiveKit, webcam, Auth, Storage: gọi qua port. Đọc ghi bảng: hàm truy vấn trong module, dùng client của `core/db/`.
+- LiveKit, webcam, Auth, Storage: gọi qua port. Đọc bảng: hàm truy vấn trong module.
 
 ## Kiểm tra quyền ở 3 lớp
 
@@ -75,10 +101,12 @@ Mỗi file tự đứng được; chỉ mở file khớp với vấn đề.
 | Gặp vấn đề | Đọc |
 |---|---|
 | Nhánh `dev`/`staging`/`main`, môi trường local/staging/main, CI/CD, deploy, migration lên cloud, biến môi trường, secret | [design/environments.md](design/environments.md) |
-| Member vào sau thấy sai state, host mất mạng, kick, chuyển host, `START_SHOT`, countdown lệch, chọn LiveKit hay Supabase Realtime, giới hạn gói free của realtime | [design/realtime.md](design/realtime.md) |
-| Ai được làm gì, host và member, visibility của strip, link chia sẻ, ba lớp kiểm tra quyền, test RLS | [design/permissions.md](design/permissions.md) |
-| Bảng, cột, kiểu dữ liệu, asset do user upload, LUT, đường dẫn Storage, dọn shot, Storage sắp đầy, viết hoặc đổi migration | [design/database.md](design/database.md) |
-| Cái gì đi qua port, viết adapter mock hoặc real, chọn adapter bằng `.env`, viết effect hoặc công cụ studio, FrameManifest, sửa `core/contracts/` | [design/contracts.md](design/contracts.md) |
+| Member vào sau thấy sai state, host mất mạng, kick, chuyển host, READY, `START_SHOT`, thiếu shot, chụp lại round, giới hạn gói free của LiveKit | [design/realtime.md](design/realtime.md) |
+| Ai được làm gì, host và member, ai xem được strip, kick và block, ba lớp kiểm tra quyền, test RLS | [design/permissions.md](design/permissions.md) |
+| Mode, số round, frame hợp lệ, `StripDoc`, cách vẽ strip, mode chung một slot, lưu riêng | [design/strip.md](design/strip.md) |
+| Cụm worker tách nền, giao thức worker, trang `/cluster` | [design/effect-worker.md](design/effect-worker.md) |
+| Bảng, cột, kiểu dữ liệu, asset do user upload, đường dẫn Storage, dọn shot, Storage sắp đầy, viết hoặc đổi migration | [design/database.md](design/database.md) |
+| Cái gì đi qua port, viết adapter, FrameManifest, sửa `core/contracts/` | [design/contracts.md](design/contracts.md) |
 | Thư viện component `shadcn/ui`, token màu light/dark, font chữ, ánh xạ Figma → `core/ui/`, luật viết UI | [design/ui.md](design/ui.md) |
 | Việc và tiến độ của từng gói | [modules/](modules/) |
 | Thuật ngữ | [glossary.yaml](glossary.yaml) |

@@ -11,11 +11,11 @@ Nguồn mã việc: Google Sheet "Checklist khung". Sheet và file này lệch n
 | Mã | Việc | Trạng thái | File | Ghi chú |
 |---|---|---|---|---|
 | K0-01 | Tech stack, thư mục | [x] | `docs/architecture.md` | Dũng chốt 2026-11-26 |
-| K0-02 | Vai trò, visibility | [x] | `docs/design/permissions.md` | Chỉ có user; visibility theo từng owner |
+| K0-02 | Vai trò, visibility | [x] | `docs/design/permissions.md` | Chỉ có user; strip chỉ owner xem được |
 | K0-03 | Bảng quyền thao tác | [x] | `docs/design/permissions.md` | |
-| K0-04 | Schema database | [x] | `docs/design/database.md` | 11 bảng: thêm `assets`, không có `blocks` |
-| K0-05 | Port, plugin interface | [x] | `docs/design/contracts.md` | Mock chỉ còn 3 (`RoomPort`, `RoomBus`, `MediaSource`) |
-| K0-06 | Message realtime, kênh RoomBus | [x] | `docs/design/realtime.md` | Phương án lai. Bỏ `ROOM_STATE`, `KICKED`; thêm `ROOM_CHANGED` |
+| K0-04 | Schema database | [x] | `docs/design/database.md` | Bảng hiện tại ghi trong `docs/design/database.md` |
+| K0-05 | Port, plugin interface | [x] | `docs/design/contracts.md` | Mock chỉ còn `MediaSource` |
+| K0-06 | Message realtime, kênh RoomBus | [x] | `docs/design/realtime.md` | Phương án lai. Bỏ `ROOM_STATE`, `KICKED`, `READY`; thêm `ROOM_CHANGED`, `PRESENCE` |
 | K0-07 | FrameManifest, đường dẫn Storage | [x] | `docs/design/contracts.md`, `docs/design/database.md` | |
 | K0-08 | Luật nhánh Git | [x] | `docs/design/environments.md` | Dùng file thiết kế thay `CONTRIBUTING.md` |
 
@@ -24,7 +24,7 @@ Nguồn mã việc: Google Sheet "Checklist khung". Sheet và file này lệch n
 | Mã | Việc | Trạng thái | File | Ghi chú |
 |---|---|---|---|---|
 | K0-09 | Khởi tạo Next.js + TypeScript | [x] | `package.json`, `.nvmrc` | Node 24, npm, Next 16.4.6, TypeScript 6.0, ESLint 9 |
-| K0-10 | Cây thư mục `app/`, `core/`, `modules/`, `supabase/` | [x] | `docs/architecture.md` | 5 module: room, booth, studio, gallery, social |
+| K0-10 | Cây thư mục `app/`, `core/`, `modules/`, `supabase/` | [x] | `docs/architecture.md` | Module hiện tại ghi trong `docs/architecture.md` |
 | K0-11 | ESLint, Prettier, boundaries | [x] | `eslint.config.mjs`, `.prettierrc.json` | Boundaries theo bảng Thư mục; thử 3 import sai đều bị chặn. Prettier bỏ qua `.md`, `.yaml` |
 | K0-12 | 3 nhánh, branch protection | [x] | `github.com/Dngk1105/Potoo` | Nhánh mặc định `dev` (kiểm bằng `git ls-remote --symref`). Ruleset: `main`, `staging` chặn xoá, chặn force push, bắt PR; `dev` chặn xoá, chặn force push (Dũng tạo trên web) |
 | K0-13 | Push khung, cả nhóm clone chạy được | [x] | `README.md` | Clone mới trên máy Dũng chạy đủ README. Dũng chốt 2026-11-26 |
@@ -57,12 +57,24 @@ Việc thiếu so với sheet: Google OAuth, báo CI đỏ, giữ project Supaba
 ## 2. Cần làm tiếp
 
 1. [ ] K6-06: hai máy thấy video nhau trên staging, chờ UI lobby (K5-04, K5-06)
-2. [ ] Trước khi merge lên `main`: cấp 2 key `START_SHOT_*` cho Vercel Production, đăng ký webhook LiveKit Cloud project main
-3. [ ] Cấu hình SMTP riêng cho Supabase staging và main
-4. [ ] Xem Keep alive chạy theo lịch lần đầu (08:23 giờ VN)
-5. [ ] 4 bạn còn lại bật thông báo Actions trên GitHub (`README.md` mục Làm việc)
+2. [ ] Đưa `feat/photobooth-core` vào `dev` rồi `staging`: sao lưu database trước, vì job dọn mới xoá strip chưa lưu của room kết thúc quá 24 giờ. Thêm secret `NEXT_PUBLIC_SUPABASE_URL`, `SUPABASE_SECRET_KEY` vào GitHub environment `staging`, `main`. Tắt đăng nhập email trên Supabase staging, main
+3. [ ] Chụp thử bằng 2 điện thoại và 1 laptop thật, có iPhone
+4. [ ] Trước khi merge lên `main`: cấp 2 key `START_SHOT_*` cho Vercel Production, đăng ký webhook LiveKit Cloud project main
+5. [ ] Cấu hình SMTP riêng cho Supabase staging và main
+6. [ ] Xem Keep alive chạy theo lịch lần đầu (08:23 giờ VN)
+7. [ ] 4 bạn còn lại bật thông báo Actions trên GitHub (`README.md` mục Làm việc)
 
 ## 3. Nhật ký phiên
+
+### 2026-12-10: Gộp luồng photobooth mới, đồng bộ docs
+
+**Người / agent:** Dũng / Claude, Gemini
+
+Viết lại `docs/` theo code, thêm `docs/design/strip.md` và `docs/design/effect-worker.md`. Thêm Playwright (`e2e/`), `npm run check`, luật import một chiều, hook ESLint trước khi commit. Xoá `proposals/`.
+
+**Kiểm chứng:** `npm run check` qua (692 test, 0 lỗi lint). `npx playwright test`: 20/20 qua, 3 test worker bỏ qua vì tính năng tắt; chạy riêng qua 3/3. `npm run test:rls`: 17/19 file qua; `four-users.sql`, `k406-k407-lifecycle.sql` đỏ trên máy có dữ liệu cũ, chưa chạy lại trên database sạch.
+
+**Cần follow-up:** xem mục 2.
 
 ### 2026-11-29: Script `dev:all` và `infra:stop`
 

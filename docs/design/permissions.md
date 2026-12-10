@@ -10,53 +10,55 @@
 |---|---|---|
 | Room | host | `rooms.host_id` |
 | Room | member | Dòng trong `room_members`, `kicked_at` null |
-| Strip | owner | Dòng trong `strip_owners`: người có mặt trong strip; strip personal chỉ có người tạo |
-| Strip | viewer | Người xem được strip theo mục 2 |
+| Session | Người chụp | Dòng trong `session_members`, ghi lúc bắt đầu session |
+| Strip | owner | Dòng trong `strip_owners`: người có mặt trong strip; strip personal chỉ có người lưu |
 | Asset | owner | `assets.owner_id`; asset có sẵn của hệ thống có `owner_id` null |
 
-## 2. Visibility của strip
+## 2. Ai xem được strip
 
-**Vấn đề:** strip shared có mặt nhiều người. Một owner mở công khai thì lộ mặt các owner khác.
+**Vấn đề:** strip có mặt nhiều người. Một người mở công khai thì lộ mặt những người khác.
 
-**Cách xử lý:** mỗi owner chọn visibility của mình trong `strip_owners.visibility`. Viewer xem được strip khi **mọi**
-owner đều cho phép.
+**Cách xử lý:** chỉ owner xem, chỉnh, lưu và tải được strip. Hàm SQL `can_view_strip()` giữ luật này; RLS và Route Handler đều
+gọi hàm này.
 
-| Visibility | Owner cho phép ai | Mặc định |
-|---|---|---|
-| `private` | Chỉ owner đó | |
-| `session` | Thêm member của room trong session tạo ra strip | Có |
-| `friends` | Thêm bạn bè của owner đó | |
-| `link` | Thêm người có link | |
+- Member vào room sau thấy là có strip đó, không xem được ảnh.
+- Rời room sớm, room kết thúc hoặc xoá room: owner vẫn xem được strip còn tồn tại.
+- `strip_owners.visibility` còn trong database nhưng không mở thêm quyền.
+- Chia sẻ link đang khoá: hai API chia sẻ trả 403 `SHARING_DISABLED`. Mở lại cần mọi owner đồng ý; chưa thiết kế.
 
-Mỗi mức gồm cả các mức trên nó. Hàm SQL `can_view_strip()` giữ luật này; policy RLS và Route Handler đều gọi hàm này.
+## 3. Vào room, kick và block
 
-RLS không phân biệt "có link" với "liệt kê bảng". Vì vậy RLS xử lý `link` như `friends`. Người có link mở strip qua
-Route Handler: Route Handler kiểm tra `strips.share_token`, rồi trả signed URL của ảnh.
+| Việc | Kết quả |
+|---|---|
+| Vào room | Có link hoặc PIN, room `open`, chưa đủ 4 người, chưa bị block |
+| Duyệt người vào | Settings của room, mặc định bật: người mới chờ host duyệt |
+| Kick | Xoá dòng `room_members`. Vào lại được |
+| Block | Ghi `room_members.kicked_at`. Không vào lại được |
+| Sai PIN | 10 lần trong 1 phút thì bị chặn (429) |
+| Hết sức chứa hệ thống | Người tạo room xếp hàng theo `ROOM_CAPACITY` |
 
-## 3. Bảng quyền
+## 4. Bảng quyền
 
 | Việc | Ai được làm |
 |---|---|
 | Tạo room | Mọi user |
-| Vào room | Có link hoặc PIN; room không lock; chưa bị kick |
-| Lock, kick, đổi settings, chuyển host | host |
-| Chọn frame, xếp slot | host |
-| Host rời room | Hệ thống chuyển host cho member vào sớm nhất còn trong room |
-| Chỉnh chung strip shared | Mọi member của session; lock theo từng object |
-| Lưu bản personal để chỉnh tiếp | Mọi member của session |
-| Xem, tải strip | Theo mục 2 |
-| Đổi visibility của mình, tạo link, gỡ strip khỏi gallery của mình | owner |
-| Thả tim, bình luận | Người xem được strip |
-| Xoá bình luận | Người viết hoặc owner của strip |
-| Gửi, nhận lời mời kết bạn | Mọi user |
-| Huỷ kết bạn | Một trong hai người |
-| Upload asset | Mọi user |
-| Sửa, xoá asset | owner của asset |
-| Dùng asset | Asset `public`; owner của asset; member của room đang dùng asset đó làm frame |
+| Duyệt người vào, kick, block, chuyển host, đổi settings, kết thúc room | host |
+| Chọn theme, frame, mode; đổi chỗ slot; xếp chỗ đứng; trang trí strip nháp | host |
+| Chọn filter, accessory của mình; READY | Người đó |
+| Bắt đầu session, chụp lại round lỗi, huỷ session | host |
+| Đi chụp | Người trong `session_members`, còn trong room |
+| Xem, lưu riêng, tải strip | owner của strip |
+| Chỉnh strip đã lưu | Người lưu |
+| Upload frame | Mọi user; frame là `private` |
+| Dùng asset | Asset `public`; owner của asset; member của room hoặc session đang dùng asset đó làm frame |
+| Bật xử lý ảnh trên server | Từng người, chỉ cho video của mình |
+| Xem trang `/cluster` | Mọi user đã đăng nhập, khi tính năng worker bật |
 
-Gỡ strip khỏi gallery của mình chỉ ẩn strip với owner đó; không đổi quyền xem của người khác.
+Host rời room phải giao host cho người khác hoặc đóng room. Member rời giữa session thì session bị huỷ.
 
-## 4. Ba lớp kiểm tra
+Bảng `friendships`, `reactions`, `comments` có RLS nhưng chưa có màn hình.
+
+## 5. Ba lớp kiểm tra
 
 **Vấn đề:** chỉ ẩn nút trên giao diện thì member gọi thẳng API hoặc database là vượt được.
 
@@ -65,8 +67,9 @@ Gỡ strip khỏi gallery của mình chỉ ẩn strip với owner đó; không 
 | Lớp | Chặn bằng |
 |---|---|
 | Database | RLS gọi hàm SQL dùng chung (`can_view_strip()`, `is_room_host()`...) |
-| Server và booth | Route Handler kiểm tra quyền trước khi ghi; participant attribute `role` do server đặt |
-| Giao diện | Hàm `can()` ẩn hoặc hiện nút |
+| Server và booth | Route Handler và hàm SQL kiểm tra quyền trước khi ghi; participant attribute `role` do server đặt |
+| Giao diện | Hàm `can()` và `host_id` để ẩn hoặc hiện nút |
 
+- Client không ghi thẳng room, member, strip; phải qua Route Handler.
 - Bảng luật trong `can()` viết song song với hàm SQL; hai bên phải khớp.
-- Đổi luật quyền thì chạy lại test RLS với 4 user mẫu. Test RLS chạy trong CI ở mọi PR vào `dev`.
+- Đổi luật quyền thì chạy lại `npm run test:rls`. CI chạy ở mọi PR vào `dev`.

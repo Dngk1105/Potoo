@@ -2,7 +2,6 @@
 
 Tầng: Năng lực. Hiệu ứng chạy trên máy người dùng: filter màu, dò mặt, accessory.
 
-- Được import: Core.
+- Được import: `strip`, core.
 - Người khác chỉ import qua `index.ts`.
-- Luật import một chiều: `eslint.config.mjs`. Chi tiết: `proposals/architecture.md` mục 5.6.
-- Tiến độ: `proposals/progress.md`.
+- Luật import một chiều: `eslint.config.mjs`. Chi tiết: mục "Thư mục" trong `docs/architecture.md`.

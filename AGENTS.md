@@ -1,15 +1,10 @@
 # Phô tô bút
 
-Photobooth online cho nhóm bạn: tạo phòng, video call, đếm ngược chụp cùng lúc, ghép ảnh vào khung, chỉnh ảnh chung,
-lưu và chia sẻ trong gallery. Web chạy trên điện thoại và laptop. Next.js + TypeScript, Supabase, LiveKit.
+Photobooth online cho nhóm tối đa 4 người: tạo phòng, video call, đếm ngược chụp cùng lúc, ghép ảnh vào khung,
+lưu vào gallery và chỉnh ảnh riêng. Web chạy trên điện thoại và laptop. Next.js + TypeScript, Supabase, LiveKit.
 
 Nhóm 5 người, mỗi người phụ trách một gói. File này là luật chung cho mọi agent (Claude, Antigravity, Codex, Gemini).
 Luật riêng của Claude nằm trong `CLAUDE.md`.
-
-## Nhánh `feat/photobooth-core`
-
-Đang ở nhánh này thì đọc `proposals/README.md` trước mọi thứ. `docs/` và phần giới thiệu ở trên còn theo kiến trúc cũ; chỗ nào
-khác nhau thì theo `proposals/`. Xoá mục này khi gộp vào `dev`.
 
 ## Kiểm tra trước khi commit
 

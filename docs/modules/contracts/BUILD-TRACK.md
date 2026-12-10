@@ -10,21 +10,28 @@ Nguồn mã việc: Google Sheet "Checklist khung". Sheet và file này lệch n
 |---|---|---|---|---|
 | K3-01 | `core/contracts/` | [x] | `core/contracts/index.ts` | MVP đã qua kiểm chứng. Gói 4 và Gói 5 review trước khi merge |
 | K3-02 | Mock `AuthPort` | — | | Bỏ: dùng Supabase local |
-| K3-03 | Mock `RoomPort`, `RoomBus` | [x] | `core/adapters/mock/` | MVP dùng `BroadcastChannel` theo room |
+| K3-03 | Mock `RoomPort`, `RoomBus` | — | | Bỏ 2026-12-10: dùng LiveKit local |
 | K3-04 | Mock `StoragePort` | — | | Bỏ: dùng Supabase local |
 | K3-05 | Mock `MediaSource` | [x] | `core/adapters/mock/media-source.ts` | Video `.mp4` chạy lặp. Đã kiểm tra trên Chrome headless |
-| K3-06 | Chọn adapter theo `.env` | [x] | `core/adapters/index.ts`, `core/adapters/real/factories.ts` | 2026-11-29: `createRealAdapterFactories()` nối factory real vào selector; e2e hai browser qua LiveKit local |
-| K3-07 | Feature flag | [x] | `core/config/index.ts` | Xác thực hai biến ở server. Mặc định `real` |
-| K3-08 | Unit test cho mock | [x] | `core/adapters/mock/` | 21 test mock qua. Chrome headless qua cả realtime hai tab và media |
+| K3-06 | Chọn adapter theo `.env` | [x] | `core/config/index.ts`, `core/adapters/real/factories.ts` | Chỉ còn `MEDIA_ADAPTER` |
+| K3-07 | Feature flag | [x] | `core/config/index.ts` | Đọc ở server. Mặc định `real` |
+| K3-08 | Unit test cho mock | [x] | `core/adapters/mock/` | Chỉ còn `MediaSource` |
 
 ## 2. Cần làm tiếp
 
-1. [ ] Gói 4 và Gói 5 review chữ ký MVP. Báo nhóm trước khi merge vào `dev`.
-2. [x] Đồng bộ K3-01 đến K3-08 lên Google Sheet. K3-02 và K3-04 giữ trạng thái không áp dụng.
-3. [ ] Tích hợp các factory real của Gói 4 rồi kiểm tra cấu hình từ server đến consumer của Gói 5.
-4. [ ] Xác nhận CI của PR #8 qua với lockfile đã khôi phục từ `dev`.
+1. [ ] Phú review thay đổi của `core/contracts/` ngày 2026-12-10
 
 ## 3. Nhật ký phiên
+
+### 2026-12-10: Gộp luồng photobooth mới, đồng bộ docs
+
+**Người / agent:** Dũng / Claude, Gemini
+
+Bỏ mock realtime và biến `REALTIME_ADAPTER`; bỏ `AuthPort.signUp`. Thêm `PRESENCE`, `NUDGE`, `START_SHOT.attempt`, `START_SHOT.retry`, `wasReplaced`, `remoteAudioTracks`, `processedTracks`. `READY` gộp vào `PRESENCE`.
+
+**Kiểm chứng:** `npm run check` qua (692 test, 0 lỗi lint). `npx playwright test`: 20/20 qua, 3 test worker bỏ qua vì tính năng tắt; chạy riêng qua 3/3. `npm run test:rls`: 17/19 file qua; `four-users.sql`, `k406-k407-lifecycle.sql` đỏ trên máy có dữ liệu cũ, chưa chạy lại trên database sạch.
+
+**Cần follow-up:** Phú review.
 
 ### 2026-11-29: Hoàn tất K3-06 với factory real
 

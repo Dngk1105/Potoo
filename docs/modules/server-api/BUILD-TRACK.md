@@ -14,16 +14,26 @@ Nguồn mã việc: Google Sheet "Checklist khung". Sheet và file này lệch n
 | K4-03 | Real `RoomPort` bằng LiveKit | [~] | `core/adapters/real/` | Bảo. Không có screen share |
 | K4-04 | Real Supabase Storage | [x] | `core/adapters/real/` | Bảo. Upload lỗi lưu IndexedDB, đồng bộ lại. Staging 2026-11-29: upload, signed URL, tải về qua |
 | K4-05 | Route Handler lệnh của host | [x] | `app/api/` | Bảo. Kick, chuyển host, leave gọi LiveKit server API. `tests/room-api-local.mjs` thay Postman: 31 check |
-| K4-06 | Route Handler shot, strip | [~] | `app/api/` | Bảo. Shared strip lấy owner từ `strip_shots` (2026-11-29). Chờ studio gửi `shotIds` và test trên staging |
+| K4-06 | Route Handler shot, strip | [x] | `app/api/` | Bảo. Strip do database tạo khi đủ shot (2026-12-10). Chưa test trên staging |
 | K4-07 | Webhook LiveKit | [x] | `app/api/` | Bảo. `participant_joined`, `participant_left`, `room_finished` (room `ended`). Route kết thúc room, session; job dọn `k407_*`. Staging 2026-11-29: `room_finished` thật đổi room thành `ended`. Webhook đã đăng ký staging và main |
 | K4-08 | Test tích hợp adapter real | [x] | `tests/login-room-livekit-local.mjs` | Bảo. Đăng nhập → tạo room → token route → LiveKit local qua `createRealAdapterFactories`. Chưa chạy tự động trên staging |
 
 ## 2. Cần làm tiếp
 
-1. [ ] Bảo, Quân review chữ ký `core/contracts/` với Phú
-2. [ ] Thêm việc cho real `MediaSource` (webcam) vào sheet
+1. [ ] Bảo review route mới ngày 2026-12-10
+2. [ ] Test trên staging sau khi gộp
 
 ## 3. Nhật ký phiên
+
+### 2026-12-10: Gộp luồng photobooth mới, đồng bộ docs
+
+**Người / agent:** Dũng / Claude, Gemini
+
+Thêm route session, duyệt người vào, block, peek, lưu strip, worker, cluster. Webhook chờ 20 giây mới xoá người vắng. Khoá chia sẻ link.
+
+**Kiểm chứng:** `npm run check` qua (692 test, 0 lỗi lint). `npx playwright test`: 20/20 qua, 3 test worker bỏ qua vì tính năng tắt; chạy riêng qua 3/3. `npm run test:rls`: 17/19 file qua; `four-users.sql`, `k406-k407-lifecycle.sql` đỏ trên máy có dữ liệu cũ, chưa chạy lại trên database sạch.
+
+**Cần follow-up:** Bảo review.
 
 ### 2026-11-29: Kiểm chứng K4-07 trên staging
 

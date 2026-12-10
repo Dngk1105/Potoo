@@ -1,7 +1,7 @@
 # Potoo (Phô tô bút)
 
-Photobooth online cho nhóm bạn: tạo room, video call, countdown chụp cùng lúc, ghép shot vào frame thành strip, chỉnh
-strip chung, lưu và chia sẻ trong gallery. Một bản web chạy trên điện thoại và laptop.
+Photobooth online cho nhóm tối đa 4 người: tạo room, video call, countdown chụp cùng lúc, ghép shot vào frame thành strip,
+lưu vào gallery và chỉnh riêng trong studio. Một bản web chạy trên điện thoại và laptop.
 
 ## Cần cài
 
@@ -32,13 +32,13 @@ Chạy database và video call trên máy thì cần thêm [Docker Desktop](http
    npm ci
    ```
 
-3. Chạy web:
+3. Cấu hình theo mục "Supabase và LiveKit local", rồi bật mọi thứ:
 
    ```powershell
-   npm run dev
+   npm run dev:all
    ```
 
-4. Mở `http://localhost:3000`. Trang trắng là đúng: app chưa có màn nào.
+4. Mở `http://localhost:3000`. Đăng nhập bằng một trong 4 tài khoản mẫu.
 
 ## Supabase và LiveKit local
 
@@ -84,12 +84,15 @@ Trên Windows, container `supabase_vector_potoo` khởi động lại liên tụ
 | `npm run format` | Format code bằng Prettier |
 | `npm run format:check` | Kiểm tra format, không sửa file |
 | `npm test` | Chạy test Vitest |
+| `npm run check` | `lint`, `typecheck`, `test` trong một lệnh |
+| `npm run test:rls` | Test RLS trên Supabase local |
+| `npm run e2e` | Test Playwright; cần `npm run dev:all` đang chạy |
 
 Lefthook tự cài git hook khi chạy `npm ci`; không có thì chạy `npx lefthook install`.
 
 | Hook | Chạy |
 |---|---|
-| Trước khi commit | Prettier format file đã stage |
+| Trước khi commit | Prettier format và ESLint trên file đã stage |
 | Trước khi push | `lint`, `typecheck`, `format:check`, `test`; một lệnh lỗi thì push bị chặn |
 
 ## Làm việc

@@ -3,7 +3,7 @@ import "server-only";
 import { createHash } from "node:crypto";
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 
-/** Version of the server/worker protocol (`proposals/worker-protocol.md`). Older workers get 426. */
+/** Version of the server/worker protocol (`docs/design/effect-worker.md`). Older workers get 426. */
 export const WORKER_PROTOCOL_VERSION = 1;
 
 /** Seconds a free worker waits before asking again. */
