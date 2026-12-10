@@ -23,6 +23,7 @@ Cả room (tối đa 4 người) video call qua LiveKit. Member vào sau, mất 
 
 - Không có message mang state của room: member vào sau đọc DB.
 - Client đọc lại DB khi nhận `ROOM_CHANGED` và khi người trong call vào, ra hoặc đổi `role`.
+- Mỗi 4 giây client gửi lại PRESENCE của mình: tin gửi lúc người kia chưa nối xong thì mất, trong đó có READY.
 - Mỗi 4 giây client đọc lại DB nếu có member đang vắng, hoặc nếu client là host và room bật duyệt người vào.
 - Trong booth, client đọc lại session mỗi 3 giây khi session đang chạy.
 

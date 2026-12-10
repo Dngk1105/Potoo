@@ -24,6 +24,25 @@ Nguồn mã việc: Google Sheet "Checklist khung". Sheet và file này lệch n
 
 ## 3. Nhật ký phiên
 
+### 2026-12-11: Sửa 77 lỗi của hai báo cáo UX (`feat/ux-fixes`)
+
+**Người / agent:** Dũng / Claude
+
+| Phần | Kết quả |
+|---|---|
+| Không mất ảnh, không kẹt room | Strip chưa lưu hiện ở `/gallery`; gallery và studio của room giữ call; host vào thẳng lobby; chờ duyệt có nút thôi; đăng nhập lỗi vẫn giữ link mời |
+| Báo lỗi đúng | Cam, mic, mất kết nối, session huỷ, ảnh tải thiếu |
+| Booth và strip | Video lấp màn, countdown có tiếng và không che mặt; strip ra vẫn thấy mọi người, gửi ảnh được |
+| Studio và gallery | Xem to, gửi, xoá strip; công cụ cạnh strip trên điện thoại; sticker, font riêng |
+| Từ ngữ, accessibility | Một tên cho mỗi nơi (Gallery, Studio); viết lại `/privacy`; ảnh xem trước khi gửi link |
+| Lỗi tìm thấy khi kiểm | READY bấm ngay lúc vừa kết nối thì host không thấy: client gửi lại PRESENCE mỗi 4 giây |
+
+Đóng không sửa: F24 (giữ thuật ngữ tiếng Anh). F25 đổi tên filter "Lạnh" thành "Dịu" thay vì đổi màu. F55 chưa có nút bỏ chặn vì chưa có API.
+
+**Kiểm chứng:** `npm run check` qua: 0 lỗi lint, 726 test qua (trước khi thêm test READY). Playwright trên bản build: 18/20 qua, 3 test worker bỏ qua; 2 test đỏ do chữ và thao tác đổi có chủ ý, đã sửa test, chạy lại 3/3 qua.
+
+**Cần follow-up:** Quân, Bảo xem trước khi merge. Dũng tạo email chung, đặt `CONTACT_EMAIL`. Thử trên điện thoại thật: gửi ảnh, đăng nhập Google, kéo người ở cảnh chung.
+
 ### 2026-12-10: Làm lại giao diện, thêm theme
 
 **Người / agent:** Dũng / Claude

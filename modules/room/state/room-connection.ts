@@ -256,6 +256,8 @@ export function createRoomConnection({
     const { info, status, online } = snapshot;
     if (status === "lost" && info.status !== "ended") void connect();
     if (status !== "connected") return;
+    // Somebody whose connection was not up yet missed it the first time, READY included.
+    if (online.size > 1) sendPresence();
     const letsPeopleIn = info.hostId === userId && info.settings.approveJoins;
     // The server takes people out who stay away too long.
     const someoneAway = info.members.some((member) => !online.has(member.userId));

@@ -435,3 +435,20 @@ describe("START_SHOT", () => {
     }
   });
 });
+
+test("says again where it is, for somebody who could not hear it the first time", async () => {
+  vi.useFakeTimers();
+  const t = setup();
+  const stop = t.connection.start();
+  try {
+    await vi.advanceTimersByTimeAsync(0);
+    t.people("me", "bo");
+    t.connection.setReady(true);
+    t.sent.length = 0;
+    await vi.advanceTimersByTimeAsync(4500);
+    expect(t.presences().at(-1)?.payload).toMatchObject({ readyVersion: 1 });
+  } finally {
+    stop();
+    vi.useRealTimers();
+  }
+});
