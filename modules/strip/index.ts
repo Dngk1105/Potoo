@@ -21,6 +21,7 @@ export {
 export { applyEdit, type StripEdit } from "./logic/edit";
 export { buildRenderPlan } from "./logic/render";
 export type { DrawCommand } from "./logic/render";
+export { canSharePictures, sharePng, stripPng } from "./ui/share-strip";
 export { StripView, shotKey, type StripViewProps } from "./ui/strip-view";
 export { MAX_ROOM_MEMBERS } from "./logic/types";
 export type {

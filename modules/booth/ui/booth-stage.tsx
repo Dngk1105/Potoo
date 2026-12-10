@@ -48,17 +48,17 @@ function spoken(stage: Stage): string {
   return stage.kind === "collecting" ? "Đã chụp" : "";
 }
 
-function Countdown({ stage, bounce }: { stage: Stage; bounce: boolean }) {
+function Countdown({ stage, bounce, place }: { stage: Stage; bounce: boolean; place: string }) {
   if (stage.kind !== "countdown") return null;
   return (
     <div
       data-slot="countdown"
-      className="pointer-events-none absolute inset-0 z-10 flex items-center justify-center"
+      className={cn("pointer-events-none absolute inset-0 z-10 flex", place)}
     >
       <span
         key={stage.seconds}
         className={cn(
-          "flex size-28 animate-pop items-center justify-center rounded-full border-4 border-sticker bg-sun font-display text-7xl text-sun-ink tabular-nums shadow-xl motion-reduce:animate-none sm:size-44 sm:border-8 sm:text-9xl",
+          "flex size-24 animate-pop items-center justify-center rounded-full border-4 border-sticker bg-sun font-display text-6xl text-sun-ink tabular-nums shadow-xl motion-reduce:animate-none sm:size-36 sm:border-8 sm:text-8xl",
           bounce && "bg-primary text-primary-foreground",
         )}
       >
@@ -107,11 +107,25 @@ function sharedSlot(doc: StripDoc, round: number) {
   return doc.mode === "shared" && slot ? { doc, index: slot.index } : null;
 }
 
-/** As large as a phone allows: two people one above the other. */
+/**
+ * Columns for the videos, and how wide they may be together so that all of them fit on the screen
+ * without scrolling. Two people on a phone: one above the other.
+ */
 function boothColumns(people: number, isShared: boolean): string {
   if (isShared) return "grid-cols-4";
-  if (people === 2) return "sm:grid-cols-2";
-  return people > 2 ? "grid-cols-2" : "";
+  if (people === 2)
+    return "max-w-[calc((100dvh-19rem)*0.66)] sm:max-w-[calc((100dvh-13rem)*2.66)] sm:grid-cols-2";
+  const oneOrFour = "max-w-[calc((100dvh-19rem)*1.33)] sm:max-w-[calc((100dvh-13rem)*1.33)]";
+  return people > 2 ? `${oneOrFour} grid-cols-2` : oneOrFour;
+}
+
+/** Where the countdown goes: in a gap between the videos, or a corner, never over a face. */
+function countdownPlace(people: number, isShared: boolean): string {
+  if (isShared) return "items-start justify-center p-3";
+  if (people === 1) return "items-end justify-end p-4";
+  return people === 2
+    ? "items-center justify-end p-2 sm:justify-center"
+    : "items-center justify-center";
 }
 
 /** The strip so far. */
@@ -138,7 +152,7 @@ function HalfStrip({ snapshot }: { snapshot: BoothSnapshot }) {
           const owner = layers.length === 1 ? layers[0]?.shot?.userId : undefined;
           return owner === undefined ? undefined : personFill(info.members, owner);
         }}
-        className="mx-auto h-44 w-auto max-w-full rounded-md shadow-md lg:h-96"
+        className="mx-auto h-28 w-auto max-w-full rounded-md shadow-md lg:h-auto lg:max-h-[70dvh] lg:w-full"
       />
     </aside>
   );
@@ -179,11 +193,19 @@ export function BoothStage({ snapshot, onRetry, onCancel }: BoothStageProps) {
     ({ userId }) => !session || session.memberIds.includes(userId),
   );
 
+  const countdown = (
+    <Countdown
+      stage={stage}
+      bounce={theme?.manifest.countdown === "bounce"}
+      place={countdownPlace(people.length, slot !== null)}
+    />
+  );
+
   return (
     <main
       data-slot="booth"
       data-stage={stage.kind}
-      className="mx-auto flex w-full max-w-6xl flex-1 flex-col gap-3 px-4 py-3 sm:gap-4 sm:px-6 sm:py-5"
+      className="flex w-full flex-1 flex-col gap-3 px-4 py-3 sm:gap-4 sm:px-6 sm:py-5"
     >
       <Flash stage={stage} />
       <RoomBar
@@ -194,7 +216,7 @@ export function BoothStage({ snapshot, onRetry, onCancel }: BoothStageProps) {
         }
         detail={
           <>
-            {session && "round" in stage ? (
+            {session && session.rounds > 1 && "round" in stage ? (
               <RoundDots round={stage.round} rounds={session.rounds} />
             ) : null}
             {status === "connected" ? null : <CallStatus />}
@@ -231,23 +253,31 @@ export function BoothStage({ snapshot, onRetry, onCancel }: BoothStageProps) {
         </p>
       ) : null}
 
-      <div className="flex flex-col gap-4 lg:flex-row lg:items-start">
-        <div className="relative flex-1">
+      <div className="flex flex-col gap-3 lg:flex-1 lg:flex-row lg:items-center lg:gap-6">
+        <div className="relative w-full flex-1">
           {slot ? (
-            <GroupStage
-              doc={slot.doc}
-              slotIndex={slot.index}
-              people={people.map(({ userId }) => ({
-                userId,
-                video: connection.video(userId),
-                processed: connection.processedVideo(userId),
-                ...lookForStage(presence[userId]?.look),
-              }))}
-              findFace={findFace}
-              className="mx-auto mb-3 max-h-[60dvh] w-auto max-w-full"
-            />
+            <div className="relative">
+              <GroupStage
+                doc={slot.doc}
+                slotIndex={slot.index}
+                people={people.map(({ userId }) => ({
+                  userId,
+                  video: connection.video(userId),
+                  processed: connection.processedVideo(userId),
+                  ...lookForStage(presence[userId]?.look),
+                }))}
+                findFace={findFace}
+                className="mx-auto mb-3 max-h-[64dvh] w-auto max-w-full"
+              />
+              {countdown}
+            </div>
           ) : null}
-          <div className={cn("grid gap-2 sm:gap-4", boothColumns(people.length, slot !== null))}>
+          <div
+            className={cn(
+              "relative mx-auto grid w-full gap-2 sm:gap-4",
+              boothColumns(people.length, slot !== null),
+            )}
+          >
             {people.map(({ userId }) => (
               <div
                 key={userId}
@@ -266,8 +296,8 @@ export function BoothStage({ snapshot, onRetry, onCancel }: BoothStageProps) {
                 </LiveLook>
               </div>
             ))}
+            {slot ? null : countdown}
           </div>
-          <Countdown stage={stage} bounce={theme?.manifest.countdown === "bounce"} />
         </div>
         <HalfStrip snapshot={snapshot} />
       </div>

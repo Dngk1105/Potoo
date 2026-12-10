@@ -7,7 +7,7 @@ const members = [
   { userId: "c", name: "Chi" },
 ];
 
-test("finds other members in the booth who pressed Chụp tiếp (G13)", () => {
+test("finds other members in the booth who pressed Chụp lại (G13)", () => {
   const presence = {
     a: { place: "booth", readyVersion: 2 },
     b: { place: "booth", readyVersion: 2 },
@@ -15,10 +15,10 @@ test("finds other members in the booth who pressed Chụp tiếp (G13)", () => {
   } as const;
   const list = againRequesters(members, presence, 2, "c");
   expect(list.map((m) => m.name)).toEqual(["An", "Binh"]);
-  expect(againInviteText(list.map((m) => m.name))).toBe("An, Binh muốn chụp tiếp. Vào cùng?");
+  expect(againInviteText(list.map((m) => m.name))).toBe("An, Binh muốn chụp lại. Vào cùng?");
 });
 
-test("counts booth 'Chụp tiếp' as READY when the host starts from the lobby (G14)", () => {
+test("counts booth 'Chụp lại' as READY when the host starts from the lobby (G14)", () => {
   const online = new Set(["a", "b"]);
   const presence = {
     a: { place: "lobby", readyVersion: 2 },

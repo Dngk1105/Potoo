@@ -3,7 +3,14 @@
 import * as React from "react";
 import { roomClient, useRoom } from "@/modules/room";
 import { fitDraft, swapSlots, swapTurns, type StripDoc } from "@/modules/strip";
-import { overlayUrlIn, useFrames, useTheme, withTheme, type Frame } from "@/modules/theme";
+import {
+  overlayUrlIn,
+  useFrames,
+  useTheme,
+  withCaption,
+  withTheme,
+  type Frame,
+} from "@/modules/theme";
 import { toast } from "@/core/ui";
 
 export type Draft = {
@@ -29,7 +36,8 @@ export function useDraft(): Draft {
   const { info, connection } = useRoom();
   const { frames, retry } = useFrames();
   const [saving, setSaving] = React.useState(false);
-  const { frameId, members, mode, stripDraft } = info;
+  const { frameId, members, mode, stripDraft, name } = info;
+  const [day] = React.useState(() => new Date().toLocaleDateString("vi-VN"));
   const frame = frames?.find(({ id }) => id === frameId) ?? null;
 
   // The host may have chosen a frame added after this list was loaded.
@@ -44,8 +52,9 @@ export function useDraft(): Draft {
     if (!frame || loading) return null;
     const people = members.map(({ userId }) => userId);
     const fitted = fitDraft(stripDraft, frame.manifest, people, mode);
-    return fitted && theme && !stripDraft ? withTheme(fitted, theme.manifest) : fitted;
-  }, [frame, stripDraft, members, mode, theme, loading]);
+    if (!fitted || stripDraft) return fitted;
+    return theme ? withTheme(fitted, theme.manifest, name) : withCaption(fitted, name, day);
+  }, [frame, stripDraft, members, mode, theme, loading, name, day]);
 
   async function put(next: StripDoc): Promise<boolean> {
     setSaving(true);

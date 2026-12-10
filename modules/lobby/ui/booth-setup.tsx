@@ -4,7 +4,6 @@ import * as React from "react";
 import Image from "next/image";
 import { Button, cn, toast } from "@/core/ui";
 import { framesFor } from "../logic/frames";
-import { MODE_LABELS } from "./booth-intro";
 import { DeviceButtons, RoomHeader, roomClient, useRoom } from "@/modules/room";
 import { isFrameValid, MAX_ROOM_MEMBERS, type StripMode } from "@/modules/strip";
 import {
@@ -16,12 +15,82 @@ import {
   type Theme,
 } from "@/modules/theme";
 
-const MODES: readonly StripMode[] = ["per-person", "shared"];
-/** Of "Mỗi người một slot": all at once, or one person at a time in the order of the slots. */
-const SHOOT_WAYS: readonly { mode: StripMode; label: string }[] = [
-  { mode: "per-person", label: "Cùng lúc" },
-  { mode: "turns", label: "Lần lượt" },
+const MODE_CARDS: readonly { mode: StripMode; label: string; about: string }[] = [
+  {
+    mode: "per-person",
+    label: "Mỗi người một slot",
+    about: "Cả nhóm chụp cùng lúc, mỗi người nằm ở slot của mình.",
+  },
+  { mode: "turns", label: "Lần lượt", about: "Từng người chụp, những người khác cổ vũ." },
+  {
+    mode: "shared",
+    label: "Chung một slot",
+    about: "Tách nền từng người rồi cho cả nhóm đứng chung một cảnh.",
+  },
 ];
+
+type Person = { x: number; y: number; className: string };
+
+/** Head and shoulders. */
+function Figure({ x, y, className }: Person) {
+  return (
+    <g transform={`translate(${x} ${y})`} className={className}>
+      <circle cx="0" cy="-9" r="5.5" />
+      <path d="M-10 8a10 10 0 0 1 20 0Z" />
+    </g>
+  );
+}
+
+/** What comes out, in small. */
+function ModePicture({ mode }: { mode: StripMode }) {
+  const box = { y: 4, width: 42, height: 40, rx: 4 };
+  return (
+    <svg viewBox="0 0 96 48" aria-hidden="true" className="h-12 w-24 shrink-0">
+      {mode === "shared" ? (
+        <>
+          <rect {...box} x="3" width="90" className="fill-sun" />
+          <Figure x={34} y={36} className="fill-person-1" />
+          <Figure x={62} y={36} className="fill-person-2" />
+        </>
+      ) : (
+        <>
+          <rect {...box} x="3" className="fill-accent" />
+          <rect
+            {...box}
+            x="51"
+            className={mode === "turns" ? "fill-none stroke-border" : "fill-accent"}
+            strokeDasharray="4 3"
+          />
+          <Figure x={24} y={36} className="fill-person-1" />
+          <Figure x={72} y={36} className={mode === "turns" ? "fill-border" : "fill-person-2"} />
+        </>
+      )}
+    </svg>
+  );
+}
+
+type ModeCardProps = (typeof MODE_CARDS)[number] & { selected: boolean; onSelect: () => void };
+
+function ModeCard({ mode, label, about, selected, onSelect }: ModeCardProps) {
+  return (
+    <button
+      type="button"
+      aria-pressed={selected}
+      data-slot="mode-option"
+      className={cn(
+        "flex cursor-pointer items-center gap-3 rounded-2xl bg-card p-3 text-left outline-none focus-visible:ring-2 focus-visible:ring-ring sm:flex-col sm:items-start",
+        selected && "ring-4 ring-primary",
+      )}
+      onClick={onSelect}
+    >
+      <ModePicture mode={mode} />
+      <span>
+        <span className="block font-semibold">{label}</span>
+        <span className="block text-sm text-muted-foreground">{about}</span>
+      </span>
+    </button>
+  );
+}
 
 /** How many people a frame suits, e.g. "1, 2, 4 người". */
 function suits(slotCount: number, mode: StripMode): string {
@@ -136,42 +205,17 @@ export function BoothSetup({ onDone }: { onDone: () => void }) {
 
       <section className="flex flex-col gap-2">
         <h3 className="font-display text-lg">Kiểu chụp</h3>
-        <div className="flex flex-wrap gap-2">
-          {MODES.map((one) => {
-            const picked = (one === "shared") === (mode === "shared");
-            return (
-              <Button
-                key={one}
-                type="button"
-                variant={picked ? "default" : "outline"}
-                aria-pressed={picked}
-                onClick={() => setMode(picked ? mode : one)}
-              >
-                {MODE_LABELS[one]}
-              </Button>
-            );
-          })}
+        <div className="grid gap-2 sm:grid-cols-3 sm:gap-3">
+          {MODE_CARDS.map((card) => (
+            <ModeCard
+              key={card.mode}
+              {...card}
+              selected={card.mode === mode}
+              onSelect={() => setMode(card.mode)}
+            />
+          ))}
         </div>
       </section>
-
-      {mode === "shared" ? null : (
-        <section className="flex flex-col gap-2" data-slot="shoot-way">
-          <h3 className="font-display text-lg">Cách chụp</h3>
-          <div className="flex flex-wrap gap-2">
-            {SHOOT_WAYS.map(({ mode: one, label }) => (
-              <Button
-                key={one}
-                type="button"
-                variant={one === mode ? "default" : "outline"}
-                aria-pressed={one === mode}
-                onClick={() => setMode(one)}
-              >
-                {label}
-              </Button>
-            ))}
-          </div>
-        </section>
-      )}
 
       {themes?.length ? (
         <section className="flex flex-col gap-2">

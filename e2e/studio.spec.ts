@@ -30,12 +30,13 @@ test("the host decorates the draft, the member sees it; a saved strip keeps its 
     await host.locator('a[href$="/studio"][href^="/room/"]').filter({ visible: true }).click();
     await addText(host, "Hè 2026");
     await studio(host).getByRole("button", { name: "Thêm sticker Tim" }).click();
-    await expect(decor(draftStrip(binh))).toHaveCount(2);
+    // With the day at the foot of the strip.
+    await expect(decor(draftStrip(binh))).toHaveCount(3);
     await expect(draftStrip(binh)).toContainText("Hè 2026");
     await expect(saved(host)).toHaveText("Đã lưu");
     await studio(host).getByRole("link", { name: "Về lobby" }).click();
     await expectInLobby(host);
-    await expect(decor(draftStrip(host))).toHaveCount(2);
+    await expect(decor(draftStrip(host))).toHaveCount(3);
     expect(await places(draftStrip(host))).toEqual(await places(draftStrip(binh)));
   });
 
@@ -63,7 +64,7 @@ test("the host decorates the draft, the member sees it; a saved strip keeps its 
     await expect(saved(binh)).toHaveText("Đã lưu");
 
     await binh.goto(binh.url().replace(/\/room\/[^/]+/, ""));
-    await expect(decor(page)).toHaveCount(3);
+    await expect(decor(page)).toHaveCount(4);
     await expect(page).toContainText("Của Binh");
     expect(await photos(page)).toEqual([before[1], before[0]]);
 

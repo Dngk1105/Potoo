@@ -1,6 +1,6 @@
 // Public API of modules/theme. Other modules import only from this file.
 export type { Frame } from "./data/frames";
-export { PLAIN_SOUND, withTheme, type Theme, type ThemeSound } from "./logic/theme";
+export { PLAIN_SOUND, withCaption, withTheme, type Theme, type ThemeSound } from "./logic/theme";
 export { isSoundBlocked, playSound, subscribeSoundBlocked, unlockSound } from "./state/sound";
 export { ThemeProvider, useTheme, type ThemeProviderProps } from "./state/theme-provider";
 export { overlayUrlIn, useFrames, useOverlayUrl } from "./state/use-frames";

@@ -15,6 +15,7 @@ import {
 import {
   CallDeviceErrors,
   DeviceButtons,
+  InviteSeat,
   isReady,
   ParticipantTile,
   RoomHeader,
@@ -137,7 +138,7 @@ function NoFrame({ failed, onChoose }: { failed: boolean; onChoose: () => void }
 /** Small where the stage already shows everyone. */
 function tileColumns(people: number, isShared: boolean): string {
   if (isShared) return "grid-cols-2 sm:grid-cols-4";
-  return people > 1 ? "grid-cols-2" : "";
+  return people > 1 ? "grid-cols-2" : "sm:grid-cols-2";
 }
 
 /** The call, the strip to come, READY, and the host's controls. */
@@ -192,6 +193,7 @@ export function LobbyScreen() {
                 <ParticipantTile userId={member.userId} />
               </LiveLook>
             ))}
+            {info.members.length === 1 ? <InviteSeat /> : null}
             {info.members.length === 3 ? <EmptySeat /> : null}
           </div>
           <OwnLook />
@@ -210,7 +212,7 @@ export function LobbyScreen() {
         </aside>
       </div>
 
-      <div className="sticky bottom-0 z-20 -mx-4 mt-auto flex items-center gap-2 border-t border-border bg-background px-4 pt-3 pb-4 sm:mx-0 sm:rounded-t-2xl sm:border-x">
+      <div className="sticky bottom-0 z-20 -mx-4 mt-auto flex items-center gap-2 border-t border-border bg-background px-4 pt-3 pb-4 sm:mx-0 sm:px-0">
         <DeviceButtons
           status={devices}
           onToggle={room.toggleDevice}

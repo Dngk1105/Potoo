@@ -65,7 +65,7 @@ function BoothSessionView({ sessionId, onLeave }: { sessionId: string; onLeave: 
   // Someone who leaves takes their name along.
   const [together] = React.useState(info.members);
   const [run] = React.useState(() => createRun(connection, sessionId, userId));
-  // A "Chụp tiếp" from the session before has been answered by this one.
+  // A "Chụp lại" from the session before has been answered by this one.
   React.useEffect(() => connection.setAgain(false), [connection]);
   const snapshot = React.useSyncExternalStore(run.subscribe, run.getSnapshot, run.getSnapshot);
   React.useEffect(() => {

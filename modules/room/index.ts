@@ -9,7 +9,7 @@ export { CallStatus, RejoinButton, RoomHeader } from "./ui/room-header";
 export { RoomBar, type RoomBarProps } from "./ui/room-bar";
 export { CallDock } from "./ui/call-dock";
 export { DeviceButtons } from "./ui/device-buttons";
-export { InviteDialog } from "./ui/invite-dialog";
+export { InviteDialog, InviteSeat } from "./ui/invite-dialog";
 export { LeaveRoomButton } from "./ui/leave-room";
 export { JoinRequests } from "./ui/join-requests";
 export { NewRoomScreen } from "./ui/new-room-screen";

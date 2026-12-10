@@ -3,7 +3,7 @@ import { isReady, wantsAgain, type RoomMember } from "@/modules/room";
 import { fitDraft, type StripDoc, type StripMode } from "@/modules/strip";
 
 /**
- * Who still has to say yes to another session. A person in the booth says it with "Chụp tiếp"; one
+ * Who still has to say yes to another session. A person in the booth says it with "Chụp lại"; one
  * who went back to the lobby (or joined late) says it with READY.
  */
 export function waitingForAgain(
@@ -23,7 +23,7 @@ export function canShootAgain(finishedSessions: number, maxSessions: number | nu
   return maxSessions === null || finishedSessions < maxSessions;
 }
 
-/** What a waiting member sees under "Chụp tiếp": who is still missing, or the host in the lobby. */
+/** What a waiting member sees under "Chụp lại": who is still missing, or the host in the lobby. */
 export function againStatusMessage({
   hostId,
   presence,

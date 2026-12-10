@@ -57,13 +57,13 @@ video nhỏ dưới đáy (`CallDock`). `CallGate` thay màn khi user bị đưa
 | Chọn booth (`BoothSetup`) | host | Theme, kiểu chụp, cách chụp, frame, tải frame của mình. Hiện khi bấm "Đổi booth". Room mới: máy host tự chọn frame gần 4 slot nhất mà hợp số người |
 | Giới thiệu booth (`BoothIntro`) | Mọi người | Hiện khi vào lobby và mỗi lần host đổi booth |
 | Lưới video hoặc cảnh chung | Mọi người | Mode chung một slot: host kéo chỗ đứng, đổi cảnh |
-| Strip xem trước | Mọi người | Mỗi slot ghi tên người và round. host bấm hai slot để đổi chỗ |
+| Strip xem trước | Mọi người | Chân strip có tên room và ngày nếu frame còn chỗ. Mỗi slot ghi tên người và round. host bấm hai slot để đổi chỗ |
 | Filter, accessory | Từng người | Mode chung một slot có thêm "Chỉ lấy mình tôi" |
 | Xử lý ảnh trên server | Từng người | Hiện khi tính năng worker bật. Hỏi đồng ý trước khi gửi video |
 | READY | Từng người | Cần có kết nối, cam bật, host đã chọn frame |
 | Người trong room | Mọi người xem | host: mời ra, chặn, giao host |
-| Bắt đầu chụp | host | Liệt kê ai chưa READY, nút nhắc. Mọi người READY mới bấm được |
-| Mời | Mọi người | Link, PIN, QR |
+| Bắt đầu chụp | host | Bấm là host tự READY. Liệt kê ai chưa READY, nút nhắc; ai mất kết nối thì cho ra ngay được. Mọi người READY mới bắt đầu |
+| Mời | Mọi người | Gửi link qua bảng chia sẻ của điện thoại, PIN, QR. Host một mình thì chỗ trống cạnh video là ô mời |
 | Rời room | Mọi người | host: giao host hoặc đóng room |
 
 ### Booth
@@ -74,7 +74,7 @@ video nhỏ dưới đáy (`CallDock`). `CallGate` thay màn khi user bị đưa
 | Countdown | Số đếm, âm thanh của theme, không có theme thì tiếng mặc định. Trình duyệt chặn tiếng thì có nút "Bật tiếng" |
 | Gom ảnh | Shot hiện dần trên strip |
 | Thiếu ảnh | host: "Chụp lại round này" hoặc "Huỷ session" (hỏi lại trước khi huỷ). Người khác: chờ host |
-| Xong | Strip của cả nhóm, nút Lưu, Chụp tiếp, Gallery của room, Về lobby |
+| Xong | Strip của cả nhóm, video mọi người vẫn chạy. Nút "Lưu và gửi ảnh" (mở bảng chia sẻ của điện thoại; laptop thì tải PNG), Lưu, Chụp lại, Gallery của room, Về lobby |
 | Huỷ | Báo session đã huỷ và vì sao, về lobby |
 
 Mode `turns`: màn ghi ai đang đến lượt.

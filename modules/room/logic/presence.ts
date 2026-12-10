@@ -19,7 +19,7 @@ export function withReady(
 }
 
 /**
- * "Chụp tiếp" at the end of a session: the same field as READY, but kept in the booth. It is void
+ * "Chụp lại" at the end of a session: the same field as READY, but kept in the booth. It is void
  * for a new booth version, and moving away drops it like READY.
  */
 export function withAgain(

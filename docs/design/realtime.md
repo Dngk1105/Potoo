@@ -91,7 +91,7 @@ Cả room (tối đa 4 người) video call qua LiveKit. Member vào sau, mất 
 - Mỗi round chụp lại tối đa 3 lần; lần sau nữa thì session bị huỷ. Chụp lại thay shot của cả round.
 - Có người rời room, bị kick hoặc bị block giữa session: session bị huỷ, không có strip. Strip của session trước giữ nguyên.
 - Không đồng bộ đồng hồ giữa các máy. Các máy lệch nhau bằng độ trễ packet và xác minh.
-- Chụp xong, bấm "Chụp tiếp" là READY cho session sau với cùng frame. Mọi người bấm thì session mới tự bắt đầu.
+- Chụp xong, bấm "Chụp lại" là READY cho session sau với cùng frame. Mọi người bấm thì session mới tự bắt đầu.
 
 ## 7. Rớt mạng và rời room
 

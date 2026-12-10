@@ -94,7 +94,11 @@ export function ParticipantTile({ userId, compact = false, className }: Particip
           <Badge
             variant="secondary"
             data-slot="participant-status"
-            className={cn(ready && "bg-ready text-ready-ink")}
+            className={cn(
+              ready && "bg-ready text-ready-ink",
+              // Two chips would cover the face on a phone; what is usual goes without saying.
+              (label === PLACE_LABELS.lobby || label === PLACE_LABELS.booth) && "max-sm:sr-only",
+            )}
           >
             {ready ? <Check aria-hidden="true" /> : null}
             {label}

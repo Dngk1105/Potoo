@@ -167,7 +167,7 @@ function CreateRoom({ onOpen }: { onOpen: (roomId: string) => void }) {
             <Input
               id="room-name"
               maxLength={60}
-              placeholder="In lên strip, có thể bỏ trống"
+              placeholder="Có thể bỏ trống. In ở chân strip"
               value={name}
               onChange={(event) => setName(event.target.value)}
             />

@@ -2,10 +2,9 @@
 
 import * as React from "react";
 import { useRouter, useSearchParams } from "next/navigation";
-import { AlertCircle, Camera, Loader2 } from "lucide-react";
+import { AlertCircle, Loader2 } from "lucide-react";
 import type { AuthPort } from "@/core/contracts";
 import {
-  Badge,
   Button,
   Card,
   CardContent,
@@ -47,6 +46,8 @@ export function LoginFormView({
   const [pendingSample, setPendingSample] = React.useState<string | null>(null);
 
   const safeNext = sanitizeAuthNextPath(nextPath, "/");
+  // The address of a room: what an invite link opens.
+  const invited = /^\/room\/[0-9a-f-]{36}/i.test(safeNext);
   const isBusy = isGooglePending || pendingSample !== null;
 
   const resolveAuthPort = React.useCallback(
@@ -108,16 +109,13 @@ export function LoginFormView({
   return (
     <Card variant="elevated" className="w-full" data-slot="login-card">
       <CardHeader className="space-y-2 pb-4">
-        <div className="flex items-center justify-between gap-2">
-          <Badge variant="secondary" className="gap-1.5">
-            <Camera className="size-3.5" aria-hidden="true" />
-            <span>Phô tô bút</span>
-          </Badge>
-          {safeNext !== "/" ? <Badge variant="outline">Yêu cầu đăng nhập</Badge> : null}
-        </div>
-        <CardTitle className="font-display text-2xl tracking-tight">Đăng nhập</CardTitle>
+        <CardTitle className="font-display text-2xl">
+          {invited ? "Bạn được mời vào một room" : "Đăng nhập"}
+        </CardTitle>
         <CardDescription>
-          Vào room cùng nhóm bạn, chụp theo countdown và lưu strip vào gallery.
+          {invited
+            ? "Đăng nhập để vào chụp cùng bạn bè. Xong là vào thẳng room."
+            : "Vào room cùng nhóm bạn, chụp theo countdown và lưu strip vào Thư viện ảnh."}
         </CardDescription>
       </CardHeader>
 

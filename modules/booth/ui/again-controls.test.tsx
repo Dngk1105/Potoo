@@ -51,10 +51,10 @@ function makeRoom(overrides: Record<string, unknown> = {}) {
 }
 
 describe("AgainControls rendering", () => {
-  test("no Chụp tiếp with the camera off or the call lost, and it says why (G15)", () => {
+  test("no Chụp lại with the camera off or the call lost, and it says why (G15)", () => {
     mocks.room = makeRoom({ devices: { camera: "off", mic: "on" } });
     const htmlOff = renderToStaticMarkup(<AgainControls onLeave={vi.fn()} />);
-    expect(htmlOff).toContain("Bật cam để chụp tiếp");
+    expect(htmlOff).toContain("Bật cam để chụp lại");
 
     mocks.room = makeRoom({ status: "lost" });
     const htmlLost = renderToStaticMarkup(<AgainControls onLeave={vi.fn()} />);

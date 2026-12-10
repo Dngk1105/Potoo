@@ -1,7 +1,7 @@
 import type { RoomPresence } from "@/core/contracts";
 import { isReady, wantsAgain, type RoomMember } from "@/modules/room";
 
-/** Other people still in the booth who already pressed "Chụp tiếp". */
+/** Other people still in the booth who already pressed "Chụp lại". */
 export function againRequesters(
   members: readonly RoomMember[],
   presence: Readonly<Record<string, RoomPresence>>,
@@ -15,12 +15,12 @@ export function againRequesters(
 
 /** Popup title shown to someone in the lobby when the booth wants another session. */
 export function againInviteText(names: readonly string[]): string {
-  return `${names.join(", ")} muốn chụp tiếp. Vào cùng?`;
+  return `${names.join(", ")} muốn chụp lại. Vào cùng?`;
 }
 
 /**
  * Who the host is still waiting on before starting from the lobby. Someone still in the booth who
- * pressed "Chụp tiếp" already agreed and counts as READY.
+ * pressed "Chụp lại" already agreed and counts as READY.
  */
 export function lobbyWaitingFor(
   members: readonly RoomMember[],

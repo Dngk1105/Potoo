@@ -38,29 +38,50 @@ export type ThemeManifest = {
 
 export type Theme = { id: string; name: string; manifest: ThemeManifest };
 
-/** The theme's words, in the empty space below the last slot. Afterwards it is text like any. */
-function themeText({ frame }: StripDoc, { text }: ThemeManifest): StripDecor {
+/** Words in the empty space below the last slot. Afterwards they are text like any. */
+function footText({ frame }: StripDoc, text: ThemeManifest["text"], id: string): StripDecor {
   const bottom = Math.max(...frame.slots.map(({ y, height }) => y + height));
   const space = frame.height - bottom;
   return {
-    id: "theme-text",
+    id,
     kind: "text",
     value: text.value,
     font: text.font,
     color: text.color,
-    size: Math.max(frame.width * 0.04, Math.min(space * 0.35, frame.width * 0.07)),
+    size: Math.min(
+      Math.max(frame.width * 0.04, Math.min(space * 0.35, frame.width * 0.07)),
+      // A letter is a bit over half as wide as it is high.
+      (frame.width * 0.9) / (text.value.length * 0.55),
+    ),
     x: frame.width / 2,
     y: frame.height - space / 2,
     rotation: 0,
   };
 }
 
-/** A new draft as the theme wants it. */
-export function withTheme(doc: StripDoc, theme: ThemeManifest): StripDoc {
+/** On a strip without a theme. The app's own font, so the same on every device. */
+const PLAIN_TEXT = { font: '"Be Vietnam Pro", sans-serif', color: "black" };
+
+/** Whether there is an empty foot: below the slots, and no picture of the frame over it. */
+function hasFoot({ frame }: StripDoc): boolean {
+  const bottom = Math.max(...frame.slots.map(({ y, height }) => y + height));
+  return !frame.overlay && frame.height - bottom >= frame.width * 0.08;
+}
+
+/** A new draft without a theme: the name of the room and the day, where the frame leaves space. */
+export function withCaption(doc: StripDoc, roomName: string, day: string): StripDoc {
+  if (!hasFoot(doc)) return doc;
+  const value = [roomName, day].filter(Boolean).join(" · ");
+  return { ...doc, decor: [...doc.decor, footText(doc, { ...PLAIN_TEXT, value }, "caption")] };
+}
+
+/** A new draft as the theme wants it, with the name of the room next to the theme's words. */
+export function withTheme(doc: StripDoc, theme: ThemeManifest, roomName = ""): StripDoc {
   const { scenes } = theme;
+  const value = [theme.text.value, roomName].filter(Boolean).join(" · ");
   return {
     ...doc,
-    decor: [...doc.decor, themeText(doc, theme)],
+    decor: [...doc.decor, footText(doc, { ...theme.text, value }, "theme-text")],
     slots:
       doc.mode === "shared" && scenes.length > 0
         ? doc.slots.map((slot) => ({ ...slot, scene: scenes[slot.index % scenes.length]! }))

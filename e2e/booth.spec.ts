@@ -79,7 +79,7 @@ test("someone leaves during a session: no strip, back to the lobby", async ({ br
   await expectInLobby(host);
 });
 
-test("'Chụp tiếp': each person presses once and the next session starts by itself", async ({
+test("'Chụp lại': each person presses once and the next session starts by itself", async ({
   browser,
 }) => {
   test.setTimeout(180_000);

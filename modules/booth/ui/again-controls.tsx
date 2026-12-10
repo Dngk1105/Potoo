@@ -12,7 +12,7 @@ import {
 } from "../logic/again";
 
 /**
- * "Chụp tiếp": everyone presses once, then the host's machine asks the server for a new session with
+ * "Chụp lại": everyone presses once, then the host's machine asks the server for a new session with
  * the same frame and mode. The server still decides whether it starts.
  */
 export function AgainControls({ onLeave }: { onLeave: () => void }) {
@@ -82,7 +82,7 @@ export function AgainControls({ onLeave }: { onLeave: () => void }) {
   if (status === "connected" && devices.camera === "off")
     return (
       <Button type="button" size="lg" variant="secondary" onClick={() => toggleDevice("camera")}>
-        Bật cam để chụp tiếp
+        Bật cam để chụp lại
       </Button>
     );
   return (
@@ -99,7 +99,7 @@ export function AgainControls({ onLeave }: { onLeave: () => void }) {
           connection.setAgain(!pressed);
         }}
       >
-        {pressed ? "Bỏ chụp tiếp" : "Chụp tiếp"}
+        {pressed ? "Bỏ chụp lại" : "Chụp lại"}
       </Button>
       {waitMessage ? (
         <p className="text-sm text-muted-foreground" data-slot="again-waiting">

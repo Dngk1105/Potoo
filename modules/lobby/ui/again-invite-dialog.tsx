@@ -15,7 +15,7 @@ import { isReady, useRoom } from "@/modules/room";
 import { unlockSound } from "@/modules/theme";
 import { againInviteText, againRequesters } from "../logic/again-invite";
 
-/** Popup shown in the lobby when people in the booth pressed "Chụp tiếp". */
+/** Popup shown in the lobby when people in the booth pressed "Chụp lại". */
 export function AgainInviteDialog() {
   const { status, info, presence, devices, userId, connection, changeLook } = useRoom();
   const [dismissedKey, setDismissedKey] = React.useState<string | null>(null);

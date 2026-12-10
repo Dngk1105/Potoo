@@ -71,14 +71,19 @@ function NotReady({ member }: { member: RoomMember }) {
 
 /** Host: start the session, or see who is holding it up. */
 export function StartDialog({ draft }: { draft: Draft }) {
-  const { info, presence, online, connection } = useRoom();
+  const { info, presence, online, connection, userId: self, devices } = useRoom();
   const [open, setOpen] = React.useState(false);
   const [starting, setStarting] = React.useState(false);
-  const waitingFor = lobbyWaitingFor(info.members, online, presence, info.boothVersion);
+  // Pressing start is the host's own READY, as long as there is a camera to take the photo.
+  const hostCanShoot = devices.camera === "on";
+  const waitingFor = lobbyWaitingFor(info.members, online, presence, info.boothVersion).filter(
+    ({ userId }) => userId !== self || !hostCanShoot,
+  );
   const everyoneReady = waitingFor.length === 0;
 
   async function start() {
     void unlockSound();
+    connection.setReady(true);
     setStarting(true);
     const seen = {
       boothVersion: info.boothVersion,
@@ -98,6 +103,7 @@ export function StartDialog({ draft }: { draft: Draft }) {
       <Button
         type="button"
         size="lg"
+        variant={info.members.length > 1 ? "default" : "outline"}
         className="flex-1 px-3 sm:flex-none sm:px-8"
         data-slot="start-session"
         disabled={!draft.doc || starting || info.session !== null}

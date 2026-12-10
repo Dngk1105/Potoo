@@ -277,6 +277,13 @@ export async function drawStrip(
   );
   if (options.complete && !isComplete(plan.commands, source, loaded))
     throw new IncompleteStripError("A picture of the strip did not load");
+  // Fonts of the app load when first used, and a canvas does not wait for them.
+  const fonts = plan.commands.flatMap((command) => (command.kind === "text" ? [command] : []));
+  await Promise.all(
+    fonts.map(({ size, font, value }) =>
+      document.fonts?.load(`${size}px ${font}`, value).catch(() => []),
+    ),
+  );
   const pictureOf = (url: string | null) => loaded.get(url) ?? null;
 
   ctx.scale(ratio, ratio);
