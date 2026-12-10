@@ -43,6 +43,28 @@ function assetPaths(doc: unknown): string[] {
   return [...out];
 }
 
+function assetIdOf(path: string): string | null {
+  const parts = path.split("/");
+  if (parts.length !== 3 || parts[0] !== "assets") return null;
+  const base = parts[2].split(".")[0] ?? "";
+  return uuid.test(base) ? base.toLowerCase() : null;
+}
+
+function assetAccess(admin: Admin, userId: string) {
+  const cache = new Map<string, Promise<boolean>>();
+  return (path: string): Promise<boolean> => {
+    const assetId = assetIdOf(path);
+    if (!assetId) return Promise.resolve(false);
+    const hit = cache.get(assetId);
+    if (hit) return hit;
+    const pending = Promise.resolve(
+      admin.rpc("can_use_asset", { p_asset_id: assetId, p_user_id: userId }),
+    ).then(({ data, error }) => !error && data === true);
+    cache.set(assetId, pending);
+    return pending;
+  };
+}
+
 async function sign(
   admin: SupabaseClient,
   path: string,
@@ -76,6 +98,7 @@ async function loadRoom(admin: Admin, userId: string, roomId: string): Promise<L
       .select("user_id")
       .eq("room_id", roomId)
       .eq("user_id", userId)
+      .is("kicked_at", null)
       .maybeSingle(),
     sessionIds.length
       ? admin
@@ -183,6 +206,7 @@ export async function GET(request: NextRequest) {
     );
     if (!shots) return unavailable();
 
+    const canUseAsset = assetAccess(admin, user.id);
     const urlCache = new Map<string, Promise<string | undefined>>();
     const urlOf = (path: string, thumbSize: boolean) => {
       const key = `${thumbSize ? "t" : "f"}:${path}`;
@@ -217,6 +241,7 @@ export async function GET(request: NextRequest) {
             if (mask) maskUrls[id] = mask;
           }),
           ...assetPaths(row.canvas_json).map(async (path) => {
+            if (!(await canUseAsset(path))) return;
             const url = await urlOf(path, false);
             if (url) assetUrls[path] = url;
           }),
