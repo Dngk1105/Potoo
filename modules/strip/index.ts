@@ -1,5 +1,5 @@
 // Public API of modules/strip. Other modules import only from this file.
-export { isFrameValid, roundCount, validFrames } from "./logic/frame";
+export { isFrameValid, nearestValidFrame, roundCount, validFrames } from "./logic/frame";
 export {
   createDraft,
   fitDraft,

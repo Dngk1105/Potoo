@@ -2,6 +2,7 @@
 
 import * as React from "react";
 import { Button, cn, toast } from "@/core/ui";
+import { framesFor } from "../logic/frames";
 import { MODE_LABELS } from "./booth-intro";
 import { roomClient, useRoom } from "@/modules/room";
 import { isFrameValid, MAX_ROOM_MEMBERS, type StripMode } from "@/modules/strip";
@@ -53,21 +54,6 @@ function FrameCard({
       </span>
     </Button>
   );
-}
-
-/** The theme's frames first. Frames made for other themes are left out. */
-function framesFor(
-  frames: readonly Frame[],
-  theme: Theme | null,
-  themes: readonly Theme[],
-): Frame[] {
-  const own = theme?.manifest.frames ?? [];
-  const themed = new Set(themes.flatMap(({ manifest }) => manifest.frames));
-  const choices = frames.filter(({ canChoose }) => canChoose);
-  return [
-    ...choices.filter(({ id }) => own.includes(id)),
-    ...choices.filter(({ id }) => !themed.has(id)),
-  ];
 }
 
 type ThemeCardProps = { theme: Theme; selected: boolean; onSelect: () => void };

@@ -54,6 +54,13 @@ test("four people get ready, the host changes the frame, one leaves", async ({ b
     "Frame 8 slot không chia đều cho 3 người",
   );
   await expect(host.locator('[data-slot="start-session"]')).toBeDisabled();
+
+  // Only the host gets a button for a frame that fits three people.
+  await expect(binh!.locator('[data-slot="frame-mismatch"]')).toBeVisible();
+  await expect(binh!.locator('[data-slot="suggest-frame"]')).toHaveCount(0);
+  await host.locator('[data-slot="suggest-frame"]').click();
+  await expect(host.locator('[data-slot="frame-mismatch"]')).toHaveCount(0);
+  await expect(host.locator('[data-slot="draft-strip"] [data-slot="strip-slot"]')).toHaveCount(6);
   await expect(duy!.getByRole("heading", { name: "Bạn không còn trong room" })).toBeVisible();
 
   // Kick from the list of people.

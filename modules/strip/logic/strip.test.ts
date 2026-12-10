@@ -9,6 +9,7 @@ import {
   isPerPersonPlanValid,
   missingInRound,
   missingShots,
+  nearestValidFrame,
   roundCount,
   swapSlots,
   validFrames,
@@ -63,6 +64,14 @@ describe("frame validity in per-person mode", () => {
     const frames = [{ slotCount: 4 }, { slotCount: 6 }, { slotCount: 8 }];
     expect(validFrames(frames, 4, "per-person")).toEqual([{ slotCount: 4 }, { slotCount: 8 }]);
     expect(validFrames(frames, 3, "per-person")).toEqual([{ slotCount: 6 }]);
+  });
+
+  test("nearestValidFrame picks the closest fit, more slots on a tie, null when none", () => {
+    const frames = [{ slotCount: 2 }, { slotCount: 4 }, { slotCount: 6 }, { slotCount: 8 }];
+    expect(nearestValidFrame(frames, 6, 4, "per-person")).toEqual({ slotCount: 8 });
+    expect(nearestValidFrame(frames, 3, 3, "per-person")).toEqual({ slotCount: 6 });
+    expect(nearestValidFrame(frames, 6, 5, "per-person")).toBeNull();
+    expect(nearestValidFrame(frames, 6, 4, "shared")).toEqual({ slotCount: 6 });
   });
 });
 

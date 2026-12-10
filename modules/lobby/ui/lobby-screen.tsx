@@ -20,6 +20,7 @@ import { BoothIntro } from "./booth-intro";
 import { useDraft } from "../state/use-draft";
 import { BoothSetup } from "./booth-setup";
 import { DraftStrip } from "./draft-strip";
+import { FrameMismatch } from "./frame-mismatch";
 import { StageEditor } from "./stage-editor";
 import { PeopleDialog } from "./people-dialog";
 import { StartDialog } from "./start-dialog";
@@ -134,12 +135,7 @@ export function LobbyScreen() {
         <p className="text-sm text-muted-foreground">Host đang chọn frame. Chờ một chút nhé.</p>
       )}
 
-      {draft.frame && !draft.doc ? (
-        <p role="alert" data-slot="frame-mismatch" className="text-sm text-destructive">
-          Frame {draft.frame.manifest.slots.length} slot không chia đều cho {info.members.length}{" "}
-          người. {isHost ? "Đổi frame khác để chụp." : "Chờ host đổi frame."}
-        </p>
-      ) : null}
+      {draft.frame && !draft.doc ? <FrameMismatch frame={draft.frame} /> : null}
       {info.session ? (
         <p className="text-sm text-muted-foreground">
           Nhóm đang chụp. Chờ xong session này rồi READY nhé.
