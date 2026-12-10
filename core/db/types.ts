@@ -335,6 +335,7 @@ export type Database = {
       room_members: {
         Row: {
           created_at: string;
+          disconnected_at: string | null;
           display_name: string;
           kicked_at: string | null;
           room_id: string;
@@ -344,6 +345,7 @@ export type Database = {
         ComputedFields: never;
         Insert: {
           created_at?: string;
+          disconnected_at?: string | null;
           display_name?: string;
           kicked_at?: string | null;
           room_id: string;
@@ -352,6 +354,7 @@ export type Database = {
         };
         Update: {
           created_at?: string;
+          disconnected_at?: string | null;
           display_name?: string;
           kicked_at?: string | null;
           room_id?: string;

@@ -3,6 +3,7 @@ import type { LiveKitRole, LiveKitRoomService } from "./livekit-server";
 import { WORKER_IDENTITY_PREFIX } from "./worker-identity";
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
+const DEFAULT_GRACE_MS = 20_000;
 
 // Brings a LiveKit participant back in line with the DB, which is the source of truth.
 // Called from the LiveKit webhook; every step is idempotent so LiveKit retries are safe.
@@ -23,7 +24,7 @@ export async function reconcileJoined(
   if (room.error) throw room.error;
   const membership = await db
     .from("room_members")
-    .select("kicked_at")
+    .select("kicked_at,disconnected_at")
     .eq("room_id", input.roomId)
     .eq("user_id", input.userId)
     .maybeSingle();
@@ -38,11 +39,32 @@ export async function reconcileJoined(
     await liveKit.remove(input.roomId, input.userId);
     return { action: "removed" };
   }
+  if (membership.data.disconnected_at) {
+    const cleared = await db
+      .from("room_members")
+      .update({ disconnected_at: null })
+      .eq("room_id", input.roomId)
+      .eq("user_id", input.userId);
+    if (cleared.error) throw cleared.error;
+  }
   // A token issued before a host transfer carries the old role; reset it from the DB.
   const role: LiveKitRole = room.data.host_id === input.userId ? "host" : "member";
   if (input.attributeRole === role) return { action: "none" };
   await liveKit.setRole(input.roomId, input.userId, role);
   return { action: "role", role };
+}
+
+type MemberPresenceRow = { user_id: string; disconnected_at: string | null };
+
+async function activeMembers(db: SupabaseClient, roomId: string): Promise<MemberPresenceRow[]> {
+  const members = await db
+    .from("room_members")
+    .select("user_id,disconnected_at")
+    .eq("room_id", roomId)
+    .is("kicked_at", null)
+    .order("created_at", { ascending: true });
+  if (members.error) throw members.error;
+  return (members.data ?? []) as MemberPresenceRow[];
 }
 
 /** People who are in the room according to the DB but not connected to LiveKit. */
@@ -51,40 +73,70 @@ export async function absentMembers(
   liveKit: LiveKitRoomService,
   roomId: string,
 ): Promise<string[]> {
-  const members = await db
-    .from("room_members")
-    .select("user_id")
-    .eq("room_id", roomId)
-    .is("kicked_at", null)
-    .order("created_at", { ascending: true });
-  if (members.error) throw members.error;
+  const rows = await activeMembers(db, roomId);
   const present = new Set(await liveKit.identities(roomId));
-  return (members.data ?? []).map(({ user_id }) => user_id).filter((id) => !present.has(id));
+  const absent = rows.filter(({ user_id }) => !present.has(user_id));
+  const unmarked = absent.filter(({ disconnected_at }) => !disconnected_at).map((r) => r.user_id);
+  if (unmarked.length > 0) {
+    const stamped = await db
+      .from("room_members")
+      .update({ disconnected_at: new Date().toISOString() })
+      .eq("room_id", roomId)
+      .in("user_id", unmarked)
+      .is("disconnected_at", null);
+    if (stamped.error) throw stamped.error;
+  }
+  const returned = rows
+    .filter(({ user_id, disconnected_at }) => present.has(user_id) && Boolean(disconnected_at))
+    .map((r) => r.user_id);
+  if (returned.length > 0) {
+    const cleared = await db
+      .from("room_members")
+      .update({ disconnected_at: null })
+      .eq("room_id", roomId)
+      .in("user_id", returned);
+    if (cleared.error) throw cleared.error;
+  }
+  return absent.map(({ user_id }) => user_id);
 }
 
 /**
- * Takes out of the room everyone in `absentBefore` who is still not connected; call it after the
- * grace period. Their session is cancelled and, if the host is among them, the room gets a new one.
+ * Takes out of the room everyone in `absentBefore` who has stayed disconnected for the full grace
+ * period. Their session is cancelled and, if the host is among them, the room gets a new one.
  * Nobody connected at all is left to reconcileFinished: the room stays open for 5 minutes.
  */
 export async function dropAbsent(
   db: SupabaseClient,
   liveKit: LiveKitRoomService,
-  input: { roomId: string; absentBefore: readonly string[] },
+  input: { roomId: string; absentBefore: readonly string[]; graceMs?: number },
 ): Promise<ReconcileResult> {
   const { roomId } = input;
   const room = await db.from("rooms").select("host_id,status").eq("id", roomId).maybeSingle();
   if (room.error) throw room.error;
   if (!room.data || room.data.status === "ended") return { action: "none" };
-  if ((await liveKit.identities(roomId)).length === 0) return { action: "none" };
-  const stillAbsent = await absentMembers(db, liveKit, roomId);
-  const dropped = stillAbsent.filter((id) => input.absentBefore.includes(id));
+  const present = new Set(await liveKit.identities(roomId));
+  if (present.size === 0) return { action: "none" };
+  const cutoff = Date.now() - (input.graceMs ?? DEFAULT_GRACE_MS);
+  const rows = await activeMembers(db, roomId);
+  const dropped = rows
+    .filter(
+      ({ user_id, disconnected_at }) =>
+        !present.has(user_id) &&
+        input.absentBefore.includes(user_id) &&
+        Boolean(disconnected_at) &&
+        new Date(disconnected_at!).getTime() <= cutoff,
+    )
+    .map(({ user_id }) => user_id);
 
   let hostId: string | null = room.data.host_id;
   for (const userId of dropped) {
     const { data, error } = await db.rpc("k405_drop_member", { p_room_id: roomId, p_user: userId });
     if (error) throw error;
-    if (data?.code === "OK") hostId = data.hostId;
+    if (data?.code === "OK") {
+      hostId = data.hostId;
+      // Close the race where the user reconnected right before k405_drop_member ran.
+      await liveKit.remove(roomId, userId);
+    }
   }
   // Tells the clients too: they read the room again when a role changes.
   if (hostId && hostId !== room.data.host_id) await liveKit.setRole(roomId, hostId, "host");
