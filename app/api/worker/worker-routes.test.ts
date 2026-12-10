@@ -1,6 +1,11 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-const { rpc, lookup } = vi.hoisted(() => ({ rpc: vi.fn(), lookup: vi.fn() }));
+const { rpc, lookup, jobsOf, removeFromRoom } = vi.hoisted(() => ({
+  rpc: vi.fn(),
+  lookup: vi.fn(),
+  jobsOf: vi.fn(),
+  removeFromRoom: vi.fn(),
+}));
 vi.mock("server-only", () => ({}));
 vi.mock("@supabase/supabase-js", () => ({
   createClient: () => ({
@@ -8,7 +13,7 @@ vi.mock("@supabase/supabase-js", () => ({
     from: () => {
       const query = {
         select: () => query,
-        eq: () => query,
+        eq: (column: string, value: string) => (column === "machine_id" ? jobsOf(value) : query),
         is: () => query,
         limit: () => query,
         maybeSingle: lookup,
@@ -16,6 +21,12 @@ vi.mock("@supabase/supabase-js", () => ({
       return query;
     },
   }),
+}));
+vi.mock("livekit-server-sdk", async (original) => ({
+  ...(await original<typeof import("livekit-server-sdk")>()),
+  RoomServiceClient: class {
+    removeParticipant = removeFromRoom;
+  },
 }));
 import { POST as claim } from "./claim/route";
 import { POST as renew } from "./jobs/[id]/renew/route";
@@ -130,6 +141,25 @@ describe("worker job routes", () => {
     expect((await renew(post("/x", {}, null), params)).status).toBe(401);
     const bad = { params: Promise.resolve({ id: "not-a-uuid" }) };
     expect((await release(post("/x", { reason: "stop" }), bad)).status).toBe(400);
+  });
+
+  it("takes a machine with a revoked key out of the room and frees its job (G6)", async () => {
+    const roomId = "00000000-0000-4000-8000-000000000001";
+    lookup.mockResolvedValue({
+      data: { id: "machine-1", revoked_at: "2026-12-10T10:00:00Z" },
+      error: null,
+    });
+    jobsOf.mockResolvedValue({ data: [{ id: jobId, room_id: roomId }], error: null });
+    removeFromRoom.mockResolvedValue(undefined);
+    rpc.mockResolvedValue({ data: null, error: null });
+    expect((await renew(post("/x", {}), params)).status).toBe(401);
+    expect(jobsOf).toHaveBeenCalledWith("machine-1");
+    expect(removeFromRoom).toHaveBeenCalledWith(roomId, `worker:${jobId}`);
+    expect(rpc).toHaveBeenCalledWith("k408_worker_release", {
+      p_machine: "machine-1",
+      p_job: jobId,
+    });
+    expect(rpc).not.toHaveBeenCalledWith("k408_worker_renew", expect.anything());
   });
 
   it("release gives the job back and answers 204", async () => {

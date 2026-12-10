@@ -23,7 +23,8 @@ function switchToCpu() {
 function confidenceOf(ready: Segmenter, picture: HTMLCanvasElement) {
   const result = ready.segment(picture);
   try {
-    const mask = result.confidenceMasks?.[0];
+    // The last one is the person, whether or not the model also gives the background.
+    const mask = result.confidenceMasks?.at(-1);
     if (!mask) throw new Error("The segmenter returned no mask");
     return { values: mask.getAsFloat32Array().slice(), width: mask.width, height: mask.height };
   } finally {

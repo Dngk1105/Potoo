@@ -88,6 +88,36 @@ def test_run_room_disconnects_when_publish_fails(monkeypatch):
     assert disconnected == [True]
 
 
+def test_run_room_leaves_when_cancelled_while_connecting(monkeypatch):
+    from potoo_worker import session as sess
+
+    events = []
+
+    class FakeRoom:
+        def on(self, _ev):
+            return lambda fn: fn
+
+        async def connect(self, *_a, **_kw):
+            await asyncio.sleep(0.1)
+            events.append("connected")
+
+        async def disconnect(self):
+            events.append("disconnected")
+
+    monkeypatch.setattr(sess.rtc, "Room", FakeRoom)
+
+    async def scenario():
+        job = {"id": "j1", "userId": "u1", "livekitUrl": "ws://x", "token": "t"}
+        task = asyncio.create_task(sess.run_room(job, "m", 15, asyncio.Event()))
+        await asyncio.sleep(0.02)
+        task.cancel()
+        with pytest.raises(asyncio.CancelledError):
+            await task
+
+    asyncio.run(scenario())
+    assert events == ["connected", "disconnected"]
+
+
 def test_run_room_waits_for_executor_before_closing_segmenter(monkeypatch):
     from potoo_worker import session as sess
 

@@ -52,6 +52,15 @@ describe("patch room", () => {
       p_patch: { settings },
     });
   });
+  it("accepts a room id in capitals: the database answers in small letters (G33)", async () => {
+    const id = "ABCDEF00-0000-4000-8000-00000000000A";
+    rpc.mockResolvedValue({
+      data: { roomId: id.toLowerCase(), status: "open", frameId: null, settings: {} },
+      error: null,
+    });
+    const capitals = { params: Promise.resolve({ roomId: id }) };
+    expect((await PATCH(request({ locked: false }), capitals)).status).toBe(200);
+  });
   it("rejects settings nested beyond the maximum depth", async () => {
     let settings: Record<string, unknown> = {};
     for (let i = 0; i < 16; i++) settings = { child: settings };

@@ -54,7 +54,7 @@ export async function PATCH(
     if (data.code === "CONFLICT") return error(409, "CONFLICT", "Room state conflict");
     if (data.code === "INVALID_REQUEST") return error(400, "INVALID_REQUEST", "Invalid request");
     if (
-      data.roomId !== roomId ||
+      data.roomId !== roomId.toLowerCase() ||
       !["open", "locked"].includes(data.status) ||
       (data.frameId !== null && !uuid(data.frameId)) ||
       data.settings === null ||

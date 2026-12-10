@@ -47,6 +47,9 @@ Mọi lời gọi có `Authorization: Bearer <khoá của máy>`. Mỗi máy m�
 
 - WebRTC không truyền được nền trong suốt, nên mặt nạ gửi kèm trong cùng khung hình.
 - Worker không giữ khoá LiveKit. Webhook đuổi `worker:{jobId}` khi việc không có thật, sai room hoặc hết hạn.
+- Máy xem chỉ nhận hình `processed:{userId}` từ worker mà token ghi đúng `userId` đó, nên worker không giả hình người khác được.
+- **Giới hạn:** token của worker xem được mọi người trong room, kể cả người không bật tính năng. Code worker chỉ lấy video của
+  `{userId}`, nhưng server không chặn. Vì vậy chỉ cấp khoá cho máy của nhóm.
 - Worker không tính là người: không hiện trong lưới, không giữ room mở. Room hết người thì mọi việc của room bị xoá.
 
 ## 4. Vận hành
@@ -55,7 +58,7 @@ Mọi lời gọi có `Authorization: Bearer <khoá của máy>`. Mỗi máy m�
 |---|---|
 | Bật tính năng | `NEXT_PUBLIC_WORKER_ENABLED=1` |
 | Tạo khoá cho máy | `node scripts/create-worker-key.mjs <tên máy>`. Khoá hiện một lần |
-| Thu khoá | Đặt `worker_machines.revoked_at` |
+| Thu khoá | Đặt `worker_machines.revoked_at`. Lần gọi kế tiếp của máy đó nhận 401; server đuổi nó khỏi room và trả việc |
 | Chạy worker | Docker image trong `services/effect-worker/`, biến `POTOO_URL`, `WORKER_KEY`; `WORKER_CAPACITY`, `WORKER_FPS` không bắt buộc |
 | Xem cụm | Trang `/cluster`: máy đang bật, số việc, việc đang chờ máy |
 

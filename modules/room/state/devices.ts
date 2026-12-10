@@ -66,6 +66,9 @@ export function createDevices({
   /** Grows on every start and stop: a stream that opens for an older one is closed at once. */
   const attempts: Record<Device, number> = { camera: 0, mic: 0 };
 
+  /** The old camera is let go, the new one not open yet. */
+  let switching = false;
+
   function set(device: Device, status: DeviceStatus, error = state.error) {
     state = { ...state, status: { ...state.status, [device]: status }, error };
     onState(state);
@@ -82,7 +85,8 @@ export function createDevices({
     delete streams[device];
     if (state.status[device] !== "off") set(device, "off");
     // Told before the tracks stop, while they can still be taken off the call.
-    if (stream) onStream(device, null);
+    if (stream || (device === "camera" && switching)) onStream(device, null);
+    if (device === "camera") switching = false;
     for (const track of stream?.getTracks() ?? []) track.stop();
   }
 
@@ -136,6 +140,7 @@ export function createDevices({
       const next: Facing = state.facing === "user" ? "environment" : "user";
       const attempt = ++attempts.camera;
       delete streams.camera;
+      switching = true;
       set("camera", "starting");
       for (const track of before.getTracks()) track.stop();
       const switched = await open(next, true);
@@ -148,6 +153,7 @@ export function createDevices({
         for (const track of opened?.stream.getTracks() ?? []) track.stop();
         return false;
       }
+      switching = false;
       if (!opened) {
         onStream("camera", null);
         set("camera", "off");

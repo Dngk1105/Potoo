@@ -12,6 +12,7 @@ import {
   toast,
 } from "@/core/ui";
 import { roomClient, useParticipantLabel, useRoom, type RoomMember } from "@/modules/room";
+import { unlockSound } from "@/modules/theme";
 import { lobbyWaitingFor } from "../logic/again-invite";
 import type { Draft } from "../state/use-draft";
 
@@ -53,6 +54,7 @@ export function StartDialog({ draft }: { draft: Draft }) {
   const everyoneReady = waitingFor.length === 0;
 
   async function start() {
+    void unlockSound();
     setStarting(true);
     const seen = {
       boothVersion: info.boothVersion,

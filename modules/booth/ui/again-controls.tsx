@@ -3,6 +3,7 @@
 import * as React from "react";
 import { Button, toast } from "@/core/ui";
 import { roomClient, useRoom, wantsAgain } from "@/modules/room";
+import { unlockSound } from "@/modules/theme";
 import {
   againStatusMessage,
   canShootAgain,
@@ -86,7 +87,10 @@ export function AgainControls({ onLeave }: { onLeave: () => void }) {
         aria-pressed={pressed}
         disabled={status !== "connected" || devices.camera !== "on"}
         data-slot="shoot-again"
-        onClick={() => connection.setAgain(!pressed)}
+        onClick={() => {
+          void unlockSound();
+          connection.setAgain(!pressed);
+        }}
       >
         {pressed ? "Bỏ chụp tiếp" : "Chụp tiếp"}
       </Button>

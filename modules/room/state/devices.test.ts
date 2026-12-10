@@ -87,3 +87,13 @@ test("does not reopen old camera when stopped during a failing switch (G29)", as
   // Only 2 calls: initial start + attempted switch; never a 3rd call to reopen the old camera.
   expect(getStream).toHaveBeenCalledTimes(2);
 });
+
+test("turning the camera off during a switch still tells the call (G9)", async () => {
+  const { devices, onStream } = setup(true);
+  await devices.start("camera");
+  const switching = devices.switchCamera();
+  devices.stop("camera");
+  expect(await switching).toBe(false);
+  expect(devices.stream("camera")).toBeUndefined();
+  expect(onStream).toHaveBeenLastCalledWith("camera", null);
+});

@@ -81,4 +81,17 @@ describe("sound unlock fallback (G25)", () => {
     await Promise.resolve();
     expect(mod.isSoundBlocked()).toBe(false);
   });
+
+  test("comes back after an iPhone interrupted it, such as for a phone call", async () => {
+    const fake = fakeAudioContext("interrupted" as AudioContextState, "running");
+    vi.stubGlobal(
+      "AudioContext",
+      vi.fn(function AudioContextMock() {
+        return fake.ctx;
+      }),
+    );
+    const mod = await import("./sound");
+    expect(await mod.unlockSound()).toBe(true);
+    expect(fake.ctx.resume).toHaveBeenCalled();
+  });
 });

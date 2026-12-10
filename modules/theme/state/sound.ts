@@ -32,11 +32,12 @@ export function subscribeSoundBlocked(listener: () => void): () => void {
   return () => listeners.delete(listener);
 }
 
-/** Called from a user tap when the browser blocked autoplay sound. */
+/** Call it from a tap: Safari only lets sound start there. Tapping READY covers the countdown. */
 export async function unlockSound(): Promise<boolean> {
   try {
     const ctx = ensureContext();
-    if (ctx.state === "suspended") await ctx.resume();
+    // Not only "suspended": an iPhone says "interrupted" after a call or a locked screen.
+    if (ctx.state !== "running") await ctx.resume();
     const running = ctx.state === "running";
     setBlocked(!running);
     return running;
@@ -50,13 +51,13 @@ export async function unlockSound(): Promise<boolean> {
 export function playSound(sound: ThemeSound, cue: "tick" | "shot") {
   try {
     const ctx = ensureContext();
-    if (ctx.state === "suspended") {
+    if (ctx.state !== "running") {
       setBlocked(true);
       void ctx.resume().then(
         () => setBlocked(ctx.state !== "running"),
         () => setBlocked(true),
       );
-    } else if (ctx.state === "running") {
+    } else {
       setBlocked(false);
     }
     const oscillator = ctx.createOscillator();

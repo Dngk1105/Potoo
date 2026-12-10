@@ -12,6 +12,7 @@ import {
 } from "@/core/ui";
 import { findFace, NO_LOOK } from "@/modules/effects";
 import { isReady, useRoom } from "@/modules/room";
+import { unlockSound } from "@/modules/theme";
 import { againInviteText, againRequesters } from "../logic/again-invite";
 
 /** Popup shown in the lobby when people in the booth pressed "Chụp tiếp". */
@@ -56,6 +57,7 @@ export function AgainInviteDialog() {
             data-slot="again-invite-ready"
             disabled={status !== "connected" || devices.camera !== "on" || !info.frameId}
             onClick={() => {
+              void unlockSound();
               connection.setReady(true);
               void measureFace();
             }}

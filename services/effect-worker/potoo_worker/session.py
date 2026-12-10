@@ -16,7 +16,7 @@ async def run_room(job: dict, model_path: str, fps: int, stop: asyncio.Event, st
     room = rtc.Room()
     latest: dict = {"frame": None, "event": asyncio.Event()}
     tasks: list[asyncio.Task] = []
-    connected = False
+    connecting: asyncio.Future | None = None
     seg: Segmenter | None = None
     pending: asyncio.Future | None = None
 
@@ -45,8 +45,10 @@ async def run_room(job: dict, model_path: str, fps: int, stop: asyncio.Event, st
         stop.set()
 
     try:
-        await room.connect(job["livekitUrl"], job["token"], rtc.RoomOptions(auto_subscribe=False))
-        connected = True
+        connecting = asyncio.ensure_future(
+            room.connect(job["livekitUrl"], job["token"], rtc.RoomOptions(auto_subscribe=False))
+        )
+        await asyncio.shield(connecting)
         for p in room.remote_participants.values():
             for pub in p.track_publications.values():
                 maybe_subscribe(pub, p)
@@ -97,5 +99,8 @@ async def run_room(job: dict, model_path: str, fps: int, stop: asyncio.Event, st
             await asyncio.gather(pending, return_exceptions=True)
         if seg is not None:
             seg.close()
-        if connected:
-            await room.disconnect()
+        if connecting is not None:
+            # Cancelled while connecting: let it finish, or the half-open connection stays in the room (G26).
+            [result] = await asyncio.gather(connecting, return_exceptions=True)
+            if not isinstance(result, BaseException):
+                await room.disconnect()

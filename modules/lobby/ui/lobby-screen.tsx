@@ -23,7 +23,7 @@ import {
   RoomBar,
   useRoom,
 } from "@/modules/room";
-import { useTheme } from "@/modules/theme";
+import { unlockSound, useTheme } from "@/modules/theme";
 import { BoothIntro } from "./booth-intro";
 import { AgainInviteDialog } from "./again-invite-dialog";
 import { useDraft } from "../state/use-draft";
@@ -67,6 +67,7 @@ function ReadyButton() {
       )}
       data-slot="ready-toggle"
       onClick={() => {
+        void unlockSound();
         connection.setReady(!ready);
         if (!ready) void measureFace();
       }}
