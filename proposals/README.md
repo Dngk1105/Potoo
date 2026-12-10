@@ -76,7 +76,7 @@ Co-Authored-By hay "Generated with Claude Code".
 | Mỗi máy chụp lại lưới video call | Ảnh mờ, mỗi người ra một strip khác |
 | Chụp dư rồi chọn, thay shot, chụp lại vì ảnh xấu | Nhóm đã bỏ |
 | Chỉnh chung, khách không cần đăng nhập, đăng ký email | Nhóm hoặc Dũng đã bỏ |
-| Duyệt từng người vào room theo mặc định | Thành mục settings, mặc định tắt |
+| Bắt buộc duyệt từng người vào room | Thành mục settings, mặc định bật (đổi ở vòng 15 của `grill-log.md`) |
 | Host rời là room đóng ngay không hỏi | Phải có popup cho giao host hoặc đóng |
 | Luồng từng bước Lobby, Frame, Chụp, Kết quả | Một lobby duy nhất |
 | Studio dạng khung nổi đè lên lobby | Lobby, studio, gallery là trang con của room |

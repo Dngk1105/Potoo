@@ -48,7 +48,7 @@ File này chỉ nói luồng sử dụng, chưa nói UI hiển thị gì.
 Thứ tự của host: tạo room, prejoin, chọn theme, frame, mode, rồi vào lobby. Thứ tự của member: đăng nhập, prejoin, xem
 giới thiệu chủ đề của booth, rồi vào lobby. Host đổi theme hoặc frame thì mọi người thấy lại phần giới thiệu này và phải READY lại.
 
-Settings có mục "Duyệt người vào", mặc định tắt: có PIN hoặc link là vào thẳng.
+Settings có mục "Duyệt người vào", mặc định bật. Tắt đi thì có PIN hoặc link là vào thẳng.
 
 **Kick và block:** người bị kick vẫn vào lại room được. Người bị block thì không.
 

@@ -69,6 +69,20 @@ Ghi từng vòng hỏi. Chốt xong thì chuyển vào `ux-flow.md` hoặc `arch
 | 14 | Không làm server lưu trữ trên máy dev. Gần demo đo lại, cần thì nâng gói Supabase một tháng. Gallery chỉ tải ảnh thu nhỏ |
 | 14 | Kế hoạch chính thức ở `plan.md`, chờ Dũng duyệt |
 
+## Vòng 15: luồng core hay luồng của Quân (2026-12-10 chiều)
+
+Dũng chốt sau khi so với nhánh của Quân. Mới nhất, **thắng mọi file khác kể cả `user-words.md`**.
+
+| # | Chốt | So với điều cũ |
+|---|---|---|
+| 1 | Hai mode. Mode mỗi người một slot có thêm "Cách chụp": cùng lúc, hoặc lần lượt từng người. Host chọn trước khi vào booth, mặc định cùng lúc | Mới, lấy của Quân |
+| 2 | Chia đều slot, host chỉ đổi chỗ | Giữ |
+| 3 | Không khoá số người. Frame lệch thì có nút gợi ý frame hợp | Giữ, thêm nút |
+| 4 | Chụp xong chọn "Chụp tiếp" (giữ frame, mỗi người bấm một lần) hoặc "Về lobby" | Mới |
+| 5 | Duyệt người vào vẫn là mục settings, mặc định **bật** | Đổi, trước là tắt |
+| 6 | Lấy của Quân: đổi cam trước/sau, lobby 3 cột (điện thoại vẫn một cột). Bỏ thanh bước và cam trong strip | Mới |
+| 7 | Dũng tự push, rồi Quân chuyển sang làm UI trên core. Lobby 3 cột để Quân làm | Mới |
+
 ## Claude tự chọn, Dũng thấy sai thì sửa
 
 | Chuyện | Chọn |
