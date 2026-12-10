@@ -29,11 +29,13 @@ function play(element: HTMLMediaElement) {
 }
 
 /** Not shown; the picture is only read from it. Kept in-viewport with tiny opacity so Safari decodes it. */
-function createProcessedVideo(): HTMLVideoElement {
+function createProcessedVideo(identity: string): HTMLVideoElement {
   const video = createVideo();
   video.style.cssText =
     "position:fixed;left:0;top:0;width:2px;height:2px;opacity:0.01;pointer-events:none";
   video.setAttribute("aria-hidden", "true");
+  video.setAttribute("data-slot", "worker-video");
+  video.setAttribute("data-user-id", identity);
   document.body.appendChild(video);
   return video;
 }
@@ -60,7 +62,7 @@ export function createMediaElements(): MediaElements {
   function syncKind<E extends HTMLMediaElement>(
     attached: Map<string, Attached<E>>,
     tracks: readonly RemoteMediaTrack[],
-    create: () => E,
+    create: (identity: string) => E,
     onRemove: (identity: string) => void,
   ) {
     const wanted = new Map(tracks.map((track) => [track.participantIdentity, track]));
@@ -76,7 +78,7 @@ export function createMediaElements(): MediaElements {
       const current = attached.get(identity);
       if (current?.tracks.trackId === track.trackId) continue;
       // A new track of the same person goes into the same element, so its place on screen holds.
-      const element = current?.element ?? create();
+      const element = current?.element ?? create(identity);
       track.attach(element);
       attached.set(identity, { element, tracks: track });
       play(element);
