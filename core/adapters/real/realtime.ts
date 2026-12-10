@@ -7,14 +7,16 @@ import {
   type Participant,
   type RemoteTrackPublication,
 } from "livekit-client";
-import type {
-  RemoteMediaTrack,
-  RoomBus,
-  RoomEvent,
-  RoomEventPayloads,
-  RoomEventSender,
-  RoomParticipant,
-  RoomPort,
+import {
+  isWorkerIdentity,
+  processedTrackOwner,
+  type RemoteMediaTrack,
+  type RoomBus,
+  type RoomEvent,
+  type RoomEventPayloads,
+  type RoomEventSender,
+  type RoomParticipant,
+  type RoomPort,
 } from "@/core/contracts";
 import {
   decodeRoomPacket,
@@ -82,11 +84,22 @@ function capCallQuality(publication: RemoteTrackPublication | undefined) {
   if (publication?.kind === "video") publication.setVideoQuality(VideoQuality.MEDIUM);
 }
 
-/** Subscribed, live and unmuted tracks of one kind, from everyone else in the room. */
-function liveRemoteTracks(connection: Room | undefined, kind: TrackKindName): RemoteMediaTrack[] {
+/**
+ * Subscribed, live and unmuted tracks of one kind. `people` is everyone else in the room, workers
+ * left out; `workers` is only the processed pictures, each credited to the person it shows.
+ */
+function liveRemoteTracks(
+  connection: Room | undefined,
+  kind: TrackKindName,
+  from: "people" | "workers" = "people",
+): RemoteMediaTrack[] {
   if (!connection) return [];
+  const wantWorkers = from === "workers";
   return [...connection.remoteParticipants.values()].flatMap((participant) =>
     [...participant.trackPublications.values()].flatMap((publication) => {
+      if (isWorkerIdentity(participant.identity) !== wantWorkers) return [];
+      const owner = wantWorkers ? processedTrackOwner(publication.trackName) : undefined;
+      if (wantWorkers && !owner) return [];
       const remoteTrack = publication.track;
       const mediaTrack = remoteTrack?.mediaStreamTrack;
       if (
@@ -97,7 +110,7 @@ function liveRemoteTracks(connection: Room | undefined, kind: TrackKindName): Re
       )
         return [];
       return {
-        participantIdentity: participant.identity,
+        participantIdentity: owner ?? participant.identity,
         trackId: publication.trackSid,
         track: mediaTrack,
         attach: (element: HTMLMediaElement) => {
@@ -662,6 +675,9 @@ export function createRealRealtime({
     },
     remoteAudioTracks() {
       return liveRemoteTracks(active, "audio");
+    },
+    processedTracks() {
+      return liveRemoteTracks(active, "video", "workers");
     },
     onRemoteTracksChanged(listener) {
       trackChanges.add(listener);

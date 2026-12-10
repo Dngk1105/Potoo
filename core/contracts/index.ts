@@ -70,6 +70,19 @@ export type RemoteMediaTrack = {
   detach(element: HTMLMediaElement): void;
 };
 
+/** Worker machines join a room as `worker:{jobId}`. They are never people: do not count or list them. */
+export const WORKER_IDENTITY_PREFIX = "worker:";
+export const isWorkerIdentity = (identity: string) => identity.startsWith(WORKER_IDENTITY_PREFIX);
+
+/** A worker publishes the processed picture of one person as a track named `processed:{userId}`. */
+const PROCESSED_TRACK_PREFIX = "processed:";
+
+/** The person a processed track belongs to, or undefined when the name is not a processed track. */
+export function processedTrackOwner(trackName: string): string | undefined {
+  if (!trackName.startsWith(PROCESSED_TRACK_PREFIX)) return undefined;
+  return trackName.slice(PROCESSED_TRACK_PREFIX.length).toLowerCase() || undefined;
+}
+
 export interface RoomPort {
   /** The real adapter obtains connection credentials for this room from the server. */
   join(input: RoomJoinInput): Promise<void>;
@@ -86,6 +99,11 @@ export interface RoomPort {
   onRemoteTracksChanged(listener: () => void): Unsubscribe;
   /** Like remoteTracks(), for microphones. Changes are reported by onRemoteTracksChanged too. */
   remoteAudioTracks(): readonly RemoteMediaTrack[];
+  /**
+   * Pictures processed by worker machines, one per person: `participantIdentity` is the person, not
+   * the worker. 640x720: the picture on top, a black-and-white mask below. Absent when unsupported.
+   */
+  processedTracks?(): readonly RemoteMediaTrack[];
   /** The caller retains ownership of the track and stops it when finished. */
   publishTrack(track: MediaStreamTrack): Promise<void>;
 }

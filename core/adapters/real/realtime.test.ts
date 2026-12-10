@@ -174,6 +174,43 @@ describe("real realtime", () => {
     unsubscribe();
   });
 
+  it("keeps worker machines out of people's tracks and lists processed pictures by person", async () => {
+    const { room } = createRealRealtime({
+      getCredentials: async () => ({ url: "url", token: "token" }),
+    });
+    await room.join({ roomId: "one" });
+    const connection = sdk.rooms[0];
+    const track = { kind: "video", readyState: "live" } as MediaStreamTrack;
+    const publication = (trackSid: string, trackName: string): [string, object] => [
+      trackSid,
+      {
+        trackSid,
+        trackName,
+        kind: "video",
+        isMuted: false,
+        track: { mediaStreamTrack: track, attach: vi.fn(), detach: vi.fn() },
+      },
+    ];
+    connection.remoteParticipants.set("peer", {
+      identity: "peer",
+      attributes: { role: "member" },
+      trackPublications: new Map([publication("cam", "camera")]),
+    });
+    connection.remoteParticipants.set("worker", {
+      identity: "worker:job-1",
+      attributes: { role: "worker" },
+      trackPublications: new Map([
+        publication("p1", "processed:Peer"),
+        publication("other", "something-else"),
+      ]),
+    });
+    expect(room.remoteTracks().map((item) => item.trackId)).toEqual(["cam"]);
+    expect(room.processedTracks?.()).toMatchObject([
+      { participantIdentity: "peer", trackId: "p1" },
+    ]);
+    expect(room.participants().map((p) => p.identity)).not.toContain("worker:job-1");
+  });
+
   it("filters remoteTracks to live unmuted video tracks and notifies on all track lifecycle events", async () => {
     const { room } = createRealRealtime({
       getCredentials: async () => ({ url: "url", token: "token" }),
