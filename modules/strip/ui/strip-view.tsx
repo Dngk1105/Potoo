@@ -144,7 +144,7 @@ export function StripView({
               radius={undefined}
               fillOpacity={tone ? 1 : 0}
               strokeWidth={size / 3}
-              className={cn(tone?.box, selectedSlot === slot.index && "stroke-foreground")}
+              className={cn(tone?.box, selectedSlot === slot.index && "stroke-person-1")}
             />
             {label ? (
               <>

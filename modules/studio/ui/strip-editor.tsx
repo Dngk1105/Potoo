@@ -30,7 +30,7 @@ export type StripEditorProps = {
   photoTab?: StudioTab;
   /** More tools. */
   tabs?: readonly StudioTab[];
-} & Pick<StripViewProps, "shotUrls" | "maskUrls" | "assetUrl" | "slotLabel">;
+} & Pick<StripViewProps, "shotUrls" | "maskUrls" | "assetUrl" | "slotLabel" | "slotTone">;
 
 const DECOR_TAB = "decor";
 
@@ -56,15 +56,25 @@ function usePickedSlot(editor: Editor, onPick: () => void) {
   };
 }
 
-type SwapHintProps = { slot: ReturnType<typeof usePickedSlot>; canSwap: boolean };
+type SwapHintProps = {
+  slot: ReturnType<typeof usePickedSlot>;
+  canSwap: boolean;
+  /** Not before the photos are taken. */
+  hasPhotos: boolean;
+};
 
-function SwapHint({ slot, canSwap }: SwapHintProps) {
+function SwapHint({ slot, canSwap, hasPhotos }: SwapHintProps) {
+  if (slot.picked === null && !hasPhotos && !canSwap) return null;
   if (slot.picked === null)
-    return <p className="text-sm text-muted-foreground">Bấm vào một ảnh để chỉnh.</p>;
+    return (
+      <p className="text-sm text-muted-foreground">
+        {hasPhotos ? "Bấm vào một ảnh để chỉnh." : "Bấm vào một slot để đổi chỗ."}
+      </p>
+    );
   if (slot.swapping)
     return (
       <p role="status" className="text-sm font-medium">
-        Bấm ảnh muốn đổi chỗ.
+        {hasPhotos ? "Bấm ảnh muốn đổi chỗ." : "Bấm slot muốn đổi chỗ."}
       </p>
     );
   if (!canSwap) return null;
@@ -77,7 +87,7 @@ function SwapHint({ slot, canSwap }: SwapHintProps) {
       onClick={slot.startSwap}
     >
       <ArrowLeftRight aria-hidden="true" />
-      Đổi chỗ với ảnh khác
+      {hasPhotos ? "Đổi chỗ với ảnh khác" : "Đổi chỗ với slot khác"}
     </Button>
   );
 }
@@ -155,7 +165,11 @@ export function StripEditor({
             className="h-[38dvh] w-auto max-w-full lg:h-[66dvh]"
           />
           <figcaption className="flex min-h-11 items-center sm:min-h-9">
-            <SwapHint slot={slot} canSwap={doc.mode !== "shared" && doc.slots.length > 1} />
+            <SwapHint
+              hasPhotos={photoTab !== undefined}
+              slot={slot}
+              canSwap={doc.mode !== "shared" && doc.slots.length > 1}
+            />
           </figcaption>
         </figure>
         <Tabs value={tab} onValueChange={setTab} className="min-w-0">

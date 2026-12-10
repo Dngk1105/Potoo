@@ -10,7 +10,7 @@ export type DraftStudioProps = {
   /** True when saved. */
   save: (doc: StripDoc) => Promise<boolean>;
   actions: React.ReactNode;
-} & Pick<StripViewProps, "slotLabel" | "assetUrl">;
+} & Pick<StripViewProps, "slotLabel" | "slotTone" | "assetUrl">;
 
 /** Decorate the strip that is about to be taken. */
 export function DraftStudio({ doc, save, ...view }: DraftStudioProps) {

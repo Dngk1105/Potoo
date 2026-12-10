@@ -11,6 +11,10 @@ import {
   waitingForAgain,
 } from "../logic/again";
 
+/** For those who have not pressed yet. */
+const askedMessage = (names: readonly string[]) =>
+  names.length > 0 ? `${names.join(", ")} muốn chụp lại. Bấm nếu bạn cũng vậy.` : null;
+
 /**
  * "Chụp lại": everyone presses once, then the host's machine asks the server for a new session with
  * the same frame and mode. The server still decides whether it starts.
@@ -20,6 +24,9 @@ export function AgainControls({ onLeave }: { onLeave: () => void }) {
     useRoom();
   const waiting = waitingForAgain(info.members, online, presence, info.boothVersion);
   const pressed = wantsAgain(presence[userId], info.boothVersion);
+  const asking = info.members.filter(
+    (member) => member.userId !== userId && wantsAgain(presence[member.userId], info.boothVersion),
+  );
   const allowed = canShootAgain(info.finishedSessions, info.settings.maxSessions);
   const everyone = waiting.length === 0 && info.session === null;
   const memberIds = info.members.map((member) => member.userId);
@@ -78,7 +85,7 @@ export function AgainControls({ onLeave }: { onLeave: () => void }) {
     return <p className="text-sm text-muted-foreground">Room đã chụp đủ số session cho phép.</p>;
   const waitMessage = pressed
     ? againStatusMessage({ hostId: info.hostId, presence, waiting })
-    : null;
+    : askedMessage(asking.map(({ name }) => name));
   if (status === "connected" && devices.camera === "off")
     return (
       <Button type="button" size="lg" variant="secondary" onClick={() => toggleDevice("camera")}>
@@ -100,6 +107,9 @@ export function AgainControls({ onLeave }: { onLeave: () => void }) {
         }}
       >
         {pressed ? "Bỏ chụp lại" : "Chụp lại"}
+        {asking.length > 0 || pressed
+          ? ` (${info.members.length - waiting.length}/${info.members.length})`
+          : ""}
       </Button>
       {waitMessage ? (
         <p className="text-sm text-muted-foreground" data-slot="again-waiting">

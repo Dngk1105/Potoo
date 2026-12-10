@@ -74,7 +74,7 @@ function SelectedTools({ editor, item }: { editor: StripEditor; item: StripDecor
   const turn = (degrees: number) =>
     editor.edit({ type: "update-decor", id, change: { rotation: item.rotation + degrees } });
   return (
-    <div data-slot="studio-selected" className="flex flex-col gap-3 border-t border-border pt-4">
+    <div data-slot="studio-selected" className="flex flex-col gap-3 border-b border-border pb-4">
       {item.kind === "text" ? <TextTools editor={editor} item={item} /> : null}
       <div className="flex flex-wrap gap-2">
         <Button type="button" variant="outline" aria-label="Nhỏ hơn" onClick={() => resize(0.85)}>
@@ -118,6 +118,7 @@ export function DecorTools({ editor, selected, onSelect }: DecorToolsProps) {
   }
   return (
     <div className="flex flex-col gap-4">
+      {selected ? <SelectedTools key={selected.id} editor={editor} item={selected} /> : null}
       <p className="text-sm text-muted-foreground">Bấm để thêm, kéo trên strip để dời chỗ.</p>
       <div className="flex flex-wrap gap-2">
         <Button
@@ -141,7 +142,6 @@ export function DecorTools({ editor, selected, onSelect }: DecorToolsProps) {
           </Button>
         ))}
       </div>
-      {selected ? <SelectedTools editor={editor} item={selected} /> : null}
     </div>
   );
 }

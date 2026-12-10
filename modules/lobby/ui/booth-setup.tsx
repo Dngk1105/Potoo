@@ -144,6 +144,8 @@ type FrameGridProps = {
 };
 
 function FrameGrid({ frames, mode, frameId, onSelect, onDelete }: FrameGridProps) {
+  /** The frame whose deletion takes one more tap. */
+  const [asking, setAsking] = React.useState<string | null>(null);
   return (
     <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6">
       {frames.map((frame) => (
@@ -160,9 +162,9 @@ function FrameGrid({ frames, mode, frameId, onSelect, onDelete }: FrameGridProps
               size="sm"
               variant="ghost"
               aria-label={`Xoá frame ${frame.name}`}
-              onClick={() => onDelete(frame.id)}
+              onClick={() => (asking === frame.id ? onDelete(frame.id) : setAsking(frame.id))}
             >
-              Xoá
+              {asking === frame.id ? "Bấm lần nữa để xoá" : "Xoá"}
             </Button>
           )}
         </div>

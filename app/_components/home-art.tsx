@@ -64,12 +64,24 @@ export function HomeArt({ className }: { className?: string }) {
           fill="none"
           strokeWidth="5"
           strokeDasharray="13 11"
-          className="stroke-primary"
+          className="stroke-person-1"
         />
-        <text x="75" y="62" textAnchor="middle" fontSize="26" className="fill-primary font-display">
+        <text
+          x="75"
+          y="62"
+          textAnchor="middle"
+          fontSize="26"
+          className="fill-person-1 font-display"
+        >
           Còn bạn
         </text>
-        <text x="75" y="94" textAnchor="middle" fontSize="26" className="fill-primary font-display">
+        <text
+          x="75"
+          y="94"
+          textAnchor="middle"
+          fontSize="26"
+          className="fill-person-1 font-display"
+        >
           nữa thôi
         </text>
       </g>

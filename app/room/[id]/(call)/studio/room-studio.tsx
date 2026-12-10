@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { Button, EmptyState } from "@/core/ui";
-import { draftSlotLabel, useDraft } from "@/modules/lobby";
+import { draftSlotLabel, draftSlotTone, useDraft } from "@/modules/lobby";
 import { RoomHeader, useRoom } from "@/modules/room";
 import { DraftStudio, SavedStripStudio } from "@/modules/studio";
 
@@ -37,6 +37,7 @@ function RoomDraft() {
       save={draft.put}
       assetUrl={draft.assetUrl}
       slotLabel={draftSlotLabel(info.members)}
+      slotTone={draftSlotTone(info.members)}
       actions={back}
     />
   );

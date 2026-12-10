@@ -2,7 +2,7 @@
 
 import * as React from "react";
 import Image from "next/image";
-import { Download, Pencil, Send, Trash2 } from "lucide-react";
+import { Download, Pencil, Save, Send, Trash2 } from "lucide-react";
 import {
   Button,
   Dialog,
@@ -152,13 +152,24 @@ function DeleteStrip({ strip, onDeleted }: { strip: ListedStrip; onDeleted: () =
 export type StripDialogProps = {
   strip: ListedStrip;
   roomId?: string;
+  /** Null when it is saved already. */
+  onSave: (() => void) | null;
+  busy: boolean;
   onEdit: () => void;
   onClose: () => void;
   onDeleted: () => void;
 };
 
 /** One strip, large: to look at, send, edit or delete. */
-export function StripDialog({ strip, roomId, onEdit, onClose, onDeleted }: StripDialogProps) {
+export function StripDialog({
+  strip,
+  roomId,
+  onSave,
+  busy,
+  onEdit,
+  onClose,
+  onDeleted,
+}: StripDialogProps) {
   const { state, retry } = usePicture(strip, roomId);
   const canShare = canSharePictures();
 
@@ -189,7 +200,13 @@ export function StripDialog({ strip, roomId, onEdit, onClose, onDeleted }: Strip
             {canShare ? <Send aria-hidden="true" /> : <Download aria-hidden="true" />}
             {canShare ? "Gửi ảnh" : "Tải ảnh"}
           </Button>
-          <Button type="button" variant="outline" onClick={onEdit}>
+          {onSave ? (
+            <Button type="button" variant="outline" disabled={busy} onClick={onSave}>
+              <Save aria-hidden="true" />
+              Lưu
+            </Button>
+          ) : null}
+          <Button type="button" variant="outline" disabled={busy} onClick={onEdit}>
             <Pencil aria-hidden="true" />
             Chỉnh
           </Button>

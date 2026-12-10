@@ -72,7 +72,7 @@ export function InviteSeat() {
         <button
           type="button"
           className="min-h-11 rounded-lg px-1 font-display text-lg tracking-widest tabular-nums underline underline-offset-4 outline-none focus-visible:ring-2 focus-visible:ring-ring"
-          aria-label={`Sao chép mã PIN ${info.pin}`}
+          aria-label={`Sao chép mã PIN ${formatRoomPinDisplay(info.pin)}`}
           onClick={() => void copyPin()}
         >
           {formatRoomPinDisplay(info.pin)}

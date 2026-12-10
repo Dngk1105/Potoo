@@ -129,7 +129,7 @@ function Friends() {
           </LiveLook>
         ))}
       </div>
-      <div className="hidden flex-wrap gap-2 lg:flex">
+      <div className="flex flex-wrap gap-2">
         <DeviceButtons status={devices} onToggle={toggleDevice} />
       </div>
     </aside>

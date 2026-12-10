@@ -150,7 +150,8 @@
       translate: 0 -1.5rem;
     }
     to {
-      clip-path: inset(0);
+      /* Past the edges, so that the shadow is not cut off. */
+      clip-path: inset(-3rem);
     }
   }
 }

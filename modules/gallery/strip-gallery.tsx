@@ -150,6 +150,8 @@ function StripCard({ strip, roomId, onSaved, onDeleted }: CardsProps & { strip: 
         <StripDialog
           strip={strip}
           roomId={roomId}
+          onSave={strip.saved ? null : () => void save()}
+          busy={busy !== null}
           onEdit={() => void edit()}
           onClose={() => setOpen(false)}
           onDeleted={() => onDeleted(strip.id)}
