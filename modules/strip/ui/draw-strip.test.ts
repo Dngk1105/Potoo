@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from "vitest";
 import { canvasFilter } from "../logic/filter";
 import type { DrawCommand } from "../logic/render";
-import { paint, type Pictures } from "./draw-strip";
+import { paint, safeCanvasSize, type Pictures } from "./draw-strip";
 
 describe("canvasFilter", () => {
   it("maps presets and numeric params, else none", () => {
@@ -70,5 +70,26 @@ describe("paint shot clipping (G23)", () => {
     } finally {
       vi.unstubAllGlobals();
     }
+  });
+});
+
+describe("safeCanvasSize (G28)", () => {
+  it("keeps normal strip dimensions intact", () => {
+    expect(safeCanvasSize(600, 1800)).toEqual({ width: 600, height: 1800, ratio: 1 });
+    expect(safeCanvasSize(1200, 1800, 360)).toEqual({ width: 360, height: 540, ratio: 0.3 });
+  });
+
+  it("clamps extreme aspect ratios and oversized frames instead of hanging the tab", () => {
+    const sized = safeCanvasSize(1, 1_000_000, 360);
+    expect(sized.width).toBeLessThanOrEqual(4000);
+    expect(sized.height).toBeLessThanOrEqual(4000);
+    expect(sized.width * sized.height).toBeLessThanOrEqual(16_000_000);
+  });
+
+  it("rejects NaN, zero, or negative dimensions", () => {
+    expect(() => safeCanvasSize(Number.NaN, 900)).toThrow(RangeError);
+    expect(() => safeCanvasSize(0, 900)).toThrow(RangeError);
+    expect(() => safeCanvasSize(600, -100)).toThrow(RangeError);
+    expect(() => safeCanvasSize(600, 900, Number.POSITIVE_INFINITY)).toThrow(RangeError);
   });
 });

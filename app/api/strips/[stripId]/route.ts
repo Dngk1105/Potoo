@@ -1,4 +1,5 @@
 import { NextRequest } from "next/server";
+import { isValidCanvasJson, MAX_CANVAS_JSON_BYTES } from "@/modules/strip";
 import { withRouteAuth } from "../../route-auth";
 
 const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -18,7 +19,10 @@ export async function PATCH(
       return fail(400, "INVALID_REQUEST", "Invalid request");
     let body: unknown;
     try {
-      body = await request.json();
+      const raw = await request.text();
+      if (raw.length > MAX_CANVAS_JSON_BYTES)
+        return fail(400, "INVALID_REQUEST", "Invalid request");
+      body = JSON.parse(raw);
     } catch {
       return fail(400, "INVALID_REQUEST", "Invalid request");
     }
@@ -30,8 +34,7 @@ export async function PATCH(
       !Object.keys(fields).length ||
       Object.keys(fields).some((key) => key !== "canvasJson" && key !== "exported") ||
       ("exported" in fields && fields.exported !== true) ||
-      ("canvasJson" in fields &&
-        (!canvas || typeof canvas !== "object" || Array.isArray(canvas) || !("version" in canvas)))
+      ("canvasJson" in fields && !isValidCanvasJson(canvas))
     )
       return fail(400, "INVALID_REQUEST", "Invalid request");
     const admin = createAdminClient();

@@ -35,10 +35,17 @@ export { canvasOf, maskToAlpha, paintCutOut } from "./ui/cut-out";
 export { loadImage, type Picture } from "./ui/picture";
 export { applyLooks, placeAccessory, placeShot } from "./logic/shot";
 export {
+  isValidCanvasJson,
+  MAX_CANVAS_AREA,
+  MAX_CANVAS_JSON_BYTES,
+  MAX_CANVAS_SIDE,
+} from "./logic/validate";
+export {
   canvasToPng,
   downloadBlob,
   drawStrip,
   paint,
+  safeCanvasSize,
   type DrawStripOptions,
   type ResolvedShotRef,
   type StripImageSource,

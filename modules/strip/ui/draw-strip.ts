@@ -5,6 +5,7 @@ import { buildRenderPlan, type DrawCommand, type DrawImage } from "../logic/rend
 import { canvasFilter, colorMatrix, recolor } from "../logic/filter";
 import { placeAccessory, placeShot } from "../logic/shot";
 import type { ShotRef, StripDoc, StripFilter } from "../logic/types";
+import { MAX_CANVAS_AREA, MAX_CANVAS_SIDE } from "../logic/validate";
 
 /** Servers add the shot row id to every shot, so a strip still draws after an account is deleted. */
 export type ResolvedShotRef = ShotRef & { shotId?: string };
@@ -194,6 +195,35 @@ export function paint(
   }
 }
 
+/** Clamps canvas output so saved strips with extreme sizes cannot exhaust tab memory. */
+export function safeCanvasSize(
+  planWidth: number,
+  planHeight: number,
+  targetWidth?: number,
+): { width: number; height: number; ratio: number } {
+  if (
+    !Number.isFinite(planWidth) ||
+    !Number.isFinite(planHeight) ||
+    planWidth <= 0 ||
+    planHeight <= 0
+  ) {
+    throw new RangeError("Invalid strip dimensions");
+  }
+  if (targetWidth !== undefined && (!Number.isFinite(targetWidth) || targetWidth <= 0)) {
+    throw new RangeError("Invalid target width");
+  }
+  const baseRatio = (targetWidth ?? planWidth) / planWidth;
+  const rawWidth = planWidth * baseRatio;
+  const rawHeight = planHeight * baseRatio;
+  const sideCap = MAX_CANVAS_SIDE / Math.max(rawWidth, rawHeight);
+  const areaCap = Math.sqrt(MAX_CANVAS_AREA / (rawWidth * rawHeight));
+  const scale = Math.min(1, sideCap, areaCap);
+  const finalRatio = baseRatio * scale;
+  const width = Math.max(1, Math.round(planWidth * finalRatio));
+  const height = Math.max(1, Math.round(planHeight * finalRatio));
+  return { width, height, ratio: width / planWidth };
+}
+
 /**
  * Draw a strip onto a new canvas by walking `buildRenderPlan`. Images that cannot be loaded are
  * skipped, so a missing shot leaves a hole instead of failing the whole strip.
@@ -204,10 +234,10 @@ export async function drawStrip(
   options: DrawStripOptions = {},
 ): Promise<HTMLCanvasElement> {
   const plan = buildRenderPlan(doc);
-  const ratio = (options.width ?? plan.width) / plan.width;
+  const { width, height, ratio } = safeCanvasSize(plan.width, plan.height, options.width);
   const canvas = document.createElement("canvas");
-  canvas.width = Math.round(plan.width * ratio);
-  canvas.height = Math.round(plan.height * ratio);
+  canvas.width = width;
+  canvas.height = height;
   const ctx = canvas.getContext("2d");
   if (!ctx) throw new Error("Canvas is not available");
 
