@@ -16,6 +16,9 @@ async def run_room(job: dict, model_path: str, fps: int, stop: asyncio.Event, st
     room = rtc.Room()
     latest: dict = {"frame": None, "event": asyncio.Event()}
     tasks: list[asyncio.Task] = []
+    connected = False
+    seg: Segmenter | None = None
+    pending: asyncio.Future | None = None
 
     async def read(track: rtc.Track) -> None:
         async for ev in rtc.VideoStream(track, format=rtc.VideoBufferType.RGB24, capacity=1):
@@ -41,35 +44,37 @@ async def run_room(job: dict, model_path: str, fps: int, stop: asyncio.Event, st
     def _disc(*_):
         stop.set()
 
-    await room.connect(job["livekitUrl"], job["token"], rtc.RoomOptions(auto_subscribe=False))
-    for p in room.remote_participants.values():
-        for pub in p.track_publications.values():
-            maybe_subscribe(pub, p)
-
-    source = rtc.VideoSource(OUT_W, OUT_H)
-    track = rtc.LocalVideoTrack.create_video_track(f"processed:{user_id}", source)
-    await room.local_participant.publish_track(
-        track,
-        rtc.TrackPublishOptions(
-            source=rtc.TrackSource.SOURCE_CAMERA,
-            simulcast=False,
-            video_encoding=rtc.VideoEncoding(max_bitrate=1_500_000, max_framerate=float(fps)),
-        ),
-    )
-    seg = Segmenter(model_path)
-    loop = asyncio.get_running_loop()
-    interval = 1.0 / fps
-    next_due = 0.0
-
-    def work(rgb: np.ndarray) -> bytes:
-        t0 = time.perf_counter()
-        pic = seg.prepare(rgb)
-        out = compose(pic, mask_to_u8(seg.mask(pic)))
-        if stats is not None:
-            stats.setdefault("ms", []).append((time.perf_counter() - t0) * 1000)
-        return out.tobytes()
-
     try:
+        await room.connect(job["livekitUrl"], job["token"], rtc.RoomOptions(auto_subscribe=False))
+        connected = True
+        for p in room.remote_participants.values():
+            for pub in p.track_publications.values():
+                maybe_subscribe(pub, p)
+
+        source = rtc.VideoSource(OUT_W, OUT_H)
+        track = rtc.LocalVideoTrack.create_video_track(f"processed:{user_id}", source)
+        await room.local_participant.publish_track(
+            track,
+            rtc.TrackPublishOptions(
+                source=rtc.TrackSource.SOURCE_CAMERA,
+                simulcast=False,
+                video_encoding=rtc.VideoEncoding(max_bitrate=1_500_000, max_framerate=float(fps)),
+            ),
+        )
+        seg = Segmenter(model_path)
+        loop = asyncio.get_running_loop()
+        interval = 1.0 / fps
+        next_due = 0.0
+
+        def work(rgb: np.ndarray) -> bytes:
+            assert seg is not None
+            t0 = time.perf_counter()
+            pic, mask = seg.segment_frame(rgb)
+            out = compose(pic, mask_to_u8(mask))
+            if stats is not None:
+                stats.setdefault("ms", []).append((time.perf_counter() - t0) * 1000)
+            return out.tobytes()
+
         while not stop.is_set():
             try:
                 await asyncio.wait_for(latest["event"].wait(), timeout=0.5)
@@ -80,10 +85,17 @@ async def run_room(job: dict, model_path: str, fps: int, stop: asyncio.Event, st
             if now < next_due - interval * 0.3:
                 continue  # input faster than target fps: drop, never delay
             next_due = max(next_due + interval, now)
-            data = await loop.run_in_executor(None, work, latest["frame"])
+            pending = loop.run_in_executor(None, work, latest["frame"])
+            data = await asyncio.shield(pending)
+            pending = None
             source.capture_frame(rtc.VideoFrame(OUT_W, OUT_H, rtc.VideoBufferType.RGB24, data))
     finally:
         for t in tasks:
             t.cancel()
-        seg.close()
-        await room.disconnect()
+        if pending is not None and not pending.done():
+            # Wait for the executor thread to finish before closing MediaPipe (G24).
+            await asyncio.gather(pending, return_exceptions=True)
+        if seg is not None:
+            seg.close()
+        if connected:
+            await room.disconnect()

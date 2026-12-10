@@ -30,9 +30,10 @@ async def run_job(cfg: Config, client: ServerClient, job: dict, fatal: asyncio.E
                 log.warning("job %s: no contact with server, stopping", jid)
                 break
             if lease.due(now):
+                started = time.monotonic()
                 try:
                     await client.renew(jid)
-                    lease.renewed(time.monotonic())
+                    lease.renewed(started)
                 except Gone:
                     reason = "gone"
                     break
@@ -46,7 +47,11 @@ async def run_job(cfg: Config, client: ServerClient, job: dict, fatal: asyncio.E
             reason = f"room-error: {room_task.exception()}"
     finally:
         stop.set()
-        room_task.cancel()
+        if not room_task.done():
+            try:
+                await asyncio.wait_for(asyncio.shield(room_task), timeout=1.0)
+            except (TimeoutError, BaseException):
+                room_task.cancel()
         await asyncio.gather(room_task, return_exceptions=True)
         if reason != "gone":
             await client.release(jid, reason)
