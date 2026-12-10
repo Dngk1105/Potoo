@@ -12,3 +12,7 @@ supabase/.temp
 # Markdown and YAML docs: tables are hand-aligned for Vietnamese text; Prettier padding breaks them.
 *.md
 *.yaml
+# Third-party agent skills and sketches, not our code.
+.claude/skills
+.agents/skills
+.intent

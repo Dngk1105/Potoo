@@ -70,7 +70,7 @@ Việc thiếu so với sheet: Google OAuth, báo CI đỏ, giữ project Supaba
 
 **Người / agent:** Dũng / Claude, Gemini
 
-Viết lại `docs/` theo code, thêm `docs/design/strip.md` và `docs/design/effect-worker.md`. Thêm Playwright (`e2e/`), `npm run check`, luật import một chiều, hook ESLint trước khi commit. Xoá `proposals/`.
+Viết lại `docs/` theo code, thêm `docs/design/strip.md` và `docs/design/effect-worker.md`. Thêm Playwright (`e2e/`), `npm run check`, luật import một chiều, hook ESLint trước khi commit. Xoá `proposals/`. Thêm `npm run dev:phone` để thử trên điện thoại cùng Wi-Fi.
 
 **Kiểm chứng:** `npm run check` qua (692 test, 0 lỗi lint). `npx playwright test`: 20/20 qua, 3 test worker bỏ qua vì tính năng tắt; chạy riêng qua 3/3. `npm run test:rls`: 17/19 file qua; `four-users.sql`, `k406-k407-lifecycle.sql` đỏ trên máy có dữ liệu cũ, chưa chạy lại trên database sạch.
 

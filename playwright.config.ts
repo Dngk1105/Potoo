@@ -10,6 +10,8 @@ export default defineConfig({
   reporter: [["list"]],
   use: {
     baseURL: process.env.E2E_BASE_URL ?? "http://localhost:3000",
+    // `npm run dev:phone` signs its own certificate.
+    ignoreHTTPSErrors: Boolean(process.env.E2E_BASE_URL),
     channel: process.env.E2E_CHANNEL ?? "msedge",
     launchOptions: {
       args: [

@@ -1,11 +1,19 @@
 // Starts local Supabase, LiveKit, and Next.js in one terminal, and stops them cleanly on Ctrl+C.
-// Usage: npm run dev:all | npm run infra:stop
+// Usage: npm run dev:all | npm run dev:phone (also for phones on the same Wi-Fi) | npm run infra:stop
 import { spawn, spawnSync } from "node:child_process";
 import { createRequire } from "node:module";
+import {
+  findLanAddress,
+  GATEWAY_PORT,
+  prepareCertificate,
+  printInstructions,
+  startGateway,
+} from "./phone-gateway.mjs";
 
 const require = createRequire(import.meta.url);
 const LIVEKIT_CONTAINER = "potoo-livekit";
 const NEXT_STOP_TIMEOUT_MS = 5000;
+const FOR_PHONE = process.argv.includes("--phone");
 
 function getNpmInvocation(script) {
   if (process.env.npm_execpath) {
@@ -27,36 +35,49 @@ function runNpmSync(script) {
   return spawnSync(command, args, { stdio: "inherit", shell });
 }
 
+const docker = (args, options) => spawnSync("docker", args, options);
+
 function ensureDockerRunning() {
-  const check = spawnSync("docker", ["info"], { stdio: "ignore" });
+  const check = docker(["info"], { stdio: "ignore" });
   if (check.status !== 0) {
     console.error("[dev:all] Docker is not running. Start Docker Desktop and try again.");
     process.exit(1);
   }
 }
 
-function getLivekitState() {
-  const inspect = spawnSync("docker", ["inspect", "-f", "{{.State.Running}}", LIVEKIT_CONTAINER], {
+function inspectLivekit(format) {
+  const inspect = docker(["inspect", "-f", format, LIVEKIT_CONTAINER], {
     encoding: "utf8",
     stdio: ["ignore", "pipe", "ignore"],
   });
-  if (inspect.status !== 0) return "missing";
-  return inspect.stdout.trim() === "true" ? "running" : "stopped";
+  return inspect.status === 0 ? inspect.stdout.trim() : null;
 }
 
-function startLivekit() {
+function getLivekitState() {
+  const running = inspectLivekit("{{.State.Running}}");
+  if (running === null) return "missing";
+  return running === "true" ? "running" : "stopped";
+}
+
+/** `address` is where browsers send their pictures; a phone cannot reach 127.0.0.1. */
+function startLivekit(address) {
   const state = getLivekitState();
   if (state === "running") {
-    console.log(`[dev:all] ${LIVEKIT_CONTAINER} is already running.`);
-    return;
+    if (inspectLivekit("{{json .Config.Cmd}}").includes(`"${address}"`)) {
+      console.log(`[dev:all] ${LIVEKIT_CONTAINER} is already running.`);
+      return;
+    }
+    docker(["rm", "-f", LIVEKIT_CONTAINER], { stdio: "ignore" });
   }
   if (state === "stopped") {
-    spawnSync("docker", ["rm", LIVEKIT_CONTAINER], { stdio: "ignore" });
+    docker(["rm", LIVEKIT_CONTAINER], { stdio: "ignore" });
   }
   console.log("[dev:all] Starting LiveKit...");
-  const res = runNpmSync("livekit");
+  const { livekit } = require("../package.json").scripts;
+  const command = livekit.replace("--node-ip 127.0.0.1", `--node-ip ${address}`);
+  const res = spawnSync(command, { stdio: "inherit", shell: true });
   if (res.status !== 0) {
-    throw new Error(`npm run livekit failed with exit code ${res.status ?? 1}`);
+    throw new Error(`Starting LiveKit failed with exit code ${res.status ?? 1}`);
   }
 }
 
@@ -66,7 +87,7 @@ function stopLivekit() {
     console.log("[dev:all] Stopping LiveKit...");
     runNpmSync("livekit:stop");
   } else if (state === "stopped") {
-    spawnSync("docker", ["rm", LIVEKIT_CONTAINER], { stdio: "ignore" });
+    docker(["rm", LIVEKIT_CONTAINER], { stdio: "ignore" });
   }
 }
 
@@ -99,9 +120,27 @@ if (process.argv.includes("--stop")) {
 
 ensureDockerRunning();
 
+/** Everything a browser connects to, at the one address phones can reach. */
+async function openForPhones(address) {
+  const certificate = prepareCertificate(address);
+  await startGateway(certificate);
+  return {
+    NEXT_PUBLIC_SUPABASE_URL: `https://${address}:${GATEWAY_PORT}`,
+    NEXT_PUBLIC_LIVEKIT_URL: `wss://${address}:${GATEWAY_PORT}`,
+    // The Next.js server calls the same addresses.
+    NODE_EXTRA_CA_CERTS: certificate.ca,
+  };
+}
+
+let phoneAddress = null;
+let phoneEnv = {};
 try {
+  if (FOR_PHONE) {
+    phoneAddress = findLanAddress();
+    phoneEnv = await openForPhones(phoneAddress);
+  }
   startSupabase();
-  startLivekit();
+  startLivekit(phoneAddress ?? "127.0.0.1");
 } catch (err) {
   console.error(`[dev:all] ${err instanceof Error ? err.message : String(err)}`);
   stopInfra();
@@ -112,7 +151,9 @@ console.log("[dev:all] Starting Next.js (Ctrl+C to stop web, LiveKit, and Supaba
 const nextBin = require.resolve("next/dist/bin/next");
 const nextChild = spawn(process.execPath, [nextBin, "dev"], {
   stdio: "inherit",
+  env: { ...process.env, ...phoneEnv },
 });
+if (phoneAddress) printInstructions(phoneAddress);
 
 let shuttingDown = false;
 let cleanupDone = false;

@@ -8,6 +8,7 @@
   "scripts": {
     "dev": "next dev",
     "dev:all": "node scripts/dev-all.mjs",
+    "dev:phone": "node scripts/dev-all.mjs --phone",
     "infra:stop": "node scripts/dev-all.mjs --stop",
     "build": "next build",
     "start": "next start",

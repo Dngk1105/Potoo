@@ -180,7 +180,7 @@
   },
   "scripts/dev-all.mjs": {
     "sonarjs/no-os-command-from-path": {
-      "count": 4
+      "count": 1
     }
   },
   "scripts/generate-types.mjs": {

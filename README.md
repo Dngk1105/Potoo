@@ -71,12 +71,35 @@ Chạy database và video call trên máy thì cần thêm [Docker Desktop](http
 Trên Windows, container `supabase_vector_potoo` khởi động lại liên tục là bình thường. Muốn tắt: thêm
 `SUPABASE_ANALYTICS_ENABLED=false` vào `.env.local`.
 
+## Thử trên điện thoại cùng Wi-Fi
+
+1. Tắt `npm run dev:all` nếu đang chạy, rồi chạy:
+
+   ```powershell
+   npm run dev:phone
+   ```
+
+2. Lần đầu trên Windows, mở PowerShell bằng quyền admin và cho phép điện thoại trong cùng mạng gọi vào:
+
+   ```powershell
+   New-NetFirewallRule -DisplayName "Potoo phone TCP" -Direction Inbound -Action Allow -Protocol TCP -LocalPort 3443,7881 -RemoteAddress LocalSubnet
+   New-NetFirewallRule -DisplayName "Potoo phone UDP" -Direction Inbound -Action Allow -Protocol UDP -LocalPort 7882 -RemoteAddress LocalSubnet
+   ```
+
+3. Mở địa chỉ in ra trong terminal (`https://<IP của máy>:3443`) trên cả điện thoại và máy tính. Trình duyệt cảnh báo chứng chỉ: chọn
+   Nâng cao, rồi tiếp tục.
+4. Đăng nhập bằng tài khoản mẫu, mỗi máy một tài khoản. Google không nhận địa chỉ mạng nội bộ.
+
+Script chọn sai địa chỉ mạng: đặt `PHONE_HOST=<IP>` rồi chạy lại. Wi-Fi công cộng thường chặn các máy gọi nhau; khi đó phát
+hotspot từ điện thoại.
+
 ## Lệnh
 
 | Lệnh | Việc |
 |---|---|
 | `npm run dev` | Chạy web ở `localhost:3000` |
 | `npm run dev:all` | Bật Supabase, LiveKit và web; `Ctrl+C` để tắt cả 3 |
+| `npm run dev:phone` | Như `dev:all`, thêm địa chỉ HTTPS để điện thoại cùng Wi-Fi mở được |
 | `npm run infra:stop` | Tắt LiveKit và Supabase local |
 | `npm run build` | Build production |
 | `npm run lint` | ESLint, gồm luật ranh giới thư mục |

@@ -61,3 +61,6 @@ next-env.d.ts
 /services/effect-worker/tools/probe-log.json
 __pycache__/
 .pytest_cache/
+
+# local certificates of `npm run dev:phone`
+/.phone/
