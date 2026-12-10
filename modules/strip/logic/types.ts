@@ -27,6 +27,8 @@ export type LayerPlacement = {
   /** Front row is drawn over the scene's foreground; within a row, array order decides. */
   row: "back" | "front";
   mirrored: boolean;
+  /** The host put them at this height; otherwise they stand at the bottom of the slot. */
+  lifted?: boolean;
 };
 
 /** Shots keep the original pixels, so a filter is only a name plus numbers and can be removed. */

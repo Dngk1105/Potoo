@@ -51,8 +51,10 @@ Luật và cách vẽ nằm trong `modules/strip`.
 
 | Bước | Làm gì |
 |---|---|
-| Cân cỡ đầu | Đo khuôn mặt lúc bấm READY, phóng để đầu mọi người bằng nhau. Giữ số đo này cả session |
-| Chỗ đứng | Lưu theo phần trăm của slot, nên frame nào cũng dùng được. Host kéo, phóng, đổi hàng trước sau |
+| Cân cỡ đầu | Phóng để đầu mọi người bằng nhau, theo khuôn mặt lúc đó. Hình trực tiếp đo lại mỗi 0,4 giây và đổi từ từ; ảnh đo từng shot. Không thấy mặt thì dùng số đo lúc READY |
+| Mép cắt | Không viền quanh người. Cạnh mà cam cắt mất người thì mờ dần |
+| Chỗ đứng | Lưu theo phần trăm của slot, nên frame nào cũng dùng được. Mặc định vai kề vai. Host kéo người ở bất cứ đâu trên cảnh, phóng, đổi hàng trước sau |
+| Ngồi quá gần cam | Lobby nhắc người đó lùi ra. Điện thoại xin cam 4:3 để thấy cả vai |
 | Thứ tự vẽ | Cảnh nền, hàng sau, tiền cảnh, hàng trước |
 | Chỉ lấy mình tôi | Người dùng tự bật; loại người khác trong hình. Mặc định tắt |
 

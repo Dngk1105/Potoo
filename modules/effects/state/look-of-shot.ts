@@ -12,10 +12,12 @@ export async function lookOfShot(
   look: PersonLook | undefined,
 ): Promise<ShotLook> {
   const tooSlow = new Promise<null>((resolve) => setTimeout(() => resolve(null), FACE_MS));
+  const face = await Promise.race([findFace(shot), tooSlow]);
   return {
     filter: filterOf(look?.filter),
-    face: await Promise.race([findFace(shot), tooSlow]),
+    face,
     accessories: wearing(look?.accessories ?? []),
-    ...(look?.anchor && { anchor: look.anchor }),
+    // People move after READY: in a shared slot that measure is only for want of a better one.
+    ...(look?.anchor && !face && { anchor: look.anchor }),
   };
 }

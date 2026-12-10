@@ -15,7 +15,12 @@ export type DevicesState = {
 };
 
 /** The same stream feeds the call and the shots, so it is asked for at shot size. */
-const SIZE = { width: { ideal: 1280 }, height: { ideal: 720 }, frameRate: { ideal: 30, max: 30 } };
+const FRAME_RATE = { ideal: 30, max: 30 };
+const WIDE = { width: { ideal: 1280 }, height: { ideal: 720 }, frameRate: FRAME_RATE };
+/** Held upright, 16:9 is so narrow that it cuts off the shoulders. */
+const PHONE = { width: { ideal: 1280 }, height: { ideal: 960 }, frameRate: FRAME_RATE };
+const isPhone = () =>
+  typeof matchMedia === "function" && matchMedia("(hover: none) and (pointer: coarse)").matches;
 const MIC: MediaStreamConstraints = {
   audio: { echoCancellation: true, noiseSuppression: true },
   video: false,
@@ -24,7 +29,7 @@ const MIC: MediaStreamConstraints = {
 /** `exact` when switching, so that a phone without the other camera fails instead of reusing this one. */
 const cameraConstraints = (facing: Facing, exact = false): MediaStreamConstraints => ({
   audio: false,
-  video: { ...SIZE, facingMode: exact ? { exact: facing } : facing },
+  video: { ...(isPhone() ? PHONE : WIDE), facingMode: exact ? { exact: facing } : facing },
 });
 
 async function countCameras(): Promise<number> {

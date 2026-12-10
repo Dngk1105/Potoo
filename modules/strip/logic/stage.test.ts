@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { createDraft, fitDraft } from "./doc";
-import { arrange, bringForward, placePerson, setScene, soloSlot } from "./stage";
+import { arrange, bringForward, placePerson, setScene, soloSlot, standsAt } from "./stage";
 import type { FaceBox, LayerPlacement } from "./types";
 
 const slot = { x: 100, y: 0, width: 400, height: 400, radius: 0 };
@@ -38,9 +38,15 @@ describe("placePerson", () => {
   });
   it("never shows where the camera cuts the body off", () => {
     const close = placePerson(slot, { ...placement, y: 0.3 }, face(0.6));
-    expect(close.y + close.height).toBeCloseTo(400);
+    expect(close.y + close.height * 0.94).toBeCloseTo(400);
     const behind = placePerson(slot, { ...placement, y: 0.3, row: "back" }, face(0.6));
-    expect(behind.y + behind.height).toBeCloseTo(352);
+    expect(behind.y + behind.height * 0.94).toBeCloseTo(352);
+  });
+  it("leaves someone where the host put them, and says where their face is", () => {
+    const high = { ...placement, y: 0.2, lifted: true };
+    expect(standsAt(slot, high, face(0.6)).y).toBeCloseTo(0.2);
+    // Not put there by the host: standing on the floor, lower than asked for.
+    expect(standsAt(slot, { ...high, lifted: false }, face(0.6)).y).toBeGreaterThan(0.3);
   });
 });
 
@@ -50,7 +56,7 @@ describe("arranging people", () => {
 
   it("moves a person in every slot, within limits", () => {
     const doc = arrange(draft(), "a", { x: 3, y: 0 });
-    expect(placeOf(doc, 0, "a")).toMatchObject({ x: 0.92, y: 0.3 });
+    expect(placeOf(doc, 0, "a")).toMatchObject({ x: 0.92, y: 0.15 });
     expect(placeOf(doc, 1, "a")).toEqual(placeOf(doc, 0, "a"));
     expect(placeOf(doc, 0, "b")).toEqual(placeOf(draft(), 0, "b"));
   });

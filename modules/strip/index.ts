@@ -30,7 +30,7 @@ export type {
   StripSlot,
 } from "./logic/types";
 export { canvasFilter } from "./logic/filter";
-export { arrange, bringForward, setScene, soloSlot } from "./logic/stage";
+export { arrange, bringForward, setScene, soloSlot, standsAt } from "./logic/stage";
 export { canvasOf, maskToAlpha, paintCutOut } from "./ui/cut-out";
 export { loadImage, type Picture } from "./ui/picture";
 export { applyLooks, placeAccessory, placeShot } from "./logic/shot";

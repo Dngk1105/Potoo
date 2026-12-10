@@ -128,6 +128,12 @@ function EmptySeat() {
   );
 }
 
+/** Small where the stage already shows everyone. */
+function tileColumns(people: number, isShared: boolean): string {
+  if (isShared) return "grid-cols-2 sm:grid-cols-4";
+  return people > 1 ? "grid-cols-2" : "";
+}
+
 /** The call, the strip to come, READY, and the host's controls. */
 export function LobbyScreen() {
   const room = useRoom();
@@ -200,7 +206,7 @@ export function LobbyScreen() {
 
       <div className="flex min-w-0 flex-col gap-4 lg:flex-row lg:items-start">
         <div className="flex min-w-0 flex-1 flex-col gap-3">
-          <div className={cn("grid gap-2 sm:gap-4", info.members.length > 1 && "grid-cols-2")}>
+          <div className={cn("grid gap-2 sm:gap-4", tileColumns(info.members.length, isShared))}>
             {info.members.map((member) => (
               <LiveLook
                 key={member.userId}

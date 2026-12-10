@@ -2,10 +2,9 @@ import * as React from "react";
 import { loadImage, type Picture } from "./picture";
 
 /** Below the first value a pixel is background, above the second it is the person. */
-const EDGE = [0.35, 0.65] as const;
-/** Width of the white sticker border, as a share of the picture. */
-const BORDER = 0.007;
-const DIRECTIONS = Array.from({ length: 12 }, (_, i) => (i * Math.PI) / 6);
+const EDGE = [0.45, 0.8] as const;
+/** Share of the width over which someone cut off by the side of their camera fades out. */
+const SIDE_FADE = 0.1;
 
 /** A black and white mask (white is the person) as see-through pixels. Changes `mask`. */
 export function maskToAlpha(mask: ImageData): ImageData {
@@ -25,23 +24,36 @@ export function canvasOf(width: number, height: number): HTMLCanvasElement {
   return canvas;
 }
 
-/** Draws the person in `picture`, with a white border, on `canvas`. `alpha` is see-through where
- * the background is. */
+/** Share of the height over which the lower edge fades out. */
+const FOOT_FADE = 0.06;
+
+/** Where the camera cut someone off must not be a straight line. */
+function fadeSides(context: CanvasRenderingContext2D, width: number, height: number) {
+  const fade = context.createLinearGradient(0, 0, width, 0);
+  fade.addColorStop(0, "transparent");
+  fade.addColorStop(SIDE_FADE, "black");
+  fade.addColorStop(1 - SIDE_FADE, "black");
+  fade.addColorStop(1, "transparent");
+  context.fillStyle = fade;
+  context.fillRect(0, 0, width, height);
+  const foot = context.createLinearGradient(0, 0, 0, height);
+  foot.addColorStop(1 - FOOT_FADE, "black");
+  foot.addColorStop(1, "transparent");
+  context.fillStyle = foot;
+  context.fillRect(0, 0, width, height);
+}
+
+/** Draws the person in `picture` on `canvas`. `alpha` is see-through where the background is. */
 export function paintCutOut(canvas: HTMLCanvasElement, picture: CanvasImageSource, alpha: Picture) {
   const { width, height } = canvas;
-  const person = canvasOf(width, height);
-  const draw = person.getContext("2d");
-  const out = canvas.getContext("2d");
-  if (!draw || !out) return;
-  draw.drawImage(picture, 0, 0, width, height);
-  draw.globalCompositeOperation = "destination-in";
-  draw.drawImage(alpha, 0, 0, width, height);
-
-  const border = BORDER * width;
-  out.clearRect(0, 0, width, height);
-  for (const angle of DIRECTIONS)
-    out.drawImage(alpha, Math.cos(angle) * border, Math.sin(angle) * border, width, height);
-  out.drawImage(person, 0, 0);
+  const context = canvas.getContext("2d");
+  if (!context) return;
+  context.clearRect(0, 0, width, height);
+  context.drawImage(picture, 0, 0, width, height);
+  context.globalCompositeOperation = "destination-in";
+  context.drawImage(alpha, 0, 0, width, height);
+  fadeSides(context, width, height);
+  context.globalCompositeOperation = "source-over";
 }
 
 /** The person in a photo, given the photo's mask. */

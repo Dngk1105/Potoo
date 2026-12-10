@@ -1,11 +1,18 @@
 "use client";
 
 import * as React from "react";
-import { ArrowUpToLine, Image as ImageIcon, Minus, Plus, Rows2 } from "lucide-react";
+import {
+  ArrowUpToLine,
+  Image as ImageIcon,
+  Minus,
+  Move as MoveIcon,
+  Plus,
+  Rows2,
+} from "lucide-react";
 import { Button, cn } from "@/core/ui";
 import { findFace, lookForStage } from "@/modules/effects";
 import { GroupStage } from "@/modules/group-slot";
-import { useRoom } from "@/modules/room";
+import { personTone, useRoom } from "@/modules/room";
 import {
   arrange,
   bringForward,
@@ -16,73 +23,112 @@ import {
 import { useTheme } from "@/modules/theme";
 import type { Draft } from "../state/use-draft";
 
-type Move = { userId: string; x: number; y: number };
-type Change = Partial<Pick<LayerPlacement, "x" | "y" | "scale" | "row">>;
+type Spot = { x: number; y: number };
+type Move = Spot & { userId: string };
+type Change = Partial<Omit<LayerPlacement, "mirrored">>;
 
-const ARROWS: Record<string, readonly [number, number]> = {
-  ArrowLeft: [-0.02, 0],
-  ArrowRight: [0.02, 0],
-  ArrowUp: [0, -0.02],
-  ArrowDown: [0, 0.02],
+const ARROWS: Record<string, Spot> = {
+  ArrowLeft: { x: -0.02, y: 0 },
+  ArrowRight: { x: 0.02, y: 0 },
+  ArrowUp: { x: 0, y: -0.02 },
+  ArrowDown: { x: 0, y: 0.02 },
 };
 
 type HandleProps = {
   name: string;
-  placement: LayerPlacement;
+  tone: string;
+  x: number;
   selected: boolean;
   onSelect: () => void;
-  /** While dragging. */
-  onMove: (x: number, y: number) => void;
-  /** Let go. */
-  onDrop: (x: number, y: number) => void;
+  onStep: (step: Spot) => void;
 };
 
-/** Where one person stands: drag it, or use the arrow keys. */
-function Handle({ name, placement, selected, onSelect, onMove, onDrop }: HandleProps) {
-  const { x, y } = placement;
-  // From the pointer to the middle of the handle, while it is held.
-  const grab = React.useRef<{ dx: number; dy: number; moved: boolean } | null>(null);
-  const at = (event: React.PointerEvent<HTMLElement>) => {
-    const stage = event.currentTarget.parentElement!.getBoundingClientRect();
-    return [
-      (event.clientX - stage.left) / stage.width,
-      (event.clientY - stage.top) / stage.height,
-    ] as const;
-  };
+/** The name of a person, below them. For the keyboard, and to see who can be dragged. */
+function Handle({ name, tone, x, selected, onSelect, onStep }: HandleProps) {
   return (
     <button
       type="button"
       data-slot="stage-handle"
       aria-pressed={selected}
       aria-label={`Chỗ đứng của ${name}`}
-      style={{ left: `${x * 100}%`, top: `${y * 100}%` }}
+      style={{ left: `${x * 100}%` }}
       className={cn(
-        "absolute size-16 -translate-1/2 cursor-move touch-none rounded-full border-2 border-dashed border-transparent hover:border-ring focus-visible:border-ring focus-visible:outline-none sm:size-20",
-        selected && "border-ring",
+        "absolute bottom-2 flex max-w-32 -translate-x-1/2 cursor-grab items-center gap-1 rounded-full px-2.5 py-1 text-xs font-semibold outline-none focus-visible:ring-2 focus-visible:ring-ring",
+        tone,
+        selected && "ring-4 ring-sticker",
       )}
       onClick={onSelect}
-      onPointerDown={(event) => {
-        event.currentTarget.setPointerCapture(event.pointerId);
-        const [px, py] = at(event);
-        grab.current = { dx: x - px, dy: y - py, moved: false };
-      }}
-      onPointerMove={(event) => {
-        if (!grab.current) return;
-        const [px, py] = at(event);
-        grab.current.moved = true;
-        onMove(px + grab.current.dx, py + grab.current.dy);
-      }}
-      onPointerUp={() => {
-        if (grab.current?.moved) onDrop(x, y);
-        grab.current = null;
-      }}
       onKeyDown={(event) => {
         const step = ARROWS[event.key];
         if (!step) return;
         event.preventDefault();
-        onDrop(x + step[0], y + step[1]);
+        onStep(step);
       }}
-    />
+    >
+      <MoveIcon className="size-3 shrink-0" aria-hidden="true" />
+      <span className="truncate">{name}</span>
+    </button>
+  );
+}
+
+/** Who stands nearest to a point of the stage. */
+function nearest(spots: ReadonlyMap<string, Spot>, point: Spot): [string, Spot] | null {
+  const far = ([, spot]: [string, Spot]) =>
+    Math.abs(spot.x - point.x) + 0.3 * Math.abs(spot.y - point.y);
+  return [...spots].sort((a, b) => far(a) - far(b))[0] ?? null;
+}
+
+type DragAreaProps = {
+  spots: React.RefObject<Map<string, Spot>>;
+  onPick: (userId: string) => void;
+  /** While dragging. */
+  onMove: (move: Move) => void;
+  onDrop: (move: Move) => void;
+  children: React.ReactNode;
+};
+
+/** Grab a person anywhere and drag them. */
+function DragArea({ spots, onPick, onMove, onDrop, children }: DragAreaProps) {
+  const held = React.useRef<{ userId: string; from: Spot; spot: Spot; last: Move | null } | null>(
+    null,
+  );
+  const at = (event: React.PointerEvent<HTMLElement>): Spot => {
+    const stage = event.currentTarget.getBoundingClientRect();
+    return {
+      x: (event.clientX - stage.left) / stage.width,
+      y: (event.clientY - stage.top) / stage.height,
+    };
+  };
+  function letGo() {
+    if (held.current?.last) onDrop(held.current.last);
+    held.current = null;
+  }
+  return (
+    <div
+      className="relative mx-auto w-fit cursor-grab touch-none active:cursor-grabbing"
+      onPointerDown={(event) => {
+        const from = at(event);
+        const found = nearest(spots.current, from);
+        if (!found) return;
+        const [userId, spot] = found;
+        held.current = { userId, from, spot, last: null };
+        onPick(userId);
+      }}
+      onPointerMove={(event) => {
+        if (!held.current) return;
+        // Only now, so that a plain click still reaches the name tags.
+        event.currentTarget.setPointerCapture(event.pointerId);
+        const { userId, from, spot } = held.current;
+        const now = at(event);
+        const move = { userId, x: spot.x + now.x - from.x, y: spot.y + now.y - from.y };
+        held.current.last = move;
+        onMove(move);
+      }}
+      onPointerUp={letGo}
+      onPointerCancel={letGo}
+    >
+      {children}
+    </div>
   );
 }
 
@@ -166,9 +212,13 @@ export function StageEditor({ draft, doc }: { draft: Draft; doc: StripDoc }) {
   const { info, isHost, presence, connection } = useRoom();
   const [slotIndex, setSlotIndex] = React.useState(0);
   const [selected, setSelected] = React.useState<string | null>(null);
+  const spots = React.useRef(new Map<string, Spot>());
+  const [tooClose, setTooClose] = React.useState<readonly string[]>([]);
   // What the host is doing, until the server has it.
   const [moving, setMoving] = React.useState<Move | null>(null);
-  const shown = moving ? arrange(doc, moving.userId, moving) : doc;
+  const shown = moving
+    ? arrange(doc, moving.userId, { x: moving.x, y: moving.y, lifted: true })
+    : doc;
   const slot = shown.slots.find(({ index }) => index === slotIndex) ?? shown.slots[0]!;
   const nameOf = (id: string) => info.members.find(({ userId }) => userId === id)?.name ?? "?";
   const people = info.members.map(({ userId }) => ({
@@ -183,37 +233,59 @@ export function StageEditor({ draft, doc }: { draft: Draft; doc: StripDoc }) {
     await draft.put(next);
     setMoving(null);
   }
-  const move = (userId: string, x: number, y: number) => {
-    setMoving({ userId, x, y });
-    void put(arrange(doc, userId, { x, y }));
-  };
+  function step(userId: string, placement: LayerPlacement, { x, y }: Spot) {
+    const from = spots.current.get(userId)?.y ?? placement.y;
+    void put(
+      arrange(doc, userId, {
+        x: placement.x + x,
+        ...(y !== 0 && { y: from + y, lifted: true }),
+      }),
+    );
+  }
 
+  const stage = (
+    <GroupStage
+      doc={shown}
+      slotIndex={slot.index}
+      people={people}
+      findFace={findFace}
+      onTooClose={setTooClose}
+      spots={spots}
+      className="max-h-[50dvh] w-auto max-w-full"
+    />
+  );
   return (
     <section data-slot="stage-editor" aria-label="Cảnh chung" className="flex flex-col gap-2">
-      <div className="relative mx-auto w-fit">
-        <GroupStage
-          doc={shown}
-          slotIndex={slot.index}
-          people={people}
-          findFace={findFace}
-          className="max-h-[50dvh] w-auto max-w-full"
-        />
-        {isHost
-          ? slot.layers.map(({ shot, placement }) =>
-              shot ? (
-                <Handle
-                  key={shot.userId}
-                  name={nameOf(shot.userId)}
-                  placement={placement}
-                  selected={shot.userId === selected}
-                  onSelect={() => setSelected(shot.userId)}
-                  onMove={(x, y) => setMoving({ userId: shot.userId, x, y })}
-                  onDrop={(x, y) => move(shot.userId, x, y)}
-                />
-              ) : null,
-            )
-          : null}
-      </div>
+      {isHost ? (
+        <DragArea
+          spots={spots}
+          onPick={setSelected}
+          onMove={setMoving}
+          onDrop={({ userId, x, y }) => void put(arrange(doc, userId, { x, y, lifted: true }))}
+        >
+          {stage}
+          {slot.layers.map(({ shot, placement }) =>
+            shot ? (
+              <Handle
+                key={shot.userId}
+                name={nameOf(shot.userId)}
+                tone={personTone(info.members, shot.userId)}
+                x={placement.x}
+                selected={shot.userId === selected}
+                onSelect={() => setSelected(shot.userId)}
+                onStep={(by) => step(shot.userId, placement, by)}
+              />
+            ) : null,
+          )}
+        </DragArea>
+      ) : (
+        <div className="mx-auto w-fit">{stage}</div>
+      )}
+      {tooClose.length > 0 ? (
+        <p role="status" className="rounded-xl bg-sun px-4 py-2 text-center text-sm text-sun-ink">
+          {tooClose.map(nameOf).join(", ")} ngồi lùi ra một chút để thấy cả vai nhé.
+        </p>
+      ) : null}
       <div className="flex flex-wrap items-center justify-center gap-2">
         {shown.slots.map(({ index, round }) => (
           <Button
@@ -240,7 +312,9 @@ export function StageEditor({ draft, doc }: { draft: Draft; doc: StripDoc }) {
         />
       ) : null}
       {isHost ? (
-        <p className="text-center text-sm text-muted-foreground">Kéo từng người để xếp chỗ đứng.</p>
+        <p className="text-center text-sm text-muted-foreground">
+          Kéo người để dời chỗ. Bấm vào người để chỉnh to nhỏ.
+        </p>
       ) : null}
     </section>
   );

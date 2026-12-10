@@ -23,6 +23,17 @@ test("the whole group in each slot: arranged live, cut out on the strip", async 
   const before = await handle.getAttribute("style");
   await handle.press("ArrowRight");
   await expect(handle).not.toHaveAttribute("style", before!);
+  // By hand: from the middle of the stage, whoever is nearest moves along.
+  const stage = (await host
+    .locator('[data-slot="group-stage"]')
+    .filter({ visible: true })
+    .boundingBox())!;
+  const dragged = await handle.getAttribute("style");
+  await host.mouse.move(stage.x + stage.width * 0.36, stage.y + stage.height * 0.6);
+  await host.mouse.down();
+  await host.mouse.move(stage.x + stage.width * 0.2, stage.y + stage.height * 0.4, { steps: 5 });
+  await host.mouse.up();
+  await expect(handle).not.toHaveAttribute("style", dragged!);
   await host.getByRole("button", { name: "Đổi cảnh" }).click();
 
   // The models are downloaded first.
