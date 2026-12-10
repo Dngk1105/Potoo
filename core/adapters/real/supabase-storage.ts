@@ -1,4 +1,4 @@
-import type { SupabaseClient } from "@supabase/supabase-js";
+import type { Db } from "@/core/db";
 import type {
   StorageError,
   StoragePort,
@@ -53,7 +53,7 @@ function isShot(path: string, userId: string): boolean {
   );
 }
 
-export function createSupabaseStorage(client: SupabaseClient): StoragePort {
+export function createSupabaseStorage(client: Db): StoragePort {
   async function session() {
     const { data, error } = await client.auth.getSession();
     if (error) throw error;

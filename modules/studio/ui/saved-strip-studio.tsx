@@ -5,9 +5,17 @@ import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { Download, Images, SlidersHorizontal } from "lucide-react";
 import { Button, EmptyState, toast } from "@/core/ui";
-import { canvasToPng, downloadBlob, drawStrip, shotKey, type StripDoc } from "@/modules/strip";
+import {
+  canvasToPng,
+  downloadBlob,
+  drawStrip,
+  fetchStrip,
+  saveStripDoc,
+  shotKey,
+  type OpenedStrip,
+  type StripDoc,
+} from "@/modules/strip";
 import { overlayUrlIn, useFrames } from "@/modules/theme";
-import { loadSavedStrip, saveStripDoc, type SavedStrip } from "../data/strip-client";
 import { useStripEditor } from "../state/use-strip-editor";
 import { FrameTools } from "./frame-tools";
 import { LookTools } from "./look-tools";
@@ -55,7 +63,7 @@ function byShotKey(doc: StripDoc, byId: Record<string, string>): Record<string, 
   );
 }
 
-function Loaded({ strip, galleryHref }: GalleryHref & { strip: SavedStrip }) {
+function Loaded({ strip, galleryHref }: GalleryHref & { strip: OpenedStrip }) {
   const editor = useStripEditor(strip.doc, (doc) => saveStripDoc(strip.id, doc));
   const [exporting, setExporting] = React.useState(false);
   const { doc } = editor;
@@ -113,13 +121,13 @@ function Loaded({ strip, galleryHref }: GalleryHref & { strip: SavedStrip }) {
   );
 }
 
-type State = "loading" | "failed" | "missing" | SavedStrip;
+type State = "loading" | "failed" | "missing" | OpenedStrip;
 
 function Loader({ stripId, galleryHref }: GalleryHref & { stripId: string }) {
   const [state, setState] = React.useState<State>("loading");
   React.useEffect(() => {
     const controller = new AbortController();
-    loadSavedStrip(stripId, controller.signal)
+    fetchStrip(stripId, { signal: controller.signal })
       .then((strip) => setState(strip ?? "missing"))
       .catch(() => {
         if (!controller.signal.aborted) setState("failed");

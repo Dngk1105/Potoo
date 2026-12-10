@@ -6,7 +6,7 @@ const { authed, tables } = vi.hoisted(() => ({
   tables: {} as Record<string, unknown[]>,
 }));
 vi.mock("server-only", () => ({}));
-vi.mock("../route-auth", () => ({
+vi.mock("@/server/http/route-auth", () => ({
   withRouteAuth: (
     _request: unknown,
     handler: (context: unknown) => Promise<Response>,

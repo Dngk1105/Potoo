@@ -4,7 +4,7 @@ import { NextRequest } from "next/server";
 const rpc = vi.fn();
 const db = vi.hoisted(() => ({ settings: {} as object, hostId: "actor", done: 0 }));
 vi.mock("server-only", () => ({}));
-vi.mock("../../../route-auth", () => ({
+vi.mock("@/server/http/route-auth", () => ({
   withRouteAuth: (_request: NextRequest, handler: (context: unknown) => Promise<Response>) => {
     const from = (table: string) => {
       const query = {

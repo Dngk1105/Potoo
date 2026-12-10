@@ -3,7 +3,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { generateKeyPairSync } from "node:crypto";
 vi.mock("server-only", () => ({}));
 const mocks = vi.hoisted(() => ({ rpc: vi.fn(), auth: true }));
-vi.mock("./route-auth", () => ({
+vi.mock("@/server/http/route-auth", () => ({
   withRouteAuth: async (
     _request: NextRequest,
     handler: (context: unknown) => Promise<Response>,
@@ -18,11 +18,7 @@ vi.mock("./route-auth", () => ({
     return response;
   },
 }));
-import {
-  signStartShot,
-  wrapStartShotEnvelope,
-  loadStartShotEd25519Key,
-} from "./start-shot-signature";
+import { loadStartShotEd25519Key, signStartShot, wrapStartShotEnvelope } from "@/server/start-shot";
 import { GET as publicKey } from "./start-shot-public-key/route";
 import { PUT } from "./rooms/[roomId]/shot-session/route";
 import { POST as issue } from "./rooms/[roomId]/start-shot/route";

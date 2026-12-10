@@ -14,9 +14,9 @@ const { verify, joined, absent, drop, finished, service, after, workerJoined, dr
   }));
 vi.mock("server-only", () => ({}));
 vi.mock("next/server", () => ({ after }));
-vi.mock("../../livekit-webhook", () => ({ verifyLiveKitWebhook: verify }));
-vi.mock("../../livekit-server", () => ({ liveKitRoomService: service }));
-vi.mock("../../livekit-reconcile", () => ({
+vi.mock("@/server/livekit/webhook", () => ({ verifyLiveKitWebhook: verify }));
+vi.mock("@/server/livekit/room-service", () => ({ liveKitRoomService: service }));
+vi.mock("@/server/livekit/reconcile", () => ({
   reconcileJoined: joined,
   absentMembers: absent,
   dropAbsent: drop,

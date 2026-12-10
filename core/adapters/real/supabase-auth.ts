@@ -1,4 +1,5 @@
-import { isAuthSessionMissingError, type SupabaseClient, type User } from "@supabase/supabase-js";
+import { isAuthSessionMissingError, type User } from "@supabase/supabase-js";
+import type { Db } from "@/core/db";
 import type { AuthPort, AuthUser } from "@/core/contracts";
 
 function toAuthUser(user: User): AuthUser {
@@ -6,7 +7,7 @@ function toAuthUser(user: User): AuthUser {
 }
 
 /** The caller configures the client, its SSR cookie storage, and the OAuth callback. */
-export function createSupabaseAuth(client: Pick<SupabaseClient, "auth">): AuthPort {
+export function createSupabaseAuth(client: Pick<Db, "auth">): AuthPort {
   return {
     async currentUser() {
       const { data, error } = await client.auth.getUser();

@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
-import { withRouteAuth } from "../../../route-auth";
-import { error, jsonObject, uuid } from "../../shared";
-import { liveKitRoomService } from "../../../livekit-server";
+import { isAnswer } from "@/server/db";
+import { error, jsonObject, uuid, withRouteAuth } from "@/server/http";
+import { liveKitRoomService } from "@/server/livekit";
 
 export async function POST(request: NextRequest, context: { params: Promise<{ roomId: string }> }) {
   return withRouteAuth(request, async ({ user, createAdminClient }) => {
@@ -15,8 +15,7 @@ export async function POST(request: NextRequest, context: { params: Promise<{ ro
       p_actor: user.id,
       p_room_id: roomId,
     });
-    if (dbError || !data || typeof data !== "object")
-      return error(503, "SERVICE_UNAVAILABLE", "Service unavailable");
+    if (dbError || !isAnswer(data)) return error(503, "SERVICE_UNAVAILABLE", "Service unavailable");
     if (data.code === "NOT_FOUND") return error(404, "NOT_FOUND", "Not found");
     if (data.code === "FORBIDDEN") return error(403, "FORBIDDEN", "Forbidden");
     if (data.code === "CONFLICT")

@@ -1,16 +1,12 @@
 import { NextRequest } from "next/server";
-import { withRouteAuth } from "../../../route-auth";
-import { issueLiveKitToken, liveKitConfig } from "../../../livekit-server";
-
-const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
-const error = (status: number, code: string, message: string) =>
-  Response.json({ error: { code, message } }, { status, headers: { "Cache-Control": "no-store" } });
+import { error, uuid, withRouteAuth } from "@/server/http";
+import { issueLiveKitToken, liveKitConfig } from "@/server/livekit";
 
 export async function POST(request: NextRequest, context: { params: Promise<{ roomId: string }> }) {
   return withRouteAuth(request, async ({ user, createAdminClient }) => {
     const { roomId } = await context.params;
     if (
-      !uuid.test(roomId) ||
+      !uuid(roomId) ||
       !request.headers.get("content-type")?.match(/^application\/json(?:\s*;|$)/i)
     ) {
       return error(400, "INVALID_REQUEST", "Invalid request");

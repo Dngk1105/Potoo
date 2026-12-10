@@ -1,7 +1,7 @@
-import { NextRequest, NextResponse } from "next/server";
+import type { NextRequest } from "next/server";
 
 export function error(status: number, code: string, message: string) {
-  return NextResponse.json({ error: { code, message } }, { status });
+  return Response.json({ error: { code, message } }, { status });
 }
 
 export async function jsonObject(request: NextRequest): Promise<Record<string, unknown> | null> {

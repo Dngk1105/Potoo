@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
-import { withRouteAuth } from "../../route-auth";
-import { error, jsonObject, uuid } from "../shared";
+import { isAnswer, nullable } from "@/server/db";
+import { error, jsonObject, uuid, withRouteAuth } from "@/server/http";
 
 const target = z.union([
   z.strictObject({ roomId: z.string().refine(uuid) }),
@@ -15,11 +15,10 @@ export async function POST(request: NextRequest) {
     if (!body.success) return error(400, "INVALID_REQUEST", "Invalid request");
     const { data, error: dbError } = await createAdminClient().rpc("k405_peek_room", {
       p_actor: user.id,
-      p_room_id: "roomId" in body.data ? body.data.roomId : null,
-      p_pin: "pin" in body.data ? body.data.pin : null,
+      p_room_id: nullable("roomId" in body.data ? body.data.roomId : null),
+      p_pin: nullable("pin" in body.data ? body.data.pin : null),
     });
-    if (dbError || !data || typeof data !== "object")
-      return error(503, "SERVICE_UNAVAILABLE", "Service unavailable");
+    if (dbError || !isAnswer(data)) return error(503, "SERVICE_UNAVAILABLE", "Service unavailable");
     const { code, ...room } = data;
     if (code === "NOT_FOUND") return error(404, "NOT_FOUND", "Not found");
     if (code === "RATE_LIMITED") return error(429, "RATE_LIMITED", "Too many wrong PINs");

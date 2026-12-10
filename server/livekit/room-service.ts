@@ -1,6 +1,7 @@
 import "server-only";
 
-import { isWorkerIdentity, WORKER_IDENTITY_PREFIX } from "./worker-identity";
+import { isWorkerIdentity, WORKER_IDENTITY_PREFIX } from "@/core/contracts";
+import { uuid } from "../http";
 import { AccessToken, RoomConfiguration, RoomServiceClient, TrackSource } from "livekit-server-sdk";
 
 export type LiveKitRole = "host" | "member";
@@ -146,8 +147,7 @@ export async function liveRoomIds(): Promise<string[] | null> {
   if (!config) return null;
   try {
     const client = new RoomServiceClient(config.httpUrl, config.apiKey, config.apiSecret);
-    const uuid = /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/;
-    return (await client.listRooms()).map(({ name }) => name).filter((name) => uuid.test(name));
+    return (await client.listRooms()).map(({ name }) => name).filter(uuid);
   } catch {
     return null;
   }

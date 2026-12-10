@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
-import { withRouteAuth } from "../../../route-auth";
-import { error, jsonObject, uuid } from "../../shared";
+import { isAnswer } from "@/server/db";
+import { error, jsonObject, uuid, withRouteAuth } from "@/server/http";
 
 const startSession = z.strictObject({
   boothVersion: z.number().int().min(0),
@@ -36,7 +36,7 @@ export async function POST(request: NextRequest, context: { params: Promise<{ ro
     if (room.error) return unavailable();
     // Only the host learns anything more; the function below checks again under a lock.
     if (room.data?.host_id !== user.id) return error(403, "FORBIDDEN", "Forbidden");
-    const limit: unknown = room.data.settings?.maxSessions;
+    const limit: unknown = (room.data.settings as { maxSessions?: unknown } | null)?.maxSessions;
     if (typeof limit === "number") {
       const done = await admin
         .from("sessions")
@@ -54,10 +54,10 @@ export async function POST(request: NextRequest, context: { params: Promise<{ ro
       p_booth_version: body.data.boothVersion,
       p_members: body.data.memberIds,
     });
-    if (dbError || !data || typeof data !== "object") return unavailable();
+    if (dbError || !isAnswer(data)) return unavailable();
     if (data.code === "OK" && uuid(data.sessionId))
       return NextResponse.json({ sessionId: data.sessionId }, { status: 201 });
-    const refusal = REFUSALS[data.code];
-    return refusal ? error(refusal[0], data.code, refusal[1]) : unavailable();
+    const refusal = REFUSALS[data.code ?? ""];
+    return refusal ? error(refusal[0], data.code!, refusal[1]) : unavailable();
   });
 }

@@ -33,6 +33,7 @@ const eslintConfig = defineConfig([
       "import/resolver": { typescript: { alwaysTryTypes: true } },
       "boundaries/elements": [
         { type: "app", pattern: "app" },
+        { type: "server", pattern: "server/*", capture: ["name"] },
         { type: "core-contracts", pattern: "core/contracts" },
         { type: "core-adapters", pattern: "core/adapters" },
         { type: "core-ui", pattern: "core/ui" },
@@ -61,7 +62,12 @@ const eslintConfig = defineConfig([
           policies: [
             {
               from: { element: { type: "app" } },
-              allow: viaEntry([...CORE_ALL, "screen", "capability", "strip"]),
+              allow: viaEntry([...CORE_ALL, "screen", "capability", "strip", "server"]),
+            },
+            // Secrets and the admin client live in server/, so only app/ may import it.
+            {
+              from: { element: { type: "server" } },
+              allow: viaEntry(["server", "core-contracts", "core-config", "core-db"]),
             },
             // A screen never imports another screen; screens link by route.
             {

@@ -3,10 +3,10 @@ import type { NextRequest } from "next/server";
 
 const { rpc, remove } = vi.hoisted(() => ({ rpc: vi.fn(), remove: vi.fn() }));
 vi.mock("server-only", () => ({}));
-vi.mock("../../../livekit-server", () => ({
+vi.mock("@/server/livekit/room-service", () => ({
   liveKitRoomService: () => ({ remove }),
 }));
-vi.mock("../../../route-auth", () => ({
+vi.mock("@/server/http/route-auth", () => ({
   withRouteAuth: (
     _request: unknown,
     handler: (context: unknown) => Promise<Response>,

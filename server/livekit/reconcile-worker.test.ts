@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { SupabaseClient } from "@supabase/supabase-js";
-import { dropJobsIfEmpty, reconcileWorkerJoined } from "./livekit-reconcile";
+import { dropJobsIfEmpty, reconcileWorkerJoined } from "./reconcile";
 
 vi.mock("server-only", () => ({}));
 

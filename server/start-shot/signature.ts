@@ -9,6 +9,7 @@ import {
   verify,
   type KeyObject,
 } from "node:crypto";
+import { uuid } from "../http";
 
 export type SignedStartShot = {
   version: 1;
@@ -26,7 +27,6 @@ export type SignedStartShot = {
   attempt?: number;
 };
 
-const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const fields = [
   "version",
   "eventId",
@@ -125,7 +125,7 @@ function validPayload(value: unknown): value is SignedStartShot {
   const size = fields.length + ("attempt" in data ? 1 : 0);
   if (Object.keys(data).length !== size || fields.some((field) => !(field in data))) return false;
   for (const field of ["eventId", "requestId", "roomId", "sessionId", "hostId"]) {
-    if (typeof data[field] !== "string" || !uuid.test(data[field] as string)) return false;
+    if (typeof data[field] !== "string" || !uuid(data[field] as string)) return false;
   }
   for (const field of ["generation", "round", "delayMs", "issuedAt", "expiresAt"]) {
     if (

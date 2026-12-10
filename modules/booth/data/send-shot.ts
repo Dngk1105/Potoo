@@ -1,4 +1,4 @@
-import type { SupabaseClient } from "@supabase/supabase-js";
+import type { Db } from "@/core/db";
 import type { StoragePort } from "@/core/contracts";
 import type { ShotLook } from "@/modules/strip";
 
@@ -60,7 +60,7 @@ const MASK_TRIES = 3;
 
 /** Without its mask a shot shows with its background, so this gives up rather than stop the round. */
 export async function sendMask(
-  client: SupabaseClient,
+  client: Db,
   shot: Pick<ShotToSend, "sessionId" | "round" | "attempt" | "userId">,
   mask: Blob,
 ) {

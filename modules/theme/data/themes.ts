@@ -1,8 +1,8 @@
-import type { SupabaseClient } from "@supabase/supabase-js";
+import type { Db } from "@/core/db";
 import type { Theme } from "../logic/theme";
 
 /** Themes a host may choose. Throws if it fails. */
-export async function fetchThemes(client: SupabaseClient): Promise<Theme[]> {
+export async function fetchThemes(client: Db): Promise<Theme[]> {
   const { data, error } = await client
     .from("assets")
     .select("id,name,manifest")

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { timeLeft } from "./strip-api";
+import { timeLeft } from "./time-left";
 
 describe("timeLeft", () => {
   const now = Date.parse("2026-12-10T10:00:00Z");

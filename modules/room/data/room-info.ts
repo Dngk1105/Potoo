@@ -1,4 +1,4 @@
-import type { SupabaseClient } from "@supabase/supabase-js";
+import type { Db } from "@/core/db";
 import type { StripDoc, StripMode } from "@/modules/strip";
 import { parseSettings, type RoomSettings } from "../logic/settings";
 
@@ -36,10 +36,7 @@ type MemberRow = {
 };
 
 /** Null when the room does not exist or the signed-in user is not in it. Throws on a failed query. */
-export async function fetchRoomInfo(
-  client: SupabaseClient,
-  roomId: string,
-): Promise<RoomInfo | null> {
+export async function fetchRoomInfo(client: Db, roomId: string): Promise<RoomInfo | null> {
   const [room, members, requests, sessions, finished, auth] = await Promise.all([
     client
       .from("rooms")
@@ -92,12 +89,12 @@ export async function fetchRoomInfo(
     name: room.data.name,
     pin: room.data.pin,
     hostId: room.data.host_id,
-    status: room.data.status,
+    status: room.data.status as RoomInfo["status"],
     frameId: room.data.frame_id,
     themeId: room.data.theme_id,
-    mode: room.data.mode,
+    mode: room.data.mode as StripMode,
     boothVersion: room.data.booth_version,
-    stripDraft: room.data.strip_draft,
+    stripDraft: room.data.strip_draft as StripDoc | null,
     settings: parseSettings(room.data.settings),
     finishedSessions: finished.count ?? 0,
     session: session

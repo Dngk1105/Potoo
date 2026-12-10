@@ -1,4 +1,4 @@
-import type { SupabaseClient } from "@supabase/supabase-js";
+import type { Db } from "@/core/db";
 import type { FrameManifest } from "@/core/contracts";
 
 export type Frame = {
@@ -22,7 +22,7 @@ const URL_SECONDS = 12 * 60 * 60;
 /** A file in public/, as opposed to one in storage. */
 const isOfApp = (path: string) => path.startsWith("/");
 
-async function signOverlays(client: SupabaseClient, rows: readonly Row[]) {
+async function signOverlays(client: Db, rows: readonly Row[]) {
   const paths = rows
     .map(({ manifest }) => manifest.overlay)
     .filter((path) => path && !isOfApp(path));
@@ -34,7 +34,7 @@ async function signOverlays(client: SupabaseClient, rows: readonly Row[]) {
 }
 
 /** Frames the signed-in user may see (RLS decides), fewest slots first. Throws if it fails. */
-export async function fetchFrames(client: SupabaseClient): Promise<Frame[]> {
+export async function fetchFrames(client: Db): Promise<Frame[]> {
   const [{ data, error }, auth] = await Promise.all([
     client
       .from("assets")

@@ -5,8 +5,7 @@ import Link from "next/link";
 import { Button, EmptyState, toast } from "@/core/ui";
 import { useRoom } from "@/modules/room";
 import { useOverlayUrl } from "@/modules/theme";
-import { StripView, type StripDoc } from "@/modules/strip";
-import { saveStrip } from "../data/session";
+import { saveStrip, StripView, type StripDoc } from "@/modules/strip";
 import { AgainControls } from "./again-controls";
 
 const SAVE_LABELS = { no: "Lưu strip", busy: "Đang lưu…", saved: "Đã lưu" } as const;
@@ -17,7 +16,10 @@ function SaveButton({ stripId }: { stripId: string | null }) {
   async function save() {
     if (!stripId) return;
     setState("busy");
-    const ok = await saveStrip(stripId);
+    const ok = await saveStrip(stripId).then(
+      () => true,
+      () => false,
+    );
     setState(ok ? "saved" : "no");
     if (ok) toast({ title: "Đã lưu vào gallery của bạn" });
     else toast({ title: "Chưa lưu được. Thử lại sau ít giây.", variant: "destructive" });

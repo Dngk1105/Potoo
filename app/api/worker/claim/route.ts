@@ -1,13 +1,13 @@
-import type { SupabaseClient } from "@supabase/supabase-js";
-import { issueWorkerToken, liveKitConfig } from "../../livekit-server";
+import type { Db } from "@/core/db";
+import { issueWorkerToken, liveKitConfig } from "@/server/livekit";
 import {
+  authenticateWorker,
   WORKER_BUSY_RETRY_SECONDS,
   WORKER_IDLE_RETRY_SECONDS,
   WORKER_PROTOCOL_VERSION,
-  authenticateWorker,
   workerEnabled,
   workerError,
-} from "../../worker-machine";
+} from "@/server/worker";
 
 const LEASE_SECONDS = 5;
 
@@ -26,7 +26,7 @@ const idle = (seconds: number) =>
     headers: { "Retry-After": String(seconds), "Cache-Control": "no-store" },
   });
 
-async function idleSeconds(db: SupabaseClient): Promise<number> {
+async function idleSeconds(db: Db): Promise<number> {
   const { data } = await db.from("worker_jobs").select("id").limit(1).maybeSingle();
   return data ? WORKER_BUSY_RETRY_SECONDS : WORKER_IDLE_RETRY_SECONDS;
 }

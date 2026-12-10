@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
-import { workerEnabled } from "../api/worker-machine";
+import { workerEnabled } from "@/server/worker";
 import { ClusterMonitor } from "./cluster-monitor";
 
 export const metadata: Metadata = {

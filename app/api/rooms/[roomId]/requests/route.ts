@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
-import { withRouteAuth } from "../../../route-auth";
-import { error, jsonObject, uuid } from "../../shared";
+import { isAnswer } from "@/server/db";
+import { error, jsonObject, uuid, withRouteAuth } from "@/server/http";
 
 const answer = z.strictObject({ userId: z.string().refine(uuid), admit: z.boolean() });
 
@@ -17,8 +17,7 @@ export async function POST(request: NextRequest, context: { params: Promise<{ ro
       p_target: body.data.userId,
       p_admit: body.data.admit,
     });
-    if (dbError || !data || typeof data !== "object")
-      return error(503, "SERVICE_UNAVAILABLE", "Service unavailable");
+    if (dbError || !isAnswer(data)) return error(503, "SERVICE_UNAVAILABLE", "Service unavailable");
     switch (data.code) {
       case "OK":
         return NextResponse.json({ userId: body.data.userId, admitted: body.data.admit });

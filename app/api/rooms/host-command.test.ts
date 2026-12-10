@@ -8,11 +8,11 @@ const lk = vi.hoisted(() => ({
   close: vi.fn(),
 }));
 vi.mock("server-only", () => ({}));
-vi.mock("../livekit-server", async (importOriginal) => {
-  const actual = await importOriginal<typeof import("../livekit-server")>();
+vi.mock("@/server/livekit/room-service", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("@/server/livekit")>();
   return { ...actual, liveKitRoomService: () => (actual.liveKitConfig() ? lk : null) };
 });
-vi.mock("../route-auth", () => ({
+vi.mock("@/server/http/route-auth", () => ({
   withRouteAuth: (_request: NextRequest, handler: (context: unknown) => Promise<Response>) =>
     handler({ user: { id: "actor" }, createAdminClient: () => ({ rpc }) }),
 }));

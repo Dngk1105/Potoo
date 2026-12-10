@@ -1,9 +1,10 @@
 import "server-only";
 
 import { createHash } from "node:crypto";
-import { createClient, type SupabaseClient } from "@supabase/supabase-js";
-import { liveKitRoomService } from "./livekit-server";
-import { WORKER_IDENTITY_PREFIX } from "./worker-identity";
+import type { Db } from "@/core/db";
+import { WORKER_IDENTITY_PREFIX } from "@/core/contracts";
+import { createAdminClient } from "../db";
+import { liveKitRoomService } from "../livekit";
 
 /** Version of the server/worker protocol (`docs/design/effect-worker.md`). Older workers get 426. */
 export const WORKER_PROTOCOL_VERSION = 1;
@@ -28,23 +29,14 @@ export function workerMaxJobs(): number {
   return Number.isInteger(parsed) && parsed >= 0 ? parsed : 8;
 }
 
-export function workerDb(): SupabaseClient | null {
-  const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
-  const secret = process.env.SUPABASE_SECRET_KEY;
-  if (!url || !secret) return null;
-  return createClient(url, secret, {
-    auth: { autoRefreshToken: false, persistSession: false, detectSessionInUrl: false },
-  });
-}
-
 export type WorkerAuth =
-  { ok: true; db: SupabaseClient; machineId: string } | { ok: false; response: Response };
+  { ok: true; db: Db; machineId: string } | { ok: false; response: Response };
 
 /**
  * Takes a machine whose key was revoked out of the rooms it is in, instead of trusting it to leave.
  * Out of the room first: once the job is free, another machine joins under the same name.
  */
-async function evict(db: SupabaseClient, machineId: string): Promise<void> {
+async function evict(db: Db, machineId: string): Promise<void> {
   const jobs = await db.from("worker_jobs").select("id,room_id").eq("machine_id", machineId);
   const liveKit = liveKitRoomService();
   for (const job of (jobs.data ?? []) as { id: string; room_id: string }[]) {
@@ -57,7 +49,7 @@ async function evict(db: SupabaseClient, machineId: string): Promise<void> {
 export async function authenticateWorker(request: Request): Promise<WorkerAuth> {
   const key = request.headers.get("authorization")?.match(/^Bearer ([^\s,]+)$/i)?.[1];
   if (!key) return { ok: false, response: workerError(401, "UNAUTHENTICATED", "Unauthorized") };
-  const db = workerDb();
+  const db = createAdminClient();
   if (!db) return { ok: false, response: workerError(503, "SERVICE_UNAVAILABLE", "Unavailable") };
   const found = await db
     .from("worker_machines")

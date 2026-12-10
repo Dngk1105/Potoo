@@ -1,11 +1,11 @@
 import { randomInt } from "node:crypto";
 import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
-import type { SupabaseClient } from "@supabase/supabase-js";
+import type { Db, Json } from "@/core/db";
 import { readRoomCapacity } from "@/core/config";
-import { liveRoomIds } from "../livekit-server";
-import { withRouteAuth } from "../route-auth";
-import { error, jsonObject } from "./shared";
+import { nullable } from "@/server/db";
+import { liveRoomIds } from "@/server/livekit";
+import { error, jsonObject, withRouteAuth } from "@/server/http";
 
 const createRoom = z.strictObject({
   name: z.string().trim().max(60).optional(),
@@ -19,10 +19,10 @@ const createRoom = z.strictObject({
 });
 
 type Created = { code: "OK"; roomId: string } | { code: "QUEUED"; position: number };
-type CreateInput = { p_actor: string; p_pin: string; p_name?: string; p_settings?: object };
+type CreateInput = { p_actor: string; p_pin: string; p_name?: string; p_settings?: Json };
 
 /** Creates a room, or says how far the caller is in line when all places are taken. */
-async function createOrQueue(admin: SupabaseClient, input: CreateInput) {
+async function createOrQueue(admin: Db, input: CreateInput) {
   const capacity = readRoomCapacity();
   if (capacity === null) {
     const { data, error: dbError } = await admin.rpc("k405_create_room", input);
@@ -32,7 +32,7 @@ async function createOrQueue(admin: SupabaseClient, input: CreateInput) {
   const { data, error: dbError } = await admin.rpc("k405_queue_room", {
     ...input,
     p_capacity: capacity,
-    p_live: await liveRoomIds(),
+    p_live: nullable(await liveRoomIds()),
   });
   return { data: data as Created | null, dbError };
 }

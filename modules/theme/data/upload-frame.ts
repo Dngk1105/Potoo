@@ -1,4 +1,4 @@
-import type { SupabaseClient } from "@supabase/supabase-js";
+import type { Db } from "@/core/db";
 import type { FrameManifest } from "@/core/contracts";
 import { findSlots } from "../logic/find-slots";
 
@@ -40,7 +40,7 @@ function toPng(canvas: HTMLCanvasElement): Promise<Blob> {
 }
 
 /** Adds a frame only the signed-in user may choose. Returns its id. */
-export async function uploadFrame(client: SupabaseClient, file: File): Promise<string> {
+export async function uploadFrame(client: Db, file: File): Promise<string> {
   const { canvas, pixels } = await readPicture(file);
   const { width, height } = canvas;
   const slots = findSlots(pixels, width, height);

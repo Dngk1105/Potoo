@@ -1,4 +1,4 @@
-import type { SupabaseClient } from "@supabase/supabase-js";
+import type { Db } from "@/core/db";
 import { applyLooks, shotKey, type ShotLook, type StripDoc } from "@/modules/strip";
 import type { BoothSession } from "../logic/stage";
 
@@ -23,7 +23,7 @@ type Row = {
   shots: { user_id: string; round: number; storage_path: string; look: ShotLook | null }[];
 };
 
-async function fetchFinished(client: SupabaseClient, sessionId: string) {
+async function fetchFinished(client: Db, sessionId: string) {
   const { data, error } = await client
     .from("strips")
     .select("id,canvas_json")
@@ -35,7 +35,7 @@ async function fetchFinished(client: SupabaseClient, sessionId: string) {
 }
 
 /** Throws when the server does not answer or the session is not visible to the user. */
-export async function fetchSession(client: SupabaseClient, id: string): Promise<LoadedSession> {
+export async function fetchSession(client: Db, id: string): Promise<LoadedSession> {
   const { data, error } = await client
     .from("sessions")
     .select(
@@ -62,21 +62,12 @@ export async function fetchSession(client: SupabaseClient, id: string): Promise<
 }
 
 /** Addresses to show shots with, by path. Those that fail are left out. */
-export async function fetchShotUrls(
-  client: SupabaseClient,
-  paths: string[],
-): Promise<Record<string, string>> {
+export async function fetchShotUrls(client: Db, paths: string[]): Promise<Record<string, string>> {
   const { data, error } = await client.storage.from("media").createSignedUrls(paths, URL_SECONDS);
   if (error) throw error;
   return Object.fromEntries(
     data.flatMap(({ path, signedUrl }) => (path && signedUrl ? [[path, signedUrl]] : [])),
   );
-}
-
-export async function saveStrip(stripId: string): Promise<boolean> {
-  const response = await fetch(`/api/strips/${stripId}/save`, { method: "POST" }).catch(() => null);
-  // 409: already this person's own copy.
-  return response !== null && (response.ok || response.status === 409);
 }
 
 /** Host only. */

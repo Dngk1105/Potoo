@@ -1,8 +1,8 @@
 import "server-only";
-import type { SupabaseClient } from "@supabase/supabase-js";
+import type { Db } from "@/core/db";
 import { NextRequest, NextResponse } from "next/server";
-import { withRouteAuth } from "./route-auth";
-import { error, uuid } from "./rooms/shared";
+import { isAnswer } from "../db";
+import { error, uuid, withRouteAuth } from "../http";
 import {
   signStartShot,
   loadStartShotEd25519Key,
@@ -10,7 +10,7 @@ import {
   wrapStartShotEnvelope,
   verifyStartShotEnvelope,
   type SignedStartShot,
-} from "./start-shot-signature";
+} from "./signature";
 
 const unavailable = () => error(503, "SERVICE_UNAVAILABLE", "Service unavailable");
 const invalid = () => error(400, "INVALID_REQUEST", "Invalid request");
@@ -85,12 +85,22 @@ function rpcError(code: unknown): Response {
   }
 }
 
+/** The fields of all three kinds of request; which ones are there was checked by the caller. */
+type ShotRequest = {
+  sessionId: string;
+  requestId: string;
+  round: number;
+  delayMs: number;
+  retry?: boolean;
+  claimRequestId?: string;
+};
+
 /** The database decides; `body` and `signed` were checked by the caller. */
 function callDatabase(
   kind: Kind,
-  admin: SupabaseClient,
+  admin: Db,
   who: { p_actor: string; p_room: string },
-  body: Record<string, unknown>,
+  body: ShotRequest,
   signed: SignedStartShot | null,
 ) {
   if (kind === "select")
@@ -160,12 +170,11 @@ export async function startShotRoute(kind: Kind, request: NextRequest, context: 
         kind,
         admin,
         { p_actor: user.id, p_room: roomId },
-        body,
+        body as ShotRequest,
         signed,
       );
       const data = result.data;
-      if (result.error || !data || typeof data !== "object" || Array.isArray(data))
-        return unavailable();
+      if (result.error || !isAnswer(data)) return unavailable();
       if (data.code !== "OK") return rpcError(data.code);
       if (kind === "select") {
         if (
@@ -175,7 +184,7 @@ export async function startShotRoute(kind: Kind, request: NextRequest, context: 
             : typeof data.sessionId !== "string" ||
               !sameId(data.sessionId, body.sessionId as string)) ||
           !Number.isSafeInteger(data.generation) ||
-          data.generation < 0
+          (data.generation as number) < 0
         )
           return unavailable();
         return NextResponse.json({ sessionId: data.sessionId, generation: data.generation });
@@ -197,7 +206,7 @@ export async function startShotRoute(kind: Kind, request: NextRequest, context: 
         )
           return unavailable();
         const envelope = wrapStartShotEnvelope(
-          signStartShot(payload as SignedStartShot, signingKey!),
+          signStartShot(payload as unknown as SignedStartShot, signingKey!),
           edKey!,
         );
         if (!verifyStartShotEnvelope(envelope, signingKey!, edKey!, Date.now()))

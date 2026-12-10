@@ -1,8 +1,9 @@
-import type { SupabaseClient } from "@supabase/supabase-js";
-import type { LiveKitRole, LiveKitRoomService } from "./livekit-server";
-import { WORKER_IDENTITY_PREFIX } from "./worker-identity";
+import type { Db } from "@/core/db";
+import type { LiveKitRole, LiveKitRoomService } from "./room-service";
+import { WORKER_IDENTITY_PREFIX } from "@/core/contracts";
+import { isAnswer, nullable } from "../db";
+import { uuid } from "../http";
 
-const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
 const DEFAULT_GRACE_MS = 20_000;
 
 // Brings a LiveKit participant back in line with the DB, which is the source of truth.
@@ -16,7 +17,7 @@ export type ReconcileResult =
   | { action: "room_ended" };
 
 export async function reconcileJoined(
-  db: SupabaseClient,
+  db: Db,
   liveKit: LiveKitRoomService,
   input: { roomId: string; userId: string; attributeRole: string | undefined },
 ): Promise<ReconcileResult> {
@@ -56,7 +57,7 @@ export async function reconcileJoined(
 
 type MemberPresenceRow = { user_id: string; disconnected_at: string | null };
 
-async function activeMembers(db: SupabaseClient, roomId: string): Promise<MemberPresenceRow[]> {
+async function activeMembers(db: Db, roomId: string): Promise<MemberPresenceRow[]> {
   const members = await db
     .from("room_members")
     .select("user_id,disconnected_at")
@@ -69,7 +70,7 @@ async function activeMembers(db: SupabaseClient, roomId: string): Promise<Member
 
 /** People who are in the room according to the DB but not connected to LiveKit. */
 export async function absentMembers(
-  db: SupabaseClient,
+  db: Db,
   liveKit: LiveKitRoomService,
   roomId: string,
 ): Promise<string[]> {
@@ -106,7 +107,7 @@ export async function absentMembers(
  * Nobody connected at all is left to reconcileFinished: the room stays open for 5 minutes.
  */
 export async function dropAbsent(
-  db: SupabaseClient,
+  db: Db,
   liveKit: LiveKitRoomService,
   input: { roomId: string; absentBefore: readonly string[]; graceMs?: number },
 ): Promise<ReconcileResult> {
@@ -132,8 +133,8 @@ export async function dropAbsent(
   for (const userId of dropped) {
     const { data, error } = await db.rpc("k405_drop_member", { p_room_id: roomId, p_user: userId });
     if (error) throw error;
-    if (data?.code === "OK") {
-      hostId = data.hostId;
+    if (isAnswer(data) && data.code === "OK") {
+      hostId = data.hostId as string | null;
       // Close the race where the user reconnected right before k405_drop_member ran.
       await liveKit.remove(roomId, userId);
     }
@@ -146,13 +147,16 @@ export async function dropAbsent(
 // LiveKit sends room_finished after the room has been empty for its empty timeout.
 // The DB room and its open sessions end with it (docs/modules/server-api/api.md, K4-07).
 export async function reconcileFinished(
-  db: SupabaseClient,
+  db: Db,
   input: { roomId: string },
 ): Promise<ReconcileResult> {
-  const { data, error } = await db.rpc("k407_end_room", { p_actor: null, p_room: input.roomId });
+  const { data, error } = await db.rpc("k407_end_room", {
+    p_actor: nullable<string>(null),
+    p_room: input.roomId,
+  });
   if (error) throw error;
   // NOT_FOUND: the room was deleted; nothing left to end.
-  if (!data || data.code !== "OK") return { action: "none" };
+  if (!isAnswer(data) || data.code !== "OK") return { action: "none" };
   return { action: "room_ended" };
 }
 
@@ -161,12 +165,12 @@ export async function reconcileFinished(
  * room, and its lease is fresh. Anyone else with that name is removed: a name alone proves nothing.
  */
 export async function reconcileWorkerJoined(
-  db: SupabaseClient,
+  db: Db,
   liveKit: LiveKitRoomService,
   input: { roomId: string; identity: string },
 ): Promise<ReconcileResult> {
   const jobId = input.identity.slice(WORKER_IDENTITY_PREFIX.length).toLowerCase();
-  const job = UUID.test(jobId)
+  const job = uuid(jobId)
     ? await db
         .from("worker_jobs")
         .select("room_id,machine_id,lease_expires_at")
@@ -189,7 +193,7 @@ export async function reconcileWorkerJoined(
  * so without this a worker alone would keep the LiveKit room open forever.
  */
 export async function dropJobsIfEmpty(
-  db: SupabaseClient,
+  db: Db,
   liveKit: LiveKitRoomService,
   roomId: string,
 ): Promise<void> {

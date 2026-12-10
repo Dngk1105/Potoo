@@ -5,7 +5,7 @@ import { describe, expect, it, vi } from "vitest";
 
 vi.mock("server-only", () => ({}));
 
-import { verifyLiveKitWebhook } from "./livekit-webhook";
+import { verifyLiveKitWebhook } from "./webhook";
 
 const key = "test-key";
 const secret = "test-secret-not-a-real-credential";

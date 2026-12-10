@@ -5,16 +5,24 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { Camera, Download, Images, Lock, Pencil, Save } from "lucide-react";
 import { Badge, Button, Card, CardContent, CardFooter, EmptyState, useToast } from "@/core/ui";
-import { canvasToPng, downloadBlob, drawStrip } from "@/modules/strip";
-import { fetchStrips, saveStrip, timeLeft, type GalleryStrip } from "./strip-api";
+import {
+  canvasToPng,
+  downloadBlob,
+  drawStrip,
+  fetchStrip,
+  fetchStrips,
+  saveStrip,
+  type ListedStrip,
+} from "@/modules/strip";
 import { sourceOf, StripThumbnail } from "./strip-thumbnail";
+import { timeLeft } from "./time-left";
 
 function StripCard({
   strip,
   roomId,
   onSaved,
 }: {
-  strip: GalleryStrip;
+  strip: ListedStrip;
   roomId?: string;
   onSaved: (id: string) => void;
 }) {
@@ -56,8 +64,8 @@ function StripCard({
     setBusy("png");
     try {
       // The list only loads thumbnails; the PNG needs the full-size shots.
-      const [full] = await fetchStrips({ roomId, stripId: strip.id, full: true });
-      if (!full?.doc) throw new Error("Strip is not available");
+      const full = await fetchStrip(strip.id, { roomId });
+      if (!full) throw new Error("Strip is not available");
       const canvas = await drawStrip(full.doc, sourceOf(full), { background: "#ffffff" });
       downloadBlob(await canvasToPng(canvas), `photobooth-${strip.id.slice(0, 8)}.png`);
     } catch {
@@ -129,13 +137,13 @@ function StripCard({
 }
 
 type State =
-  { status: "loading" } | { status: "error" } | { status: "ready"; strips: GalleryStrip[] };
+  { status: "loading" } | { status: "error" } | { status: "ready"; strips: ListedStrip[] };
 
 function useStrips(roomId?: string) {
   const [state, setState] = React.useState<State>({ status: "loading" });
   React.useEffect(() => {
     const controller = new AbortController();
-    fetchStrips({ roomId }, controller.signal)
+    fetchStrips(roomId, controller.signal)
       .then((strips) => setState({ status: "ready", strips }))
       .catch((error: unknown) => {
         if ((error as Error).name !== "AbortError") setState({ status: "error" });

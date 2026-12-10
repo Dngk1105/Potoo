@@ -8,7 +8,7 @@ const mocks = vi.hoisted(() => ({
   insert: vi.fn(),
   single: vi.fn(),
 }));
-vi.mock("../../../route-auth", () => ({
+vi.mock("@/server/http/route-auth", () => ({
   withRouteAuth: (_req: NextRequest, fn: (context: unknown) => Promise<Response>) =>
     fn({
       user: { id: "12345678-1234-1234-1234-123456789abc" },

@@ -1,9 +1,6 @@
 import { NextRequest } from "next/server";
-import { withRouteAuth } from "../../../route-auth";
-
-const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
-const fail = (status: number, code: string, message: string) =>
-  Response.json({ error: { code, message } }, { status });
+import type { Json } from "@/core/db";
+import { error as fail, uuid, withRouteAuth } from "@/server/http";
 
 export async function POST(
   request: NextRequest,
@@ -12,7 +9,7 @@ export async function POST(
   return withRouteAuth(request, async ({ user, supabase, createAdminClient }) => {
     const { sessionId } = await params;
     if (
-      !uuid.test(sessionId) ||
+      !uuid(sessionId) ||
       !/^application\/json(?:\s*;|\s*$)/i.test(request.headers.get("content-type") ?? "")
     )
       return fail(400, "INVALID_REQUEST", "Invalid request");
@@ -74,7 +71,7 @@ export async function POST(
         round: body.round,
         attempt,
         storage_path: path,
-        ...("look" in body && { look: body.look }),
+        ...("look" in body && { look: body.look as Json }),
       })
       .select("id")
       .single();

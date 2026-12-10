@@ -1,14 +1,17 @@
 import "server-only";
 
 import { createServerClient, type CookieOptions } from "@supabase/ssr";
-import { createClient, type SupabaseClient, type User } from "@supabase/supabase-js";
+import { createClient, type User } from "@supabase/supabase-js";
+import type { Database, Db } from "@/core/db";
 import { NextRequest, NextResponse } from "next/server";
+import { createAdminClient } from "../db";
+import { error as errorResponse } from "./respond";
 
 type Context = {
   user: User;
-  supabase: SupabaseClient;
+  supabase: Db;
   /** Bypasses RLS. Check authorization for every operation before using it. */
-  createAdminClient: () => SupabaseClient;
+  createAdminClient: () => Db;
 };
 
 type Handler = (context: Context) => Promise<Response>;
@@ -25,7 +28,7 @@ export async function withRouteAuth(request: NextRequest, handler: Handler): Pro
     return result;
   };
   const fail = (status: number, code: string, message: string) =>
-    finish(NextResponse.json({ error: { code, message } }, { status }));
+    finish(errorResponse(status, code, message));
 
   const authorization = request.headers.get("authorization");
   const match = authorization?.match(/^Bearer ([^\s,]+)$/i);
@@ -44,11 +47,11 @@ export async function withRouteAuth(request: NextRequest, handler: Handler): Pro
     if (!url || !key) return fail(500, "INTERNAL_ERROR", "Internal server error");
 
     const supabase = token
-      ? createClient(url, key, {
+      ? createClient<Database>(url, key, {
           global: { headers: { Authorization: `Bearer ${token}` } },
           auth: { autoRefreshToken: false, persistSession: false, detectSessionInUrl: false },
         })
-      : createServerClient(url, key, {
+      : createServerClient<Database>(url, key, {
           cookies: {
             getAll: () => request.cookies.getAll(),
             setAll: (cookies, headers) => {
@@ -68,14 +71,12 @@ export async function withRouteAuth(request: NextRequest, handler: Handler): Pro
       return fail(401, "UNAUTHENTICATED", "Unauthorized");
     }
 
-    const createAdminClient = () => {
-      const secret = process.env.SUPABASE_SECRET_KEY;
-      if (!secret) throw new Error("Missing server configuration");
-      return createClient(url, secret, {
-        auth: { autoRefreshToken: false, persistSession: false, detectSessionInUrl: false },
-      });
+    const adminClient = () => {
+      const admin = createAdminClient();
+      if (!admin) throw new Error("Missing server configuration");
+      return admin;
     };
-    return finish(await handler({ user: data.user, supabase, createAdminClient }));
+    return finish(await handler({ user: data.user, supabase, createAdminClient: adminClient }));
   } catch {
     return fail(500, "INTERNAL_ERROR", "Internal server error");
   }

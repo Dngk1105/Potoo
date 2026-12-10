@@ -1,20 +1,19 @@
+import { error, uuid } from "@/server/http";
 import { after } from "next/server";
-import { createClient, type SupabaseClient } from "@supabase/supabase-js";
-import { verifyLiveKitWebhook } from "../../livekit-webhook";
-import { liveKitRoomService, type LiveKitRoomService } from "../../livekit-server";
-import { isWorkerIdentity } from "../../worker-identity";
+import type { Db } from "@/core/db";
 import {
   absentMembers,
   dropAbsent,
   dropJobsIfEmpty,
-  reconcileWorkerJoined,
+  liveKitRoomService,
+  type LiveKitRoomService,
   reconcileFinished,
   reconcileJoined,
-} from "../../livekit-reconcile";
-
-const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
-const error = (status: number, code: string, message: string) =>
-  Response.json({ error: { code, message } }, { status });
+  reconcileWorkerJoined,
+  verifyLiveKitWebhook,
+} from "@/server/livekit";
+import { createAdminClient } from "@/server/db";
+import { isWorkerIdentity } from "@/core/contracts";
 
 /** How long someone may be gone (F5, bad network) before they count as having left. */
 const GRACE_MS = 20_000;
@@ -22,7 +21,7 @@ const GRACE_MS = 20_000;
 export const maxDuration = 60;
 
 async function handleWorker(
-  db: SupabaseClient,
+  db: Db,
   liveKit: LiveKitRoomService,
   eventName: string,
   input: { roomId: string; identity: string },
@@ -51,19 +50,14 @@ export async function POST(request: Request) {
   // Worker machines are not people: they have no room_members row and are checked against their job.
   const isWorker = isWorkerIdentity(identity);
   const userId = identity;
-  if (!roomId || !uuid.test(roomId)) return error(400, "INVALID_REQUEST", "Invalid request");
-  if (event.event !== "room_finished" && !isWorker && !uuid.test(userId)) {
+  if (!roomId || !uuid(roomId)) return error(400, "INVALID_REQUEST", "Invalid request");
+  if (event.event !== "room_finished" && !isWorker && !uuid(userId)) {
     return error(400, "INVALID_REQUEST", "Invalid request");
   }
 
-  const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
-  const dbSecret = process.env.SUPABASE_SECRET_KEY;
   const liveKit = liveKitRoomService();
-  if (!url || !dbSecret || !liveKit)
-    return error(503, "SERVICE_UNAVAILABLE", "Service unavailable");
-  const db = createClient(url, dbSecret, {
-    auth: { autoRefreshToken: false, persistSession: false, detectSessionInUrl: false },
-  });
+  const db = createAdminClient();
+  if (!db || !liveKit) return error(503, "SERVICE_UNAVAILABLE", "Service unavailable");
   try {
     if (event.event === "room_finished")
       return Response.json({

@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
-import { withRouteAuth } from "../route-auth";
-import { liveKitRoomService } from "../livekit-server";
-import { error, jsonObject, uuid } from "./shared";
+import { isAnswer } from "../db";
+import { error, jsonObject, uuid, withRouteAuth } from "../http";
+import { liveKitRoomService } from "../livekit";
 
 type Command = "kick" | "block" | "host";
 const FUNCTIONS = { kick: "k405_kick", block: "k405_block", host: "k405_transfer_host" } as const;
@@ -21,7 +21,7 @@ export function hostCommand(command: Command) {
         p_room_id: roomId,
         p_target: target,
       });
-      if (dbError || !data || typeof data !== "object")
+      if (dbError || !isAnswer(data))
         return error(503, "SERVICE_UNAVAILABLE", "Service unavailable");
       if (data.code === "NOT_FOUND") return error(404, "NOT_FOUND", "Not found");
       if (data.code === "FORBIDDEN") return error(403, "FORBIDDEN", "Forbidden");

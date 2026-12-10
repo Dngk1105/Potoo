@@ -4,18 +4,18 @@ import * as React from "react";
 import Link from "next/link";
 import { Images } from "lucide-react";
 import { Button } from "@/core/ui";
+import { fetchStrips, type ListedStrip } from "@/modules/strip";
 import { StripThumbnail } from "./strip-thumbnail";
-import { fetchStrips, type GalleryStrip } from "./strip-api";
 
 /**
  * Home page strip row. Renders nothing for a visitor who is not signed in (the API says 401),
  * so the home page needs no sign-in check of its own.
  */
 export function RecentStrips({ limit = 6 }: { limit?: number }) {
-  const [strips, setStrips] = React.useState<GalleryStrip[] | null>(null);
+  const [strips, setStrips] = React.useState<ListedStrip[] | null>(null);
   React.useEffect(() => {
     const controller = new AbortController();
-    fetchStrips({}, controller.signal)
+    fetchStrips(undefined, controller.signal)
       .then((list) => setStrips(list.slice(0, limit)))
       .catch(() => setStrips(null));
     return () => controller.abort();

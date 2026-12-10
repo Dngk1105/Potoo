@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { SupabaseClient } from "@supabase/supabase-js";
-import { absentMembers, dropAbsent, reconcileFinished, reconcileJoined } from "./livekit-reconcile";
+import { absentMembers, dropAbsent, reconcileFinished, reconcileJoined } from "./reconcile";
 
 const roomId = "00000000-0000-4000-8000-000000000001";
 const host = "00000000-0000-4000-8000-0000000000a1";

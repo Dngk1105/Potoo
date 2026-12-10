@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { resolveLiveKitRole, type LiveKitAccessFacts } from "./livekit-access";
+import { resolveLiveKitRole, type LiveKitAccessFacts } from "./access";
 
 const facts: LiveKitAccessFacts = {
   userId: "user-1",

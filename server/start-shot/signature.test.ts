@@ -8,7 +8,7 @@ import {
   wrapStartShotEnvelope,
   verifyStartShotEnvelope,
   type SignedStartShot,
-} from "./start-shot-signature";
+} from "./signature";
 
 const key = new Uint8Array(32).fill(7);
 const payload: SignedStartShot = {

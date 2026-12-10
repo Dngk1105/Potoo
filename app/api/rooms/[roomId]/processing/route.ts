@@ -1,18 +1,14 @@
 import { NextRequest } from "next/server";
-import { liveKitRoomService } from "../../../livekit-server";
-import { withRouteAuth } from "../../../route-auth";
-import { WORKER_IDENTITY_PREFIX } from "../../../worker-identity";
-import { workerEnabled, workerMaxJobs } from "../../../worker-machine";
-
-const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
-const error = (status: number, code: string, message: string) =>
-  Response.json({ error: { code, message } }, { status, headers: { "Cache-Control": "no-store" } });
+import { liveKitRoomService } from "@/server/livekit";
+import { error, uuid, withRouteAuth } from "@/server/http";
+import { WORKER_IDENTITY_PREFIX } from "@/core/contracts";
+import { workerEnabled, workerMaxJobs } from "@/server/worker";
 
 /** Whether the feature is on here, and whether the caller has a job running. */
 export async function GET(request: NextRequest, context: { params: Promise<{ roomId: string }> }) {
   return withRouteAuth(request, async ({ user, createAdminClient }) => {
     const { roomId } = await context.params;
-    if (!uuid.test(roomId)) return error(400, "INVALID_REQUEST", "Invalid request");
+    if (!uuid(roomId)) return error(400, "INVALID_REQUEST", "Invalid request");
     const available = workerEnabled();
     if (!available) return Response.json({ available, enabled: false });
     const job = await createAdminClient()
@@ -33,7 +29,7 @@ export async function GET(request: NextRequest, context: { params: Promise<{ roo
 export async function POST(request: NextRequest, context: { params: Promise<{ roomId: string }> }) {
   return withRouteAuth(request, async ({ user, createAdminClient }) => {
     const { roomId } = await context.params;
-    if (!uuid.test(roomId)) return error(400, "INVALID_REQUEST", "Invalid request");
+    if (!uuid(roomId)) return error(400, "INVALID_REQUEST", "Invalid request");
     const body: unknown = await request.json().catch(() => null);
     const enabled = (body as { enabled?: unknown } | null)?.enabled;
     if (typeof enabled !== "boolean") return error(400, "INVALID_REQUEST", "Invalid request");

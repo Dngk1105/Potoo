@@ -2,10 +2,9 @@
 
 import * as React from "react";
 import Image from "next/image";
-import { drawStrip, type StripImageSource } from "@/modules/strip";
-import type { GalleryStrip } from "./strip-api";
+import { drawStrip, type ListedStrip, type StripImageSource } from "@/modules/strip";
 
-export function sourceOf(strip: GalleryStrip): StripImageSource {
+export function sourceOf(strip: ListedStrip): StripImageSource {
   return {
     shot: (ref) => (ref.shotId ? (strip.shotUrls?.[ref.shotId] ?? null) : null),
     mask: (ref) => (ref.shotId ? (strip.maskUrls?.[ref.shotId] ?? null) : null),
@@ -13,7 +12,7 @@ export function sourceOf(strip: GalleryStrip): StripImageSource {
   };
 }
 
-export function StripThumbnail({ strip }: { strip: GalleryStrip }) {
+export function StripThumbnail({ strip }: { strip: ListedStrip }) {
   const [pic, setPic] = React.useState<{ src: string; width: number; height: number } | null>(null);
   React.useEffect(() => {
     if (!strip.doc) return;

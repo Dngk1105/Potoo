@@ -3,7 +3,7 @@ import { NextRequest } from "next/server";
 
 const mocks = vi.hoisted(() => ({ auth: vi.fn(), from: vi.fn() }));
 vi.mock("server-only", () => ({}));
-vi.mock("../../../route-auth", () => ({ withRouteAuth: mocks.auth }));
+vi.mock("@/server/http/route-auth", () => ({ withRouteAuth: mocks.auth }));
 import { TokenVerifier } from "livekit-server-sdk";
 import { POST } from "./route";
 

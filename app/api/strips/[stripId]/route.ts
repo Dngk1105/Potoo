@@ -1,10 +1,7 @@
 import { NextRequest } from "next/server";
 import { isValidCanvasJson, MAX_CANVAS_JSON_BYTES } from "@/modules/strip";
-import { withRouteAuth } from "../../route-auth";
-
-const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
-const fail = (status: number, code: string, message: string) =>
-  Response.json({ error: { code, message } }, { status });
+import type { Json } from "@/core/db";
+import { error as fail, uuid, withRouteAuth } from "@/server/http";
 
 export async function PATCH(
   request: NextRequest,
@@ -13,7 +10,7 @@ export async function PATCH(
   return withRouteAuth(request, async ({ user, createAdminClient }) => {
     const { stripId } = await params;
     if (
-      !uuid.test(stripId) ||
+      !uuid(stripId) ||
       !/^application\/json(?:\s*;|\s*$)/i.test(request.headers.get("content-type") ?? "")
     )
       return fail(400, "INVALID_REQUEST", "Invalid request");
@@ -48,8 +45,8 @@ export async function PATCH(
     if (strip.data.kind !== "personal" || strip.data.created_by !== user.id)
       return fail(403, "FORBIDDEN", "Forbidden");
     const path = `strips/${stripId.toLowerCase()}.png`;
-    const update: { canvas_json?: object; export_path?: string } = {};
-    if (canvas && typeof canvas === "object") update.canvas_json = canvas;
+    const update: { canvas_json?: NonNullable<Json>; export_path?: string } = {};
+    if (canvas && typeof canvas === "object") update.canvas_json = canvas as NonNullable<Json>;
     if (fields.exported === true) {
       const object = await admin.storage.from("media").info(path);
       if (object.error) {

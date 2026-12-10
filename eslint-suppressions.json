@@ -94,7 +94,7 @@
       "count": 6
     }
   },
-  "app/api/rooms/host-command.ts": {
+  "server/rooms/host-command.ts": {
     "sonarjs/cognitive-complexity": {
       "count": 1
     }
@@ -112,7 +112,7 @@
       "count": 4
     }
   },
-  "app/api/start-shot-routes.ts": {
+  "server/start-shot/route.ts": {
     "sonarjs/cognitive-complexity": {
       "count": 1
     }

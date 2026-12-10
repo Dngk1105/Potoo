@@ -1,12 +1,11 @@
-import { authenticateWorker, workerEnabled, workerError } from "../../../../worker-machine";
-
-const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+import { uuid } from "@/server/http";
+import { authenticateWorker, workerEnabled, workerError } from "@/server/worker";
 
 export async function POST(request: Request, context: { params: Promise<{ id: string }> }) {
   const auth = await authenticateWorker(request);
   if (!auth.ok) return auth.response;
   const { id } = await context.params;
-  if (!uuid.test(id)) return workerError(400, "INVALID_REQUEST", "Invalid request");
+  if (!uuid(id)) return workerError(400, "INVALID_REQUEST", "Invalid request");
   if (!workerEnabled()) return workerError(410, "GONE", "Worker disabled");
   try {
     const renewed = await auth.db.rpc("k408_worker_renew", {

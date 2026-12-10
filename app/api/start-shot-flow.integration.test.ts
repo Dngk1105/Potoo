@@ -16,7 +16,7 @@ const state = vi.hoisted(() => ({
 }));
 
 vi.mock("server-only", () => ({}));
-vi.mock("./route-auth", () => ({
+vi.mock("@/server/http/route-auth", () => ({
   withRouteAuth: async (request: NextRequest, handler: (context: unknown) => Promise<Response>) => {
     const actor = request.headers.get("x-test-user");
     if (!actor) return new Response(null, { status: 401 });

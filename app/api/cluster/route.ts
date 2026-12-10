@@ -1,10 +1,7 @@
 import { NextRequest } from "next/server";
-import { withRouteAuth } from "../route-auth";
-import { workerEnabled } from "../worker-machine";
+import { withRouteAuth } from "@/server/http";
+import { workerEnabled, workerError as fail } from "@/server/worker";
 import { buildClusterView, type JobRow, type MachineRow } from "./cluster-view";
-
-const fail = (status: number, code: string, message: string) =>
-  Response.json({ error: { code, message } }, { status, headers: { "Cache-Control": "no-store" } });
 
 /** Live state of the worker cluster for signed-in users. Off (404) unless the worker flag is set. */
 export async function GET(request: NextRequest) {

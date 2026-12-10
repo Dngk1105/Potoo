@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
-import { withRouteAuth } from "../../route-auth";
-import { error, jsonObject, uuid } from "../shared";
+import { isAnswer, nullable } from "@/server/db";
+import { error, jsonObject, uuid, withRouteAuth } from "@/server/http";
 
 const displayName = z.string().trim().min(1).max(40).optional();
 const join = z.union([
@@ -23,15 +23,15 @@ export async function POST(request: NextRequest) {
     if (!body.success) return error(400, "INVALID_REQUEST", "Invalid request");
     const { data, error: dbError } = await createAdminClient().rpc("k405_join_room", {
       p_actor: user.id,
-      p_room_id: "roomId" in body.data ? body.data.roomId : null,
-      p_pin: "pin" in body.data ? body.data.pin : null,
+      p_room_id: nullable("roomId" in body.data ? body.data.roomId : null),
+      p_pin: nullable("pin" in body.data ? body.data.pin : null),
       ...(body.data.displayName && { p_display_name: body.data.displayName }),
     });
-    if (dbError || !data || typeof data !== "object") {
+    if (dbError || !isAnswer(data)) {
       return error(503, "SERVICE_UNAVAILABLE", "Service unavailable");
     }
-    const failure = FAILURES[data.code];
-    if (failure) return error(failure[0], data.code, failure[1]);
+    const failure = FAILURES[data.code ?? ""];
+    if (failure) return error(failure[0], data.code!, failure[1]);
     if (!uuid(data.roomId)) return error(503, "SERVICE_UNAVAILABLE", "Service unavailable");
     // Not a member yet: the host has to let them in (k405_answer_request).
     if (data.code === "PENDING")
