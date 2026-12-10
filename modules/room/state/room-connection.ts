@@ -141,6 +141,8 @@ export function createRoomConnection({
     if (online.size === 0) {
       // Our own devices stay on: the person may press "rejoin".
       set({ status: "lost", online, presence: onlyOnline(snapshot.presence, online) });
+      // Kicked, or the room was closed? Only the database knows.
+      void reload();
       return;
     }
     const arrived = [...online].filter((id) => !snapshot.online.has(id));
@@ -261,6 +263,14 @@ export function createRoomConnection({
     dismissDeviceError: devices.dismissError,
     /** For shots: the camera at full size, or undefined when it is off. */
     cameraTrack: () => devices.stream("camera")?.getVideoTracks()[0],
+    /** Host: remind someone to press READY. */
+    nudge: (target: string) =>
+      void bus.send({ type: "NUDGE", payload: { userId: target } }).catch(() => {}),
+    /** The host reminds this person. */
+    onNudge: (listener: () => void): Unsubscribe =>
+      bus.on("NUDGE", (payload, sender) => {
+        if (payload.userId === userId && sender.identity === snapshot.info.hostId) listener();
+      }),
     /** Call after changing the room on the server: everyone, this device included, reads it again. */
     async roomChanged() {
       if (isConnected()) await bus.send({ type: "ROOM_CHANGED" }).catch(() => {});

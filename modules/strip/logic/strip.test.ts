@@ -4,6 +4,7 @@ import type { StripDoc } from "../index";
 import {
   buildRenderPlan,
   createDraft,
+  fitDraft,
   isFrameValid,
   isPerPersonPlanValid,
   missingInRound,
@@ -205,5 +206,31 @@ describe("render plan", () => {
     expect(commands[1]).toMatchObject({ src: { userId: "b" }, x: 55, y: 32.5, width: 45 });
     expect(commands[2]).toMatchObject({ path: "fg.png" });
     expect(commands[3]).toMatchObject({ src: { userId: "a" }, x: -12.5, filter, mirrored: true });
+  });
+});
+
+describe("fitDraft", () => {
+  const saved = swapSlots(createDraft(frameOf(8), people(4)), 0, 3);
+
+  test("keeps the saved draft for the same people, in any order", () => {
+    expect(fitDraft(saved, frameOf(8), ["d", "c", "b", "a"], "per-person")).toBe(saved);
+  });
+
+  test("the fourth person leaving makes an 8-slot frame unusable", () => {
+    expect(fitDraft(saved, frameOf(8), people(3), "per-person")).toBeNull();
+  });
+
+  test("other people: planned again, decor kept", () => {
+    const decor = [
+      { id: "s", kind: "sticker" as const, asset: "x", scale: 1, x: 1, y: 1, rotation: 0 },
+    ];
+    const doc = fitDraft({ ...saved, decor }, frameOf(8), people(2), "per-person");
+    expect(doc).toEqual({ ...createDraft(frameOf(8), people(2)), decor });
+  });
+
+  test("nothing saved yet", () => {
+    expect(fitDraft(null, frameOf(4), people(2), "per-person")).toEqual(
+      createDraft(frameOf(4), people(2)),
+    );
   });
 });

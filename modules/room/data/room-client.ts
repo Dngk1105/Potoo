@@ -1,3 +1,4 @@
+import type { StripDoc } from "@/modules/strip";
 import type { RoomSettings } from "../logic/settings";
 
 export type RoomResult<T> = { ok: true; data: T } | { ok: false; code: string; message: string };
@@ -20,6 +21,9 @@ const MESSAGES: Record<string, string> = {
   ROOM_FULL: "Room đã đủ 4 người.",
   FORBIDDEN: "Bạn không được vào room này.",
   CONFLICT: "Room đang khoá hoặc đã kết thúc.",
+  STALE: "Vừa có người ra vào hoặc booth vừa đổi. Xem lại rồi bấm bắt đầu lần nữa.",
+  INVALID_DRAFT: "Frame không hợp với số người trong room. Đổi frame khác.",
+  SESSION_LIMIT: "Room đã chụp đủ số session tối đa.",
   UNAUTHENTICATED: "Bạn cần đăng nhập lại.",
 };
 const FALLBACK = "Máy chủ chưa trả lời. Thử lại sau ít giây.";
@@ -62,6 +66,22 @@ export const roomClient = {
     send("POST", `/api/rooms/${roomId}/requests`, { userId, admit }),
   patch: (
     roomId: string,
-    change: { frameId?: string; mode?: "per-person" | "shared"; name?: string },
+    change: {
+      frameId?: string;
+      mode?: "per-person" | "shared";
+      name?: string;
+      stripDraft?: StripDoc;
+    },
   ): Promise<RoomResult<unknown>> => send("PATCH", `/api/rooms/${roomId}`, change),
+  /** Host only, like everything below. */
+  command: (
+    roomId: string,
+    command: "kick" | "block" | "host",
+    userId: string,
+  ): Promise<RoomResult<unknown>> => send("POST", `/api/rooms/${roomId}/${command}`, { userId }),
+  startSession: (
+    roomId: string,
+    seen: { boothVersion: number; memberIds: string[] },
+  ): Promise<RoomResult<{ sessionId: string }>> =>
+    send("POST", `/api/rooms/${roomId}/sessions`, seen),
 };

@@ -45,7 +45,7 @@ export async function chooseFrame(page: Page, name: string) {
 }
 
 export async function expectInLobby(page: Page) {
-  await page.waitForURL(/\/lobby-next$/);
+  await page.waitForURL(/\/lobby$/);
   // While a page streams in, React keeps a hidden copy of it for a moment.
   const status = page.locator('[data-slot="call-status"]').filter({ visible: true });
   await expect(status).toHaveText("Đã kết nối", { timeout: 20_000 });
@@ -61,4 +61,31 @@ export async function dismissIntro(page: Page, title = "Booth của room") {
 export async function readPin(page: Page) {
   const badge = page.getByText(/^PIN \d{6}$/).filter({ visible: true });
   return (await badge.innerText()).replace(/\D/g, "");
+}
+
+/** Everyone in one room, in the lobby, READY possible. The first user is the host. */
+export async function gather(browser: Browser, users: readonly User[], frame: string) {
+  const host = await signInAs(browser, users[0]!);
+  const roomId = await createRoom(host);
+  await enterFromPrejoin(host);
+  await chooseFrame(host, frame);
+  const members: Page[] = [];
+  for (const user of users.slice(1)) {
+    const page = await signInAs(browser, user, `/room/${roomId}`);
+    await enterFromPrejoin(page);
+    await expectInLobby(page);
+    await dismissIntro(page);
+    members.push(page);
+  }
+  return { roomId, host, members, everyone: [host, ...members] };
+}
+
+export const readyButton = (page: Page) =>
+  page.locator('[data-slot="ready-toggle"]').filter({ visible: true });
+
+export async function readyUp(pages: readonly Page[]) {
+  for (const page of pages) {
+    await readyButton(page).click();
+    await expect(readyButton(page)).toHaveAttribute("aria-pressed", "true");
+  }
 }

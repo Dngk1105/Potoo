@@ -89,6 +89,13 @@ export function RoomProvider({ userId, initialInfo, media, children }: RoomProvi
       }),
     [connection],
   );
+  React.useEffect(
+    () =>
+      connection.onNudge(() => {
+        toast({ title: "Host nhắc bạn bấm READY", description: "Về lobby rồi bấm READY nhé." });
+      }),
+    [connection],
+  );
   React.useEffect(() => connection.goTo(place), [connection, place]);
 
   const value = React.useMemo(

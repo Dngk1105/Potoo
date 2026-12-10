@@ -105,6 +105,8 @@ export type RoomEventPayloads = {
   PRESENCE: RoomPresence & { ask: boolean };
   SHOT_UPLOADED: { round: number };
   ROOM_CHANGED: undefined;
+  /** The host asks someone to press READY. */
+  NUDGE: { userId: string };
 };
 
 export type RoomEventName = keyof RoomEventPayloads;

@@ -13,7 +13,11 @@ import {
   useRoom,
 } from "@/modules/room";
 import { BoothIntro } from "./booth-intro";
+import { useDraft } from "../state/use-draft";
 import { BoothSetup } from "./booth-setup";
+import { DraftStrip } from "./draft-strip";
+import { PeopleDialog } from "./people-dialog";
+import { StartDialog } from "./start-dialog";
 
 const STATUS_LABELS = {
   connecting: "Đang kết nối",
@@ -22,11 +26,12 @@ const STATUS_LABELS = {
   gone: "Bạn không còn trong room",
 } as const;
 
-/** The call, READY, and choosing the frame. Strip preview, people list and start come in C7. */
+/** The call, the strip to come, READY, and the host's controls. */
 export function LobbyScreen() {
   const room = useRoom();
   const { status, info, isHost, presence, devices, deviceError, userId, connection } = room;
   const [choosing, setChoosing] = React.useState(false);
+  const draft = useDraft();
   const ready = isReady(presence[userId], info.boothVersion);
   const connected = status === "connected";
 
@@ -48,6 +53,7 @@ export function LobbyScreen() {
           </Button>
         ) : null}
         <InviteDialog />
+        <PeopleDialog />
         {isHost ? (
           <Button type="button" size="sm" variant="outline" onClick={() => setChoosing(true)}>
             <LayoutGrid aria-hidden="true" />
@@ -60,10 +66,27 @@ export function LobbyScreen() {
         <p className="text-sm text-muted-foreground">Host đang chọn frame. Chờ một chút nhé.</p>
       )}
 
-      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-        {info.members.map((member) => (
-          <ParticipantTile key={member.userId} userId={member.userId} />
-        ))}
+      {draft.frame && !draft.doc ? (
+        <p role="alert" data-slot="frame-mismatch" className="text-sm text-destructive">
+          Frame {draft.frame.manifest.slots.length} slot không chia đều cho {info.members.length}{" "}
+          người. {isHost ? "Đổi frame khác để chụp." : "Chờ host đổi frame."}
+        </p>
+      ) : null}
+      {info.session ? (
+        <p className="text-sm text-muted-foreground">
+          Nhóm đang chụp. Chờ xong session này rồi READY nhé.
+        </p>
+      ) : null}
+
+      <div className="flex flex-col gap-4 lg:flex-row lg:items-start">
+        <div className="grid flex-1 grid-cols-1 gap-3 sm:grid-cols-2">
+          {info.members.map((member) => (
+            <ParticipantTile key={member.userId} userId={member.userId} />
+          ))}
+        </div>
+        <aside className="lg:w-64">
+          <DraftStrip draft={draft} />
+        </aside>
       </div>
 
       <div className="flex flex-wrap items-center gap-2">
@@ -78,6 +101,7 @@ export function LobbyScreen() {
         >
           {ready ? "Bỏ READY" : "READY"}
         </Button>
+        {isHost ? <StartDialog draft={draft} /> : null}
         <Button asChild variant="ghost">
           <Link href={`/room/${info.id}/gallery`}>
             <Images aria-hidden="true" />

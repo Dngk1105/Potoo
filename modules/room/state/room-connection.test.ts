@@ -17,6 +17,7 @@ const info = (change: Partial<RoomInfo> = {}): RoomInfo => ({
   stripDraft: null,
   settings: DEFAULT_SETTINGS,
   requests: [],
+  session: null,
   members: [{ userId: "me", name: "Me" }],
   ...change,
 });

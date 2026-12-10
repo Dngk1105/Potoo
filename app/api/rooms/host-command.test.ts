@@ -17,6 +17,7 @@ vi.mock("../route-auth", () => ({
     handler({ user: { id: "actor" }, createAdminClient: () => ({ rpc }) }),
 }));
 import { POST as kick } from "./[roomId]/kick/route";
+import { POST as block } from "./[roomId]/block/route";
 import { POST as host } from "./[roomId]/host/route";
 const roomId = "12345678-1234-4234-8234-123456789abc";
 const userId = "aaaaaaaa-1234-4234-8234-123456789abc";
@@ -48,6 +49,12 @@ describe("real LiveKit side effects", () => {
   it("disconnects a kicked participant", async () => {
     rpc.mockResolvedValue({ data: { userId, kicked: true }, error: null });
     expect((await kick(request({ userId }), context)).status).toBe(200);
+    expect(lk.remove).toHaveBeenCalledWith(roomId, userId);
+  });
+  it("disconnects a blocked participant", async () => {
+    rpc.mockResolvedValue({ data: { userId, blocked: true }, error: null });
+    expect((await block(request({ userId }), context)).status).toBe(200);
+    expect(rpc.mock.calls[0]?.[0]).toBe("k405_block");
     expect(lk.remove).toHaveBeenCalledWith(roomId, userId);
   });
   it("returns 503 so the host retries when disconnect fails", async () => {

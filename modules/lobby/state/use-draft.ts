@@ -1,0 +1,69 @@
+"use client";
+
+import * as React from "react";
+import { roomClient, useRoom } from "@/modules/room";
+import { fitDraft, swapSlots, type StripDoc } from "@/modules/strip";
+import { useFrames, type Frame } from "@/modules/theme";
+import { toast } from "@/core/ui";
+
+export type Draft = {
+  /** Null while loading or when the host has not chosen one. */
+  frame: Frame | null;
+  /** Null also when the frame does not suit the people in the room. */
+  doc: StripDoc | null;
+  saving: boolean;
+  /** Host only. */
+  swap: (a: number, b: number) => Promise<void>;
+  /** Make the server hold exactly `doc`. False when it could not. */
+  save: () => Promise<boolean>;
+};
+
+/** The strip about to be taken. Everyone computes the same one; only the host saves it. */
+export function useDraft(): Draft {
+  const { info, connection } = useRoom();
+  const { frames, retry } = useFrames();
+  const [saving, setSaving] = React.useState(false);
+  const { frameId, members, mode, stripDraft } = info;
+  const frame = frames?.find(({ id }) => id === frameId) ?? null;
+
+  // The host may have chosen a frame added after this list was loaded.
+  const missing = frames !== null && frameId !== null && frame === null;
+  const reload = React.useEffectEvent(retry);
+  React.useEffect(() => {
+    if (missing) reload();
+  }, [missing]);
+
+  const doc = React.useMemo(
+    () =>
+      frame &&
+      fitDraft(
+        stripDraft,
+        frame.manifest,
+        members.map(({ userId }) => userId),
+        mode,
+      ),
+    [frame, stripDraft, members, mode],
+  );
+
+  async function put(next: StripDoc): Promise<boolean> {
+    setSaving(true);
+    const result = await roomClient.patch(info.id, { stripDraft: next });
+    if (result.ok) await connection.roomChanged();
+    else toast({ title: result.message, variant: "destructive" });
+    setSaving(false);
+    return result.ok;
+  }
+
+  return {
+    frame,
+    doc,
+    saving,
+    swap: async (a, b) => {
+      if (doc && a !== b) await put(swapSlots(doc, a, b));
+    },
+    save: async () => {
+      if (!doc) return false;
+      return doc === stripDraft || put(doc);
+    },
+  };
+}

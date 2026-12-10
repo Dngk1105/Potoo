@@ -38,6 +38,9 @@ function readEvent(value: unknown): RoomEvent | undefined {
       if (typeof payload.round === "number" && Number.isFinite(payload.round)) {
         return { type, payload: { round: payload.round } };
       }
+      break;
+    case "NUDGE":
+      if (typeof payload.userId === "string") return { type, payload: { userId: payload.userId } };
   }
 }
 

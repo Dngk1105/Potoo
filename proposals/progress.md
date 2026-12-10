@@ -4,7 +4,7 @@ Cập nhật sau mỗi việc. Session mới đọc file này để biết làm 
 
 **Commit:** được commit trên `feat/photobooth-core` (Dũng cho phép 2026-12-10). Không push. Không ghi Co-Authored-By.
 
-**Đang ở:** xong chặng A, B. C1–C6 xong. Việc tiếp theo: C7.
+**Đang ở:** xong chặng A, B. C1–C7 xong. Việc tiếp theo: C8.
 
 `[ ]` chưa, `[~]` đang làm, `[x]` xong và đã kiểm, `[!]` kẹt, `[?]` xong phần máy, chờ Dũng thử.
 
@@ -15,7 +15,7 @@ Mỗi lúc tối đa 2 làn. Mỗi việc xong là một commit đã qua `npm ru
 
 | Làn | Model | Việc, theo thứ tự | Đang ở |
 |---|---|---|---|
-| 1. Luồng chính | Opus 5.5 medium | C7, C8, C10, C11, C12 (phần máy) | C7 |
+| 1. Luồng chính | Opus 5.5 medium | C7, C8, C10, C11, C12 (phần máy) | C8 |
 | 2. Phụ | Sonnet 5.5 medium | C9, E8, D1 (phần máy) | C9 |
 | Sau khi C xong | Chưa mở | E1, E2, E3, E4, E5, E7; D2–D4; E6 | |
 
@@ -32,7 +32,7 @@ Hạn mức tuần tới 90% thì cả hai làn dừng.
 | A4 Xoá social | [x] | B4 Bảng màu | [x] | C4 Database strip | [x] |
 | A5 knip | [x] | B5 Thư mục module | [x] | C5 Kết nối room | [x] |
 | | | B6 Playwright | [x] | C6 Vào room | [x] |
-| | | B7 Sổ lệch docs | [x] | C7 Lobby | [ ] |
+| | | B7 Sổ lệch docs | [x] | C7 Lobby | [x] |
 | | | | | C8 Booth | [ ] |
 | | | | | C9 Gallery | [ ] |
 | | | | | C10 Rời, rớt mạng | [ ] |
@@ -66,6 +66,11 @@ Chi tiết chưa chốt mà AI tự chọn. Dũng thấy sai thì sửa.
 
 | Ngày | Việc | Chọn gì, vì sao |
 |---|---|---|
+| 2026-12-10 | C7 | Lobby mới đã thay lobby cũ ở `/room/{id}/lobby`. Màn cũ `/room` còn mở được tới C11, tạo room xong sẽ vào lobby mới |
+| 2026-12-10 | C7 | Số người đổi thì strip xem trước xếp lại từ đầu, chỗ host đã đổi slot sẽ mất (chữ và sticker giữ lại). Đổi chỗ slot không làm mất READY |
+| 2026-12-10 | C7 | Host được chọn frame chưa chia hết cho số người hiện tại (có thể đang chờ người vào); chỉ chặn lúc bắt đầu |
+| 2026-12-10 | C7 | Số session tối đa trong settings: server đếm session đã xong, đủ thì không cho bắt đầu |
+| 2026-12-10 | C7 | Trong room vẫn bấm được các link trên đầu trang; rời `/room/{id}` mà không bấm Rời room thì tính như rớt mạng |
 | 2026-12-10 | C1 sửa | Mode chung một slot: khi chưa có theme thì chia đều mọi người theo chiều ngang, cỡ 1, hàng trước, soi gương. Mode mỗi người một slot không soi gương |
 | 2026-12-10 | C6 | Trang vào chụp mới tạm ở `/room/new`, màn cũ `/room` giữ tới C11. Link mời là `/room/{id}`, cũng là trang prejoin |
 | 2026-12-10 | C6 | Người chờ duyệt nằm ở bảng riêng `room_requests`, chưa phải member, không chiếm chỗ. Host hỏi lại mỗi 4 giây, người chờ mỗi 3 giây |
@@ -102,6 +107,7 @@ Mới nhất ở trên. Mỗi dòng: ngày giờ, việc, kết quả kiểm tra
 
 | Lúc | Việc | Kết quả |
 |---|---|---|
+| 2026-12-10 | C7: strip xem trước có tên và round, host đổi chỗ slot, popup bắt đầu kèm nút nhắc, danh sách người (mời ra, chặn, giao host), API bắt đầu session | `e2e/lobby.spec.ts` qua với 4 trình duyệt; `npm run check`: 600 test qua, 3 bỏ qua. Chưa thử điện thoại thật |
 | 2026-12-10 | C6: tạo room, nhập PIN, prejoin, duyệt người vào, chọn frame, giới thiệu booth | `e2e/entry.spec.ts` qua (link mời lúc chưa đăng nhập; duyệt người vào, token bị chặn 403); 12 file test RLS qua. Chưa thử điện thoại thật |
 | 2026-12-10 | C5: `RoomProvider`, cam 1280×720, tiếng, vị trí và READY của từng người; lobby mới tối giản ở `/room/{id}/lobby-next` | `e2e/call.spec.ts` trên Edge, cam giả: đi lobby, gallery, lobby, studio, lobby thì hình bạn không đổi thẻ, khung hình cách nhau lâu nhất khoảng 150 ms; `npm run check` và `next build` qua. B6 chạy qua. Chưa thử điện thoại thật |
 | 2026-12-10 | C4 migration `20261210110000_c4_strip.sql`: xoá room hay tài khoản vẫn còn strip, chỉ người có mặt xem được, lưu riêng dùng chung shot, khoá chia sẻ, job dọn | 11 file test RLS qua, đã chạy thử script xoá file trên máy; `npm run check`: 523 test qua, 3 bỏ qua |

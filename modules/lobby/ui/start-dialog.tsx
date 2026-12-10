@@ -1,0 +1,110 @@
+"use client";
+
+import * as React from "react";
+import {
+  Badge,
+  Button,
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogHeader,
+  DialogTitle,
+  toast,
+} from "@/core/ui";
+import { isReady, roomClient, useParticipantLabel, useRoom, type RoomMember } from "@/modules/room";
+import type { Draft } from "../state/use-draft";
+
+function NotReady({ member }: { member: RoomMember }) {
+  const { connection, online, userId } = useRoom();
+  const { label } = useParticipantLabel(member.userId);
+  const [nudged, setNudged] = React.useState(false);
+  return (
+    <li data-slot="not-ready" className="flex flex-wrap items-center gap-2 py-1.5">
+      <span className="flex-1">
+        {member.name}
+        {member.userId === userId ? " (bạn)" : ""}
+      </span>
+      <Badge variant="secondary">{label}</Badge>
+      {member.userId !== userId && online.has(member.userId) ? (
+        <Button
+          type="button"
+          size="sm"
+          variant="outline"
+          disabled={nudged}
+          onClick={() => {
+            connection.nudge(member.userId);
+            setNudged(true);
+          }}
+        >
+          {nudged ? "Đã nhắc" : "Nhắc"}
+        </Button>
+      ) : null}
+    </li>
+  );
+}
+
+/** Host: start the session, or see who is holding it up. */
+export function StartDialog({ draft }: { draft: Draft }) {
+  const { info, presence, online, connection } = useRoom();
+  const [open, setOpen] = React.useState(false);
+  const [starting, setStarting] = React.useState(false);
+  const waitingFor = info.members.filter(
+    ({ userId }) => !online.has(userId) || !isReady(presence[userId], info.boothVersion),
+  );
+  const everyoneReady = waitingFor.length === 0;
+
+  async function start() {
+    setStarting(true);
+    const seen = {
+      boothVersion: info.boothVersion,
+      memberIds: info.members.map(({ userId }) => userId),
+    };
+    if (await draft.save()) {
+      const result = await roomClient.startSession(info.id, seen);
+      if (result.ok) setOpen(false);
+      else toast({ title: result.message, variant: "destructive" });
+      await connection.roomChanged();
+    }
+    setStarting(false);
+  }
+
+  return (
+    <>
+      <Button
+        type="button"
+        size="lg"
+        data-slot="start-session"
+        disabled={!draft.doc || starting || info.session !== null}
+        onClick={() => (everyoneReady ? void start() : setOpen(true))}
+      >
+        {starting ? "Đang bắt đầu…" : "Bắt đầu chụp"}
+      </Button>
+      <Dialog open={open} onOpenChange={setOpen}>
+        <DialogContent className="sm:max-w-md">
+          <DialogHeader>
+            <DialogTitle>
+              {everyoneReady ? "Mọi người đã READY" : "Chưa đủ người READY"}
+            </DialogTitle>
+            <DialogDescription>
+              {everyoneReady
+                ? "Bấm bắt đầu để cả nhóm vào booth."
+                : "Mọi người READY thì mới bắt đầu chụp được."}
+            </DialogDescription>
+          </DialogHeader>
+          <ul>
+            {waitingFor.map((member) => (
+              <NotReady key={member.userId} member={member} />
+            ))}
+          </ul>
+          <Button
+            type="button"
+            disabled={!everyoneReady || starting || !draft.doc}
+            onClick={() => void start()}
+          >
+            Bắt đầu
+          </Button>
+        </DialogContent>
+      </Dialog>
+    </>
+  );
+}

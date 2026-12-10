@@ -2,6 +2,7 @@
 export { isFrameValid, roundCount, validFrames } from "./logic/frame";
 export {
   createDraft,
+  fitDraft,
   isPerPersonPlanValid,
   missingInRound,
   missingShots,
@@ -10,6 +11,7 @@ export {
 } from "./logic/doc";
 export { buildRenderPlan } from "./logic/render";
 export type { DrawCommand } from "./logic/render";
+export { StripView, shotKey, type StripViewProps } from "./ui/strip-view";
 export { MAX_ROOM_MEMBERS } from "./logic/types";
 export type {
   FaceBox,
@@ -24,3 +26,12 @@ export type {
   StripMode,
   StripSlot,
 } from "./logic/types";
+export {
+  canvasFilter,
+  canvasToPng,
+  downloadBlob,
+  drawStrip,
+  type DrawStripOptions,
+  type ResolvedShotRef,
+  type StripImageSource,
+} from "./ui/draw-strip";

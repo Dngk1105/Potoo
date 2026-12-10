@@ -1,5 +1,5 @@
 import type { FrameManifest } from "@/core/contracts";
-import { roundCount } from "./frame";
+import { isFrameValid, roundCount } from "./frame";
 import type { LayerPlacement, ShotRef, StripDoc, StripLayer, StripSlot } from "./types";
 
 function layerId(slotIndex: number, layerIndex: number): string {
@@ -62,6 +62,25 @@ export function createDraft(
           ),
         }));
   return { version: 1, mode, frame, members: [...members], rounds, slots, decor: [] };
+}
+
+/**
+ * The draft to show and to start with: the saved one if it was made for exactly these people,
+ * otherwise a fresh one that keeps the decor. Null when the frame does not suit them.
+ */
+export function fitDraft(
+  saved: StripDoc | null,
+  frame: FrameManifest,
+  members: readonly string[],
+  mode: StripDoc["mode"],
+): StripDoc | null {
+  if (!isFrameValid(frame.slots.length, members.length, mode)) return null;
+  if (!saved) return createDraft(frame, members, mode);
+  const samePeople =
+    saved.members.length === members.length &&
+    members.every((member) => saved.members.includes(member));
+  if (samePeople && saved.mode === mode && saved.slots.length === frame.slots.length) return saved;
+  return { ...createDraft(frame, members, mode), decor: saved.decor };
 }
 
 /** Swaps what fills two slots; layers keep their id, filter and accessories. Returns a new doc. */

@@ -103,7 +103,7 @@ function PrejoinForm({ room, media }: { room: RoomPreview; media: "real" | "mock
   const [step, setStep] = React.useState<"form" | "joining" | "waiting">("form");
   const [error, setError] = React.useState<string | null>(null);
 
-  const enter = () => router.push(`/room/${room.roomId}/lobby-next`);
+  const enter = () => router.push(`/room/${room.roomId}/lobby`);
 
   async function submit(event: React.FormEvent) {
     event.preventDefault();
