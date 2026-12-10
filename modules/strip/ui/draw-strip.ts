@@ -63,7 +63,13 @@ function drawShot(
   accessoryImage: (asset: string) => Picture | null,
 ) {
   if (!image.width || !image.height) return;
-  const { x, width, face, filter } = command;
+  const { x, y, width, height, face, filter } = command;
+  if (!face) {
+    // ShotImage shows the middle of such a shot, cut to its own box.
+    ctx.beginPath();
+    ctx.rect(x, y, width, height);
+    ctx.clip();
+  }
   if (command.mirrored) {
     ctx.translate(2 * x + width, 0);
     ctx.scale(-1, 1);

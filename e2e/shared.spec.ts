@@ -40,7 +40,8 @@ test("the whole group in each slot: arranged live, cut out on the strip", async 
 
   await startSession(everyone);
   await expect(binh.locator('[data-slot="group-stage"]').filter({ visible: true })).toBeVisible();
-  await expect(host.locator('[data-slot="countdown"]')).toBeVisible();
+  // The breath and the pose before it take 4.5 seconds.
+  await expect(host.locator('[data-slot="countdown"]')).toBeVisible({ timeout: 15_000 });
   await host.screenshot({ path: testInfo.outputPath("booth.png"), fullPage: true });
   for (const page of everyone) {
     const result = page.locator('[data-slot="booth-result"]');

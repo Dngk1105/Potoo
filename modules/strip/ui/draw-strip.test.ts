@@ -59,6 +59,14 @@ describe("paint shot clipping (G23)", () => {
       expect(clip).toHaveBeenCalledTimes(1);
       expect(rectCalls).toEqual([[0, 0, 600, 600]]);
       expect(drawImage).toHaveBeenCalledTimes(2);
+
+      // Without a face the screen shows the middle of the shot, cut to the layer box; so does the PNG.
+      rectCalls.length = 0;
+      paint(ctx, [{ ...command, face: null, accessories: [] }], pictures);
+      expect(rectCalls).toEqual([
+        [0, 0, 600, 600],
+        [100, 200, 200, 200],
+      ]);
     } finally {
       vi.unstubAllGlobals();
     }
