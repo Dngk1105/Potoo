@@ -104,11 +104,6 @@
       "count": 1
     }
   },
-  "app/api/sessions/[sessionId]/strips/route.ts": {
-    "sonarjs/cognitive-complexity": {
-      "count": 1
-    }
-  },
   "app/api/start-shot-flow.integration.test.ts": {
     "sonarjs/cognitive-complexity": {
       "count": 1

@@ -60,26 +60,18 @@ describe("edit strip", () => {
     expect(mocks.info).not.toHaveBeenCalled();
     expect(mocks.update).not.toHaveBeenCalled();
   });
-  it("updates a shared strip through the membership-checked RPC", async () => {
-    mocks.lookup.mockResolvedValue({ data: { kind: "shared", created_by: "other" }, error: null });
-    mocks.rpc.mockResolvedValue({
-      data: { code: "OK", stripId: id, canvasJson: { version: 1 }, exportPath: `strips/${id}.png` },
-      error: null,
-    });
-    const response = await PATCH(req({ exported: true }), context);
-    expect(response.status).toBe(200);
-    expect(mocks.rpc).toHaveBeenCalledWith("k406_update_shared_strip", {
-      p_actor: "user",
-      p_strip: id,
-      p_canvas: null,
-      p_export_path: `strips/${id}.png`,
-    });
+  it("rejects editing a shared strip before touching storage", async () => {
+    mocks.lookup.mockResolvedValue({ data: { kind: "shared", created_by: "user" }, error: null });
+    expect((await PATCH(req({ exported: true }), context)).status).toBe(403);
+    expect(mocks.info).not.toHaveBeenCalled();
+    expect(mocks.rpc).not.toHaveBeenCalled();
     expect(mocks.update).not.toHaveBeenCalled();
   });
-  it("rejects a shared strip edit by a non-member", async () => {
-    mocks.lookup.mockResolvedValue({ data: { kind: "shared", created_by: "user" }, error: null });
-    mocks.rpc.mockResolvedValue({ data: { code: "FORBIDDEN" }, error: null });
+  it("rejects a shared strip canvas edit", async () => {
+    mocks.lookup.mockResolvedValue({ data: { kind: "shared", created_by: "other" }, error: null });
     expect((await PATCH(req({ canvasJson: { version: 2 } }), context)).status).toBe(403);
+    expect(mocks.rpc).not.toHaveBeenCalled();
+    expect(mocks.update).not.toHaveBeenCalled();
   });
   it("requires a present standard export before updating", async () => {
     mocks.info.mockResolvedValue({ error: { statusCode: "404" } });
