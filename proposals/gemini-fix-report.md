@@ -64,3 +64,24 @@
 ### Sau Gói D
 - `npm run check`: `0 errors, 1 warning`, typecheck OK, `Test Files 83 passed | 3 skipped (86)`, `Tests 663 passed | 3 skipped (666)`
 - `npx playwright test`: `19 passed, 1 failed (9.7m)` — `e2e/shared.spec.ts:43` timeout 5000ms chờ `[data-slot="countdown"]` (ảnh chụp `error-context.md` cho thấy máy đang ở bước pose `"Ném tuyết vào camera"` / `"Chuẩn bị nhé…"` do MediaPipe WASM đẩy tổng `BETWEEN_MS + POSE_MS` vượt nhẹ 5s; chạy riêng vẫn timeout 5s đúng dòng đó). Toàn bộ 19 spec khác xanh.
+
+## Đợt cuối
+
+Gemini hết hạn mức giữa chừng; Claude làm nốt ngày 2026-12-10. Chỉ chạy test của file đã sửa, chưa chạy `npm run check` toàn bộ, `test:rls`, Playwright (phiên điều phối chạy một lần cuối).
+
+**Kiểm tiến độ:** index có 5 file `MM` (`app/api/strips/[stripId]/route.ts`, `route.test.ts`, `devices.test.ts`, `draw-strip.ts`, `modules/theme/index.ts`) là bản cũ ngược với HEAD; file trên đĩa trùng HEAD. Đã `git restore --staged` từng file, không đổi nội dung. `draw-strip.ts` còn nguyên bản sửa PNG của `365e2e9` (diff từ `365e2e9` tới HEAD chỉ thêm `safeCanvasSize` của G28). Phần dở thật của Gemini là lỗi 31.
+
+| Việc | Trạng thái | Commit | Test chứng minh | Chưa kiểm được gì |
+|---|---|---|---|---|
+| G21 | đã sửa (Gemini), đã đọc lại diff | `3b6d6ed` | `booth-run.test.ts` xanh | Chưa thử mạng thật |
+| G25 | đã sửa (Gemini), nút "Bật tiếng" | `a77503f` | `booth-stage.test.tsx`, `sound.test.ts` xanh | Chưa thử iPhone thật |
+| G28 | đã sửa (Gemini): server từ chối quá lớn hoặc số vô lý; client giới hạn canvas, strip cũ vẫn vẽ được | `3494bf8` | `route.test.ts`, `draw-strip.test.ts` xanh | Chưa thử strip cũ thật từ cloud; giới hạn 4000 px, 16 triệu điểm ảnh, 256 KB là số tự chọn |
+| G29 | đã sửa (Gemini): đổi cam bị dừng giữa chừng không mở lại cam cũ | `640de7a` | `devices.test.ts` xanh | Chưa thử máy hai cam thật |
+| G31 | đã sửa (hoàn thiện phần dở của Gemini): shot trong hàng đợi bị xoá khi Storage trả 400/403/404 hoặc cũ hơn 1 giờ; record cũ không có `createdAt` vẫn hợp lệ | `e42f817` | `supabase-storage-queue.test.ts` (12 test xanh, gồm 4 ca mới); eslint 0 lỗi; đã bỏ một dòng suppression cũ của `supabase-storage.ts` | Chưa thử IndexedDB trên máy thật |
+| E9 `/cluster` | đã làm | `0b858e0` | `app/api/cluster/route.test.ts` 4 test xanh: 401 khi chưa đăng nhập, 404 khi tắt cờ, đúng kết quả, không có trường cấm (hash khoá, id, room, user); eslint, tsc không lỗi | Chưa mở trang trên trình duyệt (không thêm e2e); chưa thử với máy worker thật. Việc chuyển máy hiện là "việc đang chờ máy" (lease hết hạn hoặc máy tắt), mã 4 ký tự đầu của id việc |
+| F3, F5, F6, F2 | đã viết | commit "docs(proposals): main checklist…" | `scripts/measure-session.mjs` chạy được trên local; kết quả dán vào `proposals/measure.md`; eslint sạch | Chưa diễn tập kịch bản demo; checklist chưa chạy trên cloud; số đo là từ test tự động, không phải người thật |
+
+**Tự quyết:**
+- `/cluster` dùng `NEXT_PUBLIC_WORKER_ENABLED` như API (404 khi tắt). Máy bị thu hồi (`revoked_at`) không hiện. "Đang bật" = `last_seen_at` trong 15 giây.
+- `measure-session.mjs` gọi `psql` trong container qua biến `DOCKER_BIN` (mặc định `docker`) để không thêm suppression lint.
+- Không đụng file của lane8. Không sửa `progress.md`, `docs/`.
