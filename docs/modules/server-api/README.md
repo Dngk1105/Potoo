@@ -33,7 +33,8 @@ Người phụ trách: Bảo. Mã checklist: `K2-07`, `K4-01` đến `K4-08`.
 
 | File, thư mục | Ghi chú |
 |---|---|
-| `app/api/` | Route Handler |
+| `app/api/` | Route Handler: nhận request, gọi `server/`, trả kết quả |
+| `server/` | Code chỉ chạy trên server; bảng từng phần ở `docs/architecture.md` |
 | `core/auth/` | Bảng luật `can()` |
 | `core/adapters/real/` | Adapter real |
 
@@ -41,7 +42,7 @@ Người phụ trách: Bảo. Mã checklist: `K2-07`, `K4-01` đến `K4-08`.
 
 | Tên | Loại (component, hook, hàm) | Dùng bởi |
 |---|---|---|
-| `can()` | Hàm | Gói 5, mọi module có nút theo quyền |
+| `can()` | Hàm | Chưa màn nào gọi |
 | Adapter real 5 port | Hàm | `core/adapters/index.ts` |
 
 ## Cần từ ai

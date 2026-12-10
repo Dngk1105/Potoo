@@ -23,7 +23,7 @@ Người phụ trách: Quân. Mã checklist: `K5-01` đến `K5-08`.
 | Cả nhóm dùng gói Figma Education | Figma MCP: ghế Full hoặc Dev gọi tối đa 200 lần/ngày, 10 lần/phút. Ghế View, Collab: 20 lần/tháng |
 | Code Connect chỉ có ở gói Organization, Enterprise | Không dùng được; cần bảng ánh xạ trong docs |
 | UI gọi port, không gọi thẳng SDK LiveKit hay webcam | Màn trong room lấy call qua `useRoom()` của `modules/room` |
-| Hiện hay ẩn nút theo quyền dùng `can()` | Bảng luật do Gói 4 viết |
+| Hiện hay ẩn nút theo quyền dùng `isHost` của `useRoom()` | Server vẫn kiểm tra quyền lại |
 
 ## Sở hữu
 
@@ -63,7 +63,7 @@ Module khác xem file `index.ts` của module đó:
 | `booth` | `BoothScreen` |
 | `gallery` | `RoomGallery`, `PersonalGallery`, `RecentStrips` |
 | `studio` | `DraftStudio`, `SavedStripStudio` |
-| `strip` | `StripDoc`, `StripView`, `drawStrip`, luật frame và round |
+| `strip` | `StripDoc`, `StripView`, `drawStrip`, luật frame và round, `fetchStrips`, `saveStrip` |
 | `theme` | `ThemeProvider`, `useTheme`, `useFrames`, `FrameUpload` |
 | `effects` | `LookPicker`, `LiveLook`, `FILTERS`, `ACCESSORIES`, `ServerProcessing` |
 | `group-slot` | `GroupStage`, `shotMask` |
@@ -75,4 +75,3 @@ Module khác xem file `index.ts` của module đó:
 | File Figma: Variables light/dark, text style, component có variant | Người thiết kế | `K5-01` |
 | `core/contracts/`, video mẫu thay webcam | Gói 3 | Dựng UI không cần webcam |
 | Real Auth adapter | Gói 4 | `K5-03` |
-| Bảng luật `can()` | Gói 4 | Ẩn hiện nút |

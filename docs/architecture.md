@@ -51,19 +51,29 @@ Lobby, booth, gallery, studio của room dùng chung một layout giữ kết n�
 | Thư mục | Chứa gì | Được import |
 |---|---|---|
 | `app/` | Routing, Route Handler, ghép các module | Mọi thư mục dưới, qua `index.ts` |
+| `server/` | Code chỉ chạy trên server, chia theo phần; mỗi phần có `index.ts`. Chỉ `app/` được import | Phần khác trong `server/`, `core/contracts/`, `core/config/`, `core/db/` |
 | Màn hình: `modules/lobby`, `booth`, `gallery`, `studio` | Mỗi thư mục một màn | Năng lực, `strip`, `core/` |
 | Năng lực: `modules/room`, `theme`, `effects`, `group-slot` | Phần nhiều màn cùng dùng | `strip`, `core/` |
 | `modules/strip/` | Luật và cách vẽ strip | `core/` |
 | `core/contracts/` | Port, FrameManifest, event realtime | Không import gì trong repo |
 | `core/adapters/` | Adapter của từng port: `real/`, `mock/` | `core/contracts/`, `core/db/`, `core/config/` |
 | `core/ui/` | Token, component dùng chung | `core/contracts/` |
-| `core/auth/` | Hàm `can()` | `core/contracts/` |
+| `core/auth/` | Hàm `can()`, chưa màn nào gọi | `core/contracts/` |
 | `core/config/` | Đọc biến môi trường trên server | `core/contracts/` |
-| `core/db/` | Type sinh từ DB | `core/contracts/` |
+| `core/db/` | Type sinh từ DB, type `Db` của Supabase client | `core/contracts/` |
 | `core/vision/` | Nạp MediaPipe | Không import gì trong repo |
 | `services/effect-worker/` | Worker Python | Không import gì, nói chuyện qua API |
 | `supabase/` | Migration, seed, `config.toml` | |
 | `e2e/`, `tests/rls/` | Test Playwright, test RLS | |
+
+| Phần của `server/` | Việc |
+|---|---|
+| `http` | `withRouteAuth` kiểm tra đăng nhập, đọc body, trả lỗi |
+| `db` | Nơi duy nhất tạo Supabase client dùng secret key |
+| `livekit` | Cấp token, gọi LiveKit server API, xử lý webhook |
+| `start-shot` | Cấp, ký, xác minh `START_SHOT` |
+| `rooms`, `strips` | Lệnh kick, block, chuyển host; danh sách strip |
+| `worker` | Xác thực máy worker |
 
 | Module | Việc |
 |---|---|
@@ -72,7 +82,7 @@ Lobby, booth, gallery, studio của room dùng chung một layout giữ kết n�
 | `booth` | Chạy session: round, countdown, chụp, upload shot, xem strip vừa ra |
 | `gallery` | Strip của room, strip đã lưu |
 | `studio` | Chỉnh strip nháp và strip đã lưu |
-| `strip` | `StripDoc`, frame hợp lệ, số round, vẽ strip |
+| `strip` | `StripDoc`, frame hợp lệ, số round, vẽ strip, gọi API strip |
 | `theme` | Theme, frame, âm thanh, upload frame |
 | `effects` | Filter, accessory, dò mặt, bật xử lý ảnh trên server |
 | `group-slot` | Mode chung một slot: tách nền, cảnh chung |
@@ -90,9 +100,9 @@ Lobby, booth, gallery, studio của room dùng chung một layout giữ kết n�
 |---|---|
 | Database | RLS gọi hàm SQL dùng chung (ví dụ `can_view_strip()`) |
 | Server và booth | Route Handler kiểm tra quyền trước khi ghi; token LiveKit mang role |
-| Giao diện | Hàm `can()` ẩn hoặc hiện nút; chỉ để hiển thị, không thay hai lớp trên |
+| Giao diện | Ẩn hoặc hiện nút theo `isHost` của `useRoom()` và `mine` của strip; chỉ để hiển thị, không thay hai lớp trên |
 
-Bảng luật trong `can()` viết song song với hàm SQL. Đổi luật quyền thì chạy lại test RLS.
+Đổi luật quyền thì chạy lại test RLS.
 
 ## Gặp vấn đề thì đọc file nào
 

@@ -83,11 +83,11 @@ Lệnh local:
 |---|---|---|
 | Trước khi commit | Máy dev, Lefthook | Prettier format và ESLint trên file đã stage |
 | Trước khi push | Máy dev, Lefthook | lint, typecheck, format, test; `db:check` khi có file migration |
-| PR vào `dev` | GitHub Actions | lint, typecheck, Vitest; `db:check`, `supabase db reset` và test RLS trên Supabase chạy trong runner |
-| Push thẳng lên `dev` | GitHub Actions | Như PR vào `dev`; `db:check` so với commit trước lần push |
+| PR vào `dev`, `staging` | GitHub Actions | Job `check`: lint, typecheck, format, Vitest, build. Job `database`: `db:check`, `supabase db reset`, test RLS. Job `e2e`: Playwright chạy `entry`, `lobby`, `booth` trên bản build, với Supabase và LiveKit trong runner |
+| Push thẳng lên `dev` | GitHub Actions | Như PR; `db:check` so với commit trước lần push |
 | Merge vào `staging` | GitHub Actions, Vercel | Chạy migration lên project staging, kiểm drift; Vercel deploy preview |
 | Merge vào `main` | GitHub Actions, Vercel | Chạy migration lên project main, kiểm drift; Vercel deploy production |
-| Một job đỏ | GitHub | Email và GitHub Mobile cho người push hoặc mở PR; job theo lịch báo cho người sửa `cron` gần nhất |
+| Một job đỏ | GitHub | Email và GitHub Mobile cho người push hoặc mở PR; job `e2e` đỏ thì tải trace trong artifact `e2e-traces`; job theo lịch báo cho người sửa `cron` gần nhất |
 
 Nhóm chat là Zalo hoặc Messenger; hai app này không có webhook cho nhóm, nên không gửi báo tự động vào nhóm. Mỗi
 người bật GitHub → Settings → Notifications → Actions, chọn "Only notify for failed workflows". Thấy run đỏ trên

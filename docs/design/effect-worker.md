@@ -1,7 +1,7 @@
 # Cụm worker xử lý hình
 
 Cụm máy tách nền video trong call thay cho máy người dùng. Mặc định tắt; tắt thì mỗi máy tự tách nền.
-Code worker: `services/effect-worker/` (Python). Code server: `app/api/worker/`.
+Code worker: `services/effect-worker/` (Python). Code server: `app/api/worker/`, `server/worker/`.
 
 ## 1. Chia việc
 

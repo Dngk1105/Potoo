@@ -66,6 +66,22 @@ Việc thiếu so với sheet: Google OAuth, báo CI đỏ, giữ project Supaba
 
 ## 3. Nhật ký phiên
 
+### 2026-12-11: Job `e2e` trong CI, gộp API strip, sửa docs
+
+**Người / agent:** Dũng / Claude
+
+| Việc | Trạng thái |
+|---|---|
+| Job `e2e` trong `.github/workflows/ci.yml`: Playwright chạy `entry`, `lobby`, `booth` trên bản build | [~] chưa chạy trên GitHub Actions |
+| Gộp hàm gọi API strip của gallery, studio, booth vào `modules/strip/data/strip-api.ts` | [x] |
+| Sửa docs lệch code: `can()`, chu kỳ đọc lại DB, type `Database`, job CI | [x] |
+| Gom code server từ `app/api/` sang `server/`, ESLint chặn `modules/` import `server/` | [x] |
+| Gắn type `Database` vào mọi Supabase client (`Db` của `core/db/`) | [x] |
+
+**Kiểm chứng:** bản build chạy ở cổng 3177 trên máy Dũng, toàn bộ Playwright: 20/20 qua (7,5 phút), 3 test worker bỏ qua vì tính năng tắt. Webhook của LiveKit local gọi về cổng 3000 nên code webhook mới chỉ qua test Vitest. lint 0 lỗi, `tsc` sạch, Vitest qua.
+
+**Cần follow-up:** push nhánh để xem job `e2e` chạy lần đầu. Báo Quân: code gallery, studio, booth có đổi. Báo Bảo: code server chuyển sang `server/`.
+
 ### 2026-12-10: Gộp luồng photobooth mới, đồng bộ docs
 
 **Người / agent:** Dũng / Claude, Gemini

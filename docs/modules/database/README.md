@@ -35,13 +35,14 @@ Người phụ trách: Dũng (K2-01 đến K2-03), My (K2-04 đến K2-06). Mã 
 | `supabase/migrations/` | |
 | `supabase/seed.sql` | Cả nhóm dùng chung; `supabase db reset` nạp lại |
 | `tests/rls/` | CI chạy ở mọi PR vào `dev` |
-| `core/db/` | Supabase client, type sinh từ DB |
+| `core/db/` | Type sinh từ DB |
 
 ## Export qua `index.ts`
 
 | Tên | Loại (component, hook, hàm) | Dùng bởi |
 |---|---|---|
-| `Database` | Type sinh từ DB | Mọi module, Gói 4 |
+| `Database`, `Json` | Type sinh từ DB | `server/`, adapter real, Route Handler |
+| `Db` | Type của Supabase client đã gắn `Database` | Mọi module, Gói 4 |
 | | | |
 
 ## Cần từ ai
@@ -49,4 +50,3 @@ Người phụ trách: Dũng (K2-01 đến K2-03), My (K2-04 đến K2-06). Mã 
 | Cần | Từ | Để làm |
 |---|---|---|
 | `supabase/config.toml`, CI chạy `supabase start` | Gói 1 | Chạy test RLS trong CI |
-| Bảng luật `can()` | Gói 4 | Đối chiếu với hàm SQL, hai bên phải khớp |

@@ -18,8 +18,8 @@
 
 **Vấn đề:** strip có mặt nhiều người. Một người mở công khai thì lộ mặt những người khác.
 
-**Cách xử lý:** chỉ owner xem, chỉnh, lưu và tải được strip. Hàm SQL `can_view_strip()` giữ luật này; RLS và Route Handler đều
-gọi hàm này.
+**Cách xử lý:** chỉ owner xem, chỉnh, lưu và tải được strip. RLS gọi hàm SQL `can_view_strip()`;
+Route Handler kiểm tra cùng luật trên `strip_owners`.
 
 - Member vào room sau thấy là có strip đó, không xem được ảnh.
 - Rời room sớm, room kết thúc hoặc xoá room: owner vẫn xem được strip còn tồn tại.
@@ -68,8 +68,8 @@ Bảng `friendships`, `reactions`, `comments` có RLS nhưng chưa có màn hìn
 |---|---|
 | Database | RLS gọi hàm SQL dùng chung (`can_view_strip()`, `is_room_host()`...) |
 | Server và booth | Route Handler và hàm SQL kiểm tra quyền trước khi ghi; participant attribute `role` do server đặt |
-| Giao diện | Hàm `can()` và `host_id` để ẩn hoặc hiện nút |
+| Giao diện | `isHost` của `useRoom()` (so `rooms.host_id`) và `mine` của strip để ẩn hoặc hiện nút |
 
 - Client không ghi thẳng room, member, strip; phải qua Route Handler.
-- Bảng luật trong `can()` viết song song với hàm SQL; hai bên phải khớp.
+- Bảng luật `can()` trong `core/auth/` chưa màn nào gọi.
 - Đổi luật quyền thì chạy lại `npm run test:rls`. CI chạy ở mọi PR vào `dev`.

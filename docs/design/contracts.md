@@ -12,7 +12,8 @@ database và LiveKit chạy thật trên máy dev bằng Docker.
 | Việc | Đi qua | Ghi chú |
 |---|---|---|
 | Đăng nhập, video call, event trong room, upload ảnh, camera | Port | Mục 2 |
-| Đọc bảng | Hàm truy vấn trong từng module, dùng Supabase client có type sinh từ DB | RLS chạy thật ở local |
+| Đọc bảng | Hàm truy vấn trong từng module, dùng Supabase client kiểu `Db` của `core/db/` | RLS chạy thật ở local. Sai tên bảng, cột, hàm SQL thì `tsc` báo lỗi |
+| Đọc và lưu strip | Hàm trong `modules/strip/data/`, gọi `/api/strips` | Gallery, studio, booth dùng chung |
 | Lệnh của host, tạo session, lưu strip | Route Handler trong `app/api/` | Đổi state của room xong thì client gửi `ROOM_CHANGED` qua `RoomBus` |
 
 ## 2. Port
