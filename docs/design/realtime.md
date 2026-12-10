@@ -78,7 +78,7 @@ Cả room (tối đa 4 người) video call qua LiveKit. Member vào sau, mất 
 
 **Cách xử lý:** chụp từng round, đủ shot mới sang round sau.
 
-1. Máy host xin server cấp `START_SHOT` cho round, rồi phát cho cả room.
+1. Máy host chờ mọi người mở màn booth, tối đa 12 giây, rồi xin server cấp `START_SHOT` cho round và phát cho cả room. Máy vào booth trễ vẫn nhận được lệnh vừa phát.
 2. Mỗi máy xác minh và claim event, hiện dáng gợi ý 3 giây, countdown theo settings (3, 5 hoặc 10 giây), rồi chụp camera của mình.
    Mode `turns`: chỉ người đến lượt chụp.
 3. Máy upload shot, ghi vào DB, gửi `SHOT_UPLOADED`. Cả nhóm thấy ảnh hiện dần lên strip.

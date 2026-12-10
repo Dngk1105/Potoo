@@ -58,8 +58,16 @@ export function ParticipantTile({ userId, compact = false, className }: Particip
         className,
       )}
     >
-      <div className="absolute inset-0 flex items-center justify-center font-display text-4xl text-muted-foreground">
-        {getUserInitials(name)}
+      <div className="absolute inset-0 flex items-center justify-center">
+        <span
+          className={cn(
+            "flex items-center justify-center rounded-full font-display",
+            compact ? "size-10 text-base" : "size-16 text-2xl",
+            personTone(room.info.members, userId),
+          )}
+        >
+          {getUserInitials(name)}
+        </span>
       </div>
       <VideoSlot userId={userId} />
       {compact ? null : (

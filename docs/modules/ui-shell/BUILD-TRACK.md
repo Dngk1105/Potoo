@@ -19,11 +19,20 @@ Nguồn mã việc: Google Sheet "Checklist khung". Sheet và file này lệch n
 
 ## 2. Cần làm tiếp
 
-1. [ ] Lobby 3 cột cho màn rộng; điện thoại vẫn một cột (Quân)
-2. [ ] K5-08 Kiểm tra trên điện thoại và laptop thật
-3. [ ] Làm đẹp theme, thay đồ tạm của theme Mùa đông
+1. [ ] K5-08 Kiểm tra trên điện thoại và laptop thật
+2. [ ] Làm đẹp thêm các theme
 
 ## 3. Nhật ký phiên
+
+### 2026-12-10: Làm lại giao diện, thêm theme
+
+**Người / agent:** Dũng / Claude
+
+Đổi sang giao diện album hình dán (`docs/design/ui.md` mục 2), làm lại lobby, booth, màn kết quả, trang chủ, trang vào room, gallery cho điện thoại. Thêm theme Sinh nhật, Biển hè, Tết. Sửa lỗi điện thoại chậm bỏ lỡ lệnh chụp; MediaPipe tải từ app thay CDN.
+
+**Kiểm chứng:** Playwright 20/20 qua trên bản build, 3 test worker bỏ qua vì tính năng tắt. Chưa thử điện thoại thật sau khi sửa.
+
+**Cần follow-up:** Quân xem lại; thử trên điện thoại thật.
 
 ### 2026-12-10: Gộp luồng photobooth mới, đồng bộ docs
 

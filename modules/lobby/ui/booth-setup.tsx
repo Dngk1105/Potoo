@@ -1,6 +1,7 @@
 "use client";
 
 import * as React from "react";
+import Image from "next/image";
 import { Button, cn, toast } from "@/core/ui";
 import { framesFor } from "../logic/frames";
 import { MODE_LABELS } from "./booth-intro";
@@ -65,7 +66,8 @@ type ThemeCardProps = { theme: Theme; selected: boolean; onSelect: () => void };
 
 /** In its own colors. */
 function ThemeCard({ theme, selected, onSelect }: ThemeCardProps) {
-  const { colors, pitch } = theme.manifest;
+  const { colors, pitch, scenes } = theme.manifest;
+  const picture = scenes[0]?.background;
   return (
     <button
       type="button"
@@ -73,13 +75,23 @@ function ThemeCard({ theme, selected, onSelect }: ThemeCardProps) {
       data-slot="theme-option"
       style={{ backgroundColor: colors.background, color: colors.foreground }}
       className={cn(
-        "flex max-w-64 cursor-pointer flex-col gap-1 rounded-2xl border-4 border-sticker p-4 text-left text-sm shadow-sm",
+        "flex w-56 shrink-0 cursor-pointer flex-col overflow-hidden rounded-2xl border-4 border-sticker text-left text-sm shadow-sm outline-none focus-visible:ring-2 focus-visible:ring-ring",
         selected && "ring-4 ring-primary",
       )}
       onClick={onSelect}
     >
-      <span className="font-semibold">{theme.name}</span>
-      <span>{pitch}</span>
+      {picture ? (
+        <Image
+          unoptimized
+          src={picture}
+          alt=""
+          width={224}
+          height={112}
+          className="h-28 w-full object-cover"
+        />
+      ) : null}
+      <span className="px-3 pt-2 font-display text-lg">{theme.name}</span>
+      <span className="px-3 pb-3">{pitch}</span>
     </button>
   );
 }
@@ -163,12 +175,12 @@ export function BoothSetup({ onDone }: { onDone: () => void }) {
       {themes?.length ? (
         <section className="flex flex-col gap-2">
           <h2 className="font-display text-lg">Theme</h2>
-          <div className="flex flex-wrap items-stretch gap-2">
+          <div className="scroll-row -mx-4 flex items-stretch gap-3 px-4 py-1.5 sm:mx-0 sm:px-1.5">
             <Button
               type="button"
               variant="outline"
               aria-pressed={themeId === null}
-              className={cn("h-auto", themeId === null && "ring-2 ring-ring")}
+              className={cn("h-auto shrink-0", themeId === null && "ring-4 ring-primary")}
               onClick={() => chooseTheme(null)}
             >
               Không theme

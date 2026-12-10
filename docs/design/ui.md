@@ -1,6 +1,6 @@
 # Thiết kế giao diện và Design System
 
-Gói 5 (`ui-shell`) chịu trách nhiệm hệ thống giao diện dùng chung cho toàn bộ ứng dụng Phô tô bút trên điện thoại và laptop. Tài liệu này ghi lại 5 quyết định thiết kế đã chốt, hệ thống semantic token Minimal Monochrome (Trắng – Đen – Xám), bảng ánh xạ component Figma → code và luật viết UI cho người làm cùng agent.
+Gói 5 (`ui-shell`) chịu trách nhiệm hệ thống giao diện dùng chung cho toàn bộ ứng dụng Phô tô bút trên điện thoại và laptop. Tài liệu này ghi lại 5 quyết định thiết kế đã chốt, hệ thống token, bảng ánh xạ component Figma → code và luật viết UI cho người làm cùng agent.
 
 ## 1. Năm quyết định thiết kế
 
@@ -16,40 +16,55 @@ Gói 5 (`ui-shell`) chịu trách nhiệm hệ thống giao diện dùng chung c
 | Nơi designer duyệt component | Trang `/dev/ui` trong `app/dev/` | Chạy trực tiếp trong Next.js app với dữ liệu mock, không phải duy trì hạ tầng Storybook riêng |
 | Luật viết UI cho AI | Chỉ dùng component từ `core/ui/`, cấm hardcode mã màu hex, mọi màu và bo góc đi qua semantic token, touch target tối thiểu `44×44 px` trên mobile | Giữ đồng nhất light/dark, giảm sai lệch khi nhiều người và agent viết UI song song |
 
-## 2. Hệ thống token (Minimal Monochrome)
+## 2. Hệ thống token: album hình dán
 
-Ứng dụng sử dụng bảng màu Minimal Monochrome (Trắng – Đen – Xám) phẳng, tối giản, hỗ trợ đồng thời chế độ light (`:root`) và dark (`.dark`). Mọi token khai báo tại `app/globals.css` và ánh xạ vào Tailwind 4 qua `@theme inline`.
+Giao diện lấy ý từ album hình dán: trang nền màu lạnh, ảnh viền trắng như hình dán, mỗi người một màu. Màu nằm trong
+`app/globals.css`; component không viết mã màu.
 
-### 2.1. Semantic color và radius token
+### 2.1. Token màu
 
-| CSS variable | Tailwind utility | Light (`:root`) | Dark (`.dark`) | Vai trò |
-|---|---|---|---|---|
-| `--background` | `bg-background` | `#ffffff` | `#09090b` | Nền trang chính |
-| `--foreground` | `text-foreground` | `#111111` | `#fafafa` | Chữ chính |
-| `--card` | `bg-card` | `#ffffff` | `#18181b` | Nền thẻ, panel, hộp thoại |
-| `--card-foreground` | `text-card-foreground` | `#111111` | `#fafafa` | Chữ trên `card` |
-| `--primary` | `bg-primary`, `text-primary` | `#111111` | `#fafafa` | Hành động chính, CTA, bước đang chọn |
-| `--primary-foreground` | `text-primary-foreground` | `#ffffff` | `#09090b` | Chữ trên nền `primary` |
-| `--secondary` | `bg-secondary` | `#f4f4f5` | `#27272a` | Nút phụ, thanh tab, bề mặt nhấn nhẹ |
-| `--secondary-foreground` | `text-secondary-foreground` | `#111111` | `#fafafa` | Chữ trên nền `secondary` |
-| `--muted` | `bg-muted` | `#f4f4f5` | `#27272a` | Bề mặt trung tính, nền placeholder, trạng thái vô hiệu |
-| `--muted-foreground` | `text-muted-foreground` | `#71717a` | `#a1a1aa` | Chữ phụ, mô tả, nhãn mờ |
-| `--accent` | `bg-accent` | `#e4e4e7` | `#27272a` | Trạng thái hover, bề mặt nhấn trung tính |
-| `--accent-foreground` | `text-accent-foreground` | `#111111` | `#fafafa` | Chữ trên nền `accent` |
-| `--destructive` | `bg-destructive`, `text-destructive` | `#dc2626` | `#ef4444` | Hành động nguy hiểm, thông báo lỗi |
-| `--destructive-foreground` | `text-destructive-foreground` | `#ffffff` | `#ffffff` | Chữ trên nền `destructive` |
-| `--border` | `border-border` | `#e4e4e7` | `#27272a` | Viền component, đường phân cách |
-| `--ring` | `ring-ring` | `#111111` | `#d4d4d8` | Viền focus cho bàn phím và a11y |
-| `--radius` | `rounded-lg`, `rounded-md`, `rounded-sm`, `rounded-xl` | `0.5rem` (`8 px`) | `0.5rem` (`8 px`) | Bo góc gốc cho toàn hệ thống |
+| Token | Dùng cho |
+|---|---|
+| `background`, `foreground` | Nền trang, chữ chính |
+| `card`, `card-foreground` | Thẻ, hộp thoại, nút `outline` |
+| `primary`, `primary-foreground` | Hành động chính, lựa chọn đang chọn |
+| `secondary`, `muted`, `accent` và cặp `-foreground` | Bề mặt phụ, chữ phụ, hover |
+| `destructive` | Lỗi, việc nguy hiểm, cam hoặc mic đang tắt |
+| `border`, `ring` | Viền, focus bàn phím |
+| `sticker` | Viền trắng quanh video, ảnh, nút có hình. Trắng ở cả light và dark |
+| `ready`, `ready-ink` | Người đã READY, round đã xong |
+| `sun`, `sun-ink` | Nút READY, số countdown, thông báo cần chú ý |
+| `person-1` … `person-4` và cặp `-ink` | Màu của từng người, theo thứ tự vào room |
 
-### 2.2. Typography token
+- Màu của một người giống nhau ở thẻ tên và ở slot trống trên strip. Lấy qua `personTone()`, `personFill()` của `modules/room`.
+- Theme của booth ghi đè các token từ `background` tới `ring` cho mọi màn trong room. Không ghi đè `sticker`, `ready`, `sun`, `person-*`.
+- Nền sáng là mặc định: màn hình sáng rọi lên mặt người ngồi trước cam.
+- Bo góc gốc `--radius` là `0.875rem`. Video và nút có hình dùng `rounded-2xl`.
 
-Toàn bộ giao diện dùng duy nhất font `Montserrat` nạp qua `next/font/google` trong `app/layout.tsx` (subset `latin` và `vietnamese`), gắn CSS variable `--font-montserrat` trên thẻ `<html>` và ánh xạ vào cả `--font-sans` lẫn `--font-display` trong `@theme inline`.
+### 2.2. Chữ
 
-| CSS variable | Tailwind utility | Font family | Vai trò |
-|---|---|---|---|
-| `--font-sans` | `font-sans` | `Montserrat` | Nội dung body, nút bấm, form, nhãn điều khiển |
-| `--font-display` | `font-display` | `Montserrat` | Tiêu đề trang, tiêu đề section, số bước và số countdown lớn |
+| Class | Font | Dùng cho |
+|---|---|---|
+| `font-sans` | Be Vietnam Pro, 400–700 | Nội dung, form, nhãn |
+| `font-display` | Paytone One, một độ đậm | Tiêu đề, nút lớn, PIN, số countdown |
+
+`font-display` không có bản đậm, nên `app/globals.css` tắt đậm giả.
+
+### 2.3. Chuyển động
+
+| Class | Khi nào |
+|---|---|
+| `animate-pop` | Mỗi số của countdown |
+| `animate-flash` | Lúc chụp |
+| `animate-print` | Strip vừa ra, hiện từ trên xuống |
+
+Mọi chuyển động tắt khi máy bật giảm chuyển động (`motion-reduce`).
+
+### 2.4. Màn trong room
+
+- Lobby và booth không có thanh đầu trang của app; thay bằng `RoomBar`.
+- Điện thoại: nút hành động dính đáy màn hình, nút phụ chỉ hiện hình, chữ dành cho trình đọc màn hình (`sr-only sm:not-sr-only`).
+- Thông báo `Toast` hiện trên cùng ở điện thoại để không che nút.
 
 ## 3. Bộ component nền tảng trong `core/ui/`
 
@@ -106,5 +121,5 @@ Mọi màn hình trong `app/` và `modules/` tuân thủ 6 luật sau:
 2. Cấm hardcode mã màu hex (`#...`), `rgb(...)` hoặc `hsl(...)` trong component UI. Mọi màu sắc đi qua semantic token (`bg-background`, `text-foreground`, `bg-primary`, `bg-secondary`, `border-border`, `text-muted-foreground`, `bg-destructive`).
 3. Mọi bo góc dùng token radius từ `--radius` (`rounded-sm`, `rounded-md`, `rounded-lg`, `rounded-xl`, `rounded-full` cho pill hoặc avatar). Không dùng giá trị tuỳ ý như `rounded-[13px]` hoặc `text-[#111111]`.
 4. Mọi phần tử tương tác (`Button`, `Input`, `TabsTrigger`, `FolderTabsTrigger`, nút trong `StepBar`, nút đóng `Dialog`, mục `DropdownMenuItem`) bảo đảm touch target tối thiểu `44×44 px` trên mobile (`min-h-11` và tối thiểu `min-w-11` với nút icon); có thể thu gọn từ breakpoint `sm:` nếu cần cho mật độ desktop.
-5. Toàn bộ giao diện dùng font `Montserrat` qua `font-sans` và `font-display`; không dùng font viết tay, hiệu ứng xoay nghiêng (`rotate-*`) hay ký tự trang trí thừa.
+5. Chỉ dùng hai font ở mục 2.2; không dùng hiệu ứng xoay nghiêng (`rotate-*`) hay ký tự trang trí thừa.
 6. Kiểm tra đồng thời light mode và dark mode (`.dark` trên `<html>`) trước khi hoàn tất giao diện, bảo đảm độ tương phản chữ và viền focus (`ring-ring`) hiển thị rõ.

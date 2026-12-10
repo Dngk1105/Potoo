@@ -36,7 +36,7 @@ migration lỗi là cả nhóm hỏng.
 - Web local mở ở `http://localhost:3000`, không dùng `127.0.0.1`: trình duyệt lưu cookie đăng nhập riêng cho từng host.
 - Container `vector` của Supabase local cần Docker daemon mở `tcp://localhost:2375` trên Windows; không mở thì container khởi động lại liên tục, chỉ mất trang Logs của Studio local. Máy nào muốn tắt: đặt `SUPABASE_ANALYTICS_ENABLED=false` trong `.env.local`.
 
-- Điện thoại cùng Wi-Fi: trình duyệt chỉ mở camera trên HTTPS, nên `npm run dev:phone` gộp web, Supabase và LiveKit vào một địa chỉ `https://<IP của máy>:3443` (`scripts/phone-gateway.mjs`). Chứng chỉ tự ký nằm trong `.phone/`, không commit. Hình và tiếng đi thẳng tới LiveKit qua cổng TCP 7881, UDP 7882. Chỉ dùng để thử, không dùng cho staging, main.
+- Điện thoại cùng Wi-Fi: trình duyệt chỉ mở camera trên HTTPS, nên `npm run dev:phone` gộp web, Supabase và LiveKit vào một địa chỉ `https://<IP của máy>:3443` (`scripts/phone-gateway.mjs`). Lệnh này chạy bản build, vì bản dev quá nặng cho điện thoại; sửa code thì chạy lại. Chứng chỉ tự ký nằm trong `.phone/`, không commit. Hình và tiếng đi thẳng tới LiveKit qua cổng TCP 7881, UDP 7882. Chỉ dùng để thử, không dùng cho staging, main.
 - Máy không có webcam: đặt `MEDIA_ADAPTER=mock` trong `.env.local` để dùng video mẫu.
 - Máy dev không trỏ vào database staging. Dùng chung thì migration đang làm dở của một người làm hỏng database của cả nhóm và lệch lịch sử migration của nhánh `staging`.
 - Biến môi trường preview của Vercel chỉ gán cho nhánh `staging`. Nhánh khác không deploy lên cloud.
