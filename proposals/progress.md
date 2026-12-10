@@ -4,14 +4,14 @@ Cập nhật sau mỗi việc. Session mới đọc file này để biết làm 
 
 **Commit:** được commit trên `feat/photobooth-core` (Dũng cho phép 2026-12-10). Không push. Không ghi Co-Authored-By.
 
-**Đang ở:** xong phần máy chặng A, B, C và E1–E5, E7, E8. Chờ Dũng thử máy thật. Việc tiếp theo: D2–D5, rồi E6.
+**Đang ở:** xong phần máy của A, B, C, E1–E5, E7, E8, F1. Đang làm: sửa theo vòng 15 của `grill-log.md`, D2–D4, E6, E9, phần máy của F.
 
 `[ ]` chưa, `[~]` đang làm, `[x]` xong và đã kiểm, `[!]` kẹt, `[?]` xong phần máy, chờ Dũng thử.
 
 ## Đang chạy
 
-Dũng vắng máy từ 2026-12-10 06:30 và cho các phiên tự chạy. Phiên điều phối: "Kiểm tra tiến độ proposal".
-Mỗi lúc tối đa 2 làn. Mỗi việc xong là một commit đã qua `npm run check`, để hết hạn mức cũng không dở dang.
+Ba phiên Sonnet 5.5 chạy song song từ 15:15 ngày 2026-12-10. Sau đó Gemini bắt lỗi, rồi phiên điều phối nghiệm thu.
+Mỗi việc xong là một commit đã qua `npm run check`, để hết hạn mức cũng không dở dang.
 
 | Làn | Model | Việc, theo thứ tự | Đang ở |
 |---|---|---|---|
@@ -19,10 +19,12 @@ Mỗi lúc tối đa 2 làn. Mỗi việc xong là một commit đã qua `npm ru
 | 2. Phụ | Sonnet 5.5 medium | C9, E8, D1 (phần máy) | Xong cả ba, chờ Dũng thử máy thật |
 | 3. Studio | Opus 5.5 low | E1, E2, E7, F1 | Xong cả bốn (phần máy) |
 | 4. Hiệu ứng, theme | Opus 5.5 medium | E3, E4, E5 | Xong cả ba (phần máy), chờ Dũng thử |
-| Chưa mở | | D2–D4 rồi E6 (chờ D5) | |
+| 5. Sửa theo vòng 15 | Sonnet 5.5 medium | Duyệt mặc định bật, gợi ý frame, đổi cam, Chụp tiếp, chụp lần lượt | Duyệt mặc định bật |
+| 6. Worker Python | Sonnet 5.5 medium | D2, D3, D4 | D2 |
+| 7. Worker phía app, demo | Sonnet 5.5 medium | E6, E9, phần máy của F2, F3, F5, F6 | E6 |
 
-**Luật hạn mức:** trước mỗi việc và giữa việc dài, xem hạn mức 5 giờ. Làn 3 không mở việc mới từ 65%, làn 4 từ 75%.
-Hạn mức tuần tới 90% thì cả hai làn dừng.
+**Luật hạn mức:** không vượt 90%, cả 5 giờ lẫn tuần. Mốc ngừng mở việc mới: làn 7 65%, làn 6 70%, làn 5 75%.
+Mốc dừng hẳn: làn 7 78%, làn 6 80%, làn 5 84%.
 
 ## Danh sách
 
