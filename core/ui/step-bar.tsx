@@ -2,7 +2,7 @@
 
 import * as React from "react";
 import Link from "next/link";
-import { ArrowLeft, Check, ChevronRight, Copy } from "lucide-react";
+import { ArrowLeft, Check, ChevronRight, Copy, LogOut } from "lucide-react";
 import { Button } from "./button";
 import { cn } from "./utils";
 
@@ -41,11 +41,17 @@ export function resolveActiveStepIndex(
 
 export interface StepBarProps {
   steps?: readonly StepBarItem[];
-  // Accepts either a 1-based step number (1, 2, 3) or a step id ("frame", "capture", "download").
+  // Accepts either a 1-based step number (1, 2, 3) or a step id ("config", "lobby", "capture", "result").
   currentStep: number | string;
   onStepSelect?: (step: StepBarItem, stepNumber: number) => void;
+  /** When true, completed steps (< currentStep) are permanently disabled and cannot be navigated back to. */
+  oneWay?: boolean;
+  /** Pin the StepBar cleanly to the top of the viewport (used when AppShell header is hidden). */
+  sticky?: boolean;
   backHref?: string;
   backLabel?: string;
+  backVariant?: "ghost" | "destructive";
+  backDisabled?: boolean;
   onBack?: () => void;
   hideBack?: boolean;
   roomCode?: string | null;
@@ -62,8 +68,12 @@ function StepBar({
   steps = DEFAULT_STEP_BAR_ITEMS,
   currentStep,
   onStepSelect,
+  oneWay = false,
+  sticky = false,
   backHref = "/",
   backLabel = "Trang chủ",
+  backVariant = "ghost",
+  backDisabled = false,
   onBack,
   hideBack = false,
   roomCode,
@@ -111,11 +121,16 @@ function StepBar({
     }, 2000);
   }, [onCopyRoomCode, roomCode]);
 
+  const BackIcon = backVariant === "destructive" ? LogOut : ArrowLeft;
+
   return (
     <div
       data-slot="step-bar"
+      data-one-way={oneWay ? "true" : "false"}
       className={cn(
-        "flex w-full flex-wrap items-center justify-between gap-3 rounded-lg border border-border bg-card px-3 py-2.5 text-card-foreground sm:px-4",
+        "flex w-full flex-wrap items-center justify-between gap-2.5 rounded-lg border border-border bg-card px-3 py-2 text-card-foreground sm:gap-3 sm:px-4 sm:py-2.5",
+        sticky &&
+          "sticky top-0 z-40 rounded-none border-x-0 border-t-0 bg-background/95 backdrop-blur-xs",
         className,
       )}
     >
@@ -123,18 +138,26 @@ function StepBar({
         <div data-slot="step-bar-back" className="shrink-0">
           {onBack ? (
             <Button
-              variant="ghost"
+              type="button"
+              variant={backVariant === "destructive" ? "destructive" : "ghost"}
               size="sm"
+              disabled={backDisabled}
+              data-slot="step-bar-back-button"
               onClick={onBack}
-              className="gap-1.5 px-2.5 text-foreground"
+              className={cn("gap-1.5 px-2.5", backVariant === "ghost" && "text-foreground")}
             >
-              <ArrowLeft className="size-4" aria-hidden="true" />
+              <BackIcon className="size-4" aria-hidden="true" />
               <span>{backLabel}</span>
             </Button>
           ) : (
-            <Button asChild variant="ghost" size="sm" className="gap-1.5 px-2.5 text-foreground">
+            <Button
+              asChild
+              variant={backVariant === "destructive" ? "destructive" : "ghost"}
+              size="sm"
+              className={cn("gap-1.5 px-2.5", backVariant === "ghost" && "text-foreground")}
+            >
               <Link href={backHref}>
-                <ArrowLeft className="size-4" aria-hidden="true" />
+                <BackIcon className="size-4" aria-hidden="true" />
                 <span>{backLabel}</span>
               </Link>
             </Button>
@@ -151,16 +174,20 @@ function StepBar({
           {steps.map((step, index) => {
             const isActive = index === activeIndex;
             const isCompleted = index < activeIndex;
+            const isLocked = oneWay && isCompleted;
             const state = isActive ? "active" : isCompleted ? "completed" : "upcoming";
 
             const pillClasses = cn(
-              "inline-flex min-h-11 shrink-0 items-center gap-2 rounded-md border px-3.5 py-2 text-sm whitespace-nowrap transition-colors sm:min-h-9 sm:px-4 sm:py-1.5",
+              "inline-flex min-h-11 shrink-0 items-center gap-2 rounded-md border px-3 py-2 text-sm whitespace-nowrap transition-colors sm:min-h-9 sm:px-3.5 sm:py-1.5",
               isActive
                 ? "border-primary bg-primary font-semibold text-primary-foreground"
-                : isCompleted
-                  ? "border-border bg-secondary font-medium text-foreground"
-                  : "border-border bg-background font-medium text-muted-foreground",
+                : isLocked
+                  ? "cursor-not-allowed border-border bg-secondary/60 font-medium text-muted-foreground opacity-65"
+                  : isCompleted
+                    ? "border-border bg-secondary font-medium text-foreground"
+                    : "border-border bg-background font-medium text-muted-foreground",
               onStepSelect &&
+                !isLocked &&
                 "cursor-pointer outline-none hover:border-foreground/40 focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background",
             );
 
@@ -173,7 +200,7 @@ function StepBar({
                     isActive ? "text-primary-foreground" : "text-muted-foreground",
                   )}
                 >
-                  {step.number}
+                  {isLocked ? <Check className="size-3.5" aria-hidden="true" /> : step.number}
                 </span>
                 <span>{step.label}</span>
               </>
@@ -185,19 +212,27 @@ function StepBar({
                 data-slot="step-bar-item"
                 data-step-id={step.id}
                 data-state={state}
+                data-locked={isLocked ? "true" : "false"}
                 aria-current={isActive ? "step" : undefined}
                 className="flex shrink-0 items-center gap-1.5 sm:gap-2"
               >
                 {onStepSelect ? (
                   <button
                     type="button"
-                    onClick={() => onStepSelect(step, index + 1)}
+                    disabled={isLocked}
+                    aria-disabled={isLocked ? "true" : undefined}
+                    onClick={() => {
+                      if (isLocked) return;
+                      onStepSelect(step, index + 1);
+                    }}
                     className={pillClasses}
                   >
                     {content}
                   </button>
                 ) : (
-                  <span className={pillClasses}>{content}</span>
+                  <span aria-disabled={isLocked ? "true" : undefined} className={pillClasses}>
+                    {content}
+                  </span>
                 )}
 
                 {index < steps.length - 1 ? (
