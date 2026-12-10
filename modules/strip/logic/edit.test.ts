@@ -26,6 +26,29 @@ describe("applyEdit", () => {
     expect(people).toEqual(["binh", "an"]);
   });
 
+  it("keeps slot round order when swapping a turns draft, and moves rounds on a finished strip (G22)", () => {
+    const turnsDraft = createDraft(frame, ["an", "binh"], "turns");
+    const swappedDraft = applyEdit(turnsDraft, { type: "swap-slots", a: 0, b: 1 });
+    expect(swappedDraft.slots.map((s) => s.round)).toEqual([1, 2]);
+    expect(swappedDraft.slots.map((s) => s.layers[0]?.shot)).toEqual([
+      { userId: "binh", round: 1 },
+      { userId: "an", round: 2 },
+    ]);
+
+    const finished = {
+      ...turnsDraft,
+      slots: turnsDraft.slots.map((s, i) => ({
+        ...s,
+        layers: s.layers.map((l) => ({
+          ...l,
+          shot: l.shot ? { ...l.shot, shotId: `shot-${i}` } : null,
+        })),
+      })),
+    };
+    const swappedFinished = applyEdit(finished, { type: "swap-slots", a: 0, b: 1 });
+    expect(swappedFinished.slots.map((s) => s.round)).toEqual([2, 1]);
+  });
+
   it("adds, changes and removes decor without touching the original", () => {
     const added = applyEdit(doc, { type: "add-decor", item: text });
     const changed = applyEdit(added, { type: "update-decor", id: "t", change: { value: "Yo" } });

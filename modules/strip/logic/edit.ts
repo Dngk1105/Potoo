@@ -1,5 +1,5 @@
 import type { FrameManifest } from "@/core/contracts";
-import { swapSlots } from "./doc";
+import { swapSlots, swapTurns } from "./doc";
 import type { StripDecor, StripDoc, StripLayer } from "./types";
 
 type TextChange = Partial<Omit<Extract<StripDecor, { kind: "text" }>, "id" | "kind">>;
@@ -55,8 +55,12 @@ function updateLayer(doc: StripDoc, id: string, change: Partial<StripLayer>): St
 /** Returns a new doc. Editing something already removed changes nothing. */
 export function applyEdit(doc: StripDoc, edit: StripEdit): StripDoc {
   switch (edit.type) {
-    case "swap-slots":
-      return swapSlots(doc, edit.a, edit.b);
+    case "swap-slots": {
+      const isTurnsDraft =
+        doc.mode === "turns" &&
+        doc.slots.every((slot) => slot.layers.every((layer) => !layer.shot?.shotId));
+      return (isTurnsDraft ? swapTurns : swapSlots)(doc, edit.a, edit.b);
+    }
     case "set-frame":
       return setFrame(doc, edit.frame);
     case "update-layer":
