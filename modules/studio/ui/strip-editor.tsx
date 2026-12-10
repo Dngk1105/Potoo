@@ -21,11 +21,11 @@ export type StripEditorProps = {
   /** Links and buttons beside the title. */
   actions: React.ReactNode;
   /** More tools, below text and stickers. */
-  children?: React.ReactNode;
+  tools?: (pickedSlot: number | null) => React.ReactNode;
 } & Pick<StripViewProps, "shotUrls" | "assetUrl" | "slotLabel">;
 
 /** The strip on one side, the tools on the other. Where the strip comes from is the caller's. */
-export function StripEditor({ editor, title, actions, children, ...view }: StripEditorProps) {
+export function StripEditor({ editor, title, actions, tools, ...view }: StripEditorProps) {
   const { doc, status, edit, undo, retrySave } = editor;
   const [selectedId, setSelectedId] = React.useState<string | null>(null);
   const [pickedSlot, setPickedSlot] = React.useState<number | null>(null);
@@ -33,7 +33,8 @@ export function StripEditor({ editor, title, actions, children, ...view }: Strip
 
   function pickSlot(index: number) {
     setSelectedId(null);
-    if (pickedSlot === null) {
+    // With the whole group in each slot there is nothing to swap.
+    if (pickedSlot === null || doc.mode === "shared") {
       setPickedSlot(index);
       return;
     }
@@ -72,7 +73,7 @@ export function StripEditor({ editor, title, actions, children, ...view }: Strip
             doc={doc}
             {...view}
             selectedSlot={pickedSlot}
-            onSlotClick={doc.mode === "per-person" ? pickSlot : undefined}
+            onSlotClick={pickSlot}
             decor={{
               selected: selected?.id,
               onSelect: (id) => {
@@ -91,7 +92,7 @@ export function StripEditor({ editor, title, actions, children, ...view }: Strip
         </figure>
         <div className="flex flex-col gap-5">
           <DecorTools editor={editor} selected={selected} onSelect={setSelectedId} />
-          {children}
+          {tools?.(pickedSlot)}
         </div>
       </div>
     </main>

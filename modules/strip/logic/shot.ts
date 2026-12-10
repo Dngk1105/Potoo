@@ -55,15 +55,6 @@ export function placeAccessory(
   };
 }
 
-/** Changes what one layer wears. Returns a new doc. */
-export function withLook(doc: StripDoc, layerId: string, look: Partial<ShotLook>): StripDoc {
-  const change = (layer: StripLayer) => (layer.id === layerId ? { ...layer, ...look } : layer);
-  return {
-    ...doc,
-    slots: doc.slots.map((slot) => ({ ...slot, layers: slot.layers.map(change) })),
-  };
-}
-
 /** Puts the looks saved with the shots on their layers, as the server does when it ends a session. */
 export function applyLooks(
   doc: StripDoc,

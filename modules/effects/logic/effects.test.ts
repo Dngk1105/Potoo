@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { placeAccessory } from "@/modules/strip";
 import { filterOf, wearing } from "./catalog";
 import { faceBoxOf } from "./face";
 
@@ -29,6 +30,21 @@ describe("faceBoxOf", () => {
 });
 
 describe("catalog", () => {
+  it("puts glasses on the eyes, however the head leans", () => {
+    const eyes = [
+      { x: 0.45, y: 0.4 },
+      { x: 0.55, y: 0.6 },
+    ] as const;
+    const face = faceBoxOf({ box, eyes }, picture);
+    const { x, y, rotation } = placeAccessory(
+      { x: 0, y: 0, ...picture },
+      face,
+      wearing(["glasses"])[0]!,
+    );
+    expect(x).toBeCloseTo(100);
+    expect(y).toBeCloseTo(50);
+    expect(rotation).toBeCloseTo(45);
+  });
   it("ignores what it does not know", () => {
     expect(filterOf("nope")).toBeNull();
     expect(filterOf("bw")).toEqual({ name: "bw", params: {} });

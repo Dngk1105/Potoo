@@ -58,7 +58,7 @@ export async function createRoom(page: Page, options: { name?: string; approve?:
 
 /** From prejoin to the lobby, waiting until the camera is on so that it is on there too. */
 export async function enterFromPrejoin(page: Page, name?: string) {
-  await expect(page.locator('[data-slot="preview-video"]')).toBeVisible();
+  await expect(page.locator('[data-slot="preview-video"]')).toBeVisible({ timeout: 20_000 });
   if (name) await page.getByLabel("Tên hiển thị").fill(name);
   await page.locator('[data-slot="prejoin-enter"]').click();
 }

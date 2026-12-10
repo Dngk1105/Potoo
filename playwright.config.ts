@@ -12,7 +12,12 @@ export default defineConfig({
     baseURL: process.env.E2E_BASE_URL ?? "http://localhost:3000",
     channel: process.env.E2E_CHANNEL ?? "msedge",
     launchOptions: {
-      args: ["--use-fake-device-for-media-stream", "--use-fake-ui-for-media-stream"],
+      args: [
+        "--use-fake-device-for-media-stream",
+        "--use-fake-ui-for-media-stream",
+        // On some Windows machines the separate capture service crashes and the fake camera is gone.
+        "--enable-features=RunVideoCaptureServiceInBrowserProcess",
+      ],
     },
     permissions: ["camera", "microphone"],
     trace: "retain-on-failure",

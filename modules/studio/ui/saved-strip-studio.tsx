@@ -10,6 +10,7 @@ import { overlayUrlIn, useFrames } from "@/modules/theme";
 import { loadSavedStrip, saveStripDoc, type SavedStrip } from "../data/strip-client";
 import { useStripEditor } from "../state/use-strip-editor";
 import { FrameTools } from "./frame-tools";
+import { LookTools } from "./look-tools";
 import { StripEditor } from "./strip-editor";
 
 type GalleryHref = { galleryHref: string };
@@ -88,9 +89,13 @@ function Loaded({ strip, galleryHref }: GalleryHref & { strip: SavedStrip }) {
           </Button>
         </>
       }
-    >
-      <FrameTools editor={editor} frames={frames} />
-    </StripEditor>
+      tools={(pickedSlot) => (
+        <>
+          <LookTools editor={editor} slotIndex={pickedSlot} />
+          <FrameTools editor={editor} frames={frames} />
+        </>
+      )}
+    />
   );
 }
 

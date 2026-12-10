@@ -28,7 +28,7 @@ export type {
   StripSlot,
 } from "./logic/types";
 export { canvasFilter } from "./logic/filter";
-export { applyLooks, placeAccessory, placeShot, withLook } from "./logic/shot";
+export { applyLooks, placeAccessory, placeShot } from "./logic/shot";
 export {
   canvasToPng,
   downloadBlob,

@@ -67,6 +67,13 @@ test("the host decorates the draft, the member sees it; a saved strip keeps its 
     await expect(page).toContainText("Của Binh");
     expect(await photos(page)).toEqual([before[1], before[0]]);
 
+    await page
+      .locator('[data-slot="strip-slot"]')
+      .first()
+      .click({ position: { x: 5, y: 5 } });
+    await page.getByRole("button", { name: "Đen trắng" }).click();
+    await expect(page.locator('[data-slot="strip-shot"][style*="grayscale"]')).toHaveCount(1);
+
     const download = binh.waitForEvent("download");
     await page.locator('[data-slot="studio-download"]').click();
     expect((await download).suggestedFilename()).toMatch(/\.png$/);
