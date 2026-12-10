@@ -21,3 +21,23 @@ export function saveDeviceChoice(change: Partial<Record<Device, boolean>>) {
     // Storage can be blocked; people then turn the camera on again by hand.
   }
 }
+
+export type Facing = "user" | "environment";
+const FACING_KEY = "potoo:facing";
+
+/** Which camera of a phone the person chose; carries from prejoin into the call and F5. */
+export function readFacing(): Facing {
+  try {
+    return sessionStorage.getItem(FACING_KEY) === "environment" ? "environment" : "user";
+  } catch {
+    return "user";
+  }
+}
+
+export function saveFacing(facing: Facing) {
+  try {
+    sessionStorage.setItem(FACING_KEY, facing);
+  } catch {
+    // Without storage the front camera comes back after F5.
+  }
+}

@@ -1,15 +1,17 @@
 "use client";
 
-import { Camera, CameraOff, Mic, MicOff } from "lucide-react";
+import { Camera, CameraOff, Mic, MicOff, SwitchCamera } from "lucide-react";
 import { Button } from "@/core/ui";
 import type { Device, DeviceStatus } from "../state/devices";
 
 export type DeviceButtonsProps = {
   status: Readonly<Record<Device, DeviceStatus>>;
   onToggle: (device: Device) => void;
+  /** Front or back camera. Given only where changing is allowed. */
+  flip?: { cameras: number; onFlip: () => void };
 };
 
-export function DeviceButtons({ status, onToggle }: DeviceButtonsProps) {
+export function DeviceButtons({ status, onToggle, flip }: DeviceButtonsProps) {
   const cameraOn = status.camera === "on";
   const micOn = status.mic === "on";
   return (
@@ -25,6 +27,12 @@ export function DeviceButtons({ status, onToggle }: DeviceButtonsProps) {
         {cameraOn ? <Camera aria-hidden="true" /> : <CameraOff aria-hidden="true" />}
         {cameraOn ? "Tắt cam" : "Bật cam"}
       </Button>
+      {flip && flip.cameras > 1 && cameraOn ? (
+        <Button type="button" variant="outline" data-slot="camera-flip" onClick={flip.onFlip}>
+          <SwitchCamera aria-hidden="true" />
+          Đổi cam
+        </Button>
+      ) : null}
       <Button
         type="button"
         variant="outline"

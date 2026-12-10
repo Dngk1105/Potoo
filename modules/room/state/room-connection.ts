@@ -12,7 +12,13 @@ import type {
 import type { CameraPermissionErrorReason } from "@/core/ui";
 import type { RoomInfo } from "../data/room-info";
 import { moveTo, UNKNOWN_PRESENCE, withReady } from "../logic/presence";
-import { createDevices, DEVICES_OFF, type Device, type DeviceStatus } from "./devices";
+import {
+  createDevices,
+  DEVICES_OFF,
+  type Device,
+  type DevicesState,
+  type DeviceStatus,
+} from "./devices";
 import type { MediaElements } from "./media-elements";
 
 /**
@@ -31,6 +37,8 @@ export type RoomSnapshot = {
   withVideo: ReadonlySet<string>;
   devices: Readonly<Record<Device, DeviceStatus>>;
   deviceError: CameraPermissionErrorReason | null;
+  /** Which camera is in use, and how many the browser sees. */
+  camera: Pick<DevicesState, "facing" | "cameras">;
 };
 
 /** How often to look for what nobody announces: see `poll`. */
@@ -70,6 +78,7 @@ export function createRoomConnection({
     withVideo: new Set(),
     devices: DEVICES_OFF.status,
     deviceError: null,
+    camera: { facing: DEVICES_OFF.facing, cameras: DEVICES_OFF.cameras },
   };
   const listeners = new Set<() => void>();
   const arrivalListeners = new Set<(names: string[]) => void>();
@@ -182,10 +191,11 @@ export function createRoomConnection({
   // Devices ------------------------------------------------------------------------------------
   const devices = createDevices({
     mediaSource,
-    onState: ({ status, error }) => set({ devices: status, deviceError: error }),
+    onState: ({ status, error, facing, cameras }) =>
+      set({ devices: status, deviceError: error, camera: { facing, cameras } }),
     onStream(device, stream) {
       if (device === "camera") {
-        elements.setLocal(userId, stream);
+        elements.setLocal(userId, stream, devices.facing() === "user");
         onTracks();
       }
       // Stopping a published track takes it off LiveKit (core/adapters/real/realtime.ts).
@@ -277,6 +287,8 @@ export function createRoomConnection({
     setLook: (look: PersonLook) => setOwnPresence({ ...own(), look }),
     startDevice: devices.start,
     stopDevice: devices.stop,
+    /** Front camera to back one and back; false when it stayed as it was. */
+    switchCamera: devices.switchCamera,
     dismissDeviceError: devices.dismissError,
     /** For shots: the camera at full size, or undefined when it is off. */
     cameraTrack: () => devices.stream("camera")?.getVideoTracks()[0],

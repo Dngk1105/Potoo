@@ -1,6 +1,7 @@
 "use client";
 
 import * as React from "react";
+import { toast } from "@/core/ui";
 import { readDeviceChoice, saveDeviceChoice } from "./device-choice";
 import { createDevices, DEVICES_OFF, type Device } from "./devices";
 import { createMediaSource } from "./room-provider";
@@ -30,6 +31,17 @@ export function useDevicePreview(media: "real" | "mock") {
     ...state,
     streams,
     retry: () => void devices.start("camera"),
+    async flip(): Promise<boolean> {
+      const changed = await devices.switchCamera();
+      if (!changed) {
+        toast({
+          title: "Không đổi được cam",
+          description: "Máy không mở được cam kia, nên vẫn dùng cam cũ.",
+          variant: "destructive",
+        });
+      }
+      return changed;
+    },
     dismissError: devices.dismissError,
     toggle(device: Device) {
       if (state.status[device] === "off") void devices.start(device);

@@ -89,7 +89,7 @@ function OwnLook() {
 /** The call, the strip to come, READY, and the host's controls. */
 export function LobbyScreen() {
   const room = useRoom();
-  const { status, info, isHost, presence, devices, deviceError, userId, connection } = room;
+  const { status, info, isHost, presence, devices, deviceError, userId, connection, camera } = room;
   const [choosing, setChoosing] = React.useState(false);
   const draft = useDraft();
   const isShared = info.mode === "shared";
@@ -151,7 +151,7 @@ export function LobbyScreen() {
               key={member.userId}
               look={presence[member.userId]?.look}
               video={connection.video(member.userId)}
-              mirrored={member.userId === userId}
+              mirrored={member.userId === userId && camera.facing === "user"}
             >
               <ParticipantTile userId={member.userId} />
             </LiveLook>
@@ -164,7 +164,13 @@ export function LobbyScreen() {
       </div>
 
       <div className="sticky bottom-0 z-20 -mx-4 flex flex-wrap items-center gap-2 border-t border-border bg-background px-4 py-2 sm:static sm:mx-0 sm:border-0 sm:px-0">
-        <DeviceButtons status={devices} onToggle={room.toggleDevice} />
+        <DeviceButtons
+          status={devices}
+          onToggle={room.toggleDevice}
+          flip={
+            called ? undefined : { cameras: camera.cameras, onFlip: () => void room.flipCamera() }
+          }
+        />
         <ReadyButton />
         {isHost ? <StartDialog draft={draft} /> : null}
         <Button asChild variant="ghost">

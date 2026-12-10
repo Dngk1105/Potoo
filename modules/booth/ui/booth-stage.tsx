@@ -100,6 +100,7 @@ export function BoothStage({ snapshot, onRetry, onCancel }: BoothStageProps) {
     connection,
     presence,
     userId: self,
+    camera,
   } = useRoom();
   const { stage, session, cameraMissed, retrying } = snapshot;
   const slot = session && "round" in stage ? sharedSlot(session.doc, stage.round) : null;
@@ -160,7 +161,7 @@ export function BoothStage({ snapshot, onRetry, onCancel }: BoothStageProps) {
                 key={userId}
                 look={presence[userId]?.look}
                 video={connection.video(userId)}
-                mirrored={userId === self}
+                mirrored={userId === self && camera.facing === "user"}
               >
                 <ParticipantTile userId={userId} compact={slot !== null} />
               </LiveLook>

@@ -2,11 +2,12 @@
 
 import * as React from "react";
 import { CameraOff } from "lucide-react";
+import { cn } from "@/core/ui";
 import { CameraPermissionDialog } from "../camera-permission-dialog";
 import type { useDevicePreview } from "../state/use-device-preview";
 import { DeviceButtons } from "./device-buttons";
 
-function CameraPreview({ stream }: { stream: MediaStream }) {
+function CameraPreview({ stream, mirrored }: { stream: MediaStream; mirrored: boolean }) {
   const video = React.useRef<HTMLVideoElement>(null);
   React.useLayoutEffect(() => {
     if (video.current) video.current.srcObject = stream;
@@ -18,7 +19,7 @@ function CameraPreview({ stream }: { stream: MediaStream }) {
       muted
       playsInline
       data-slot="preview-video"
-      className="size-full -scale-x-100 object-cover"
+      className={cn("size-full object-cover", mirrored && "-scale-x-100")}
     />
   );
 }
@@ -52,7 +53,7 @@ export function DevicePreview({ preview }: { preview: ReturnType<typeof useDevic
     <div className="flex flex-col gap-3">
       <div className="flex aspect-video items-center justify-center overflow-hidden rounded-lg border border-border bg-muted">
         {streams.camera ? (
-          <CameraPreview stream={streams.camera} />
+          <CameraPreview stream={streams.camera} mirrored={preview.facing === "user"} />
         ) : (
           <p className="flex items-center gap-2 text-sm text-muted-foreground">
             <CameraOff className="size-5" aria-hidden="true" />
@@ -61,7 +62,11 @@ export function DevicePreview({ preview }: { preview: ReturnType<typeof useDevic
         )}
       </div>
       <div className="flex flex-wrap items-center gap-2">
-        <DeviceButtons status={status} onToggle={preview.toggle} />
+        <DeviceButtons
+          status={status}
+          onToggle={preview.toggle}
+          flip={{ cameras: preview.cameras, onFlip: () => void preview.flip() }}
+        />
         <div className="min-w-24 flex-1">
           {streams.mic ? <MicLevel stream={streams.mic} /> : null}
         </div>

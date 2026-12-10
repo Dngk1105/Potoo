@@ -1,29 +1,47 @@
 import type { MediaSource } from "@/core/contracts";
 import type { CameraPermissionErrorReason } from "@/core/ui";
 import { resolveCameraErrorReason } from "../logic/camera-error";
+import { readFacing, saveFacing, type Facing } from "./device-choice";
 
 export type Device = "camera" | "mic";
 export type DeviceStatus = "off" | "starting" | "on";
 export type DevicesState = {
   status: Readonly<Record<Device, DeviceStatus>>;
   error: CameraPermissionErrorReason | null;
+  /** Which way the camera looks; "environment" is the back camera of a phone. */
+  facing: Facing;
+  /** Cameras the browser sees, counted once the camera is on. */
+  cameras: number;
 };
 
 /** The same stream feeds the call and the shots, so it is asked for at shot size. */
-const CONSTRAINTS: Record<Device, MediaStreamConstraints> = {
-  camera: {
-    audio: false,
-    video: {
-      facingMode: "user",
-      width: { ideal: 1280 },
-      height: { ideal: 720 },
-      frameRate: { ideal: 30, max: 30 },
-    },
-  },
-  mic: { audio: { echoCancellation: true, noiseSuppression: true }, video: false },
+const SIZE = { width: { ideal: 1280 }, height: { ideal: 720 }, frameRate: { ideal: 30, max: 30 } };
+const MIC: MediaStreamConstraints = {
+  audio: { echoCancellation: true, noiseSuppression: true },
+  video: false,
 };
 
-export const DEVICES_OFF: DevicesState = { status: { camera: "off", mic: "off" }, error: null };
+/** `exact` when switching, so that a phone without the other camera fails instead of reusing this one. */
+const cameraConstraints = (facing: Facing, exact = false): MediaStreamConstraints => ({
+  audio: false,
+  video: { ...SIZE, facingMode: exact ? { exact: facing } : facing },
+});
+
+async function countCameras(): Promise<number> {
+  try {
+    const all = (await navigator.mediaDevices.enumerateDevices()) as MediaDeviceInfo[];
+    return all.filter(({ kind }) => kind === "videoinput").length;
+  } catch {
+    return 0;
+  }
+}
+
+export const DEVICES_OFF: DevicesState = {
+  status: { camera: "off", mic: "off" },
+  error: null,
+  facing: "user",
+  cameras: 0,
+};
 
 export type Devices = ReturnType<typeof createDevices>;
 
@@ -38,14 +56,20 @@ export function createDevices({
   /** A device came on (stream) or went off (null). */
   onStream: (device: Device, stream: MediaStream | null) => void;
 }) {
-  let state = DEVICES_OFF;
+  let state: DevicesState = { ...DEVICES_OFF, facing: readFacing() };
   const streams: Partial<Record<Device, MediaStream>> = {};
   /** Grows on every start and stop: a stream that opens for an older one is closed at once. */
   const attempts: Record<Device, number> = { camera: 0, mic: 0 };
 
   function set(device: Device, status: DeviceStatus, error = state.error) {
-    state = { status: { ...state.status, [device]: status }, error };
+    state = { ...state, status: { ...state.status, [device]: status }, error };
     onState(state);
+  }
+  function watch(device: Device, stream: MediaStream) {
+    // Unplugged, or taken back by the browser.
+    stream.getTracks()[0]?.addEventListener("ended", () => {
+      if (streams[device] === stream) stop(device);
+    });
   }
   function stop(device: Device) {
     attempts[device]++;
@@ -57,8 +81,21 @@ export function createDevices({
     for (const track of stream?.getTracks() ?? []) track.stop();
   }
 
+  function setCameras(cameras: number) {
+    state = { ...state, cameras };
+    onState(state);
+  }
+  async function open(facing: Facing, exact = false) {
+    try {
+      return { facing, stream: await mediaSource.getStream(cameraConstraints(facing, exact)) };
+    } catch {
+      return null;
+    }
+  }
+
   return {
     stream: (device: Device) => streams[device],
+    facing: () => state.facing,
     stop,
     stopAll() {
       stop("camera");
@@ -69,21 +106,50 @@ export function createDevices({
       const attempt = ++attempts[device];
       set(device, "starting", null);
       try {
-        const stream = await mediaSource.getStream(CONSTRAINTS[device]);
+        const constraints = device === "camera" ? cameraConstraints(state.facing) : MIC;
+        const stream = await mediaSource.getStream(constraints);
         if (attempts[device] !== attempt) {
           for (const track of stream.getTracks()) track.stop();
           return;
         }
         streams[device] = stream;
-        // Unplugged, or taken back by the browser.
-        stream.getTracks()[0]?.addEventListener("ended", () => {
-          if (streams[device] === stream) stop(device);
-        });
+        watch(device, stream);
         set(device, "on");
         onStream(device, stream);
+        if (device === "camera") void countCameras().then(setCameras);
       } catch (error) {
         if (attempts[device] === attempt) set(device, "off", resolveCameraErrorReason(error));
       }
+    },
+    /**
+     * Front camera to back one and back. A phone rarely opens two cameras at once, so the old one
+     * is let go first and reopened when the other will not open. False when nothing changed.
+     */
+    async switchCamera(): Promise<boolean> {
+      const before = streams.camera;
+      if (state.status.camera !== "on" || !before) return false;
+      const next: Facing = state.facing === "user" ? "environment" : "user";
+      const attempt = ++attempts.camera;
+      delete streams.camera;
+      set("camera", "starting");
+      for (const track of before.getTracks()) track.stop();
+      const opened = (await open(next, true)) ?? (await open(state.facing));
+      if (attempts.camera !== attempt) {
+        for (const track of opened?.stream.getTracks() ?? []) track.stop();
+        return false;
+      }
+      if (!opened) {
+        onStream("camera", null);
+        set("camera", "off");
+        return false;
+      }
+      streams.camera = opened.stream;
+      watch("camera", opened.stream);
+      state = { ...state, facing: opened.facing };
+      saveFacing(opened.facing);
+      set("camera", "on");
+      onStream("camera", opened.stream);
+      return opened.facing === next;
     },
     dismissError() {
       state = { ...state, error: null };

@@ -8,7 +8,8 @@ import type { RemoteMediaTrack } from "@/core/contracts";
 export type MediaElements = {
   get(identity: string): HTMLVideoElement | undefined;
   /** Own camera; null removes it. */
-  setLocal(identity: string, stream: MediaStream | null): void;
+  /** `mirrored`: the front camera acts like a mirror, the back one shows the world as it is. */
+  setLocal(identity: string, stream: MediaStream | null, mirrored?: boolean): void;
   /** Make the elements match the remote tracks. */
   sync(videos: readonly RemoteMediaTrack[], audios: readonly RemoteMediaTrack[]): void;
   clear(): void;
@@ -67,7 +68,7 @@ export function createMediaElements(): MediaElements {
 
   return {
     get: (identity) => videos.get(identity),
-    setLocal(identity, stream) {
+    setLocal(identity, stream, mirrored = true) {
       if (!stream) {
         const element = videos.get(identity);
         videos.delete(identity);
@@ -77,7 +78,7 @@ export function createMediaElements(): MediaElements {
       }
       const element = videos.get(identity) ?? createVideo();
       // People expect their own preview to act like a mirror.
-      element.classList.add("-scale-x-100");
+      element.classList.toggle("-scale-x-100", mirrored);
       element.srcObject = stream;
       videos.set(identity, element);
       play(element);

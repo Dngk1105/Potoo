@@ -22,6 +22,8 @@ type RoomContextValue = RoomSnapshot & {
   connection: RoomConnection;
   /** Turn the camera or mic on or off, and remember it for after F5. */
   toggleDevice: (device: Device) => void;
+  /** Front or back camera. Not while this person is in a running session. */
+  flipCamera: () => Promise<void>;
   /** Choose own filter and accessories, and remember them for after F5. */
   changeLook: (look: PersonLook) => void;
 };
@@ -111,6 +113,16 @@ export function RoomProvider({ userId, initialInfo, media, children }: RoomProvi
         saveDeviceChoice({ [device]: turnOn });
         if (turnOn) void connection.startDevice(device);
         else connection.stopDevice(device);
+      },
+      async flipCamera() {
+        if (snapshot.info.session?.memberIds.includes(userId)) return;
+        if (!(await connection.switchCamera())) {
+          toast({
+            title: "Không đổi được cam",
+            description: "Máy không mở được cam kia, nên vẫn dùng cam cũ.",
+            variant: "destructive",
+          });
+        }
       },
       changeLook(look: PersonLook) {
         saveLookChoice(look);

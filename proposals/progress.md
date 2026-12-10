@@ -19,7 +19,7 @@ Mỗi việc xong là một commit đã qua `npm run check`, để hết hạn m
 | 2. Phụ | Sonnet 5.5 medium | C9, E8, D1 (phần máy) | Xong cả ba, chờ Dũng thử máy thật |
 | 3. Studio | Opus 5.5 low | E1, E2, E7, F1 | Xong cả bốn (phần máy) |
 | 4. Hiệu ứng, theme | Opus 5.5 medium | E3, E4, E5 | Xong cả ba (phần máy), chờ Dũng thử |
-| 5. Sửa theo vòng 15 | Sonnet 5.5 medium | Duyệt mặc định bật, gợi ý frame, đổi cam, Chụp tiếp, chụp lần lượt | Đổi cam |
+| 5. Sửa theo vòng 15 | Sonnet 5.5 medium | Duyệt mặc định bật, gợi ý frame, đổi cam, Chụp tiếp, chụp lần lượt | Chụp tiếp |
 | 6. Worker Python | Sonnet 5.5 medium | D2, D3, D4 | D2 |
 | 7. Worker phía app, demo | Sonnet 5.5 medium | E6, E9, phần máy của F2, F3, F5, F6 | E6 (server xong, LiveKit xong, còn giao diện) |
 
@@ -80,6 +80,7 @@ Chi tiết chưa chốt mà AI tự chọn. Dũng thấy sai thì sửa.
 | Ngày | Việc | Chọn gì, vì sao |
 |---|---|---|
 | 2026-12-10 | E6 | Máy lấy việc theo cờ `NEXT_PUBLIC_WORKER_ENABLED=1` (mặc định tắt) và trần `WORKER_MAX_JOBS` (mặc định 8); `accessories` trả `[]` vì máy xem tự vẽ accessory. Server giữ số việc của máy theo `capacity` ở `claim`, không dùng `running` |
+| 2026-12-10 | Đổi cam | Máy tính có hai webcam cũng thấy nút Đổi cam nhưng thường không đổi được (cả hai đều `user`), khi đó báo lỗi và giữ cam cũ. Mode chung một slot soi gương ảnh trong strip theo `placement.mirrored`, chưa tính tới cam sau: ảnh cam sau trong strip chung có thể bị lật |
 | 2026-12-10 | E5 | Mặt nạ lưu cạnh shot (`{user}.mask.png`), strip dùng mặt nạ để cắt. Máy không chạy được bộ cắt nền thì dùng hình bầu dục quanh đầu và vai, thay cho "bóng người" ở bậc 3 |
 | 2026-12-10 | E5 | Cỡ đầu đo lúc bấm READY, gửi theo `PRESENCE` và lưu trong `shots.look.anchor`. Chưa READY thì máy xem tự đo một lần để xem trước |
 | 2026-12-10 | E5 | Host kéo người, chỉnh cỡ, đổi hàng, đưa ra trước, đổi cảnh từng slot ngay trong lobby; không làm mất READY. Số người đổi thì xếp lại theo mặc định, cảnh giữ nguyên |
