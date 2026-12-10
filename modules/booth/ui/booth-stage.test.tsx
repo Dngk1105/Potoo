@@ -32,6 +32,8 @@ vi.mock("@/modules/room", () => ({
   DeviceButtons: () => null,
   LeaveRoomButton: () => null,
   ParticipantTile: () => null,
+  RoomBar: () => null,
+  personFill: () => ({ box: "", ink: "" }),
   useRoom: () => mocks.room,
 }));
 

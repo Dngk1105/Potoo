@@ -31,7 +31,7 @@ function refusal(room: RoomPreview): string | null {
 
 function Centered({ children }: { children: React.ReactNode }) {
   return (
-    <main className="mx-auto flex w-full max-w-2xl flex-1 items-center justify-center px-4 py-8">
+    <main className="mx-auto flex w-full max-w-lg flex-1 items-center justify-center px-4 py-8">
       {children}
     </main>
   );
@@ -137,7 +137,7 @@ function PrejoinForm({ room, media }: { room: RoomPreview; media: "real" | "mock
     <Centered>
       <Card className="w-full" data-slot="prejoin">
         <CardHeader>
-          <CardTitle className="text-xl">{room.name || "Vào room"}</CardTitle>
+          <CardTitle className="text-2xl">{room.name || "Vào room"}</CardTitle>
           <CardDescription>
             {room.hostName ? `Host: ${room.hostName}. ` : ""}Kiểm tra cam, mic và tên trước khi vào.
           </CardDescription>

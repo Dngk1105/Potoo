@@ -78,10 +78,11 @@ export function AgainControls({ onLeave }: { onLeave: () => void }) {
     ? againStatusMessage({ hostId: info.hostId, presence, waiting })
     : null;
   return (
-    <div className="flex flex-col items-center gap-1">
+    <div className="flex flex-col gap-1">
       <Button
         type="button"
         size="lg"
+        variant="secondary"
         aria-pressed={pressed}
         disabled={status !== "connected" || devices.camera !== "on"}
         data-slot="shoot-again"

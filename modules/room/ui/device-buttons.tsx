@@ -11,6 +11,11 @@ export type DeviceButtonsProps = {
   flip?: { cameras: number; onFlip: () => void };
 };
 
+/** Only the icon on a phone. */
+function Label({ children }: { children: string }) {
+  return <span className="sr-only sm:not-sr-only">{children}</span>;
+}
+
 export function DeviceButtons({ status, onToggle, flip }: DeviceButtonsProps) {
   const cameraOn = status.camera === "on";
   const micOn = status.mic === "on";
@@ -18,31 +23,39 @@ export function DeviceButtons({ status, onToggle, flip }: DeviceButtonsProps) {
     <>
       <Button
         type="button"
-        variant="outline"
+        variant={cameraOn ? "outline" : "destructive"}
         aria-pressed={cameraOn}
         disabled={status.camera === "starting"}
         data-slot="camera-toggle"
+        className="min-w-12 px-3 sm:px-5"
         onClick={() => onToggle("camera")}
       >
         {cameraOn ? <Camera aria-hidden="true" /> : <CameraOff aria-hidden="true" />}
-        {cameraOn ? "Tắt cam" : "Bật cam"}
+        <Label>{cameraOn ? "Tắt cam" : "Bật cam"}</Label>
       </Button>
       {flip && flip.cameras > 1 && cameraOn ? (
-        <Button type="button" variant="outline" data-slot="camera-flip" onClick={flip.onFlip}>
+        <Button
+          type="button"
+          variant="outline"
+          data-slot="camera-flip"
+          className="min-w-12 px-3 sm:px-5"
+          onClick={flip.onFlip}
+        >
           <SwitchCamera aria-hidden="true" />
-          Đổi cam
+          <Label>Đổi cam</Label>
         </Button>
       ) : null}
       <Button
         type="button"
-        variant="outline"
+        variant={micOn ? "outline" : "destructive"}
         aria-pressed={micOn}
         disabled={status.mic === "starting"}
         data-slot="mic-toggle"
+        className="min-w-12 px-3 sm:px-5"
         onClick={() => onToggle("mic")}
       >
         {micOn ? <Mic aria-hidden="true" /> : <MicOff aria-hidden="true" />}
-        {micOn ? "Tắt mic" : "Bật mic"}
+        <Label>{micOn ? "Tắt mic" : "Bật mic"}</Label>
       </Button>
     </>
   );

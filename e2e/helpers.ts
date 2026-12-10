@@ -51,7 +51,10 @@ export async function signInAs(
 export async function createRoom(page: Page, options: { name?: string; approve?: boolean } = {}) {
   if (options.name) await page.getByLabel("Tên room").fill(options.name);
   // Approval is on by default; every helper user skips it except the tests about approval.
-  if (!options.approve) await page.getByRole("button", { name: "Vào thẳng" }).click();
+  if (!options.approve) {
+    await page.getByText("Tuỳ chọn").click();
+    await page.getByRole("button", { name: "Vào thẳng" }).click();
+  }
   await page.locator('[data-slot="create-room"]').click();
   await page.waitForURL(/\/room\/[0-9a-f-]{36}$/);
   return new URL(page.url()).pathname.split("/")[2]!;

@@ -45,7 +45,7 @@ function FrameCard({
       variant="outline"
       aria-pressed={selected}
       data-slot="frame-option"
-      className={cn("h-auto flex-col gap-1.5 p-3", selected && "ring-2 ring-ring")}
+      className={cn("h-auto flex-col gap-1.5 p-3", selected && "ring-4 ring-primary")}
       onClick={onSelect}
     >
       <FrameThumbnail
@@ -73,8 +73,8 @@ function ThemeCard({ theme, selected, onSelect }: ThemeCardProps) {
       data-slot="theme-option"
       style={{ backgroundColor: colors.background, color: colors.foreground }}
       className={cn(
-        "flex max-w-64 cursor-pointer flex-col gap-1 rounded-md border border-border p-3 text-left text-sm",
-        selected && "ring-2 ring-ring",
+        "flex max-w-64 cursor-pointer flex-col gap-1 rounded-2xl border-4 border-sticker p-4 text-left text-sm shadow-sm",
+        selected && "ring-4 ring-primary",
       )}
       onClick={onSelect}
     >
@@ -119,10 +119,10 @@ export function BoothSetup({ onDone }: { onDone: () => void }) {
       data-slot="booth-setup"
       className="mx-auto flex w-full max-w-6xl flex-1 flex-col gap-5 px-4 py-5 sm:px-6"
     >
-      <h1 className="font-display text-xl font-semibold">Chọn booth</h1>
+      <h1 className="font-display text-2xl">Chọn booth</h1>
 
       <section className="flex flex-col gap-2">
-        <h2 className="text-sm font-medium">Kiểu chụp</h2>
+        <h2 className="font-display text-lg">Kiểu chụp</h2>
         <div className="flex flex-wrap gap-2">
           {MODES.map((one) => {
             const picked = (one === "shared") === (mode === "shared");
@@ -143,7 +143,7 @@ export function BoothSetup({ onDone }: { onDone: () => void }) {
 
       {mode === "shared" ? null : (
         <section className="flex flex-col gap-2" data-slot="shoot-way">
-          <h2 className="text-sm font-medium">Cách chụp</h2>
+          <h2 className="font-display text-lg">Cách chụp</h2>
           <div className="flex flex-wrap gap-2">
             {SHOOT_WAYS.map(({ mode: one, label }) => (
               <Button
@@ -162,7 +162,7 @@ export function BoothSetup({ onDone }: { onDone: () => void }) {
 
       {themes?.length ? (
         <section className="flex flex-col gap-2">
-          <h2 className="text-sm font-medium">Theme</h2>
+          <h2 className="font-display text-lg">Theme</h2>
           <div className="flex flex-wrap items-stretch gap-2">
             <Button
               type="button"
@@ -186,7 +186,7 @@ export function BoothSetup({ onDone }: { onDone: () => void }) {
       ) : null}
 
       <section className="flex flex-col gap-2">
-        <h2 className="text-sm font-medium">Frame</h2>
+        <h2 className="font-display text-lg">Frame</h2>
         {failed ? (
           <p role="alert" className="flex items-center gap-2 text-sm text-destructive">
             Chưa tải được frame.
@@ -214,8 +214,14 @@ export function BoothSetup({ onDone }: { onDone: () => void }) {
         />
       </section>
 
-      <div className="flex flex-wrap gap-2">
-        <Button type="button" size="lg" disabled={!frameId || saving} onClick={() => void save()}>
+      <div className="sticky bottom-0 z-20 -mx-4 flex gap-2 border-t border-border bg-background px-4 pt-3 pb-4 sm:mx-0 sm:px-0">
+        <Button
+          type="button"
+          size="lg"
+          className="flex-1 sm:flex-none sm:px-12"
+          disabled={!frameId || saving}
+          onClick={() => void save()}
+        >
           {saving ? "Đang lưu…" : "Xong"}
         </Button>
         {info.frameId ? (

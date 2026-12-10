@@ -1,7 +1,7 @@
 "use client";
 
 import * as React from "react";
-import { useRoom, type RoomMember } from "@/modules/room";
+import { personFill, useRoom, type RoomMember } from "@/modules/room";
 import { StripView, type StripSlot } from "@/modules/strip";
 import type { Draft } from "../state/use-draft";
 
@@ -12,6 +12,14 @@ export function draftSlotLabel(members: readonly RoomMember[]) {
     const people = slot.layers.map(({ shot }) => (shot && names.get(shot.userId)) ?? "?");
     if (people.length > 1) return ["Cả nhóm", `Round ${slot.round}`] as const;
     return [people.join(", "), `Round ${slot.round}`] as const;
+  };
+}
+
+/** In the color of the person whose photo goes there. */
+export function draftSlotTone(members: readonly RoomMember[]) {
+  return ({ layers }: StripSlot) => {
+    const owner = layers.length === 1 ? layers[0]?.shot?.userId : undefined;
+    return owner === undefined ? undefined : personFill(members, owner);
   };
 }
 
@@ -40,9 +48,10 @@ export function DraftStrip({ draft }: { draft: Draft }) {
         doc={doc}
         assetUrl={draft.assetUrl}
         slotLabel={draftSlotLabel(info.members)}
+        slotTone={draftSlotTone(info.members)}
         selectedSlot={picked}
         onSlotClick={canSwap ? pick : undefined}
-        className="h-96 w-auto max-w-full"
+        className="h-72 w-auto max-w-full rounded-md shadow-md lg:h-96"
       />
       <figcaption className="text-center text-sm text-muted-foreground">
         {frame.name}, {doc.rounds} round.

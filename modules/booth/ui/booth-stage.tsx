@@ -9,6 +9,8 @@ import {
   DeviceButtons,
   LeaveRoomButton,
   ParticipantTile,
+  personFill,
+  RoomBar,
   useRoom,
 } from "@/modules/room";
 import { shootersOfRound, StripView, type StripDoc, type StripSlot } from "@/modules/strip";
@@ -43,13 +45,13 @@ function Countdown({ stage, bounce }: { stage: Stage; bounce: boolean }) {
   return (
     <div
       data-slot="countdown"
-      className="pointer-events-none absolute inset-0 flex items-center justify-center"
+      className="pointer-events-none absolute inset-0 z-10 flex items-center justify-center"
     >
       <span
+        key={stage.seconds}
         className={cn(
-          "flex size-28 items-center justify-center rounded-full bg-background/80 font-display text-7xl font-bold",
-          bounce &&
-            "size-36 animate-bounce bg-primary text-primary-foreground motion-reduce:animate-none",
+          "flex size-28 animate-pop items-center justify-center rounded-full border-4 border-sticker bg-sun font-display text-7xl text-sun-ink tabular-nums shadow-xl motion-reduce:animate-none sm:size-44 sm:border-8 sm:text-9xl",
+          bounce && "bg-primary text-primary-foreground",
         )}
       >
         {stage.seconds}
@@ -58,10 +60,50 @@ function Countdown({ stage, bounce }: { stage: Stage; bounce: boolean }) {
   );
 }
 
+/** The moment the photo is taken. */
+function Flash({ stage }: { stage: Stage }) {
+  if (stage.kind !== "collecting") return null;
+  return (
+    <div
+      aria-hidden="true"
+      className="pointer-events-none fixed inset-0 z-40 animate-flash bg-sticker opacity-0 motion-reduce:hidden"
+    />
+  );
+}
+
+function RoundDots({ round, rounds }: { round: number; rounds: number }) {
+  return (
+    <div className="flex items-center gap-1.5">
+      <span className="sr-only">
+        Round {round}/{rounds}
+      </span>
+      {Array.from({ length: rounds }, (_, index) => (
+        <span
+          key={index}
+          aria-hidden="true"
+          className={cn(
+            "h-2 rounded-full",
+            index + 1 === round ? "w-6 bg-primary" : "w-2",
+            index + 1 < round && "bg-ready",
+            index + 1 > round && "bg-border",
+          )}
+        />
+      ))}
+    </div>
+  );
+}
+
 /** In "shared" mode: the slot that this round fills. */
 function sharedSlot(doc: StripDoc, round: number) {
   const slot = doc.slots.find((one) => one.round === round);
   return doc.mode === "shared" && slot ? { doc, index: slot.index } : null;
+}
+
+/** As large as a phone allows: two people one above the other. */
+function boothColumns(people: number, isShared: boolean): string {
+  if (isShared) return "grid-cols-4";
+  if (people === 2) return "sm:grid-cols-2";
+  return people > 2 ? "grid-cols-2" : "";
 }
 
 /** The strip so far. */
@@ -84,7 +126,11 @@ function HalfStrip({ snapshot }: { snapshot: BoothSnapshot }) {
         maskUrls={maskUrls}
         assetUrl={assetUrl}
         slotLabel={label}
-        className="mx-auto h-96 w-auto max-w-full"
+        slotTone={({ layers }) => {
+          const owner = layers.length === 1 ? layers[0]?.shot?.userId : undefined;
+          return owner === undefined ? undefined : personFill(info.members, owner);
+        }}
+        className="mx-auto h-44 w-auto max-w-full rounded-md shadow-md lg:h-96"
       />
     </aside>
   );
@@ -129,23 +175,28 @@ export function BoothStage({ snapshot, onRetry, onCancel }: BoothStageProps) {
     <main
       data-slot="booth"
       data-stage={stage.kind}
-      className="mx-auto flex w-full max-w-6xl flex-1 flex-col gap-4 px-4 py-5 sm:px-6"
+      className="mx-auto flex w-full max-w-6xl flex-1 flex-col gap-3 px-4 py-3 sm:gap-4 sm:px-6 sm:py-5"
     >
-      <div className="flex flex-wrap items-center gap-2">
-        <h1 aria-live="polite" className="font-display text-xl font-semibold">
-          {headline(stage, theme?.manifest.poses)}
-        </h1>
-        {session && "round" in stage ? (
-          <Badge variant="secondary">
-            Round {stage.round}/{session.rounds}
-          </Badge>
-        ) : null}
+      <Flash stage={stage} />
+      <RoomBar
+        title={
+          <h1 aria-live="polite" className="font-display text-2xl leading-tight sm:text-4xl">
+            {headline(stage, theme?.manifest.poses)}
+          </h1>
+        }
+        detail={
+          session && "round" in stage ? (
+            <RoundDots round={stage.round} rounds={session.rounds} />
+          ) : null
+        }
+      >
         {turnName ? (
-          <Badge data-slot="turn-of" variant="default">
+          <Badge data-slot="turn-of" variant="default" className="px-3 py-1.5 text-sm">
             Tới lượt {turnName}
           </Badge>
         ) : null}
-      </div>
+        <LeaveRoomButton />
+      </RoomBar>
 
       {stage.kind === "stuck" ? (
         <StuckRound
@@ -156,7 +207,10 @@ export function BoothStage({ snapshot, onRetry, onCancel }: BoothStageProps) {
         />
       ) : null}
       {cameraMissed ? (
-        <p role="alert" className="text-sm text-destructive">
+        <p
+          role="alert"
+          className="rounded-xl bg-destructive px-4 py-3 text-sm font-medium text-destructive-foreground"
+        >
           Cam của bạn đang tắt nên chưa chụp được. Bật cam rồi chờ host chụp lại.
         </p>
       ) : null}
@@ -177,13 +231,13 @@ export function BoothStage({ snapshot, onRetry, onCancel }: BoothStageProps) {
               className="mx-auto mb-3 max-h-[60dvh] w-auto max-w-full"
             />
           ) : null}
-          <div className={cn("grid gap-3", slot ? "grid-cols-4" : "grid-cols-2")}>
+          <div className={cn("grid gap-2 sm:gap-4", boothColumns(people.length, slot !== null))}>
             {people.map(({ userId }) => (
               <div
                 key={userId}
                 data-turn={turn === null ? undefined : userId === turn}
                 className={cn(
-                  "rounded-lg",
+                  "rounded-2xl",
                   turn !== null && (userId === turn ? "ring-4 ring-primary" : "opacity-50"),
                 )}
               >
@@ -214,7 +268,6 @@ export function BoothStage({ snapshot, onRetry, onCancel }: BoothStageProps) {
             Bật tiếng
           </Button>
         ) : null}
-        <LeaveRoomButton />
       </div>
       <CameraPermissionDialog
         errorReason={deviceError}

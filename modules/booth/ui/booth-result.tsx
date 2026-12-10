@@ -73,23 +73,29 @@ export function BoothResult({ doc, stripId, shotUrls, maskUrls, onLeave }: Booth
       data-slot="booth-result"
       className="mx-auto flex w-full max-w-3xl flex-1 flex-col items-center gap-4 px-4 py-5 sm:px-6"
     >
-      <h1 className="font-display text-xl font-semibold">Strip của cả nhóm đây!</h1>
-      <StripView
-        doc={doc}
-        shotUrls={shotUrls}
-        maskUrls={maskUrls}
-        assetUrl={assetUrl}
-        className="h-[60dvh] w-auto max-w-full"
-      />
-      <div className="flex flex-wrap items-start justify-center gap-2">
-        <SaveButton stripId={stripId} />
-        <AgainControls onLeave={onLeave} />
-        <Button type="button" size="lg" variant="outline" data-slot="booth-leave" onClick={onLeave}>
-          Về lobby
-        </Button>
-        <Button asChild size="lg" variant="ghost">
-          <Link href={`/room/${info.id}/gallery`}>Gallery của room</Link>
-        </Button>
+      <h1 className="font-display text-2xl sm:text-4xl">Strip của cả nhóm đây!</h1>
+      <div className="animate-print rounded-md bg-sticker p-2 shadow-xl motion-reduce:animate-none">
+        <StripView
+          doc={doc}
+          shotUrls={shotUrls}
+          maskUrls={maskUrls}
+          assetUrl={assetUrl}
+          className="h-[56dvh] w-auto max-w-full border-0"
+        />
+      </div>
+      <div className="flex w-full max-w-md flex-col gap-2">
+        <div className="grid grid-cols-2 gap-2">
+          <SaveButton stripId={stripId} />
+          <AgainControls onLeave={onLeave} />
+        </div>
+        <div className="grid grid-cols-2 gap-2">
+          <Button type="button" variant="outline" data-slot="booth-leave" onClick={onLeave}>
+            Về lobby
+          </Button>
+          <Button asChild variant="ghost">
+            <Link href={`/room/${info.id}/gallery`}>Gallery của room</Link>
+          </Button>
+        </div>
       </div>
     </main>
   );

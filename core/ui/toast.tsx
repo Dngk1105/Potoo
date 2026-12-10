@@ -258,7 +258,7 @@ function ToastViewport({ className, ...props }: React.ComponentProps<"div">) {
       aria-live="polite"
       aria-atomic="false"
       className={cn(
-        "pointer-events-none fixed inset-x-0 bottom-0 z-50 flex max-h-screen w-full flex-col gap-2 p-4 sm:right-0 sm:left-auto sm:max-w-sm",
+        "pointer-events-none fixed inset-x-0 top-0 z-50 sm:top-auto sm:bottom-0 flex max-h-screen w-full flex-col gap-2 p-4 sm:right-0 sm:left-auto sm:max-w-sm",
         className,
       )}
       {...props}

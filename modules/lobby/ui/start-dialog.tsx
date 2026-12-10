@@ -72,6 +72,7 @@ export function StartDialog({ draft }: { draft: Draft }) {
       <Button
         type="button"
         size="lg"
+        className="flex-1 px-3 sm:flex-none sm:px-8"
         data-slot="start-session"
         disabled={!draft.doc || starting || info.session !== null}
         onClick={() => (everyoneReady ? void start() : setOpen(true))}

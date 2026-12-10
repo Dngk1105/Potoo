@@ -6,7 +6,7 @@ import { notFound, redirect } from "next/navigation";
 import { ShieldAlert } from "lucide-react";
 import { createSupabaseServerAuthClient } from "@/core/adapters";
 import { readAdapterConfig } from "@/core/config";
-import { Button, EmptyState, RoomNavigationUnlock } from "@/core/ui";
+import { Button, EmptyState } from "@/core/ui";
 import {
   CallDock,
   CallGate,
@@ -79,7 +79,6 @@ async function Call({ children, params }: CallLayoutProps) {
       initialInfo={access.info}
       media={readAdapterConfig().media}
     >
-      <RoomNavigationUnlock />
       <CallGate>
         <RoomTheme>
           <JoinRequests />

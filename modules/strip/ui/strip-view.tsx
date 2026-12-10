@@ -20,6 +20,8 @@ export type StripViewProps = {
   maskUrls?: Readonly<Record<string, string>>;
   /** Two short lines written in a slot that has no image yet. */
   slotLabel?: (slot: StripSlot) => readonly [string, string];
+  /** Classes for a slot that has no image yet: of the box, and of the words in it. */
+  slotTone?: (slot: StripSlot) => { box: string; ink: string } | undefined;
   /** With this, slots are buttons. */
   onSlotClick?: (index: number) => void;
   selectedSlot?: number | null;
@@ -44,6 +46,7 @@ export function StripView({
   shotUrls = {},
   maskUrls = {},
   slotLabel,
+  slotTone,
   onSlotClick,
   selectedSlot = null,
   assetUrl = noAssets,
@@ -110,6 +113,7 @@ export function StripView({
         const box = doc.frame.slots[slot.index];
         if (!box) return null;
         const label = slotLabel && !isFilled(slot) ? slotLabel(slot) : null;
+        const tone = isFilled(slot) ? undefined : slotTone?.(slot);
         const size = Math.min(box.width, box.height) * 0.14;
         const center = { x: box.x + box.width / 2, textAnchor: "middle" } as const;
         const middle = box.y + box.height / 2;
@@ -131,16 +135,16 @@ export function StripView({
           <g
             key={slot.index}
             data-slot="strip-slot"
-            className={cn("fill-strip-muted-ink", onSlotClick && "cursor-pointer")}
+            className={cn(tone?.ink ?? "fill-strip-muted-ink", onSlotClick && "cursor-pointer")}
             {...press}
           >
             <rect
               {...box}
               rx={box.radius}
               radius={undefined}
-              fillOpacity={0}
+              fillOpacity={tone ? 1 : 0}
               strokeWidth={size / 3}
-              className={selectedSlot === slot.index ? "stroke-ring" : undefined}
+              className={cn(tone?.box, selectedSlot === slot.index && "stroke-foreground")}
             />
             {label ? (
               <>

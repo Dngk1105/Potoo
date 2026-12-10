@@ -99,7 +99,7 @@ export function LeaveRoomButton() {
       <DialogTrigger asChild>
         <Button type="button" size="sm" variant="ghost" data-slot="leave-room">
           <LogOut aria-hidden="true" />
-          Rời room
+          <span className="sr-only sm:not-sr-only">Rời room</span>
         </Button>
       </DialogTrigger>
       <DialogContent className="sm:max-w-md">

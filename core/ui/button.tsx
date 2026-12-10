@@ -4,7 +4,7 @@ import { cva, type VariantProps } from "class-variance-authority";
 import { cn } from "./utils";
 
 const buttonVariants = cva(
-  "inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-md font-medium transition-colors outline-none select-none cursor-pointer disabled:pointer-events-none disabled:opacity-50 focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4",
+  "inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-xl font-semibold transition active:scale-95 motion-reduce:active:scale-100 outline-none select-none cursor-pointer disabled:pointer-events-none disabled:opacity-50 focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4",
   {
     variants: {
       variant: {
@@ -12,19 +12,19 @@ const buttonVariants = cva(
         secondary:
           "border border-border bg-secondary text-secondary-foreground hover:bg-accent hover:text-accent-foreground",
         outline:
-          "border border-border bg-background text-foreground hover:bg-secondary hover:text-secondary-foreground",
+          "border border-border bg-card text-card-foreground hover:bg-secondary hover:text-secondary-foreground",
         ghost: "text-foreground hover:bg-secondary hover:text-secondary-foreground",
         destructive:
           "bg-destructive text-destructive-foreground hover:bg-destructive/90 focus-visible:ring-destructive",
         link: "text-foreground underline-offset-4 hover:underline",
         // Rounded primary CTA action supporting an optional leading icon badge.
-        pill: "rounded-full bg-primary text-primary-foreground font-display font-semibold tracking-tight hover:bg-primary/90",
+        pill: "rounded-full bg-primary text-primary-foreground font-display hover:bg-primary/90",
       },
       size: {
         // Keep >= 44px touch targets on mobile and allow tighter density on sm+ screens.
         sm: "min-h-11 sm:min-h-9 px-3.5 text-sm",
         default: "min-h-11 px-5 py-2.5 text-sm",
-        lg: "min-h-12 px-6 py-3 text-base",
+        lg: "min-h-12 px-6 py-3 font-display text-base tracking-wide",
         icon: "size-11 shrink-0 p-0",
       },
     },

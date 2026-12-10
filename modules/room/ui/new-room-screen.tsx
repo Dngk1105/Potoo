@@ -172,30 +172,37 @@ function CreateRoom({ onOpen }: { onOpen: (roomId: string) => void }) {
               onChange={(event) => setName(event.target.value)}
             />
           </div>
-          <Choice
-            label="Người mới vào"
-            value={settings.approveJoins}
-            onChange={(approveJoins) => change({ approveJoins })}
-            options={[
-              { value: false, label: "Vào thẳng" },
-              { value: true, label: "Chờ host duyệt" },
-            ]}
-          />
-          <Choice
-            label="Countdown"
-            value={settings.countdownSeconds}
-            onChange={(countdownSeconds) => change({ countdownSeconds })}
-            options={COUNTDOWN_OPTIONS.map((value) => ({ value, label: `${value} giây` }))}
-          />
-          <Choice
-            label="Số session tối đa"
-            value={settings.maxSessions}
-            onChange={(maxSessions) => change({ maxSessions })}
-            options={MAX_SESSIONS_OPTIONS.map((value) => ({
-              value,
-              label: value === null ? "Không giới hạn" : String(value),
-            }))}
-          />
+          <details className="rounded-xl border border-border px-4 open:pb-4">
+            <summary className="min-h-11 cursor-pointer py-3 text-sm font-semibold">
+              Tuỳ chọn
+            </summary>
+            <div className="flex flex-col gap-4">
+              <Choice
+                label="Người mới vào"
+                value={settings.approveJoins}
+                onChange={(approveJoins) => change({ approveJoins })}
+                options={[
+                  { value: false, label: "Vào thẳng" },
+                  { value: true, label: "Chờ host duyệt" },
+                ]}
+              />
+              <Choice
+                label="Countdown"
+                value={settings.countdownSeconds}
+                onChange={(countdownSeconds) => change({ countdownSeconds })}
+                options={COUNTDOWN_OPTIONS.map((value) => ({ value, label: `${value} giây` }))}
+              />
+              <Choice
+                label="Số session tối đa"
+                value={settings.maxSessions}
+                onChange={(maxSessions) => change({ maxSessions })}
+                options={MAX_SESSIONS_OPTIONS.map((value) => ({
+                  value,
+                  label: value === null ? "Không giới hạn" : String(value),
+                }))}
+              />
+            </div>
+          </details>
           <FormError>{error}</FormError>
           <Button type="submit" size="lg" disabled={busy} data-slot="create-room">
             {busy ? "Đang tạo…" : "Tạo room"}
@@ -244,6 +251,7 @@ function FindRoom({ onOpen }: { onOpen: (roomId: string) => void }) {
             <Input
               id="room-pin"
               autoComplete="off"
+              className="min-h-14 text-center font-display text-2xl tracking-widest sm:text-2xl"
               placeholder="482910"
               aria-invalid={Boolean(error)}
               value={input}
@@ -265,10 +273,10 @@ export function NewRoomScreen() {
   const open = (roomId: string) => router.push(`/room/${roomId}`);
   return (
     <main className="mx-auto w-full max-w-4xl flex-1 px-4 py-8 sm:px-6">
-      <h1 className="mb-6 font-display text-3xl font-bold tracking-tight">Chụp ảnh</h1>
+      <h1 className="mb-6 font-display text-3xl sm:text-5xl">Vào chụp thôi!</h1>
       <div className="grid grid-cols-1 items-start gap-6 md:grid-cols-2">
-        <CreateRoom onOpen={open} />
         <FindRoom onOpen={open} />
+        <CreateRoom onOpen={open} />
       </div>
     </main>
   );

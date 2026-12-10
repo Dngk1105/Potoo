@@ -4,6 +4,8 @@ export { roomClient, type RoomResult } from "./data/room-client";
 export { isReady, wantsAgain } from "./logic/presence";
 export type { RoomConnection } from "./state/room-connection";
 export { RoomProvider, useRoom, type RoomProviderProps } from "./state/room-provider";
+export { personFill, personTone } from "./logic/person-tone";
+export { RoomBar, type RoomBarProps } from "./ui/room-bar";
 export { CallDock } from "./ui/call-dock";
 export { DeviceButtons } from "./ui/device-buttons";
 export { InviteDialog } from "./ui/invite-dialog";

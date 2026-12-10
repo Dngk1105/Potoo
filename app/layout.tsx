@@ -1,12 +1,20 @@
 import type { Metadata } from "next";
-import { Montserrat } from "next/font/google";
+import { Be_Vietnam_Pro, Paytone_One } from "next/font/google";
 import { THEME_INIT_SCRIPT, ThemeProvider, Toaster, ToastProvider } from "@/core/ui";
 import { AuthShell } from "./auth-shell";
 import "./globals.css";
 
-const montserrat = Montserrat({
+const body = Be_Vietnam_Pro({
   subsets: ["latin", "vietnamese"],
-  variable: "--font-montserrat",
+  weight: ["400", "500", "600", "700"],
+  variable: "--font-body",
+  display: "swap",
+});
+
+const heading = Paytone_One({
+  subsets: ["latin", "vietnamese"],
+  weight: "400",
+  variable: "--font-heading",
   display: "swap",
 });
 
@@ -18,7 +26,7 @@ export const metadata: Metadata = {
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
-    <html lang="vi" suppressHydrationWarning className={montserrat.variable}>
+    <html lang="vi" suppressHydrationWarning className={`${body.variable} ${heading.variable}`}>
       <head>
         <script dangerouslySetInnerHTML={{ __html: THEME_INIT_SCRIPT }} />
       </head>

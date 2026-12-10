@@ -2,24 +2,40 @@
 
 @custom-variant dark (&:where(.dark, .dark *));
 
-/* Minimal Monochrome semantic tokens (1-1 mapping target for Figma Variables) */
+/*
+ * A sticker album: a cool page, white-bordered pictures, one color per person.
+ * docs/design/ui.md says what each token is for.
+ */
 :root {
-  --background: #ffffff;
-  --foreground: #111111;
+  --background: #e8eeff;
+  --foreground: #191447;
   --card: #ffffff;
-  --card-foreground: #111111;
-  --primary: #111111;
+  --card-foreground: #191447;
+  --primary: #2a3bea;
   --primary-foreground: #ffffff;
-  --secondary: #f4f4f5;
-  --secondary-foreground: #111111;
-  --muted: #f4f4f5;
-  --muted-foreground: #71717a;
-  --accent: #e4e4e7;
-  --accent-foreground: #111111;
-  --destructive: #dc2626;
+  --secondary: #d6e0ff;
+  --secondary-foreground: #191447;
+  --muted: #d6e0ff;
+  --muted-foreground: #4f4a80;
+  --accent: #c6d3ff;
+  --accent-foreground: #191447;
+  --destructive: #cf1f3d;
   --destructive-foreground: #ffffff;
-  --border: #e4e4e7;
-  --ring: #111111;
+  --border: #bccbf7;
+  --ring: #2a3bea;
+  --sticker: #ffffff;
+  --ready: #0a7a52;
+  --ready-ink: #ffffff;
+  --sun: #ffcf33;
+  --sun-ink: #191447;
+  --person-1: #2a3bea;
+  --person-1-ink: #ffffff;
+  --person-2: #d11a5e;
+  --person-2-ink: #ffffff;
+  --person-3: #ffcf33;
+  --person-3-ink: #191447;
+  --person-4: #0a7a52;
+  --person-4-ink: #ffffff;
   --qr-surface: #ffffff;
   --qr-ink: #000000;
   --strip-light-surface: #ffffff;
@@ -28,26 +44,26 @@
   --strip-muted-ink: #111111;
   --strip-dark-surface: #111111;
   --strip-dark-ink: #fafafa;
-  --radius: 0.5rem;
+  --radius: 0.875rem;
 }
 
 .dark {
-  --background: #09090b;
-  --foreground: #fafafa;
-  --card: #18181b;
-  --card-foreground: #fafafa;
-  --primary: #fafafa;
-  --primary-foreground: #09090b;
-  --secondary: #27272a;
-  --secondary-foreground: #fafafa;
-  --muted: #27272a;
-  --muted-foreground: #a1a1aa;
-  --accent: #27272a;
-  --accent-foreground: #fafafa;
-  --destructive: #ef4444;
-  --destructive-foreground: #ffffff;
-  --border: #27272a;
-  --ring: #d4d4d8;
+  --background: #12103a;
+  --foreground: #f1f0ff;
+  --card: #201d57;
+  --card-foreground: #f1f0ff;
+  --primary: #9db0ff;
+  --primary-foreground: #12103a;
+  --secondary: #2c2970;
+  --secondary-foreground: #f1f0ff;
+  --muted: #2c2970;
+  --muted-foreground: #bdb9ee;
+  --accent: #393588;
+  --accent-foreground: #f1f0ff;
+  --destructive: #ff6b81;
+  --destructive-foreground: #12103a;
+  --border: #3b3784;
+  --ring: #9db0ff;
   --qr-surface: #ffffff;
   --qr-ink: #000000;
   --strip-light-surface: #ffffff;
@@ -88,13 +104,55 @@
   --color-strip-dark-surface: var(--strip-dark-surface);
   --color-strip-dark-ink: var(--strip-dark-ink);
 
+  --color-sticker: var(--sticker);
+  --color-ready: var(--ready);
+  --color-ready-ink: var(--ready-ink);
+  --color-sun: var(--sun);
+  --color-sun-ink: var(--sun-ink);
+  --color-person-1: var(--person-1);
+  --color-person-1-ink: var(--person-1-ink);
+  --color-person-2: var(--person-2);
+  --color-person-2-ink: var(--person-2-ink);
+  --color-person-3: var(--person-3);
+  --color-person-3-ink: var(--person-3-ink);
+  --color-person-4: var(--person-4);
+  --color-person-4-ink: var(--person-4-ink);
+
   --radius-sm: calc(var(--radius) - 4px);
   --radius-md: calc(var(--radius) - 2px);
   --radius-lg: var(--radius);
   --radius-xl: calc(var(--radius) + 4px);
 
-  --font-sans: var(--font-montserrat), ui-sans-serif, system-ui, sans-serif;
-  --font-display: var(--font-montserrat), ui-sans-serif, system-ui, sans-serif;
+  --font-sans: var(--font-body), ui-sans-serif, system-ui, sans-serif;
+  --font-display: var(--font-heading), ui-sans-serif, system-ui, sans-serif;
+
+  --animate-pop: pop 0.9s cubic-bezier(0.16, 1, 0.3, 1) both;
+  --animate-flash: flash 0.5s ease-out both;
+  --animate-print: print 1.4s cubic-bezier(0.16, 1, 0.3, 1) both;
+
+  @keyframes pop {
+    from {
+      scale: 1.7;
+      opacity: 0.2;
+    }
+  }
+  @keyframes flash {
+    from {
+      opacity: 1;
+    }
+    to {
+      opacity: 0;
+    }
+  }
+  @keyframes print {
+    from {
+      clip-path: inset(0 0 100% 0);
+      translate: 0 -1.5rem;
+    }
+    to {
+      clip-path: inset(0);
+    }
+  }
 }
 
 @layer base {
@@ -104,5 +162,29 @@
 
   body {
     @apply bg-background text-foreground font-sans antialiased;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  ::selection {
+    @apply bg-sun text-sun-ink;
+  }
+
+  input {
+    @apply caret-primary;
+  }
+
+  /* The display face has one weight; a made-up bold would smear it. */
+  .font-display {
+    font-synthesis: none;
+    font-weight: 400;
+  }
+}
+
+/* A row that slides sideways under the thumb. */
+@utility scroll-row {
+  overflow-x: auto;
+  scrollbar-width: none;
+  &::-webkit-scrollbar {
+    display: none;
   }
 }

@@ -99,7 +99,10 @@ export function PeopleDialog() {
       <DialogTrigger asChild>
         <Button type="button" size="sm" variant="outline">
           <Users aria-hidden="true" />
-          {info.members.length} người
+          <span>
+            {info.members.length}
+            <span className="sr-only sm:not-sr-only"> người</span>
+          </span>
         </Button>
       </DialogTrigger>
       <DialogContent className="sm:max-w-md">

@@ -1,22 +1,59 @@
 "use client";
 
+import type * as React from "react";
+import Image from "next/image";
 import type { PersonLook } from "@/core/contracts";
-import { Button } from "@/core/ui";
-import { ACCESSORIES, FILTERS, NO_LOOK } from "../logic/catalog";
+import { cn } from "@/core/ui";
+import { canvasFilter } from "@/modules/strip";
+import { ACCESSORIES, filterOf, FILTERS, NO_LOOK } from "../logic/catalog";
 
-type ChoiceProps = { label: string; on: boolean; onClick: () => void };
+type ChoiceProps = {
+  label: string;
+  on: boolean;
+  onClick: () => void;
+  /** A small picture of what it does. */
+  children: React.ReactNode;
+};
 
-function Choice({ label, on, onClick }: ChoiceProps) {
+function Choice({ label, on, onClick, children }: ChoiceProps) {
   return (
-    <Button
+    <button
       type="button"
-      size="sm"
-      variant={on ? "default" : "outline"}
       aria-pressed={on}
       onClick={onClick}
+      className="group flex w-17 shrink-0 cursor-pointer flex-col items-center gap-1 rounded-xl text-center text-xs font-medium outline-none"
     >
-      {label}
-    </Button>
+      <span
+        className={cn(
+          "flex size-15 items-center justify-center overflow-hidden rounded-2xl border-4 border-sticker bg-secondary shadow-sm transition group-focus-visible:ring-2 group-focus-visible:ring-ring group-active:scale-95 motion-reduce:group-active:scale-100",
+          on && "ring-4 ring-primary",
+        )}
+      >
+        {children}
+      </span>
+      <span className={cn(on && "font-bold text-primary")}>{label}</span>
+    </button>
+  );
+}
+
+/** A face to see a filter on. */
+function FilterSample({ name }: { name: string | null }) {
+  return (
+    <svg
+      viewBox="0 0 60 60"
+      aria-hidden="true"
+      className="size-full"
+      style={{ filter: canvasFilter(filterOf(name)) }}
+    >
+      <rect width="60" height="60" className="fill-sun" />
+      <path d="M0 60V44Q15 34 30 44T60 42V60Z" className="fill-person-4" />
+      <circle cx="30" cy="30" r="17" className="fill-person-2" />
+      <g className="fill-sticker">
+        <circle cx="24" cy="27" r="2.6" />
+        <circle cx="36" cy="27" r="2.6" />
+        <path d="M22 34q8 9 16 0z" />
+      </g>
+    </svg>
   );
 }
 
@@ -42,13 +79,27 @@ export function LookPicker({ look = NO_LOOK, onChange, suggested }: LookPickerPr
       ? look.accessories.filter((worn) => worn !== name)
       : [...look.accessories, name].slice(-5);
   return (
-    <div data-slot="look-picker" className="flex flex-col gap-2">
-      <div role="group" aria-label="Filter" className="flex flex-wrap gap-1.5">
+    <div data-slot="look-picker" className="flex min-w-0 flex-col gap-1">
+      <div role="group" aria-label="Accessory" className="scroll-row -mx-4 flex gap-2 px-4 py-1.5">
+        {suggestedFirst(ACCESSORIES, suggested?.accessories).map(({ name, label, asset }) => (
+          <Choice
+            key={name}
+            label={label}
+            on={look.accessories.includes(name)}
+            onClick={() => onChange({ ...look, accessories: toggle(name) })}
+          >
+            <Image unoptimized src={asset} alt="" width={44} height={44} />
+          </Choice>
+        ))}
+      </div>
+      <div role="group" aria-label="Filter" className="scroll-row -mx-4 flex gap-2 px-4 py-1.5">
         <Choice
           label="Gốc"
           on={look.filter === null}
           onClick={() => onChange({ ...look, filter: null })}
-        />
+        >
+          <FilterSample name={null} />
+        </Choice>
         {suggestedFirst<(typeof FILTERS)[number]>(FILTERS, suggested?.filters).map(
           ({ name, label }) => (
             <Choice
@@ -56,19 +107,11 @@ export function LookPicker({ look = NO_LOOK, onChange, suggested }: LookPickerPr
               label={label}
               on={look.filter === name}
               onClick={() => onChange({ ...look, filter: name })}
-            />
+            >
+              <FilterSample name={name} />
+            </Choice>
           ),
         )}
-      </div>
-      <div role="group" aria-label="Accessory" className="flex flex-wrap gap-1.5">
-        {suggestedFirst(ACCESSORIES, suggested?.accessories).map(({ name, label }) => (
-          <Choice
-            key={name}
-            label={label}
-            on={look.accessories.includes(name)}
-            onClick={() => onChange({ ...look, accessories: toggle(name) })}
-          />
-        ))}
       </div>
     </div>
   );

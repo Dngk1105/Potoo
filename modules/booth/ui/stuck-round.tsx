@@ -29,13 +29,11 @@ export function StuckRound({ missing, retrying, onRetry, onCancel }: StuckRoundP
   return (
     <section
       data-slot="round-stuck"
-      className="flex flex-col gap-3 rounded-lg border border-border bg-card p-4"
+      className="flex flex-col gap-3 rounded-2xl bg-sun p-4 text-sun-ink"
     >
-      <p>Thiếu ảnh của {names(missing)}.</p>
+      <p className="font-display text-lg">Thiếu ảnh của {names(missing)}.</p>
       {away.length > 0 ? (
-        <p className="text-sm text-muted-foreground">
-          {names(away)} đang mất kết nối. Chờ tối đa 20 giây.
-        </p>
+        <p className="text-sm">{names(away)} đang mất kết nối. Chờ tối đa 20 giây.</p>
       ) : null}
       {isHost ? (
         <div className="flex flex-wrap gap-2">
@@ -52,7 +50,7 @@ export function StuckRound({ missing, retrying, onRetry, onCancel }: StuckRoundP
           </Button>
         </div>
       ) : (
-        <p className="text-sm text-muted-foreground">Chờ host chụp lại round này.</p>
+        <p className="text-sm">Chờ host chụp lại round này.</p>
       )}
     </section>
   );

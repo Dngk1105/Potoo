@@ -69,7 +69,7 @@ function StripCard({
 
   return (
     <Card data-slot="gallery-strip-card" data-strip-id={strip.id} className="flex flex-col">
-      <CardContent className="flex flex-1 flex-col items-center justify-center gap-3 pt-4">
+      <CardContent className="flex flex-1 flex-col items-center justify-center gap-3 p-3">
         {strip.mine ? (
           <StripThumbnail strip={strip} />
         ) : (
@@ -84,12 +84,12 @@ function StripCard({
         </div>
       </CardContent>
       {strip.mine ? (
-        <CardFooter className="flex flex-wrap gap-2 pt-0">
+        <CardFooter className="flex gap-1.5 px-3 pb-3">
           {!strip.saved ? (
             <Button
               type="button"
               size="sm"
-              className="flex-1"
+              className="flex-1 px-2"
               disabled={busy !== null}
               onClick={save}
               data-slot="gallery-save-button"
@@ -102,25 +102,25 @@ function StripCard({
             type="button"
             size="sm"
             variant="outline"
-            className="flex-1"
+            className="flex-1 px-2"
             disabled={busy !== null}
             onClick={edit}
             data-slot="gallery-edit-button"
           >
             <Pencil className="size-4" aria-hidden="true" />
-            <span>Chỉnh</span>
+            <span className="sr-only">Chỉnh</span>
           </Button>
           <Button
             type="button"
             size="sm"
             variant="outline"
-            className="flex-1"
+            className="flex-1 px-2"
             disabled={busy !== null}
             onClick={download}
             data-slot="gallery-download-button"
           >
             <Download className="size-4" aria-hidden="true" />
-            <span>Tải PNG</span>
+            <span className="sr-only">Tải PNG</span>
           </Button>
         </CardFooter>
       ) : null}
@@ -168,7 +168,7 @@ function Grid({ roomId, empty }: { roomId?: string; empty: React.ReactNode }) {
     <section
       aria-label="Danh sách strip"
       data-slot="gallery-grid"
-      className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3"
+      className="grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-5 lg:grid-cols-4"
     >
       {state.strips.map((strip) => (
         <StripCard key={strip.id} strip={strip} roomId={roomId} onSaved={markSaved} />
@@ -181,7 +181,7 @@ function Grid({ roomId, empty }: { roomId?: string; empty: React.ReactNode }) {
 export function RoomGallery({ roomId }: { roomId: string }) {
   return (
     <main className="mx-auto flex w-full max-w-6xl flex-1 flex-col gap-5 px-4 py-5 sm:px-6">
-      <h1 className="font-display text-2xl font-bold tracking-tight">Gallery của room</h1>
+      <h1 className="font-display text-2xl sm:text-4xl">Gallery của room</h1>
       <Grid
         roomId={roomId}
         empty={
@@ -203,10 +203,8 @@ export function PersonalGallery() {
       data-slot="gallery-page"
       className="mx-auto flex w-full max-w-6xl flex-1 flex-col gap-6 px-4 py-8 sm:px-6 sm:py-10"
     >
-      <header className="flex flex-wrap items-end justify-between gap-4 border-b border-border pb-5">
-        <h1 className="font-display text-3xl font-bold tracking-tight text-foreground">
-          Thư viện ảnh
-        </h1>
+      <header className="flex flex-wrap items-end justify-between gap-4">
+        <h1 className="font-display text-3xl sm:text-5xl">Thư viện ảnh</h1>
         <Button asChild>
           <Link href="/room/new">
             <Camera className="size-4" aria-hidden="true" />

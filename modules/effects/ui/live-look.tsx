@@ -6,8 +6,8 @@ import { canvasFilter, placeAccessory, placeShot, type FaceBox } from "@/modules
 import { filterOf, wearing } from "../logic/catalog";
 import { findFace } from "../state/find-face";
 
-/** Video tiles are 16:9. */
-const TILE = { x: 0, y: 0, width: 160, height: 90 };
+/** Video tiles are 4:3. */
+const TILE = { x: 0, y: 0, width: 160, height: 120 };
 const LOOK_EVERY_MS = 80;
 
 type WornProps = { video: HTMLVideoElement; names: readonly string[]; mirrored: boolean };
@@ -46,7 +46,7 @@ function Worn({ video, names, mirrored }: WornProps) {
       viewBox={`0 0 ${TILE.width} ${TILE.height}`}
       preserveAspectRatio="xMidYMid slice"
       aria-hidden="true"
-      className="pointer-events-none absolute inset-0 size-full overflow-hidden rounded-lg"
+      className="pointer-events-none absolute inset-0 size-full overflow-hidden rounded-2xl border-4 border-transparent"
     >
       <g transform={mirrored ? `translate(${TILE.width} 0) scale(-1 1)` : undefined}>
         {wearing(names).map((accessory) => {

@@ -3,8 +3,8 @@
 import * as React from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { Images, LayoutGrid, Pencil } from "lucide-react";
-import { Badge, Button, cn } from "@/core/ui";
+import { Check, Images, LayoutGrid, Pencil } from "lucide-react";
+import { Button, cn } from "@/core/ui";
 import {
   findFace,
   LiveLook,
@@ -20,6 +20,7 @@ import {
   isReady,
   LeaveRoomButton,
   ParticipantTile,
+  RoomBar,
   useRoom,
 } from "@/modules/room";
 import { useTheme } from "@/modules/theme";
@@ -59,13 +60,19 @@ function ReadyButton() {
       aria-pressed={ready}
       // No camera, no shot: such a person cannot be READY.
       disabled={status !== "connected" || devices.camera !== "on" || !info.frameId}
+      size="lg"
+      className={cn(
+        "flex-1 px-3 sm:flex-none sm:px-8",
+        ready ? "bg-ready text-ready-ink hover:bg-ready/90" : "bg-sun text-sun-ink hover:bg-sun/90",
+      )}
       data-slot="ready-toggle"
       onClick={() => {
         connection.setReady(!ready);
         if (!ready) void measureFace();
       }}
     >
-      {ready ? "Bỏ READY" : "READY"}
+      {ready ? <Check aria-hidden="true" /> : null}
+      {ready ? "Đã READY" : "READY"}
     </Button>
   );
 }
@@ -95,6 +102,32 @@ function OwnLook() {
   );
 }
 
+type RoomLinkProps = { href: string; icon: React.ReactNode; children: string };
+
+/** Only the icon on a phone. */
+function RoomLink({ href, icon, children }: RoomLinkProps) {
+  return (
+    <Button asChild size="sm" variant="ghost">
+      <Link href={href}>
+        {icon}
+        <span className="sr-only sm:not-sr-only">{children}</span>
+      </Link>
+    </Button>
+  );
+}
+
+/** The place of someone who could still come, like a sticker not found yet. */
+function EmptySeat() {
+  return (
+    <div
+      aria-hidden="true"
+      className="flex aspect-4/3 items-center justify-center rounded-2xl border-4 border-dashed border-border font-display text-4xl text-border"
+    >
+      4
+    </div>
+  );
+}
+
 /** The call, the strip to come, READY, and the host's controls. */
 export function LobbyScreen() {
   const room = useRoom();
@@ -102,8 +135,6 @@ export function LobbyScreen() {
   const [choosing, setChoosing] = React.useState(false);
   const draft = useDraft();
   const isShared = info.mode === "shared";
-  // On a phone one column each would push READY off the screen.
-  const isPair = info.members.length > 1;
   const connected = status === "connected";
 
   // Large to download, and everybody needs it at the first photo at the latest.
@@ -119,30 +150,40 @@ export function LobbyScreen() {
     return <BoothSetup onDone={() => setChoosing(false)} />;
 
   return (
-    <main className="mx-auto flex w-full max-w-6xl flex-1 flex-col gap-4 px-4 py-5 sm:px-6">
+    <main className="mx-auto flex w-full max-w-6xl flex-1 flex-col gap-3 px-4 pt-3 sm:gap-4 sm:px-6 sm:pt-5">
       <BoothIntro />
       <AgainInviteDialog />
-      <div className="flex flex-wrap items-center gap-2">
-        <h1 className="font-display text-xl font-semibold">{info.name || "Lobby"}</h1>
-        <Badge variant="outline">PIN {info.pin}</Badge>
-        <Badge variant={connected ? "secondary" : "destructive"} data-slot="call-status">
-          {STATUS_LABELS[status]}
-        </Badge>
+      <RoomBar
+        title={
+          <h1 className="truncate font-display text-xl sm:text-2xl">{info.name || "Lobby"}</h1>
+        }
+        detail={
+          <>
+            <span className="font-semibold whitespace-nowrap tabular-nums">PIN {info.pin}</span>
+            <span
+              data-slot="call-status"
+              className={cn("truncate", !connected && "font-semibold text-destructive")}
+            >
+              {STATUS_LABELS[status]}
+            </span>
+          </>
+        }
+      >
         {status === "lost" ? (
           <Button type="button" size="sm" onClick={connection.rejoin}>
             Vào lại
           </Button>
         ) : null}
-        <InviteDialog />
+        <RoomLink href={`/room/${info.id}/gallery`} icon={<Images aria-hidden="true" />}>
+          Gallery
+        </RoomLink>
+        <RoomLink href={`/room/${info.id}/studio`} icon={<Pencil aria-hidden="true" />}>
+          Studio
+        </RoomLink>
         <PeopleDialog />
+        <InviteDialog />
         <LeaveRoomButton />
-        {isHost ? (
-          <Button type="button" size="sm" variant="outline" onClick={() => setChoosing(true)}>
-            <LayoutGrid aria-hidden="true" />
-            Đổi booth
-          </Button>
-        ) : null}
-      </div>
+      </RoomBar>
 
       {info.frameId ? null : (
         <p className="text-sm text-muted-foreground">Host đang chọn frame. Chờ một chút nhé.</p>
@@ -150,33 +191,45 @@ export function LobbyScreen() {
 
       {draft.frame && !draft.doc ? <FrameMismatch frame={draft.frame} /> : null}
       {info.session ? (
-        <p className="text-sm text-muted-foreground">
+        <p className="rounded-xl bg-sun px-4 py-3 text-sm font-medium text-sun-ink">
           Nhóm đang chụp. Chờ xong session này rồi READY nhé.
         </p>
       ) : null}
 
       {isShared && draft.doc ? <StageEditor draft={draft} doc={draft.doc} /> : null}
 
-      <div className="flex flex-col gap-4 lg:flex-row lg:items-start">
-        <div className={cn("grid flex-1 gap-3 sm:grid-cols-2", isPair && "grid-cols-2")}>
-          {info.members.map((member) => (
-            <LiveLook
-              key={member.userId}
-              look={presence[member.userId]?.look}
-              video={connection.video(member.userId)}
-              mirrored={member.userId === userId && camera.facing === "user"}
-            >
-              <ParticipantTile userId={member.userId} />
-            </LiveLook>
-          ))}
-        </div>
-        <aside className="flex flex-col gap-4 lg:w-64">
+      <div className="flex min-w-0 flex-col gap-4 lg:flex-row lg:items-start">
+        <div className="flex min-w-0 flex-1 flex-col gap-3">
+          <div className={cn("grid gap-2 sm:gap-4", info.members.length > 1 && "grid-cols-2")}>
+            {info.members.map((member) => (
+              <LiveLook
+                key={member.userId}
+                look={presence[member.userId]?.look}
+                video={connection.video(member.userId)}
+                mirrored={member.userId === userId && camera.facing === "user"}
+              >
+                <ParticipantTile userId={member.userId} />
+              </LiveLook>
+            ))}
+            {info.members.length === 3 ? <EmptySeat /> : null}
+          </div>
           <OwnLook />
+        </div>
+        <aside className="flex flex-col gap-3 rounded-2xl bg-card p-4 lg:w-80">
+          <div className="flex items-center gap-2">
+            <h2 className="min-w-0 flex-1 font-display text-lg">Strip sắp chụp</h2>
+            {isHost ? (
+              <Button type="button" size="sm" variant="outline" onClick={() => setChoosing(true)}>
+                <LayoutGrid aria-hidden="true" />
+                Đổi booth
+              </Button>
+            ) : null}
+          </div>
           <DraftStrip draft={draft} />
         </aside>
       </div>
 
-      <div className="sticky bottom-0 z-20 -mx-4 flex flex-wrap items-center gap-2 border-t border-border bg-background px-4 py-2 sm:static sm:mx-0 sm:border-0 sm:px-0">
+      <div className="sticky bottom-0 z-20 -mx-4 mt-auto flex items-center gap-2 border-t border-border bg-background px-4 pt-3 pb-4 sm:mx-0 sm:rounded-t-2xl sm:border-x">
         <DeviceButtons
           status={devices}
           onToggle={room.toggleDevice}
@@ -184,20 +237,10 @@ export function LobbyScreen() {
             called ? undefined : { cameras: camera.cameras, onFlip: () => void room.flipCamera() }
           }
         />
-        <ReadyButton />
-        {isHost ? <StartDialog draft={draft} /> : null}
-        <Button asChild variant="ghost">
-          <Link href={`/room/${info.id}/gallery`}>
-            <Images aria-hidden="true" />
-            Gallery
-          </Link>
-        </Button>
-        <Button asChild variant="ghost">
-          <Link href={`/room/${info.id}/studio`}>
-            <Pencil aria-hidden="true" />
-            Studio
-          </Link>
-        </Button>
+        <div className="flex min-w-0 flex-1 gap-2 sm:justify-end">
+          <ReadyButton />
+          {isHost ? <StartDialog draft={draft} /> : null}
+        </div>
       </div>
 
       <CameraPermissionDialog

@@ -30,7 +30,9 @@ function Invitation({ roomId, pin }: { roomId: string; pin: string }) {
   return (
     <div className="flex flex-col items-center gap-4">
       <RoomQrCode value={link} />
-      <p className="font-mono text-2xl font-bold tracking-widest">{formatRoomPinDisplay(pin)}</p>
+      <p className="font-display text-4xl tracking-widest tabular-nums">
+        {formatRoomPinDisplay(pin)}
+      </p>
       <div className="flex flex-wrap justify-center gap-2">
         <Button type="button" variant="outline" onClick={() => void copy(pin, "mã PIN")}>
           Copy PIN
@@ -50,7 +52,7 @@ export function InviteDialog() {
       <DialogTrigger asChild>
         <Button type="button" variant="outline" size="sm" data-slot="invite">
           <UserPlus aria-hidden="true" />
-          Mời bạn
+          <span className="sr-only sm:not-sr-only">Mời bạn</span>
         </Button>
       </DialogTrigger>
       <DialogContent className="sm:max-w-md">

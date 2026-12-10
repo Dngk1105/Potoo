@@ -2,7 +2,9 @@
 
 import * as React from "react";
 import type { RoomPlace } from "@/core/contracts";
+import { Check, Crown } from "lucide-react";
 import { Badge, cn, getUserInitials } from "@/core/ui";
+import { personTone } from "../logic/person-tone";
 import { isReady, UNKNOWN_PRESENCE } from "../logic/presence";
 import { useRoom } from "../state/room-provider";
 
@@ -51,24 +53,42 @@ export function ParticipantTile({ userId, compact = false, className }: Particip
       data-user-id={userId}
       data-ready={ready}
       className={cn(
-        "relative aspect-video overflow-hidden rounded-lg border border-border bg-muted",
+        "relative aspect-4/3 overflow-hidden rounded-2xl border-4 border-sticker bg-muted shadow-md",
+        ready && !compact && "ring-4 ring-ready",
         className,
       )}
     >
-      <div className="absolute inset-0 flex items-center justify-center font-display font-semibold text-muted-foreground">
+      <div className="absolute inset-0 flex items-center justify-center font-display text-4xl text-muted-foreground">
         {getUserInitials(name)}
       </div>
       <VideoSlot userId={userId} />
       {compact ? null : (
-        <div className="absolute inset-x-2 bottom-2 flex flex-wrap items-center gap-1.5">
-          <Badge variant="secondary">
-            {name}
-            {userId === room.userId ? " (bạn)" : ""}
-          </Badge>
-          <Badge variant={ready ? "default" : "secondary"} data-slot="participant-status">
+        <div className="absolute inset-x-1.5 bottom-1.5 flex flex-wrap items-center gap-1">
+          <span
+            className={cn(
+              "inline-flex max-w-full items-center gap-1 rounded-full px-2.5 py-1 text-xs font-semibold",
+              personTone(room.info.members, userId),
+            )}
+          >
+            <span className="truncate">
+              {name}
+              {userId === room.userId ? " (bạn)" : ""}
+            </span>
+            {userId === room.info.hostId ? (
+              <>
+                <Crown className="size-3 shrink-0" aria-hidden="true" />
+                <span className="sr-only">Host</span>
+              </>
+            ) : null}
+          </span>
+          <Badge
+            variant="secondary"
+            data-slot="participant-status"
+            className={cn(ready && "bg-ready text-ready-ink")}
+          >
+            {ready ? <Check aria-hidden="true" /> : null}
             {label}
           </Badge>
-          {userId === room.info.hostId ? <Badge variant="secondary">Host</Badge> : null}
         </div>
       )}
     </div>
