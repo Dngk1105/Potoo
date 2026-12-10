@@ -28,7 +28,6 @@ const request = (body: unknown) =>
 beforeEach(() => {
   rpc.mockReset();
   lk.close.mockReset();
-  vi.stubEnv("REALTIME_ADAPTER", "real");
   vi.stubEnv("NEXT_PUBLIC_LIVEKIT_URL", "ws://localhost:7880");
   vi.stubEnv("LIVEKIT_API_KEY", "k");
   vi.stubEnv("LIVEKIT_API_SECRET", "s");
@@ -58,7 +57,7 @@ describe("end room", () => {
   });
   it("rejects body fields and missing realtime config", async () => {
     expect((await POST(request({ x: 1 }), context)).status).toBe(400);
-    vi.stubEnv("REALTIME_ADAPTER", "invalid");
+    vi.stubEnv("LIVEKIT_API_KEY", "");
     expect((await POST(request({}), context)).status).toBe(503);
     expect(rpc).not.toHaveBeenCalled();
   });

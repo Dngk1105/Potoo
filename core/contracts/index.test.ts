@@ -21,7 +21,7 @@ test("participant roles match the realtime design", () => {
 
 test("room events expose only the documented payloads", () => {
   expectTypeOf<keyof RoomEventPayloads>().toEqualTypeOf<
-    "START_SHOT" | "READY" | "PRESENCE" | "SHOT_UPLOADED" | "ROOM_CHANGED" | "NUDGE"
+    "START_SHOT" | "PRESENCE" | "SHOT_UPLOADED" | "ROOM_CHANGED" | "NUDGE"
   >();
   expectTypeOf<RoomEventPayloads["START_SHOT"]>().toEqualTypeOf<{
     sessionId: string;
@@ -31,7 +31,6 @@ test("room events expose only the documented payloads", () => {
     retry?: true;
     attempt?: number;
   }>();
-  expectTypeOf<RoomEventPayloads["READY"]>().toEqualTypeOf<{ ready: boolean }>();
   expectTypeOf<RoomEventPayloads["PRESENCE"]>().toEqualTypeOf<RoomPresence & { ask: boolean }>();
   expectTypeOf<RoomEventPayloads["SHOT_UPLOADED"]>().toEqualTypeOf<{ round: number }>();
   expectTypeOf<RoomEventPayloads["ROOM_CHANGED"]>().toEqualTypeOf<undefined>();

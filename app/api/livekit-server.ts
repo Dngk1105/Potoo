@@ -7,20 +7,10 @@ export type LiveKitRole = "host" | "member";
 // Room names and identities are lowercase UUIDs so every caller addresses the same LiveKit room.
 
 // Short TTL limits how long a leaked or stale token can be used to join; it is only checked on connect.
-export const LIVEKIT_TOKEN_TTL_SECONDS = 5 * 60;
+const LIVEKIT_TOKEN_TTL_SECONDS = 5 * 60;
 
 /** How long a room nobody is connected to stays open. */
 const EMPTY_ROOM_SECONDS = 5 * 60;
-
-export type RealtimeMode = "real" | "mock" | null;
-
-// Unset means "real", matching readAdapterConfig() in core/config (K3-07).
-// Unknown values fail closed (null) so a misconfigured server never issues credentials.
-export function realtimeMode(): RealtimeMode {
-  const value = process.env.REALTIME_ADAPTER;
-  if (value === undefined) return "real";
-  return value === "real" || value === "mock" ? value : null;
-}
 
 type LiveKitConfig = { wsUrl: string; httpUrl: string; apiKey: string; apiSecret: string };
 
@@ -81,7 +71,7 @@ const isNotFound = (cause: unknown) =>
   ((cause as { status?: unknown }).status === 404 ||
     (cause as { code?: unknown }).code === "not_found");
 
-export function createLiveKitRoomService(config: LiveKitConfig): LiveKitRoomService {
+function createLiveKitRoomService(config: LiveKitConfig): LiveKitRoomService {
   const client = new RoomServiceClient(config.httpUrl, config.apiKey, config.apiSecret);
   return {
     async remove(roomId, userId) {

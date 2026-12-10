@@ -98,7 +98,7 @@ describe("real realtime", () => {
     expect(connection.connect).toHaveBeenCalledWith("wss://example.test", "token");
     await room.publishTrack(track);
     expect(connection.localParticipant.publishTrack).toHaveBeenCalledWith(track);
-    await bus.send({ type: "READY", payload: { ready: true } });
+    await bus.send({ type: "ROOM_CHANGED" });
     expect(connection.localParticipant.publishData).toHaveBeenCalledWith(expect.any(Uint8Array), {
       reliable: true,
     });

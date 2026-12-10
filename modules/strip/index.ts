@@ -6,7 +6,6 @@ export {
   isPerPersonPlanValid,
   missingInRound,
   missingShots,
-  planShots,
   swapSlots,
 } from "./logic/doc";
 export { buildRenderPlan } from "./logic/render";

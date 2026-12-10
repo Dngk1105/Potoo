@@ -30,22 +30,15 @@ const request = (body: unknown) =>
   });
 beforeEach(() => {
   rpc.mockReset();
-  vi.stubEnv("REALTIME_ADAPTER", "mock");
-});
-afterEach(() => vi.unstubAllEnvs());
-const realEnv = () => {
-  vi.stubEnv("REALTIME_ADAPTER", "real");
+  lk.remove.mockReset();
+  lk.setRole.mockReset();
   vi.stubEnv("NEXT_PUBLIC_LIVEKIT_URL", "ws://localhost:7880");
   vi.stubEnv("LIVEKIT_API_KEY", "k");
   vi.stubEnv("LIVEKIT_API_SECRET", "s");
-};
+});
+afterEach(() => vi.unstubAllEnvs());
 
-describe("real LiveKit side effects", () => {
-  beforeEach(() => {
-    lk.remove.mockReset();
-    lk.setRole.mockReset();
-    realEnv();
-  });
+describe("LiveKit side effects", () => {
   it("disconnects a kicked participant", async () => {
     rpc.mockResolvedValue({ data: { userId, kicked: true }, error: null });
     expect((await kick(request({ userId }), context)).status).toBe(200);
@@ -81,8 +74,8 @@ describe.each([
     }
     expect(rpc).not.toHaveBeenCalled();
   });
-  it.each(["real", "", "invalid"])("fails closed with adapter %s", async (adapter) => {
-    vi.stubEnv("REALTIME_ADAPTER", adapter);
+  it("fails closed without LiveKit config", async () => {
+    vi.stubEnv("LIVEKIT_API_KEY", "");
     expect((await handler(request({ userId }), context)).status).toBe(503);
     expect(rpc).not.toHaveBeenCalled();
   });

@@ -4,7 +4,7 @@ Cập nhật sau mỗi việc. Session mới đọc file này để biết làm 
 
 **Commit:** được commit trên `feat/photobooth-core` (Dũng cho phép 2026-12-10). Không push. Không ghi Co-Authored-By.
 
-**Đang ở:** xong chặng A, B. C1–C8, C10 xong. Việc tiếp theo: C8.
+**Đang ở:** xong chặng A, B. C1–C11 xong. Việc tiếp theo: C12.
 
 `[ ]` chưa, `[~]` đang làm, `[x]` xong và đã kiểm, `[!]` kẹt, `[?]` xong phần máy, chờ Dũng thử.
 
@@ -15,7 +15,7 @@ Mỗi lúc tối đa 2 làn. Mỗi việc xong là một commit đã qua `npm ru
 
 | Làn | Model | Việc, theo thứ tự | Đang ở |
 |---|---|---|---|
-| 1. Luồng chính | Opus 5.5 medium | C7, C8, C10, C11, C12 (phần máy) | C11 |
+| 1. Luồng chính | Opus 5.5 medium | C7, C8, C10, C11, C12 (phần máy) | C12 |
 | 2. Phụ | Sonnet 5.5 medium | C9, E8, D1 (phần máy) | Xong cả ba, chờ Dũng thử máy thật |
 | Sau khi C xong | Chưa mở | E1, E2, E3, E4, E5, E7; D2–D4; E6 | |
 
@@ -36,7 +36,7 @@ Hạn mức tuần tới 90% thì cả hai làn dừng.
 | | | | | C8 Booth | [x] |
 | | | | | C9 Gallery | [?] |
 | | | | | C10 Rời, rớt mạng | [x] |
-| | | | | C11 Bỏ màn cũ | [ ] |
+| | | | | C11 Bỏ màn cũ | [x] |
 | | | | | C12 Nghiệm thu | [ ] |
 
 | Chặng D | | Chặng E | | Chặng F | |
@@ -69,6 +69,9 @@ Chi tiết chưa chốt mà AI tự chọn. Dũng thấy sai thì sửa.
 
 | Ngày | Việc | Chọn gì, vì sao |
 |---|---|---|
+| 2026-12-10 | C11 | Trang vào chụp là `/room`; `/room/new` chuyển sang đó vì trang chủ còn trỏ tới |
+| 2026-12-10 | C11 | Test giải mã mã QR dài 200 dòng vi phạm lint nặng, thay bằng dấu vân tay của 7 mã đã kiểm. Sửa bộ vẽ QR thì phải quét thử bằng điện thoại |
+| 2026-12-10 | C11 | Chưa xoá: `modules/studio`, `gallery-view.tsx`, `strip-draft-store.ts` (chờ E1 thay studio), các phần SQL và API của session kiểu cũ (`slots`, `shot-session`, `sessions/{id}/strips`), khoá điều hướng trong `core/ui/app-shell.tsx` |
 | 2026-12-10 | C10 | Cả room cùng mất mạng thì không ai bị loại sau 20 giây; room giữ 5 phút rồi mới kết thúc. Mặc định của LiveKit là 20 giây chứ không phải 5 phút như tài liệu ghi, nên phải đặt số 5 phút vào token |
 | 2026-12-10 | C10 | Rớt mạng thì máy tự vào lại mỗi 4 giây. Bị máy khác cùng tài khoản thay thì không tự vào, hiện nút "Dùng máy này" |
 | 2026-12-10 | C10 | Host chỉ giao quyền được cho người đang kết nối; không có ai thì chỉ còn nút Đóng room |
@@ -126,6 +129,7 @@ Mới nhất ở trên. Mỗi dòng: ngày giờ, việc, kết quả kiểm tra
 
 | Lúc | Việc | Kết quả |
 |---|---|---|
+| 2026-12-10 | C11: xoá màn room cũ, mock realtime, `REALTIME_ADAPTER`, gói tin `READY`; gallery của room dùng bản C9 | 10 test e2e qua sau khi xoá màn cũ; `npm run check` qua. `knip` không còn file thừa trong `modules/room`, `lobby`, `booth`, `strip` |
 | 2026-12-10 | C10: popup Rời room, chờ 20 giây, máy mới thay máy cũ, room trống 5 phút | `e2e/leave.spec.ts` qua: host F5 vẫn là host; host đóng tab thì người kế thành host sau 20 giây; giao host rồi rời, đóng room; hai máy cùng tài khoản. `npm run check` qua. Chưa chờ thử đủ 5 phút, chỉ xem số 300 giây trên LiveKit local |
 | 2026-12-10 | C8: booth chạy từng round, chụp cam gốc 1280×720, chờ đủ ảnh, chụp lại round, xem strip và lưu riêng | `e2e/booth.spec.ts` qua: 4 trình duyệt, frame 8 slot, 2 session, cả bốn thấy cùng một strip đủ 8 ảnh 1280 điểm, cả bốn lưu được; tắt cam rồi chụp lại; có người rời thì huỷ. Cả 8 test e2e qua. Chưa thử điện thoại thật |
 | 2026-12-10 | C7: strip xem trước có tên và round, host đổi chỗ slot, popup bắt đầu kèm nút nhắc, danh sách người (mời ra, chặn, giao host), API bắt đầu session | `e2e/lobby.spec.ts` qua với 4 trình duyệt; `npm run check`: 600 test qua, 3 bỏ qua. Chưa thử điện thoại thật |

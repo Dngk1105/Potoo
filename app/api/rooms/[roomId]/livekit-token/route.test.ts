@@ -30,7 +30,9 @@ function data(room: unknown, member: unknown) {
 
 describe("livekit token route", () => {
   beforeEach(() => {
-    vi.stubEnv("REALTIME_ADAPTER", "mock");
+    vi.stubEnv("NEXT_PUBLIC_LIVEKIT_URL", "ws://localhost:7880");
+    vi.stubEnv("LIVEKIT_API_KEY", "k");
+    vi.stubEnv("LIVEKIT_API_SECRET", "test-secret-not-for-production-0123456789");
     mocks.auth.mockImplementation((_req, handler) =>
       handler({ user: { id: userId }, createAdminClient: () => ({ from: mocks.from }) }),
     );
@@ -40,9 +42,9 @@ describe("livekit token route", () => {
     vi.unstubAllEnvs();
     vi.clearAllMocks();
   });
-  it("returns the DB role for authenticated mock members", async () => {
+  it("returns the DB role for authenticated members", async () => {
     const response = await POST(request(), context);
-    expect(await response.json()).toEqual({ url: null, token: null, role: "host" });
+    expect(await response.json()).toMatchObject({ url: "ws://localhost:7880", role: "host" });
     expect(response.headers.get("cache-control")).toContain("no-store");
     expect(mocks.auth).toHaveBeenCalledOnce();
   });
@@ -65,7 +67,6 @@ describe("livekit token route", () => {
   });
   it.each(["host", "member"] as const)("issues a short-lived real token for %s", async (role) => {
     const secret = "test-secret-not-for-production-0123456789";
-    vi.stubEnv("REALTIME_ADAPTER", "real");
     vi.stubEnv("NEXT_PUBLIC_LIVEKIT_URL", "ws://localhost:7880");
     vi.stubEnv("LIVEKIT_API_KEY", "test-key");
     vi.stubEnv("LIVEKIT_API_SECRET", secret);
@@ -92,23 +93,12 @@ describe("livekit token route", () => {
     ["NEXT_PUBLIC_LIVEKIT_URL", "wss://user:pass@example.test"],
     ["LIVEKIT_API_KEY", ""],
     ["LIVEKIT_API_SECRET", ""],
-    ["REALTIME_ADAPTER", "invalid"],
   ])("fails closed for invalid configuration %s", async (key, value) => {
-    vi.stubEnv("REALTIME_ADAPTER", "real");
     vi.stubEnv("NEXT_PUBLIC_LIVEKIT_URL", "ws://localhost:7880");
     vi.stubEnv("LIVEKIT_API_KEY", "test-key");
     vi.stubEnv("LIVEKIT_API_SECRET", "test-secret-not-for-production");
     vi.stubEnv(key, value);
     expect((await POST(request(), context)).status).toBe(503);
-  });
-  it("treats an unset REALTIME_ADAPTER as real, like core/config", async () => {
-    vi.stubEnv("REALTIME_ADAPTER", undefined);
-    vi.stubEnv("NEXT_PUBLIC_LIVEKIT_URL", "ws://localhost:7880");
-    vi.stubEnv("LIVEKIT_API_KEY", "test-key");
-    vi.stubEnv("LIVEKIT_API_SECRET", "test-secret-not-for-production-0123456789");
-    const response = await POST(request(), context);
-    expect(response.status).toBe(200);
-    expect((await response.json()).token).toEqual(expect.any(String));
   });
   it.each(["editing", "ended"])("rejects room status %s", async (status) => {
     data({ host_id: userId, status }, { kicked_at: null });

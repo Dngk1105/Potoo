@@ -29,9 +29,6 @@ function readEvent(value: unknown): RoomEvent | undefined {
   if (!isRecord(payload)) return;
 
   switch (type) {
-    case "READY":
-      if (typeof payload.ready === "boolean") return { type, payload: { ready: payload.ready } };
-      break;
     case "PRESENCE":
       return readPresence(payload);
     case "SHOT_UPLOADED":

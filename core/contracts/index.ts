@@ -110,8 +110,6 @@ export type RoomEventPayloads = {
     /** Receiving: which try of the round this is, from 1. Shots carry it. */
     attempt?: number;
   };
-  /** Old screens only (until C11). New screens use PRESENCE. */
-  READY: { ready: boolean };
   /** `ask`: the sender just arrived and wants everyone's presence in return. */
   PRESENCE: RoomPresence & { ask: boolean };
   SHOT_UPLOADED: { round: number };

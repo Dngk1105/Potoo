@@ -27,25 +27,21 @@ const request = (body: unknown) =>
   });
 beforeEach(() => {
   rpc.mockReset();
-  vi.stubEnv("REALTIME_ADAPTER", "mock");
-});
-afterEach(() => vi.unstubAllEnvs());
-const realEnv = () => {
-  vi.stubEnv("REALTIME_ADAPTER", "real");
+  lk.remove.mockReset().mockResolvedValue(undefined);
   vi.stubEnv("NEXT_PUBLIC_LIVEKIT_URL", "ws://localhost:7880");
   vi.stubEnv("LIVEKIT_API_KEY", "k");
   vi.stubEnv("LIVEKIT_API_SECRET", "s");
-};
+});
+afterEach(() => vi.unstubAllEnvs());
 describe("leave room", () => {
   it("removes the LiveKit participant after leaving, even if LiveKit fails", async () => {
-    realEnv();
     rpc.mockResolvedValue({ data: { left: true }, error: null });
     lk.remove.mockRejectedValue(new Error("LiveKit down"));
     expect((await POST(request({}), context)).status).toBe(200);
     expect(lk.remove).toHaveBeenCalledWith(roomId, "actor");
   });
-  it.each(["real", "", "invalid"])("rejects %s adapter before mutation", async (adapter) => {
-    vi.stubEnv("REALTIME_ADAPTER", adapter);
+  it("rejects missing LiveKit config before mutation", async () => {
+    vi.stubEnv("LIVEKIT_API_KEY", "");
     expect((await POST(request({}), context)).status).toBe(503);
     expect(rpc).not.toHaveBeenCalled();
   });

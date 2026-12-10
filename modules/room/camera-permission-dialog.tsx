@@ -21,7 +21,7 @@ export interface CameraPermissionDialogBodyProps {
 }
 
 /** Popup body wrapping CameraPermissionGuide with Retry, optional dev Virtual Camera, and Close actions. */
-export function CameraPermissionDialogBody({
+function CameraPermissionDialogBody({
   errorReason,
   isRetrying = false,
   onRetry,

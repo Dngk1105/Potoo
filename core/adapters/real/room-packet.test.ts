@@ -13,7 +13,7 @@ const bytes = (value: unknown) => new TextEncoder().encode(JSON.stringify(value)
 
 describe("room packet codec", () => {
   it.each<RoomEvent>([
-    { type: "READY", payload: { ready: true } },
+    { type: "NUDGE", payload: { userId: "x" } },
     { type: "PRESENCE", payload: { place: "lobby", readyVersion: 3, ask: true } },
     { type: "PRESENCE", payload: { place: "gallery", readyVersion: null, ask: false } },
     { type: "SHOT_UPLOADED", payload: { round: 2 } },
@@ -44,8 +44,11 @@ describe("room packet codec", () => {
   });
 
   it("accepts member events and requires a valid transport sender", () => {
-    const packet = encodeRoomPacket({ type: "READY", payload: { ready: false } });
-    expect(decodeRoomPacket(packet, member)).toEqual({ type: "READY", payload: { ready: false } });
+    const packet = encodeRoomPacket({ type: "SHOT_UPLOADED", payload: { round: 3 } });
+    expect(decodeRoomPacket(packet, member)).toEqual({
+      type: "SHOT_UPLOADED",
+      payload: { round: 3 },
+    });
     expect(decodeRoomPacket(packet, { identity: "", role: "host" })).toBeUndefined();
     expect(decodeRoomPacket(packet, { identity: "x", role: "other" } as never)).toBeUndefined();
   });
@@ -57,10 +60,10 @@ describe("room packet codec", () => {
       new Uint8Array(15 * 1024 + 1),
       bytes({ type: "OTHER" }),
       bytes({ type: "ROOM_CHANGED", payload: {} }),
-      bytes({ type: "READY", payload: { ready: "yes" } }),
+      bytes({ type: "NUDGE", payload: { userId: 1 } }),
       bytes({ type: "START_SHOT", payload: { round: null, delayMs: 1 } }),
     ])
       expect(decodeRoomPacket(packet, host)).toBeUndefined();
-    expect(() => encodeRoomPacket({ type: "READY", payload: { ready: 1 } } as never)).toThrow();
+    expect(() => encodeRoomPacket({ type: "NUDGE", payload: { userId: 1 } } as never)).toThrow();
   });
 });

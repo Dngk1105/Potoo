@@ -3,7 +3,7 @@
 import * as React from "react";
 import { useSelectedLayoutSegment } from "next/navigation";
 import {
-  createAdapterSelector,
+  createMockMediaSource,
   createRealAdapterFactories,
   createSupabaseBrowserAuthClient,
 } from "@/core/adapters";
@@ -34,10 +34,7 @@ export function useRoom(): RoomContextValue {
 
 /** Real webcam, or the sample video when MEDIA_ADAPTER=mock. */
 export function createMediaSource(media: "real" | "mock"): MediaSource {
-  return createAdapterSelector(
-    { realtime: "real", media },
-    createRealAdapterFactories(),
-  ).getMediaSource();
+  return media === "mock" ? createMockMediaSource() : createRealAdapterFactories().realMedia();
 }
 
 function connectTo(userId: string, initialInfo: RoomInfo, media: "real" | "mock"): RoomConnection {

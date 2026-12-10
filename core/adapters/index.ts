@@ -1,8 +1,6 @@
-export { createAdapterSelector, type AdapterFactories, type RealtimeAdapters } from "./selector";
-export { createMockMediaSource, createMockRealtime, type MockRealtimeOptions } from "./mock";
+export { createMockMediaSource } from "./mock";
 export {
   createRealRealtime,
-  createWebcamMediaSource,
   createSupabaseAuth,
   createSupabaseBrowserAuthClient,
   createSupabaseServerAuthClient,

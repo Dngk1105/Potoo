@@ -140,11 +140,6 @@
       "count": 1
     }
   },
-  "core/adapters/mock/realtime.ts": {
-    "sonarjs/cognitive-complexity": {
-      "count": 1
-    }
-  },
   "core/adapters/real/realtime.ts": {
     "sonarjs/cognitive-complexity": {
       "count": 2

@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { withRouteAuth } from "../../../route-auth";
 import { error, jsonObject, uuid } from "../../shared";
-import { liveKitRoomService, realtimeMode } from "../../../livekit-server";
+import { liveKitRoomService } from "../../../livekit-server";
 
 // Host ends the room: DB status `ended`, open sessions get `ended_at`, LiveKit room is closed.
 export async function POST(request: NextRequest, context: { params: Promise<{ roomId: string }> }) {
@@ -10,10 +10,8 @@ export async function POST(request: NextRequest, context: { params: Promise<{ ro
     const body = await jsonObject(request);
     if (!uuid(roomId) || !body || Object.keys(body).length !== 0)
       return error(400, "INVALID_REQUEST", "Invalid request");
-    const mode = realtimeMode();
-    const liveKit = mode === "real" ? liveKitRoomService() : null;
-    if (mode === null || (mode === "real" && !liveKit))
-      return error(503, "SERVICE_UNAVAILABLE", "Command unavailable");
+    const liveKit = liveKitRoomService();
+    if (!liveKit) return error(503, "SERVICE_UNAVAILABLE", "Command unavailable");
     const { data, error: dbError } = await createAdminClient().rpc("k407_end_room", {
       p_actor: user.id,
       p_room: roomId.toLowerCase(),
@@ -26,7 +24,7 @@ export async function POST(request: NextRequest, context: { params: Promise<{ ro
     // The DB already refuses tokens for an ended room and the join webhook removes anyone who
     // reconnects, so a failed close returns 503 for a retry; ending again is idempotent.
     try {
-      await liveKit?.close(roomId);
+      await liveKit.close(roomId);
     } catch {
       return error(503, "SERVICE_UNAVAILABLE", "Room ended, disconnect failed");
     }
