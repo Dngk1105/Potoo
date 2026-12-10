@@ -78,7 +78,7 @@ Không đặt trên Vercel: `MEDIA_ADAPTER` (chỉ máy dev, để dùng video m
 | F2 | Đặt `NEXT_PUBLIC_WORKER_ENABLED=1` và `WORKER_MAX_JOBS` | Dũng | `/cluster` thấy máy bật | Bỏ biến, redeploy: app như cũ |
 | F3 | Chạy máy worker (`POTOO_URL`, `WORKER_KEY`, `WORKER_CAPACITY`, `WORKER_FPS`) | người giữ máy | Máy hiện "Đang bật" ở `/cluster` | Tắt máy; việc tự chuyển hoặc người dùng tự xử lý |
 
-Chưa kiểm: bản Docker của worker (`docker build -t potoo-worker services/effect-worker`) chưa build.
+Bản Docker của worker (`docker build -t potoo-worker services/effect-worker`) đã build và chạy thử một lần ở local; chưa thử với LiveKit Cloud.
 
 ## G. Trước demo
 

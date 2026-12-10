@@ -168,6 +168,14 @@ describe("shot queue orchestration", () => {
     },
   );
 
+  test("keeps a queued shot when the sign-in had expired, which Storage also answers with 403", async () => {
+    const { client, upload } = setup();
+    await createSupabaseStorage(client).upload({ bucket: "media", path, body: new Blob(["a"]) });
+    upload.mockResolvedValueOnce({ error: { statusCode: "403", message: "jwt expired" } });
+    await createSupabaseStorage(client).flushPending();
+    expect(records).toHaveLength(1);
+  });
+
   test("removes a queued shot older than 1 hour without re-uploading (G31)", async () => {
     const { client, upload } = setup();
     records.push({

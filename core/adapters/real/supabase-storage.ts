@@ -11,7 +11,15 @@ import { shotQueue, type PendingShot } from "./storage-queue";
 const MAX_QUEUE_AGE_MS = 60 * 60 * 1000;
 const PERMANENT_STATUS = new Set([400, 403, 404]);
 
-function isPermanentError(error: { statusCode?: string | number; status?: number }): boolean {
+/** Storage answers a refused shot and an expired sign-in with the same code; the latter heals. */
+const SIGN_IN_PROBLEM = /jwt|jws|token|"exp" claim/i;
+
+function isPermanentError(error: {
+  statusCode?: string | number;
+  status?: number;
+  message?: string;
+}): boolean {
+  if (SIGN_IN_PROBLEM.test(error.message ?? "")) return false;
   const code = Number(error.statusCode ?? error.status);
   return PERMANENT_STATUS.has(code);
 }

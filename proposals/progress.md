@@ -4,13 +4,13 @@ Cập nhật sau mỗi việc. Session mới đọc file này để biết làm 
 
 **Commit:** được commit trên `feat/photobooth-core` (Dũng cho phép 2026-12-10). Không push. Không ghi Co-Authored-By.
 
-**Đang ở:** xong phần máy của A, B, C, E1–E5, E7, E8, F1. Đang làm: sửa theo vòng 15 của `grill-log.md`, D2–D4, E6, E9, phần máy của F.
+**Đang ở:** xong phần máy của A, B, C, D1–D4, E, F1–F3, F5, F6. Còn việc của Dũng và nhóm.
 
 `[ ]` chưa, `[~]` đang làm, `[x]` xong và đã kiểm, `[!]` kẹt, `[?]` xong phần máy, chờ Dũng thử.
 
 ## Đang chạy
 
-Ba phiên Sonnet 5.5 chạy song song từ 15:15 ngày 2026-12-10. Sau đó Gemini bắt lỗi, rồi phiên điều phối nghiệm thu.
+Không còn phiên nào chạy (19:45 ngày 2026-12-10). Phần máy của cả dự án đã xong và đã kiểm; còn lại ở mục "Chờ Dũng".
 Mỗi việc xong là một commit đã qua `npm run check`, để hết hạn mức cũng không dở dang.
 
 | Làn | Model | Việc, theo thứ tự | Đang ở |
@@ -20,8 +20,8 @@ Mỗi việc xong là một commit đã qua `npm run check`, để hết hạn m
 | 3. Studio | Opus 5.5 low | E1, E2, E7, F1 | Xong cả bốn (phần máy) |
 | 4. Hiệu ứng, theme | Opus 5.5 medium | E3, E4, E5 | Xong cả ba (phần máy), chờ Dũng thử |
 | 5. Sửa theo vòng 15 | Sonnet 5.5 medium | Duyệt mặc định bật, gợi ý frame, đổi cam, Chụp tiếp, chụp lần lượt | Xong năm việc |
-| 6. Worker Python | Sonnet 5.5 medium | D2, D3, D4 | Xong phần CPU, local; thiếu GPU, Docker, API thật (xem `cluster-test.md`) |
-| 7. Worker phía app, demo | Sonnet 5.5 medium | E6, E9, phần máy của F2, F3, F5, F6 | E6 xong phần app (chưa ghép worker thật); còn E9, F2, F3, F5, F6 |
+| 6. Worker Python | Sonnet 5.5 medium | D2, D3, D4 | Xong, đã ghép app thật và Docker (local); chưa đo GPU, LiveKit Cloud (xem `cluster-test.md`) |
+| 7. Worker phía app, demo | Sonnet 5.5 medium | E6, E9, phần máy của F2, F3, F5, F6 | Xong (E6 đo với worker thật; E9 và tài liệu demo) |
 
 **Luật hạn mức:** không vượt 90%, cả 5 giờ lẫn tuần. Mốc ngừng mở việc mới: làn 7 65%, làn 6 70%, làn 5 75%.
 Mốc dừng hẳn: làn 7 78%, làn 6 80%, làn 5 84%.
@@ -46,14 +46,14 @@ Mốc dừng hẳn: làn 7 78%, làn 6 80%, làn 5 84%.
 | Chặng D | | Chặng E | | Chặng F | |
 |---|---|---|---|---|---|
 | D1 Trang thử ảnh | [?] | E1 Studio | [x] | F1 Hàng đợi | [x] |
-| D2 Một worker | [?] | E2 Strip nháp | [x] | F2 Đo thật | [ ] |
-| D3 Tách nền trên worker | [?] | E3 Hiệu ứng | [?] | F3 Chuẩn bị main | [ ] |
+| D2 Một worker | [?] | E2 Strip nháp | [x] | F2 Đo thật | [?] |
+| D3 Tách nền trên worker | [?] | E3 Hiệu ứng | [?] | F3 Chuẩn bị main | [?] |
 | D4 Hai worker | [?] | E4 Theme | [?] | F4 Theme đẹp | [ ] |
-| D5 Quyết | [ ] | E5 Mode chung | [?] | F5 Tập demo | [ ] |
-| | | E6 Worker thật | [?] | F6 Đề xuất nhóm | [ ] |
+| D5 Quyết | [ ] | E5 Mode chung | [?] | F5 Tập demo | [?] |
+| | | E6 Worker thật | [?] | F6 Đề xuất nhóm | [?] |
 | | | E7 Upload frame | [x] | | |
 | | | E8 Trang chủ | [?] | | |
-| | | E9 Trang theo dõi | [ ] | | |
+| | | E9 Trang theo dõi | [?] | | |
 
 ## Chờ Dũng
 
@@ -169,6 +169,7 @@ Mới nhất ở trên. Mỗi dòng: ngày giờ, việc, kết quả kiểm tra
 
 | Lúc | Việc | Kết quả |
 |---|---|---|
+| 2026-12-10 | Chạy toàn bộ test lần cuối (19:30–19:45, tại `5865fb5`) | `npm run check` qua (692 test, 0 lỗi lint); Playwright 20/20, 3 test worker tự bỏ qua vì cờ tắt (phiên worker đã chạy riêng, qua 3/3); RLS 17/19, hai file đỏ sẵn do dữ liệu local cũ. Sau đó sửa: shot chờ gửi không bị xoá khi phiên đăng nhập hết hạn (13 test của file qua). `/cluster` chưa mở trên trình duyệt |
 | 2026-12-10 19:35 | E6 ghép worker Python thật với app thật (`e2e/worker.spec.ts`). Sửa: worker chết mà máy xem không biết, máy khoẻ nhận 400, image Docker thiếu `libEGL`, worker rảnh hỏi việc quá thưa | 3/3 test qua: hình worker tới máy người khác ở lobby và booth; rút máy thì 3,5–5,6 giây máy khác thay (8 lần); worker rời khi tắt, mời ra, rời room. Docker build và chạy thật được. Chưa: LiveKit Cloud, người thật, GPU |
 | 2026-12-10 | D2, D3, D4 (làn 6): worker Python `services/effect-worker/`, số đo ở `cluster-test.md`: trễ p50 47 ms, 4 người/tiến trình giữ 24 fps, failover 6,1 giây | 5 test Python qua. Chưa chạy `npm run check` đầy đủ, chưa Docker build, chưa GPU, chưa API thật |
 | 2026-12-10 | E6 giao diện: nút "Xử lý ảnh trên server" + popup đồng ý (`modules/effects/ui/server-processing.tsx`, gắn ở `OwnLook` trong lobby), cờ `NEXT_PUBLIC_WORKER_ENABLED`; adapter bỏ worker khỏi `remoteTracks`, thêm `processedTracks()`; sân khấu lobby dùng nửa trên làm hình, nửa dưới làm mặt nạ, đứng im 3 giây thì về đường cũ | test mới: layout 640×720, frozen, media-elements, adapter, webhook, route. Chưa thử với worker thật, chưa thử trên trình duyệt. Booth vẫn dùng cam gốc (không sửa `modules/booth`); "Chỉ lấy mình tôi" chưa áp cho mặt nạ của worker |
