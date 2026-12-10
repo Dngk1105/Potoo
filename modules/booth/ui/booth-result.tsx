@@ -83,7 +83,7 @@ export function BoothResult({ doc, stripId, shotUrls, maskUrls, onLeave }: Booth
       />
       <div className="flex flex-wrap items-start justify-center gap-2">
         <SaveButton stripId={stripId} />
-        <AgainControls />
+        <AgainControls onLeave={onLeave} />
         <Button type="button" size="lg" variant="outline" data-slot="booth-leave" onClick={onLeave}>
           Về lobby
         </Button>

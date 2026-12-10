@@ -17,6 +17,7 @@ import {
 } from "@/modules/room";
 import { useTheme } from "@/modules/theme";
 import { BoothIntro } from "./booth-intro";
+import { AgainInviteDialog } from "./again-invite-dialog";
 import { useDraft } from "../state/use-draft";
 import { BoothSetup } from "./booth-setup";
 import { DraftStrip } from "./draft-strip";
@@ -110,6 +111,7 @@ export function LobbyScreen() {
   return (
     <main className="mx-auto flex w-full max-w-6xl flex-1 flex-col gap-4 px-4 py-5 sm:px-6">
       <BoothIntro />
+      <AgainInviteDialog />
       <div className="flex flex-wrap items-center gap-2">
         <h1 className="font-display text-xl font-semibold">{info.name || "Lobby"}</h1>
         <Badge variant="outline">PIN {info.pin}</Badge>

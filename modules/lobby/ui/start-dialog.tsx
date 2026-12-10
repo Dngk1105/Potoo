@@ -11,7 +11,8 @@ import {
   DialogTitle,
   toast,
 } from "@/core/ui";
-import { isReady, roomClient, useParticipantLabel, useRoom, type RoomMember } from "@/modules/room";
+import { roomClient, useParticipantLabel, useRoom, type RoomMember } from "@/modules/room";
+import { lobbyWaitingFor } from "../logic/again-invite";
 import type { Draft } from "../state/use-draft";
 
 function NotReady({ member }: { member: RoomMember }) {
@@ -48,9 +49,7 @@ export function StartDialog({ draft }: { draft: Draft }) {
   const { info, presence, online, connection } = useRoom();
   const [open, setOpen] = React.useState(false);
   const [starting, setStarting] = React.useState(false);
-  const waitingFor = info.members.filter(
-    ({ userId }) => !online.has(userId) || !isReady(presence[userId], info.boothVersion),
-  );
+  const waitingFor = lobbyWaitingFor(info.members, online, presence, info.boothVersion);
   const everyoneReady = waitingFor.length === 0;
 
   async function start() {
