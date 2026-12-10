@@ -220,7 +220,7 @@ export function BoothResult({
             name={`photobooth-${stripId?.slice(0, 8) ?? "strip"}`}
             onSent={() => void save()}
           />
-          <div className="grid grid-cols-2 gap-2 lg:grid-cols-1">
+          <div className="grid grid-cols-2 items-start gap-2 lg:grid-cols-1">
             <Button
               type="button"
               size="lg"
@@ -236,7 +236,7 @@ export function BoothResult({
           <p className="text-center text-sm text-muted-foreground lg:text-left">
             Chưa ưng? Chụp lại ra strip mới, strip này vẫn còn.
           </p>
-          <div className="grid grid-cols-2 gap-2 lg:grid-cols-1">
+          <div className="grid grid-cols-2 items-start gap-2 lg:grid-cols-1">
             <Button type="button" variant="ghost" data-slot="booth-leave" onClick={onLeave}>
               Về lobby
             </Button>
