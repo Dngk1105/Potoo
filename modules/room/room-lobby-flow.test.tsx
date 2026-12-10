@@ -113,21 +113,21 @@ afterEach(async () => {
 });
 
 describe("4-step room flow helpers and state transitions", () => {
-  test("advances and rewinds across 01 lobby -> 02 frame -> 03 capture -> 04 result", () => {
+  test("advances across 01 config -> 02 lobby -> 03 capture -> 04 result", () => {
     expect(ROOM_FLOW_STEPS.map((step) => `${step.number} ${step.label}`)).toEqual([
-      "01 Lobby",
-      "02 Chọn khung ảnh",
+      "01 Cấu hình",
+      "02 Lobby",
       "03 Chụp ảnh",
-      "04 Kết quả phiên",
+      "04 Kết thúc",
     ]);
-    expect(getNextRoomStep("lobby")).toBe("frame");
-    expect(getNextRoomStep("frame")).toBe("capture");
+    expect(getNextRoomStep("config")).toBe("lobby");
+    expect(getNextRoomStep("lobby")).toBe("capture");
     expect(getNextRoomStep("capture")).toBe("result");
     expect(getNextRoomStep("result")).toBe("result");
     expect(getPreviousRoomStep("result")).toBe("capture");
-    expect(getPreviousRoomStep("capture")).toBe("frame");
-    expect(getPreviousRoomStep("frame")).toBe("lobby");
-    expect(getPreviousRoomStep("lobby")).toBe("lobby");
+    expect(getPreviousRoomStep("capture")).toBe("lobby");
+    expect(getPreviousRoomStep("lobby")).toBe("config");
+    expect(getPreviousRoomStep("config")).toBe("config");
 
     expect(canEnterResultStep(3, 4)).toBe(false);
     expect(canEnterResultStep(4, 4)).toBe(true);
@@ -271,7 +271,7 @@ describe("host and member permissions via core/auth can()", () => {
     expect(hostHtml).toContain('data-target-identity="member-linh"');
     expect(hostHtml).toContain('data-slot="booth-countdown-overlay"');
     expect(hostHtml).toContain(">3<");
-    expect(hostHtml).toContain("Đổi Frame");
+    expect(hostHtml).not.toContain('data-slot="booth-change-frame"');
     expect(hostHtml).toContain("Gốc");
     expect(hostHtml).toContain("Trắng đen");
     expect(hostHtml).toContain("Merge (từ 2 người)");
@@ -397,33 +397,45 @@ describe("4-step UI rendering, READY state, and CameraPermissionGuide", () => {
     expect(html).toContain('data-slot="result-save-draft-button"');
     expect(html).toContain("Lưu để chỉnh sau");
     expect(html).toContain('data-slot="result-discard-button"');
-    expect(html).toContain("Xóa luôn");
+    expect(html).toContain("Xóa / Bỏ qua");
     expect(html).toContain('data-slot="result-next-session-button"');
-    expect(html).toContain("Chụp phiên tiếp theo");
+    expect(html).toContain("Chụp phiên tiếp");
     expect(html).toContain('data-slot="result-finish-session-button"');
     expect(html).toContain("Kết thúc");
     expect(html).not.toMatch(/#[0-9a-fA-F]{3,8}/);
   });
 
-  test("renders RoomLobbyFlow across lobby, frame, capture, and result steps for admitted users", () => {
+  test("renders RoomLobbyFlow across config, lobby, capture, and result steps with oneWay sticky StepBar", () => {
+    const hostConfigHtml = renderToStaticMarkup(
+      <ToastProvider>
+        <RoomLobbyFlow roomId="ABCxyz" initialRole="host" initialStep="config" />
+      </ToastProvider>,
+    );
+    expect(hostConfigHtml).toContain('data-slot="step-bar"');
+    expect(hostConfigHtml).toContain('data-one-way="true"');
+    expect(hostConfigHtml).toContain(
+      'data-step-id="config" data-state="active" data-locked="false" aria-current="step"',
+    );
+    expect(hostConfigHtml).toContain('data-slot="room-step-config"');
+    // Config step hides room code sharing until Lobby.
+    expect(hostConfigHtml).not.toContain('data-slot="step-bar-room-code"');
+
     const hostLobbyHtml = renderToStaticMarkup(
       <ToastProvider>
         <RoomLobbyFlow roomId="ABCxyz" initialRole="host" initialStep="lobby" />
       </ToastProvider>,
     );
     expect(hostLobbyHtml).toContain('data-slot="step-bar"');
-    expect(hostLobbyHtml).toContain('data-step-id="lobby" data-state="active" aria-current="step"');
+    expect(hostLobbyHtml).toContain(
+      'data-step-id="config" data-state="completed" data-locked="true"',
+    );
+    expect(hostLobbyHtml).toContain('aria-disabled="true"');
+    expect(hostLobbyHtml).toContain(
+      'data-step-id="lobby" data-state="active" data-locked="false" aria-current="step"',
+    );
     expect(hostLobbyHtml).toContain('data-slot="step-bar-room-code"');
     expect(hostLobbyHtml).toContain("ABCxyz");
-    expect(hostLobbyHtml).toContain("Copy");
-
-    const hostFrameHtml = renderToStaticMarkup(
-      <ToastProvider>
-        <RoomLobbyFlow roomId="ABCxyz" initialRole="host" initialStep="frame" />
-      </ToastProvider>,
-    );
-    expect(hostFrameHtml).toContain('data-step-id="frame" data-state="active" aria-current="step"');
-    expect(hostFrameHtml).toContain('data-slot="room-step-frame"');
+    expect(hostLobbyHtml).toContain('data-slot="lobby-3col-grid"');
 
     const soloCaptureHtml = renderToStaticMarkup(
       <ToastProvider>
@@ -431,8 +443,14 @@ describe("4-step UI rendering, READY state, and CameraPermissionGuide", () => {
       </ToastProvider>,
     );
     expect(soloCaptureHtml).toContain(
-      'data-step-id="capture" data-state="active" aria-current="step"',
+      'data-step-id="capture" data-state="active" data-locked="false" aria-current="step"',
     );
+    expect(soloCaptureHtml).toContain(
+      'data-step-id="lobby" data-state="completed" data-locked="true"',
+    );
+    expect(soloCaptureHtml).toContain('aria-disabled="true"');
+    // Capture step hides top room code block to stay focused 100% on capture.
+    expect(soloCaptureHtml).not.toContain('data-slot="step-bar-room-code"');
     expect(soloCaptureHtml).not.toContain('data-slot="booth-participants-column"');
 
     const groupResultHtml = renderToStaticMarkup(
@@ -446,7 +464,7 @@ describe("4-step UI rendering, READY state, and CameraPermissionGuide", () => {
       </ToastProvider>,
     );
     expect(groupResultHtml).toContain(
-      'data-step-id="result" data-state="active" aria-current="step"',
+      'data-step-id="result" data-state="active" data-locked="false" aria-current="step"',
     );
     expect(groupResultHtml).toContain('data-slot="room-step-result"');
     expect(groupResultHtml).not.toMatch(/#[0-9a-fA-F]{3,8}/);
@@ -460,7 +478,7 @@ describe("4-step UI rendering, READY state, and CameraPermissionGuide", () => {
           currentUserId="user-host"
           initialHostId="user-host"
           initialRole="host"
-          initialStep="frame"
+          initialStep="lobby"
         />
       </ToastProvider>,
     );
@@ -476,7 +494,7 @@ describe("4-step UI rendering, READY state, and CameraPermissionGuide", () => {
           currentUserId="user-member"
           initialHostId="user-host"
           initialRole="member"
-          initialStep="frame"
+          initialStep="lobby"
           initialRoomSettings={{ admittedIdentities: ["user-host", "user-member"] }}
         />
       </ToastProvider>,
@@ -1068,12 +1086,12 @@ describe("Host-only Booth controls (Merge, delete slot, retake confirm, Đổi F
       />,
     );
 
-    // Host sees enabled Merge, Đổi Frame, Undo, and dialog-gated Retake All (never per-slot delete).
+    // Host sees enabled Merge, Undo, and dialog-gated Retake All (one-way flow hides Đổi Frame and per-slot delete).
     const hostMergeBtns = findButtonTags(hostHtml, 'data-effect-id="merge"');
     expect(hostMergeBtns).toHaveLength(1);
     expect(hostMergeBtns[0]).not.toContain('disabled=""');
     expect(hostHtml).not.toContain('data-slot="strip-delete-slot-button"');
-    expect(hostHtml).toContain('data-slot="booth-change-frame"');
+    expect(hostHtml).not.toContain('data-slot="booth-change-frame"');
     const hostUndoBtns = findButtonTags(hostHtml, 'data-slot="booth-undo-last-shot"');
     expect(hostUndoBtns).toHaveLength(1);
     expect(hostUndoBtns[0]).not.toContain('disabled=""');
@@ -1293,10 +1311,14 @@ describe("Host-only Booth controls (Merge, delete slot, retake confirm, Đổi F
       ),
     ).toBe("capture");
 
-    // Peers already on frame or capture stay where they are on retake-all.
+    // Peers already on config or capture stay where they are on retake-all.
     expect(
-      resolveStepAfterRemoteShotSync("frame", { revision: 1, kind: "retake-all", shotCount: 0 }, 4),
-    ).toBe("frame");
+      resolveStepAfterRemoteShotSync(
+        "config",
+        { revision: 1, kind: "retake-all", shotCount: 0 },
+        4,
+      ),
+    ).toBe("config");
     expect(
       resolveStepAfterRemoteShotSync(
         "capture",
@@ -1618,9 +1640,10 @@ describe("Host-only Booth controls (Merge, delete slot, retake confirm, Đổi F
           currentUserId="member-late"
           initialHostId="host-quan"
           initialRole="member"
-          initialStep="frame"
+          initialStep="lobby"
           initialRoomSettings={{
             roomMode: "group",
+            targetParticipantCount: 4,
             admittedIdentities: ["host-quan", "member-late"],
             framePresetId: "slots-4",
           }}
@@ -1686,7 +1709,7 @@ describe("Host-only Booth controls (Merge, delete slot, retake confirm, Đổi F
     );
     expect(hostResultHtml).not.toContain('data-slot="strip-delete-slot-button"');
     expect(hostResultHtml).toContain("Lưu để chỉnh sau");
-    expect(hostResultHtml).toContain("Xóa luôn");
+    expect(hostResultHtml).toContain("Xóa / Bỏ qua");
     expect(hostResultHtml).toContain("Kết thúc");
   });
 

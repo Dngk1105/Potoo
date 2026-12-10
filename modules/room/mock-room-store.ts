@@ -4,6 +4,7 @@ import {
   isRoomMode,
   normalizeFrameLayoutKind,
   normalizeRoomFlowStep,
+  normalizeTargetParticipantCount,
   parseRoomSyncSettings,
   type BoothEffectId,
   type FrameLayoutKind,
@@ -16,6 +17,8 @@ export interface MockRoomMetadata {
   readonly hostIdentity: string | null;
   readonly roomMode: RoomMode | null;
   readonly flowStep: RoomFlowStep | null;
+  readonly targetParticipantCount: number | null;
+  readonly configLocked: boolean;
   readonly admittedIdentities: readonly string[];
   readonly maxSessions: number | null;
   readonly completedSessions: number;
@@ -41,6 +44,8 @@ const EMPTY_STATE: MockRoomMetadata = {
   hostIdentity: null,
   roomMode: null,
   flowStep: null,
+  targetParticipantCount: null,
+  configLocked: false,
   admittedIdentities: [],
   maxSessions: null,
   completedSessions: 0,
@@ -89,9 +94,16 @@ function parseMetadata(raw: unknown): MockRoomMetadata {
   const roomMode = isRoomMode(rawRoomMode) ? rawRoomMode : null;
   const flowStep =
     typeof record.flowStep === "string" &&
-    ["lobby", "frame", "capture", "result", "download"].includes(record.flowStep)
+    ["config", "lobby", "frame", "capture", "result", "download"].includes(record.flowStep)
       ? normalizeRoomFlowStep(record.flowStep)
       : null;
+  const targetParticipantCount =
+    typeof record.targetParticipantCount === "number" &&
+    Number.isFinite(record.targetParticipantCount) &&
+    record.targetParticipantCount >= 1
+      ? normalizeTargetParticipantCount(record.targetParticipantCount)
+      : null;
+  const configLocked = Boolean(record.configLocked);
   const admittedIdentities = Array.isArray(record.admittedIdentities)
     ? Array.from(
         new Set(
@@ -139,6 +151,8 @@ function parseMetadata(raw: unknown): MockRoomMetadata {
     hostIdentity,
     roomMode,
     flowStep,
+    targetParticipantCount,
+    configLocked,
     admittedIdentities,
     maxSessions,
     completedSessions,
@@ -307,6 +321,20 @@ export function setMockRoomFlowStep(roomId: string, flowStep: RoomFlowStep): voi
   updateMockRoomMetadata(roomId, (current) => ({
     ...current,
     flowStep,
+  }));
+}
+
+export function setMockRoomTargetParticipantCount(roomId: string, count: number): void {
+  updateMockRoomMetadata(roomId, (current) => ({
+    ...current,
+    targetParticipantCount: normalizeTargetParticipantCount(count),
+  }));
+}
+
+export function setMockRoomConfigLocked(roomId: string, configLocked: boolean): void {
+  updateMockRoomMetadata(roomId, (current) => ({
+    ...current,
+    configLocked,
   }));
 }
 

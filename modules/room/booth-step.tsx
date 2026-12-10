@@ -8,13 +8,13 @@ import {
   CheckCircle2,
   Circle,
   Crown,
-  Frame,
   Lock,
   Monitor,
   Play,
   RefreshCw,
   RotateCcw,
   Sparkles,
+  SwitchCamera,
   Undo2,
   Unlock,
   UserMinus,
@@ -50,6 +50,7 @@ import {
   isEffectSelectable,
   type ActiveCountdownState,
   type BoothEffectId,
+  type CameraFacingMode,
   type CapturedShot,
   type RoomFramePreset,
   type RoomMode,
@@ -219,6 +220,7 @@ export interface BoothCaptureStepProps {
   cameraActive: boolean;
   cameraLoading: boolean;
   isVirtualCamera?: boolean;
+  cameraFacingMode?: CameraFacingMode;
   cameraErrorReason: CameraPermissionErrorReason | null;
   camEnabledByIdentity?: Readonly<Record<string, boolean>>;
   cameraActiveByIdentity?: Readonly<Record<string, boolean>>;
@@ -226,6 +228,7 @@ export interface BoothCaptureStepProps {
   videoRef: React.RefObject<HTMLVideoElement | null>;
   onRegisterTileVideo?: (identity: string, element: HTMLVideoElement | null) => void;
   onToggleCamera: () => void;
+  onSwitchCamera?: () => void;
   onStartVirtualCamera?: () => void;
   onRetryCamera: () => void;
   onDismissCameraError?: () => void;
@@ -234,7 +237,8 @@ export interface BoothCaptureStepProps {
   onContinueToResult: () => void;
   onRetakeAll: () => void;
   onUndoLastShot?: () => void;
-  onChangeFrame: () => void;
+  /** Legacy optional prop kept for backward compatibility (one-way flow hides frame switch during capture). */
+  onChangeFrame?: () => void;
   pendingParticipants?: readonly RoomParticipant[];
   onAcceptPending?: (identity: string) => void;
   onRejectPending?: (identity: string) => void;
@@ -264,6 +268,7 @@ export function BoothCaptureStep({
   cameraActive,
   cameraLoading,
   isVirtualCamera = false,
+  cameraFacingMode = "user",
   cameraErrorReason,
   camEnabledByIdentity,
   cameraActiveByIdentity,
@@ -271,6 +276,7 @@ export function BoothCaptureStep({
   videoRef,
   onRegisterTileVideo,
   onToggleCamera,
+  onSwitchCamera,
   onStartVirtualCamera,
   onRetryCamera,
   onDismissCameraError,
@@ -279,10 +285,6 @@ export function BoothCaptureStep({
   onContinueToResult,
   onRetakeAll,
   onUndoLastShot,
-  onChangeFrame,
-  pendingParticipants = [],
-  onAcceptPending,
-  onRejectPending,
 }: BoothCaptureStepProps) {
   const [retakeConfirmOpen, setRetakeConfirmOpen] = React.useState(false);
   const providedCamMap = camEnabledByIdentity ?? cameraActiveByIdentity;
@@ -566,6 +568,22 @@ export function BoothCaptureStep({
                     Camera giả lập (Test)
                   </Button>
                 ) : null}
+                {onSwitchCamera ? (
+                  <Button
+                    type="button"
+                    size="sm"
+                    variant="outline"
+                    disabled={cameraLoading}
+                    data-slot="booth-switch-camera"
+                    aria-label={
+                      cameraFacingMode === "user" ? "Đổi sang camera sau" : "Đổi sang camera trước"
+                    }
+                    onClick={onSwitchCamera}
+                  >
+                    <SwitchCamera className="size-4" aria-hidden="true" />
+                    <span>{cameraFacingMode === "user" ? "Cam sau" : "Cam trước"}</span>
+                  </Button>
+                ) : null}
                 <Button
                   type="button"
                   size="sm"
@@ -636,6 +654,7 @@ export function BoothCaptureStep({
                           data-slot="booth-local-video"
                           className={cn(
                             "h-full w-full object-cover transition-all",
+                            cameraFacingMode === "user" && !isVirtualCamera && "-scale-x-100",
                             activeEffectId === "bw" && "grayscale contrast-110",
                             !cameraActive && "hidden",
                           )}
@@ -716,45 +735,6 @@ export function BoothCaptureStep({
                 />
               ) : null}
             </div>
-
-            {permissions.canManageRoom && pendingParticipants.length > 0 ? (
-              <div
-                data-slot="booth-pending-banner"
-                className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-border bg-secondary px-3 py-2 text-xs"
-              >
-                <span className="font-medium text-foreground">
-                  {pendingParticipants.length} người đang ở phòng chờ:{" "}
-                  {pendingParticipants.map((p) => p.identity).join(", ")}
-                </span>
-                <div className="flex flex-wrap items-center gap-1.5">
-                  {pendingParticipants.map((member) => (
-                    <span key={member.identity} className="inline-flex items-center gap-1">
-                      {onAcceptPending ? (
-                        <Button
-                          type="button"
-                          size="sm"
-                          variant="default"
-                          disabled={visibleParticipants.length >= MAX_ROOM_PARTICIPANTS}
-                          onClick={() => onAcceptPending(member.identity)}
-                        >
-                          Accept {member.identity}
-                        </Button>
-                      ) : null}
-                      {onRejectPending ? (
-                        <Button
-                          type="button"
-                          size="sm"
-                          variant="outline"
-                          onClick={() => onRejectPending(member.identity)}
-                        >
-                          Từ chối
-                        </Button>
-                      ) : null}
-                    </span>
-                  ))}
-                </div>
-              </div>
-            ) : null}
 
             <div className="flex flex-col gap-3">
               {allSlotsFilled ? (
@@ -898,19 +878,9 @@ export function BoothCaptureStep({
             <p className="font-display text-sm font-semibold text-foreground">Preview strip</p>
             <p className="text-xs text-muted-foreground">Cập nhật theo từng shot</p>
           </div>
-          {permissions.canSelectFrame ? (
-            <Button
-              type="button"
-              size="sm"
-              variant="outline"
-              disabled={isCountingDown}
-              data-slot="booth-change-frame"
-              onClick={onChangeFrame}
-            >
-              <Frame className="size-3.5" aria-hidden="true" />
-              Đổi Frame
-            </Button>
-          ) : null}
+          <Badge variant="outline">
+            {activeFrame.label} · {totalSlots} round
+          </Badge>
         </div>
 
         <StripPreview

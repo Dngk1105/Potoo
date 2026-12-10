@@ -3,7 +3,9 @@ import type { FrameManifest, ParticipantRole, RoomParticipant } from "@/core/con
 import type { CameraPermissionErrorReason, StepBarItem } from "@/core/ui";
 import { mapMediaErrorToReason } from "@/core/ui";
 
-export type RoomFlowStep = "lobby" | "frame" | "capture" | "result";
+export type RoomFlowStep = "config" | "lobby" | "capture" | "result";
+
+export type CameraFacingMode = "user" | "environment";
 
 export type RoomMode = "solo" | "couple" | "group";
 
@@ -101,6 +103,8 @@ export type RoomShotSyncAction =
 export interface RoomSyncSettings {
   readonly roomMode?: RoomMode;
   readonly flowStep?: RoomFlowStep;
+  readonly targetParticipantCount?: number;
+  readonly configLocked?: boolean;
   readonly admittedIdentities?: readonly string[];
   readonly maxSessions?: number | null;
   readonly completedSessions?: number;
@@ -110,12 +114,28 @@ export interface RoomSyncSettings {
   readonly shotSync?: RoomShotSyncAction;
 }
 
-export const ROOM_FLOW_STEPS: readonly StepBarItem[] = [
-  { id: "lobby", number: "01", label: "Lobby" },
-  { id: "frame", number: "02", label: "Chọn khung ảnh" },
+export const HOST_ROOM_FLOW_STEPS: readonly StepBarItem[] = [
+  { id: "config", number: "01", label: "Cấu hình" },
+  { id: "lobby", number: "02", label: "Lobby" },
   { id: "capture", number: "03", label: "Chụp ảnh" },
-  { id: "result", number: "04", label: "Kết quả phiên" },
+  { id: "result", number: "04", label: "Kết thúc" },
 ];
+
+export const MEMBER_ROOM_FLOW_STEPS: readonly StepBarItem[] = [
+  { id: "waiting", number: "01", label: "Phòng chờ" },
+  { id: "lobby", number: "02", label: "Lobby" },
+  { id: "capture", number: "03", label: "Chụp ảnh" },
+  { id: "result", number: "04", label: "Kết thúc" },
+];
+
+export const ROOM_FLOW_STEPS: readonly StepBarItem[] = HOST_ROOM_FLOW_STEPS;
+
+const ROOM_FLOW_STEP_ORDER: Readonly<Record<RoomFlowStep, number>> = {
+  config: 0,
+  lobby: 1,
+  capture: 2,
+  result: 3,
+};
 
 export const ROOM_FRAME_PRESETS: readonly RoomFramePreset[] = [
   {
@@ -328,14 +348,50 @@ export function normalizeParticipantRole(value: string | null | undefined): Part
   return value === "member" ? "member" : "host";
 }
 
-export function normalizeRoomFlowStep(value: string | null | undefined): RoomFlowStep {
-  if (value === "lobby" || value === "frame" || value === "capture" || value === "result") {
+export function normalizeTargetParticipantCount(value: unknown, fallback = 2): number {
+  if (typeof value === "number" && Number.isFinite(value)) {
+    return Math.max(1, Math.min(MAX_ROOM_PARTICIPANTS, Math.floor(value)));
+  }
+  return Math.max(1, Math.min(MAX_ROOM_PARTICIPANTS, Math.floor(fallback)));
+}
+
+export function normalizeRoomFlowStep(
+  value: string | null | undefined,
+  fallback: RoomFlowStep = "lobby",
+): RoomFlowStep {
+  if (value === "config" || value === "lobby" || value === "capture" || value === "result") {
     return value;
+  }
+  if (value === "frame") {
+    return "config";
   }
   if (value === "download") {
     return "result";
   }
-  return "lobby";
+  return fallback;
+}
+
+/** Return true if moving from `currentStep` to `targetStep` goes backward in the one-way flow. */
+export function isStepBackward(currentStep: RoomFlowStep, targetStep: RoomFlowStep): boolean {
+  return ROOM_FLOW_STEP_ORDER[targetStep] < ROOM_FLOW_STEP_ORDER[currentStep];
+}
+
+/**
+ * Enforce strict one-way step transitions (`config -> lobby -> capture -> result`).
+ * Only allows `result -> capture` when host explicitly starts the next capture session.
+ */
+export function canTransitionOneWayStep(
+  currentStep: RoomFlowStep,
+  targetStep: RoomFlowStep,
+  options?: { isNextSession?: boolean },
+): boolean {
+  if (currentStep === targetStep) {
+    return false;
+  }
+  if (currentStep === "result" && targetStep === "capture") {
+    return Boolean(options?.isNextSession);
+  }
+  return ROOM_FLOW_STEP_ORDER[targetStep] === ROOM_FLOW_STEP_ORDER[currentStep] + 1;
 }
 
 /** Determine whether a participant identity has been admitted by host into the main lobby. */
@@ -356,19 +412,21 @@ export function partitionRoomParticipants(
   participants: readonly RoomParticipant[],
   hostIdentity: string | null,
   admittedIdentities: readonly string[] | undefined,
+  maxAdmitted: number = MAX_ROOM_PARTICIPANTS,
 ): {
   readonly admitted: readonly RoomParticipant[];
   readonly pending: readonly RoomParticipant[];
 } {
   const admitted: RoomParticipant[] = [];
   const pending: RoomParticipant[] = [];
+  const effectiveCap = normalizeTargetParticipantCount(maxAdmitted, MAX_ROOM_PARTICIPANTS);
 
   const isHostParticipant = (participant: RoomParticipant) =>
     hostIdentity !== null
       ? participant.identity === hostIdentity
       : participant.attributes.role === "host";
 
-  // Ensure the authoritative host is always admitted first before applying the 4-person cap.
+  // Ensure the authoritative host is always admitted first before applying the configured x-person cap.
   const ordered = [
     ...participants.filter(isHostParticipant),
     ...participants.filter((participant) => !isHostParticipant(participant)),
@@ -378,7 +436,7 @@ export function partitionRoomParticipants(
     if (
       (isHostParticipant(participant) ||
         isParticipantAdmitted(participant.identity, hostIdentity, admittedIdentities)) &&
-      admitted.length < MAX_ROOM_PARTICIPANTS
+      admitted.length < effectiveCap
     ) {
       admitted.push(participant);
     } else {
@@ -389,9 +447,85 @@ export function partitionRoomParticipants(
   return { admitted, pending };
 }
 
-/** Check whether host can accept another waiting member into the lobby (max 4 participants total). */
-export function canAdmitMoreParticipants(admittedCount: number): boolean {
-  return admittedCount < MAX_ROOM_PARTICIPANTS;
+/** Check whether host can accept another waiting member into the lobby without exceeding `x` target participants. */
+export function canAdmitMoreParticipants(
+  admittedCount: number,
+  targetParticipantCount: number = MAX_ROOM_PARTICIPANTS,
+): boolean {
+  const cap = normalizeTargetParticipantCount(targetParticipantCount, MAX_ROOM_PARTICIPANTS);
+  return admittedCount < cap;
+}
+
+/**
+ * Host can start capturing from Lobby ONLY when exact `x` (`targetParticipantCount`) participants
+ * are admitted in Lobby and EVERY admitted participant has marked themselves as Ready (`Sẵn sàng`).
+ */
+export function canHostStartFromLobby(input: {
+  canManageRoom: boolean;
+  admittedCount: number;
+  targetParticipantCount: number;
+  readyCount: number;
+  allAdmittedReady?: boolean;
+}): boolean {
+  const required = normalizeTargetParticipantCount(input.targetParticipantCount, 1);
+  return (
+    input.canManageRoom &&
+    input.admittedCount === required &&
+    input.readyCount === required &&
+    (input.allAdmittedReady ?? true)
+  );
+}
+
+export function getOppositeCameraFacingMode(facingMode: CameraFacingMode): CameraFacingMode {
+  return facingMode === "user" ? "environment" : "user";
+}
+
+/** Build MediaSource constraints supporting front/rear mobile switching with safe single-camera fallback. */
+export function buildCameraStreamConstraints(
+  facingMode: CameraFacingMode,
+  options?: { exact?: boolean; fallback?: boolean },
+): MediaStreamConstraints {
+  if (options?.fallback) {
+    return {
+      video: { width: { ideal: 640 }, height: { ideal: 360 }, frameRate: { ideal: 24 } },
+      audio: false,
+    };
+  }
+  return {
+    video: {
+      width: { ideal: 640 },
+      height: { ideal: 360 },
+      frameRate: { ideal: 24 },
+      facingMode: options?.exact ? { exact: facingMode } : { ideal: facingMode },
+    },
+    audio: false,
+  };
+}
+
+/** Detect constraint/not-found errors thrown when a single-camera device cannot satisfy a facingMode switch. */
+export function isFacingModeUnsupportedError(error: unknown): boolean {
+  const names = new Set([
+    "OverconstrainedError",
+    "ConstraintNotSatisfiedError",
+    "NotFoundError",
+    "DevicesNotFoundError",
+  ]);
+  const extractName = (candidate: unknown): string | null => {
+    if (!candidate || typeof candidate !== "object") return null;
+    const name = (candidate as { name?: unknown }).name;
+    return typeof name === "string" ? name : null;
+  };
+  const directName = extractName(error);
+  if (directName && names.has(directName)) {
+    return true;
+  }
+  if (error && typeof error === "object" && "cause" in error) {
+    const causeName = extractName((error as { cause?: unknown }).cause);
+    if (causeName && names.has(causeName)) {
+      return true;
+    }
+  }
+  return false;
 }
 
 /**
@@ -758,9 +892,16 @@ export function parseRoomSyncSettings(raw: unknown): RoomSyncSettings {
   const roomMode = isRoomMode(rawRoomMode) ? rawRoomMode : undefined;
   const flowStep =
     typeof record.flowStep === "string" &&
-    ["lobby", "frame", "capture", "result", "download"].includes(record.flowStep)
+    ["config", "lobby", "frame", "capture", "result", "download"].includes(record.flowStep)
       ? normalizeRoomFlowStep(record.flowStep)
       : undefined;
+  const targetParticipantCount =
+    typeof record.targetParticipantCount === "number" &&
+    Number.isFinite(record.targetParticipantCount) &&
+    record.targetParticipantCount >= 1
+      ? normalizeTargetParticipantCount(record.targetParticipantCount)
+      : undefined;
+  const configLocked = typeof record.configLocked === "boolean" ? record.configLocked : undefined;
   const admittedIdentities = Array.isArray(record.admittedIdentities)
     ? Array.from(
         new Set(
@@ -822,6 +963,8 @@ export function parseRoomSyncSettings(raw: unknown): RoomSyncSettings {
   return {
     ...(roomMode ? { roomMode } : {}),
     ...(flowStep ? { flowStep } : {}),
+    ...(targetParticipantCount !== undefined ? { targetParticipantCount } : {}),
+    ...(configLocked !== undefined ? { configLocked } : {}),
     ...(admittedIdentities !== undefined ? { admittedIdentities } : {}),
     ...(hasMaxSessionsKey && maxSessions !== undefined ? { maxSessions } : {}),
     ...(completedSessions !== undefined ? { completedSessions } : {}),
@@ -881,7 +1024,12 @@ export function mergeMonotonicRoomSyncSettings(
   incoming: RoomSyncSettings,
 ): RoomSyncSettings {
   const roomMode = incoming.roomMode ?? current.roomMode;
-  const flowStep = incoming.flowStep ?? current.flowStep;
+  const configLocked = Boolean(current.configLocked || incoming.configLocked);
+  const rawFlowStep = incoming.flowStep ?? current.flowStep;
+  // Once configuration is locked, stale snapshots can never regress flowStep back to "config".
+  const flowStep =
+    configLocked && rawFlowStep === "config" ? (current.flowStep ?? "lobby") : rawFlowStep;
+  const targetParticipantCount = incoming.targetParticipantCount ?? current.targetParticipantCount;
   const admittedIdentities =
     incoming.admittedIdentities !== undefined
       ? incoming.admittedIdentities
@@ -909,6 +1057,10 @@ export function mergeMonotonicRoomSyncSettings(
   return {
     ...(roomMode ? { roomMode } : {}),
     ...(flowStep ? { flowStep } : {}),
+    ...(targetParticipantCount !== undefined ? { targetParticipantCount } : {}),
+    ...(current.configLocked !== undefined || incoming.configLocked !== undefined
+      ? { configLocked }
+      : {}),
     ...(admittedIdentities !== undefined ? { admittedIdentities } : {}),
     ...(maxSessions !== undefined ? { maxSessions } : {}),
     ...(completedSessions !== undefined ? { completedSessions } : {}),
@@ -947,6 +1099,12 @@ export function mergeRoomSettingsForPatch(
   }
   if (syncSettings.flowStep) {
     merged.flowStep = syncSettings.flowStep;
+  }
+  if (syncSettings.targetParticipantCount !== undefined) {
+    merged.targetParticipantCount = syncSettings.targetParticipantCount;
+  }
+  if (syncSettings.configLocked !== undefined) {
+    merged.configLocked = syncSettings.configLocked;
   }
   if (syncSettings.admittedIdentities !== undefined) {
     merged.admittedIdentities = [...syncSettings.admittedIdentities];
@@ -992,17 +1150,17 @@ export function resolveStepAfterRemoteShotSync(
 }
 
 export function getNextRoomStep(step: RoomFlowStep): RoomFlowStep {
-  if (step === "lobby") return "frame";
-  if (step === "frame") return "capture";
+  if (step === "config") return "lobby";
+  if (step === "lobby") return "capture";
   if (step === "capture") return "result";
   return "result";
 }
 
 export function getPreviousRoomStep(step: RoomFlowStep): RoomFlowStep {
   if (step === "result") return "capture";
-  if (step === "capture") return "frame";
-  if (step === "frame") return "lobby";
-  return "lobby";
+  if (step === "capture") return "lobby";
+  if (step === "lobby") return "config";
+  return "config";
 }
 
 export function canEnterResultStep(capturedCount: number, totalSlots: number): boolean {

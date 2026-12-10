@@ -2,6 +2,7 @@
 
 import * as React from "react";
 import {
+  AlertTriangle,
   Camera,
   CheckCircle2,
   Images,
@@ -55,6 +56,7 @@ export interface StripResultStepProps {
   onStartNextSession: () => void;
   onFinishToGallery: () => void;
   onFinishToStudio: () => void;
+  onSaveAndFinish?: (destination: "gallery" | "studio") => void;
 }
 
 /**
@@ -80,17 +82,35 @@ export function StripResultStep({
   onStartNextSession,
   onFinishToGallery,
   onFinishToStudio,
+  onSaveAndFinish,
 }: StripResultStepProps) {
   const [discardConfirmOpen, setDiscardConfirmOpen] = React.useState(false);
+  const [unsavedFinishTarget, setUnsavedFinishTarget] = React.useState<"gallery" | "studio" | null>(
+    null,
+  );
 
   const withinSessionLimit = canStartNextSession(completedSessions, maxSessions);
   const remainingSessions = getRemainingSessions(completedSessions, maxSessions);
   const canHostCaptureNext = canStartAnotherSession && withinSessionLimit;
+  const requiresUnsavedConfirm = stripDecision === "pending";
+
+  const requestFinish = (destination: "gallery" | "studio") => {
+    if (requiresUnsavedConfirm) {
+      setUnsavedFinishTarget(destination);
+      return;
+    }
+    if (destination === "studio") {
+      onFinishToStudio();
+    } else {
+      onFinishToGallery();
+    }
+  };
 
   return (
     <section
       data-slot="room-step-result"
       data-strip-decision={stripDecision}
+      data-unsaved-warning-required={requiresUnsavedConfirm ? "true" : "false"}
       className="grid grid-cols-1 items-start gap-6 lg:grid-cols-12"
     >
       <div
@@ -98,14 +118,9 @@ export function StripResultStep({
         className="flex flex-col items-center gap-3 lg:col-span-6"
       >
         <div className="flex w-full max-w-sm items-center justify-between gap-2">
-          <div>
-            <p className="text-xs font-semibold tracking-wider text-muted-foreground uppercase">
-              Bước 04 · Phiên #{completedSessions}
-            </p>
-            <h1 className="font-display text-2xl font-bold tracking-tight text-foreground">
-              Kết quả phiên chụp
-            </h1>
-          </div>
+          <h1 className="font-display text-2xl font-bold tracking-tight text-foreground">
+            Kết quả phiên chụp
+          </h1>
           <Badge variant="secondary" data-slot="result-session-limit-badge">
             {maxSessions === null
               ? `Phiên #${completedSessions}`
@@ -151,10 +166,10 @@ export function StripResultStep({
                 </Badge>
               ) : stripDecision === "discarded" ? (
                 <Badge variant="outline" data-slot="result-discarded-badge">
-                  Đã xóa luôn
+                  Đã bỏ qua
                 </Badge>
               ) : (
-                <Badge variant="outline">Chưa chọn</Badge>
+                <Badge variant="outline">Chưa lưu</Badge>
               )}
             </div>
             <CardDescription>
@@ -187,7 +202,7 @@ export function StripResultStep({
               className="text-destructive hover:bg-destructive/10 hover:text-destructive"
             >
               <Trash2 className="size-4" aria-hidden="true" />
-              <span>{stripDecision === "discarded" ? "Đã xóa luôn" : "Xóa luôn"}</span>
+              <span>{stripDecision === "discarded" ? "Đã xóa / bỏ qua" : "Xóa / Bỏ qua"}</span>
             </Button>
           </CardContent>
         </Card>
@@ -220,7 +235,7 @@ export function StripResultStep({
                   <Camera className="size-4" aria-hidden="true" />
                   <span>
                     {withinSessionLimit
-                      ? "Chụp phiên tiếp theo"
+                      ? "Chụp phiên tiếp"
                       : `Đã đạt giới hạn ${maxSessions} phiên`}
                   </span>
                 </Button>
@@ -241,13 +256,27 @@ export function StripResultStep({
             )}
 
             <div className="flex flex-col gap-2.5 border-t border-border pt-3">
+              {requiresUnsavedConfirm ? (
+                <p
+                  role="status"
+                  data-slot="result-unsaved-reminder"
+                  className="flex items-start gap-2 rounded-md border border-border bg-secondary px-3 py-2 text-xs text-foreground"
+                >
+                  <AlertTriangle className="mt-0.5 size-3.5 shrink-0" aria-hidden="true" />
+                  <span>
+                    Bạn chưa lưu strip phiên này. Hệ thống sẽ hỏi xác nhận khi bấm Kết thúc.
+                  </span>
+                </p>
+              ) : null}
+
               <Button
                 type="button"
                 variant="default"
                 size="lg"
                 disabled={isFinishing}
+                aria-haspopup={requiresUnsavedConfirm ? "dialog" : undefined}
                 data-slot="result-finish-session-button"
-                onClick={savedDraftId ? onFinishToStudio : onFinishToGallery}
+                onClick={() => requestFinish(savedDraftId ? "studio" : "gallery")}
                 className="w-full"
               >
                 {isFinishing ? (
@@ -272,8 +301,9 @@ export function StripResultStep({
                   variant="secondary"
                   size="sm"
                   disabled={isFinishing}
+                  aria-haspopup={requiresUnsavedConfirm ? "dialog" : undefined}
                   data-slot="result-finish-gallery-button"
-                  onClick={onFinishToGallery}
+                  onClick={() => requestFinish("gallery")}
                 >
                   <Images className="size-4" aria-hidden="true" />
                   <span>Kết thúc → Thư viện ảnh</span>
@@ -283,8 +313,9 @@ export function StripResultStep({
                   variant="secondary"
                   size="sm"
                   disabled={isFinishing}
+                  aria-haspopup={requiresUnsavedConfirm ? "dialog" : undefined}
                   data-slot="result-finish-studio-button"
-                  onClick={onFinishToStudio}
+                  onClick={() => requestFinish("studio")}
                 >
                   <SlidersHorizontal className="size-4" aria-hidden="true" />
                   <span>Kết thúc → Chỉnh ảnh</span>
@@ -298,7 +329,7 @@ export function StripResultStep({
       <Dialog open={discardConfirmOpen} onOpenChange={setDiscardConfirmOpen}>
         <DialogContent data-slot="discard-confirm-dialog">
           <DialogHeader>
-            <DialogTitle>Xóa luôn strip phiên này?</DialogTitle>
+            <DialogTitle>Xóa / Bỏ qua strip phiên này?</DialogTitle>
             <DialogDescription>
               Strip vừa chụp sẽ không được lưu vào Thư viện ảnh. Thao tác này chỉ áp dụng trên máy
               của bạn và không thể hoàn tác.
@@ -322,7 +353,72 @@ export function StripResultStep({
                 onDiscardStrip();
               }}
             >
-              Xác nhận xóa luôn
+              Xác nhận bỏ qua
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      <Dialog
+        open={unsavedFinishTarget !== null}
+        onOpenChange={(open) => {
+          if (!open) setUnsavedFinishTarget(null);
+        }}
+      >
+        <DialogContent data-slot="finish-unsaved-dialog">
+          <DialogHeader>
+            <DialogTitle>Bạn chưa lưu strip phiên này</DialogTitle>
+            <DialogDescription>
+              Nếu kết thúc ngay mà chưa bấm Lưu để chỉnh sau, strip vừa chụp sẽ không có trong Thư
+              viện ảnh của bạn.
+            </DialogDescription>
+          </DialogHeader>
+          <DialogFooter className="flex-col gap-2 sm:flex-row">
+            <Button
+              type="button"
+              variant="outline"
+              data-slot="finish-unsaved-cancel"
+              onClick={() => setUnsavedFinishTarget(null)}
+            >
+              Hủy
+            </Button>
+            <Button
+              type="button"
+              variant="destructive"
+              data-slot="finish-unsaved-confirm"
+              onClick={() => {
+                const target = unsavedFinishTarget ?? "gallery";
+                setUnsavedFinishTarget(null);
+                if (target === "studio") {
+                  onFinishToStudio();
+                } else {
+                  onFinishToGallery();
+                }
+              }}
+            >
+              Kết thúc không lưu
+            </Button>
+            <Button
+              type="button"
+              variant="default"
+              data-slot="finish-unsaved-save-and-finish"
+              onClick={() => {
+                const target = unsavedFinishTarget ?? "gallery";
+                setUnsavedFinishTarget(null);
+                if (onSaveAndFinish) {
+                  onSaveAndFinish(target);
+                  return;
+                }
+                onSaveDraft();
+                if (target === "studio") {
+                  onFinishToStudio();
+                } else {
+                  onFinishToGallery();
+                }
+              }}
+            >
+              <Save className="size-4" aria-hidden="true" />
+              <span>Lưu &amp; Kết thúc</span>
             </Button>
           </DialogFooter>
         </DialogContent>

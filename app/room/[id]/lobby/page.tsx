@@ -29,9 +29,9 @@ import {
 } from "@/modules/room";
 
 export const metadata: Metadata = {
-  title: "Lobby · Phô tô bút",
+  title: "Phòng chụp · Phô tô bút",
   description:
-    "Phòng chờ duyệt và luồng chụp ảnh 4 bước (Lobby, Chọn khung ảnh, Chụp ảnh, Kết quả phiên) kết nối LiveKit và Supabase.",
+    "Luồng chụp ảnh 1 chiều: Cấu hình phòng, Phòng chờ kiểm tra camera, Lobby 3 cột, Chụp ảnh và Kết thúc.",
 };
 
 function readSingleQueryParam(value: string | string[] | undefined): string | undefined {
@@ -240,9 +240,17 @@ async function RoomLobbyContent({
   const syncedSettings = parseRoomSyncSettings(rawRoomSettings);
   const resolvedMode =
     syncedSettings.roomMode ?? (queryModeParam ? normalizeRoomMode(queryModeParam) : "group");
-  const resolvedStep = stepParam
-    ? normalizeRoomFlowStep(stepParam)
-    : (syncedSettings.flowStep ?? "lobby");
+  const defaultStep = serverRole === "host" && !syncedSettings.configLocked ? "config" : "lobby";
+  const candidateStep = stepParam
+    ? normalizeRoomFlowStep(stepParam, defaultStep)
+    : (syncedSettings.flowStep ?? defaultStep);
+  // Enforce one-way flow even on reload: once config is locked, never allow URL ?step=config to go backward.
+  const resolvedStep =
+    syncedSettings.configLocked && candidateStep === "config"
+      ? syncedSettings.flowStep && syncedSettings.flowStep !== "config"
+        ? syncedSettings.flowStep
+        : "lobby"
+      : candidateStep;
   const resolvedFrameId = frameParam
     ? frameId
     : getRoomFramePreset(syncedSettings.framePresetId).id;
