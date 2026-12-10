@@ -55,8 +55,13 @@ describe("livekit token route", () => {
   it("rejects unknown request fields", async () => {
     expect((await POST(request('{"role":"host"}'), context)).status).toBe(400);
   });
+  it("still issues a token to an existing member when the room is locked", async () => {
+    data({ host_id: userId, status: "locked" }, { kicked_at: null });
+    const response = await POST(request(), context);
+    expect(response.status).toBe(200);
+    expect(await response.json()).toMatchObject({ role: "host" });
+  });
   it.each([
-    [{ host_id: userId, status: "locked" }, { kicked_at: null }, 409],
     [{ host_id: null, status: "open" }, { kicked_at: null }, 409],
     [{ host_id: userId, status: "open" }, { kicked_at: "now" }, 403],
     [{ host_id: userId, status: "open" }, null, 403],

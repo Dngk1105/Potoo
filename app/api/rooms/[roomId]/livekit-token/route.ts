@@ -38,7 +38,7 @@ export async function POST(request: NextRequest, context: { params: Promise<{ ro
       if (membership.error) return error(503, "SERVICE_UNAVAILABLE", "Service unavailable");
       if (!membership.data || membership.data.kicked_at !== null)
         return error(403, "FORBIDDEN", "Forbidden");
-      if (room.data.status !== "open" || !room.data.host_id)
+      if ((room.data.status !== "open" && room.data.status !== "locked") || !room.data.host_id)
         return error(409, "CONFLICT", "Room unavailable");
       const role = room.data.host_id === user.id ? "host" : "member";
       const config = liveKitConfig();
