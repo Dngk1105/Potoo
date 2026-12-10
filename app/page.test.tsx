@@ -4,7 +4,7 @@ import { describe, expect, test } from "vitest";
 import HomePage from "./page";
 
 describe("app/page.tsx (Minimal Monochrome HomePage)", () => {
-  test("renders intro copy, 3-step summary, and exactly one CTA link to /room without ArchiveLobbyHub", () => {
+  test("renders intro copy, 3-step summary, and exactly one CTA link to /room/new without ArchiveLobbyHub", () => {
     const html = renderToStaticMarkup(<HomePage />);
 
     expect(html).toContain('data-slot="home-page"');
@@ -15,7 +15,7 @@ describe("app/page.tsx (Minimal Monochrome HomePage)", () => {
     expect(html).toContain("Chọn khung");
     expect(html).toContain("Chỉnh ảnh riêng");
     expect(html).toContain('data-slot="home-enter-room-cta"');
-    expect(html).toContain('href="/room"');
+    expect(html).toContain('href="/room/new"');
 
     // Enforce exactly one anchor / CTA link on the intro homepage.
     const anchorMatches = html.match(/<a\b/g) ?? [];

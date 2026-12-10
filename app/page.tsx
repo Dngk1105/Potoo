@@ -10,6 +10,7 @@ import {
   CardHeader,
   CardTitle,
 } from "@/core/ui";
+import { RecentStrips } from "@/modules/gallery";
 
 export const metadata: Metadata = {
   title: "Phô tô bút · Photobooth online cho nhóm bạn",
@@ -64,8 +65,8 @@ export default function HomePage() {
 
         <div className="pt-2">
           <Button asChild size="lg" variant="default" data-slot="home-enter-room-cta">
-            <Link href="/room">
-              <span>Vào phòng chụp</span>
+            <Link href="/room/new">
+              <span>Vào chụp</span>
               <ArrowRight className="size-4" aria-hidden="true" />
             </Link>
           </Button>
@@ -97,6 +98,8 @@ export default function HomePage() {
           );
         })}
       </section>
+
+      <RecentStrips />
     </main>
   );
 }

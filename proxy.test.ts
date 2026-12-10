@@ -112,6 +112,31 @@ describe("auth route guard", () => {
     expect(response.headers.get("location")).toBeNull();
   });
 
+  test("sends signed-out visitors from Zalo to the open-in-browser page, others to login", async () => {
+    stubSupabaseEnv();
+    create.mockReturnValue({
+      auth: { getClaims: vi.fn(async () => ({ data: null, error: null })) },
+    });
+
+    const zalo = await proxy(
+      new NextRequest("https://app.example/room/abc-123?pin=1", {
+        headers: { "user-agent": "Mozilla/5.0 (Linux; Android 13) Chrome/120 Mobile Zalo/22.11" },
+      }),
+    );
+    const location = new URL(zalo.headers.get("location") ?? "");
+    expect(location.pathname).toBe("/open-in-browser");
+    expect(location.searchParams.get("next")).toBe("/room/abc-123?pin=1");
+
+    const chrome = await proxy(
+      new NextRequest("https://app.example/room/abc-123", {
+        headers: {
+          "user-agent": "Mozilla/5.0 (Linux; Android 13) Chrome/120 Mobile Safari/537.36",
+        },
+      }),
+    );
+    expect(new URL(chrome.headers.get("location") ?? "").pathname).toBe("/login");
+  });
+
   test("redirects authenticated users away from /login and /register to next or /", async () => {
     stubSupabaseEnv();
     const getClaims = vi.fn(async () => ({

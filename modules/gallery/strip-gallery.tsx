@@ -4,35 +4,9 @@ import * as React from "react";
 import Link from "next/link";
 import { Camera, Download, Images, Lock, Save } from "lucide-react";
 import { Badge, Button, Card, CardContent, CardFooter, EmptyState, useToast } from "@/core/ui";
-import { canvasToPng, downloadBlob, drawStrip, type StripImageSource } from "@/modules/strip";
+import { canvasToPng, downloadBlob, drawStrip } from "@/modules/strip";
 import { fetchStrips, saveStrip, timeLeft, type GalleryStrip } from "./strip-api";
-
-function sourceOf(strip: GalleryStrip): StripImageSource {
-  return {
-    shot: (ref) => (ref.shotId ? (strip.shotUrls?.[ref.shotId] ?? null) : null),
-    asset: (path) => strip.assetUrls?.[path] ?? null,
-  };
-}
-
-function Thumbnail({ strip }: { strip: GalleryStrip }) {
-  const [src, setSrc] = React.useState<string | null>(null);
-  React.useEffect(() => {
-    if (!strip.doc) return;
-    let alive = true;
-    drawStrip(strip.doc, sourceOf(strip), { width: 360, background: "#ffffff" })
-      .then((canvas) => alive && setSrc(canvas.toDataURL("image/jpeg", 0.85)))
-      .catch(() => alive && setSrc(null));
-    return () => {
-      alive = false;
-    };
-  }, [strip]);
-  if (!src)
-    return (
-      <div className="aspect-3/5 w-full animate-pulse rounded-md bg-muted" aria-hidden="true" />
-    );
-  // eslint-disable-next-line @next/next/no-img-element
-  return <img src={src} alt="Strip" className="mx-auto max-h-96 w-auto rounded-md border" />;
-}
+import { sourceOf, StripThumbnail } from "./strip-thumbnail";
 
 function StripCard({ strip, onSaved }: { strip: GalleryStrip; onSaved: (id: string) => void }) {
   const { toast } = useToast();
@@ -72,7 +46,7 @@ function StripCard({ strip, onSaved }: { strip: GalleryStrip; onSaved: (id: stri
     <Card data-slot="gallery-strip-card" data-strip-id={strip.id} className="flex flex-col">
       <CardContent className="flex flex-1 flex-col items-center justify-center gap-3 pt-4">
         {strip.mine ? (
-          <Thumbnail strip={strip} />
+          <StripThumbnail strip={strip} />
         ) : (
           <div className="flex aspect-3/5 w-full flex-col items-center justify-center gap-2 rounded-md border border-dashed text-sm text-muted-foreground">
             <Lock className="size-5" aria-hidden="true" />
