@@ -53,3 +53,11 @@ next-env.d.ts
 # playwright
 /test-results/
 /playwright-report/
+
+# effect worker (python)
+/services/effect-worker/.venv*/
+/services/effect-worker/models/
+/services/effect-worker/out/
+/services/effect-worker/tools/probe-log.json
+__pycache__/
+.pytest_cache/

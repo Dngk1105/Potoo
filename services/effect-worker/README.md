@@ -1,0 +1,32 @@
+# Worker xử lý hình (Python)
+
+Máy làm việc của cụm: nhận việc từ server, vào room LiveKit, tách nền video của một người, phát lại track
+`processed:{userId}` (640×720: nửa trên hình, nửa dưới mặt nạ). Giao thức: `proposals/worker-protocol.md`.
+
+## Chạy bằng Docker (một lệnh)
+
+```powershell
+docker build -t potoo-worker services/effect-worker; docker run --rm -e POTOO_URL=https://... -e WORKER_KEY=... potoo-worker
+```
+
+Biến môi trường: `POTOO_URL`, `WORKER_KEY` (bắt buộc), `WORKER_CAPACITY` (bỏ trống thì tự đo), `WORKER_FPS` (mặc định 15).
+Không giữ khoá LiveKit, không mở cổng, không lưu gì trên máy.
+
+## Chạy không Docker (dev)
+
+```powershell
+cd services/effect-worker
+python -m venv .venv; .venv\Scripts\pip install -r requirements-dev.txt
+# model (không commit): tải từ Google MediaPipe vào models/selfie_segmenter.tflite
+.venv\Scripts\python -m potoo_worker.main
+.venv\Scripts\python -m pytest tests
+```
+
+## Công cụ đo (`tools/`)
+
+Chỉ để đo trên LiveKit local, dùng khoá `devkey` của LiveKit local. Kết quả ở `proposals/cluster-test.md`.
+
+- `fake_server.py ROOM USERS [port]`: server giả đúng giao thức (dùng khi API thật chưa có).
+- `sender.py ROOM USER [fps] [giây]`: người gửi giả, mỗi khung có mã thời gian.
+- `probe.py ROOM USERS GIÂY [--raw] [--save f.png]`: đo độ trễ, fps, khoảng đứt.
+- `cpu.py MARKER GIÂY`: CPU và GPU.
