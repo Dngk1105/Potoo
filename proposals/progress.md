@@ -148,6 +148,7 @@ Mới nhất ở trên. Mỗi dòng: ngày giờ, việc, kết quả kiểm tra
 
 | Lúc | Việc | Kết quả |
 |---|---|---|
+| 2026-12-10 09:25 | Phiên điều phối kiểm sau E1, E2, E3, E7, F1 | `npm run check` 596 test qua, 3 bỏ qua. RLS 13/15 file qua; `four-users.sql` và `k406-k407-lifecycle.sql` báo sai vì đếm cả dữ liệu e2e để lại trong database local, không phải lỗi code. Cần chạy lại trên database sạch để chắc |
 | 2026-12-10 09:20 | F1: `ROOM_CAPACITY`, bảng `room_queue`, migration `20261210150000_f1_room_queue.sql`; trang tạo room hiện "Bạn đứng thứ N", có chỗ thì vào | Test RLS `f1-room-queue.sql` qua; `e2e/room-queue.spec.ts` qua với câu trả lời giả của server; `npm run check` 596 test qua. Chưa thử đầy thật trên trình duyệt, chưa thử nhiều người cùng giành chỗ |
 | 2026-12-10 09:15 | E7: host tải PNG lên làm frame, tự nhận ra slot; migration `20261210140000_e7_frames.sql` | `e2e/frame-upload.spec.ts` qua: tải lên, chụp ra strip có frame đó, người khác không chọn được; test RLS `e7-frames.sql` qua. Chạy hết test RLS: `four-users.sql` và `k406-k407-lifecycle.sql` báo sai. `four-users` đã biết, do database local có dữ liệu; `k406-k407-lifecycle` (dọn mất event mới) chưa tìm nguyên nhân |
 | 2026-12-10 | E3 phần máy: chọn filter, accessory trong lobby, cả nhóm thấy ngay, dò mặt, ảnh cắt theo mặt, lưu kèm shot, vẽ vào strip và PNG. Migration `20261210130500_e3_look.sql` | 13/14 test e2e qua (thêm `look.spec.ts`); test hỏng là `call.spec.ts:71`, trang studio mới có hai link "Về lobby" (Làn 3). `tests/rls/e3-look.sql` qua. Chưa thử với mặt người thật |
