@@ -1,4 +1,5 @@
 import "server-only";
+import type { SupabaseClient } from "@supabase/supabase-js";
 import { NextRequest, NextResponse } from "next/server";
 import { withRouteAuth } from "./route-auth";
 import { error, uuid } from "./rooms/shared";
@@ -84,6 +85,29 @@ function rpcError(code: unknown): Response {
   }
 }
 
+/** The database decides; `body` and `signed` were checked by the caller. */
+function callDatabase(
+  kind: Kind,
+  admin: SupabaseClient,
+  who: { p_actor: string; p_room: string },
+  body: Record<string, unknown>,
+  signed: SignedStartShot | null,
+) {
+  if (kind === "select")
+    return admin.rpc("k407_select_shot_session", { ...who, p_session: body.sessionId });
+  if (kind === "issue")
+    return admin.rpc(body.retry ? "k407_retry_start_shot" : "k407_issue_start_shot", {
+      ...who,
+      p_session: body.sessionId,
+      p_request: body.requestId,
+      p_round: body.round,
+      p_delay_ms: body.delayMs,
+    });
+  const event = { ...who, p_event: signed!.eventId };
+  if (!body.claimRequestId) return admin.rpc("k407_claim_start_shot", event);
+  return admin.rpc("k407_claim_start_shot_v2", { ...event, p_claim_request: body.claimRequestId });
+}
+
 export async function startShotRoute(kind: Kind, request: NextRequest, context: RouteContext) {
   return withRouteAuth(request, async ({ user, createAdminClient }) => {
     const { roomId } = await context.params;
@@ -132,35 +156,13 @@ export async function startShotRoute(kind: Kind, request: NextRequest, context: 
     }
     try {
       const admin = createAdminClient();
-      const issueFunction = body.retry ? "k407_retry_start_shot" : "k407_issue_start_shot";
-      const result =
-        kind === "select"
-          ? await admin.rpc("k407_select_shot_session", {
-              p_actor: user.id,
-              p_room: roomId,
-              p_session: body.sessionId,
-            })
-          : kind === "issue"
-            ? await admin.rpc(issueFunction, {
-                p_actor: user.id,
-                p_room: roomId,
-                p_session: body.sessionId,
-                p_request: body.requestId,
-                p_round: body.round,
-                p_delay_ms: body.delayMs,
-              })
-            : body.claimRequestId
-              ? await admin.rpc("k407_claim_start_shot_v2", {
-                  p_actor: user.id,
-                  p_room: roomId,
-                  p_event: signed!.eventId,
-                  p_claim_request: body.claimRequestId,
-                })
-              : await admin.rpc("k407_claim_start_shot", {
-                  p_actor: user.id,
-                  p_room: roomId,
-                  p_event: signed!.eventId,
-                });
+      const result = await callDatabase(
+        kind,
+        admin,
+        { p_actor: user.id, p_room: roomId },
+        body,
+        signed,
+      );
       const data = result.data;
       if (result.error || !data || typeof data !== "object" || Array.isArray(data))
         return unavailable();

@@ -120,9 +120,6 @@
   "app/api/start-shot-routes.ts": {
     "sonarjs/cognitive-complexity": {
       "count": 1
-    },
-    "sonarjs/no-nested-conditional": {
-      "count": 2
     }
   },
   "app/api/strips/[stripId]/route.ts": {
