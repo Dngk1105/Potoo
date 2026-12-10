@@ -94,11 +94,6 @@
       "count": 6
     }
   },
-  "app/api/livekit/webhook/route.ts": {
-    "sonarjs/no-nested-conditional": {
-      "count": 1
-    }
-  },
   "app/api/rooms/host-command.ts": {
     "sonarjs/cognitive-complexity": {
       "count": 1
@@ -137,11 +132,6 @@
   },
   "app/dev/_components/canvas-sandbox.tsx": {
     "sonarjs/no-nested-conditional": {
-      "count": 1
-    }
-  },
-  "app/room/[id]/lobby/page.tsx": {
-    "sonarjs/no-nested-template-literals": {
       "count": 1
     }
   },

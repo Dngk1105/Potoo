@@ -14,8 +14,11 @@ import { moveTo, UNKNOWN_PRESENCE, withReady } from "../logic/presence";
 import { createDevices, DEVICES_OFF, type Device, type DeviceStatus } from "./devices";
 import type { MediaElements } from "./media-elements";
 
-/** `lost`: LiveKit gave up, or another device took over. `gone`: no longer a member of the room. */
-export type CallStatus = "connecting" | "connected" | "lost" | "gone";
+/**
+ * `lost`: LiveKit gave up; tried again every few seconds. `replaced`: the same person joined from
+ * another device. `gone`: no longer a member of the room.
+ */
+export type CallStatus = "connecting" | "connected" | "lost" | "replaced" | "gone";
 
 export type RoomSnapshot = {
   status: CallStatus;
@@ -29,8 +32,8 @@ export type RoomSnapshot = {
   deviceError: CameraPermissionErrorReason | null;
 };
 
-/** How often a host who lets people in by hand looks for new requests. */
-const REQUESTS_POLL_MS = 4000;
+/** How often to look for what nobody announces: see `poll`. */
+const POLL_MS = 4000;
 
 export type RoomConnectionOptions = {
   userId: string;
@@ -140,8 +143,10 @@ export function createRoomConnection({
     if (!isConnected()) return;
     const online = new Set(room.participants().map((p: RoomParticipant) => p.identity));
     if (online.size === 0) {
-      // Our own devices stay on: the person may press "rejoin".
-      set({ status: "lost", online, presence: onlyOnline(snapshot.presence, online) });
+      const status = room.wasReplaced() ? "replaced" : "lost";
+      // The other device needs the camera. Merely lost, our devices stay on: we will be back.
+      if (status === "replaced") devices.stopAll();
+      set({ status, online, presence: onlyOnline(snapshot.presence, online) });
       // Kicked, or the room was closed? Only the database knows.
       void reload();
       return;
@@ -211,6 +216,16 @@ export function createRoomConnection({
     }
   }
 
+  function poll() {
+    const { info, status, online } = snapshot;
+    if (status === "lost" && info.status !== "ended") void connect();
+    if (status !== "connected") return;
+    const letsPeopleIn = info.hostId === userId && info.settings.approveJoins;
+    // The server takes people out who stay away too long.
+    const someoneAway = info.members.some((member) => !online.has(member.userId));
+    if (letsPeopleIn || someoneAway) void reload();
+  }
+
   return {
     getSnapshot: () => snapshot,
     subscribe(listener: () => void): Unsubscribe {
@@ -229,14 +244,11 @@ export function createRoomConnection({
           if (ask) sendPresence();
         }),
       ];
-      const poll = setInterval(() => {
-        const { info } = snapshot;
-        if (isConnected() && info.hostId === userId && info.settings.approveJoins) void reload();
-      }, REQUESTS_POLL_MS);
+      const pollTimer = setInterval(poll, POLL_MS);
       void connect();
       return () => {
         run++;
-        clearInterval(poll);
+        clearInterval(pollTimer);
         for (const unsubscribe of unsubscribers) unsubscribe();
         devices.stopAll();
         elements.clear();
@@ -254,7 +266,7 @@ export function createRoomConnection({
       arrivalListeners.add(listener);
       return () => arrivalListeners.delete(listener);
     },
-    /** After `lost`. */
+    /** After `lost`, without waiting for the next try. */
     rejoin: () => void connect(),
     goTo: (place: RoomPlace) => setOwnPresence(moveTo(own(), place)),
     setReady: (ready: boolean) =>

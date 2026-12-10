@@ -1,18 +1,22 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-const { verify, joined, left, finished, service } = vi.hoisted(() => ({
+const { verify, joined, absent, drop, finished, service, after } = vi.hoisted(() => ({
   verify: vi.fn(),
   finished: vi.fn(),
   joined: vi.fn(),
-  left: vi.fn(),
+  absent: vi.fn(),
+  drop: vi.fn(),
+  after: vi.fn(),
   service: vi.fn(),
 }));
 vi.mock("server-only", () => ({}));
+vi.mock("next/server", () => ({ after }));
 vi.mock("../../livekit-webhook", () => ({ verifyLiveKitWebhook: verify }));
 vi.mock("../../livekit-server", () => ({ liveKitRoomService: service }));
 vi.mock("../../livekit-reconcile", () => ({
   reconcileJoined: joined,
-  reconcileLeft: left,
+  absentMembers: absent,
+  dropAbsent: drop,
   reconcileFinished: finished,
 }));
 import { POST } from "./route";
@@ -32,6 +36,7 @@ describe("LiveKit webhook route", () => {
     vi.stubEnv("NEXT_PUBLIC_SUPABASE_URL", "http://127.0.0.1:54321");
     vi.stubEnv("SUPABASE_SECRET_KEY", "sb_secret_test");
     service.mockReturnValue({});
+    absent.mockResolvedValue([]);
   });
   afterEach(() => {
     vi.unstubAllEnvs();
@@ -63,15 +68,24 @@ describe("LiveKit webhook route", () => {
     verify.mockResolvedValue({ event: "participant_left", room: { name: id }, participant: {} });
     expect((await POST(request())).status).toBe(400);
   });
-  it("hands participant_left to the host reconciler", async () => {
+  it("drops people who stay away for 20 seconds after someone leaves", async () => {
     verify.mockResolvedValue({
       event: "participant_left",
       room: { name: id },
       participant: { identity: id.toUpperCase() },
     });
-    left.mockResolvedValue({ action: "host_transferred", hostId: id });
+    absent.mockResolvedValue([id]);
     expect((await POST(request())).status).toBe(200);
-    expect(left).toHaveBeenCalledWith(expect.anything(), {}, { roomId: id, userId: id });
+    expect(drop).not.toHaveBeenCalled();
+
+    vi.useFakeTimers();
+    const later = after.mock.calls[0]![0]();
+    await vi.advanceTimersByTimeAsync(19_000);
+    expect(drop).not.toHaveBeenCalled();
+    await vi.advanceTimersByTimeAsync(1000);
+    await later;
+    vi.useRealTimers();
+    expect(drop).toHaveBeenCalledWith(expect.anything(), {}, { roomId: id, absentBefore: [id] });
   });
   it("passes the current role attribute to the join reconciler", async () => {
     verify.mockResolvedValue({

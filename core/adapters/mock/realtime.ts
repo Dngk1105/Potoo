@@ -177,6 +177,7 @@ export function createMockRealtime({
   }
 
   const room: RoomPort = {
+    wasReplaced: () => false,
     async join({ roomId }) {
       if (!roomId || !identity) throw new Error("Mock realtime requires a room and an identity.");
       if (connection?.roomId === roomId) return;

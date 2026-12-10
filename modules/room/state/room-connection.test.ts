@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, test, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import type { RoomBus, RoomEvent, RoomPort } from "@/core/contracts";
 import type { RoomInfo } from "../data/room-info";
 import { isReady } from "../logic/presence";
@@ -41,6 +41,7 @@ function setup() {
     leave: vi.fn(async () => {
       online = [];
     }),
+    wasReplaced: vi.fn(() => false),
     participants: () => online.map((identity) => ({ identity, attributes: { role: "member" } })),
     onParticipantsChanged: (listener: () => void) => {
       onChange.add(listener);
@@ -152,6 +153,53 @@ describe("joining", () => {
     await settle();
     expect(fresh.get().status).toBe("connecting");
     expect(fresh.sent).toEqual([]);
+  });
+});
+
+describe("losing the call", () => {
+  beforeEach(async () => {
+    stop();
+    vi.useFakeTimers();
+    stop = t.connection.start();
+    await vi.advanceTimersByTimeAsync(0);
+  });
+  afterEach(() => {
+    stop();
+    vi.useRealTimers();
+  });
+
+  test("tries again by itself", async () => {
+    t.people();
+    expect(t.get().status).toBe("lost");
+    await vi.advanceTimersByTimeAsync(5000);
+    expect(t.get().status).toBe("connected");
+  });
+
+  test("but not when another device took over", async () => {
+    await t.connection.startDevice("camera");
+    t.room.wasReplaced.mockReturnValue(true);
+    t.people();
+    await vi.advanceTimersByTimeAsync(20_000);
+    expect(t.get()).toMatchObject({ status: "replaced", devices: { camera: "off" } });
+  });
+
+  test("nor when taken out of the room", async () => {
+    t.server(null);
+    t.people();
+    await vi.advanceTimersByTimeAsync(20_000);
+    expect(t.get().status).toBe("gone");
+  });
+
+  test("keeps reading the room while somebody is away, until the server takes them out", async () => {
+    t.server(info({ members: [...info().members, { userId: "bo", name: "Bo" }] }));
+    t.receive("ROOM_CHANGED");
+    await vi.advanceTimersByTimeAsync(0);
+    t.server(info());
+    await vi.advanceTimersByTimeAsync(5000);
+    expect(t.get().info.members).toHaveLength(1);
+    t.fetchInfo.mockClear();
+    await vi.advanceTimersByTimeAsync(20_000);
+    expect(t.fetchInfo).not.toHaveBeenCalled();
   });
 });
 

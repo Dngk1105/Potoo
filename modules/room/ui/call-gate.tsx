@@ -2,13 +2,32 @@
 
 import * as React from "react";
 import Link from "next/link";
-import { ShieldAlert } from "lucide-react";
+import { MonitorSmartphone, ShieldAlert } from "lucide-react";
 import { Button, EmptyState } from "@/core/ui";
 import { useRoom } from "../state/room-provider";
+
+function Replaced() {
+  return (
+    <main className="mx-auto flex w-full max-w-2xl flex-1 items-center justify-center px-4 py-12">
+      <EmptyState
+        headingAs="h1"
+        icon={<MonitorSmartphone className="size-6" aria-hidden="true" />}
+        title="Bạn đang mở room này ở máy khác"
+        description="Mỗi tài khoản chỉ vào room bằng một máy."
+        action={
+          <Button type="button" onClick={() => window.location.reload()}>
+            Dùng máy này
+          </Button>
+        }
+      />
+    </main>
+  );
+}
 
 /** Shows the room's pages only to people still in it. */
 export function CallGate({ children }: { children: React.ReactNode }) {
   const { status, info } = useRoom();
+  if (status === "replaced") return <Replaced />;
   if (status !== "gone" && info.status !== "ended") return children;
   const ended = info.status === "ended";
   return (

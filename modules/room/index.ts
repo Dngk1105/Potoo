@@ -7,6 +7,7 @@ export { RoomProvider, useRoom, type RoomProviderProps } from "./state/room-prov
 export { CallDock } from "./ui/call-dock";
 export { DeviceButtons } from "./ui/device-buttons";
 export { InviteDialog } from "./ui/invite-dialog";
+export { LeaveRoomButton } from "./ui/leave-room";
 export { JoinRequests } from "./ui/join-requests";
 export { NewRoomScreen } from "./ui/new-room-screen";
 export { PrejoinScreen } from "./ui/prejoin-screen";

@@ -10,6 +10,7 @@ import {
   DeviceButtons,
   InviteDialog,
   isReady,
+  LeaveRoomButton,
   ParticipantTile,
   useRoom,
 } from "@/modules/room";
@@ -24,6 +25,7 @@ const STATUS_LABELS = {
   connecting: "Đang kết nối",
   connected: "Đã kết nối",
   lost: "Mất kết nối",
+  replaced: "Đang mở ở máy khác",
   gone: "Bạn không còn trong room",
 } as const;
 
@@ -61,6 +63,7 @@ export function LobbyScreen() {
         ) : null}
         <InviteDialog />
         <PeopleDialog />
+        <LeaveRoomButton />
         {isHost ? (
           <Button type="button" size="sm" variant="outline" onClick={() => setChoosing(true)}>
             <LayoutGrid aria-hidden="true" />

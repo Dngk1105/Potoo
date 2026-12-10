@@ -4,7 +4,7 @@ Cập nhật sau mỗi việc. Session mới đọc file này để biết làm 
 
 **Commit:** được commit trên `feat/photobooth-core` (Dũng cho phép 2026-12-10). Không push. Không ghi Co-Authored-By.
 
-**Đang ở:** xong chặng A, B. C1–C8 xong. Việc tiếp theo: C8.
+**Đang ở:** xong chặng A, B. C1–C8, C10 xong. Việc tiếp theo: C8.
 
 `[ ]` chưa, `[~]` đang làm, `[x]` xong và đã kiểm, `[!]` kẹt, `[?]` xong phần máy, chờ Dũng thử.
 
@@ -15,7 +15,7 @@ Mỗi lúc tối đa 2 làn. Mỗi việc xong là một commit đã qua `npm ru
 
 | Làn | Model | Việc, theo thứ tự | Đang ở |
 |---|---|---|---|
-| 1. Luồng chính | Opus 5.5 medium | C7, C8, C10, C11, C12 (phần máy) | C10 |
+| 1. Luồng chính | Opus 5.5 medium | C7, C8, C10, C11, C12 (phần máy) | C11 |
 | 2. Phụ | Sonnet 5.5 medium | C9, E8, D1 (phần máy) | Xong cả ba, chờ Dũng thử máy thật |
 | Sau khi C xong | Chưa mở | E1, E2, E3, E4, E5, E7; D2–D4; E6 | |
 
@@ -35,7 +35,7 @@ Hạn mức tuần tới 90% thì cả hai làn dừng.
 | | | B7 Sổ lệch docs | [x] | C7 Lobby | [x] |
 | | | | | C8 Booth | [x] |
 | | | | | C9 Gallery | [?] |
-| | | | | C10 Rời, rớt mạng | [ ] |
+| | | | | C10 Rời, rớt mạng | [x] |
 | | | | | C11 Bỏ màn cũ | [ ] |
 | | | | | C12 Nghiệm thu | [ ] |
 
@@ -69,6 +69,9 @@ Chi tiết chưa chốt mà AI tự chọn. Dũng thấy sai thì sửa.
 
 | Ngày | Việc | Chọn gì, vì sao |
 |---|---|---|
+| 2026-12-10 | C10 | Cả room cùng mất mạng thì không ai bị loại sau 20 giây; room giữ 5 phút rồi mới kết thúc. Mặc định của LiveKit là 20 giây chứ không phải 5 phút như tài liệu ghi, nên phải đặt số 5 phút vào token |
+| 2026-12-10 | C10 | Rớt mạng thì máy tự vào lại mỗi 4 giây. Bị máy khác cùng tài khoản thay thì không tự vào, hiện nút "Dùng máy này" |
+| 2026-12-10 | C10 | Host chỉ giao quyền được cho người đang kết nối; không có ai thì chỉ còn nút Đóng room |
 | 2026-12-10 | C8 | Dáng gợi ý 3 giây, đếm ngược theo settings, chờ ảnh tối đa 15 giây rồi mới báo thiếu, nghỉ 1,5 giây giữa hai round |
 | 2026-12-10 | C8 | Nút chụp lại bị khoá khi người thiếu ảnh đang mất kết nối, để không phí lượt; chờ người đó về hoặc hết 20 giây |
 | 2026-12-10 | C8 | Mode mỗi người một slot: ảnh trong strip không soi gương. Dáng gợi ý là 8 câu viết sẵn, chờ theme ở E4 |
@@ -123,6 +126,7 @@ Mới nhất ở trên. Mỗi dòng: ngày giờ, việc, kết quả kiểm tra
 
 | Lúc | Việc | Kết quả |
 |---|---|---|
+| 2026-12-10 | C10: popup Rời room, chờ 20 giây, máy mới thay máy cũ, room trống 5 phút | `e2e/leave.spec.ts` qua: host F5 vẫn là host; host đóng tab thì người kế thành host sau 20 giây; giao host rồi rời, đóng room; hai máy cùng tài khoản. `npm run check` qua. Chưa chờ thử đủ 5 phút, chỉ xem số 300 giây trên LiveKit local |
 | 2026-12-10 | C8: booth chạy từng round, chụp cam gốc 1280×720, chờ đủ ảnh, chụp lại round, xem strip và lưu riêng | `e2e/booth.spec.ts` qua: 4 trình duyệt, frame 8 slot, 2 session, cả bốn thấy cùng một strip đủ 8 ảnh 1280 điểm, cả bốn lưu được; tắt cam rồi chụp lại; có người rời thì huỷ. Cả 8 test e2e qua. Chưa thử điện thoại thật |
 | 2026-12-10 | C7: strip xem trước có tên và round, host đổi chỗ slot, popup bắt đầu kèm nút nhắc, danh sách người (mời ra, chặn, giao host), API bắt đầu session | `e2e/lobby.spec.ts` qua với 4 trình duyệt; `npm run check`: 600 test qua, 3 bỏ qua. Chưa thử điện thoại thật |
 | 2026-12-10 | D1: `/dev/vision` chạy MediaPipe tách nền, dò mặt, đo thời gian, vẽ cắt nền trên ô caro, sao chép kết quả | eslint `--max-warnings=0` sạch, 13 test qua; mở trên trình duyệt trong app (Windows) với ảnh vẽ bằng canvas: GPU tải 3688 ms, tách 3024 ms; CPU tải 279 ms, tách 60 ms, dò mặt 23 ms (ảnh hoạt hình nên không thấy mặt, chỉ để kiểm đường ống). Chưa thử iPhone, Android, ảnh người thật |

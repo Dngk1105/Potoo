@@ -8,7 +8,7 @@ export type ReconcileResult =
   | { action: "removed" }
   | { action: "role"; role: LiveKitRole }
   | { action: "none" }
-  | { action: "host_transferred"; hostId: string }
+  | { action: "dropped"; userIds: string[] }
   | { action: "room_ended" };
 
 export async function reconcileJoined(
@@ -42,41 +42,50 @@ export async function reconcileJoined(
   return { action: "role", role };
 }
 
-export async function reconcileLeft(
+/** People who are in the room according to the DB but not connected to LiveKit. */
+export async function absentMembers(
   db: SupabaseClient,
   liveKit: LiveKitRoomService,
-  input: { roomId: string; userId: string },
-): Promise<ReconcileResult> {
-  const room = await db.from("rooms").select("host_id,status").eq("id", input.roomId).maybeSingle();
-  if (room.error) throw room.error;
-  if (!room.data || room.data.status === "ended" || room.data.host_id !== input.userId)
-    return { action: "none" };
-
-  // Hand the room to the earliest member who is still connected (docs/design/realtime.md, section 3).
-  const present = new Set(await liveKit.identities(input.roomId));
-  present.delete(input.userId);
-  if (present.size === 0) return { action: "none" };
+  roomId: string,
+): Promise<string[]> {
   const members = await db
     .from("room_members")
     .select("user_id")
-    .eq("room_id", input.roomId)
+    .eq("room_id", roomId)
     .is("kicked_at", null)
-    .neq("user_id", input.userId)
     .order("created_at", { ascending: true });
   if (members.error) throw members.error;
-  const next = (members.data ?? []).find((m) => present.has(m.user_id))?.user_id;
-  if (!next) return { action: "none" };
+  const present = new Set(await liveKit.identities(roomId));
+  return (members.data ?? []).map(({ user_id }) => user_id).filter((id) => !present.has(id));
+}
 
-  const { data, error } = await db.rpc("k405_transfer_host", {
-    p_actor: input.userId,
-    p_room_id: input.roomId,
-    p_target: next,
-  });
-  if (error) throw error;
-  // CONFLICT or FORBIDDEN means another request already changed the host; nothing to do.
-  if (!data || data.hostId !== next) return { action: "none" };
-  await liveKit.setRole(input.roomId, next, "host");
-  return { action: "host_transferred", hostId: next };
+/**
+ * Takes out of the room everyone in `absentBefore` who is still not connected; call it after the
+ * grace period. Their session is cancelled and, if the host is among them, the room gets a new one.
+ * Nobody connected at all is left to reconcileFinished: the room stays open for 5 minutes.
+ */
+export async function dropAbsent(
+  db: SupabaseClient,
+  liveKit: LiveKitRoomService,
+  input: { roomId: string; absentBefore: readonly string[] },
+): Promise<ReconcileResult> {
+  const { roomId } = input;
+  const room = await db.from("rooms").select("host_id,status").eq("id", roomId).maybeSingle();
+  if (room.error) throw room.error;
+  if (!room.data || room.data.status === "ended") return { action: "none" };
+  if ((await liveKit.identities(roomId)).length === 0) return { action: "none" };
+  const stillAbsent = await absentMembers(db, liveKit, roomId);
+  const dropped = stillAbsent.filter((id) => input.absentBefore.includes(id));
+
+  let hostId: string | null = room.data.host_id;
+  for (const userId of dropped) {
+    const { data, error } = await db.rpc("k405_drop_member", { p_room_id: roomId, p_user: userId });
+    if (error) throw error;
+    if (data?.code === "OK") hostId = data.hostId;
+  }
+  // Tells the clients too: they read the room again when a role changes.
+  if (hostId && hostId !== room.data.host_id) await liveKit.setRole(roomId, hostId, "host");
+  return dropped.length > 0 ? { action: "dropped", userIds: dropped } : { action: "none" };
 }
 
 // LiveKit sends room_finished after the room has been empty for its empty timeout.

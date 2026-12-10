@@ -1,6 +1,6 @@
 import "server-only";
 
-import { AccessToken, RoomServiceClient, TrackSource } from "livekit-server-sdk";
+import { AccessToken, RoomConfiguration, RoomServiceClient, TrackSource } from "livekit-server-sdk";
 
 export type LiveKitRole = "host" | "member";
 
@@ -8,6 +8,9 @@ export type LiveKitRole = "host" | "member";
 
 // Short TTL limits how long a leaked or stale token can be used to join; it is only checked on connect.
 export const LIVEKIT_TOKEN_TTL_SECONDS = 5 * 60;
+
+/** How long a room nobody is connected to stays open. */
+const EMPTY_ROOM_SECONDS = 5 * 60;
 
 export type RealtimeMode = "real" | "mock" | null;
 
@@ -54,6 +57,11 @@ export async function issueLiveKitToken(
     canPublishSources: [TrackSource.CAMERA, TrackSource.MICROPHONE],
     // Members must not be able to rewrite their own `role` attribute.
     canUpdateOwnMetadata: false,
+  });
+  // The server default closes a room 20 seconds after the last person leaves.
+  token.roomConfig = new RoomConfiguration({
+    emptyTimeout: EMPTY_ROOM_SECONDS,
+    departureTimeout: EMPTY_ROOM_SECONDS,
   });
   return token.toJwt();
 }

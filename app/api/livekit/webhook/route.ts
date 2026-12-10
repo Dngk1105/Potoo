@@ -1,11 +1,22 @@
+import { after } from "next/server";
 import { createClient } from "@supabase/supabase-js";
 import { verifyLiveKitWebhook } from "../../livekit-webhook";
 import { liveKitRoomService } from "../../livekit-server";
-import { reconcileFinished, reconcileJoined, reconcileLeft } from "../../livekit-reconcile";
+import {
+  absentMembers,
+  dropAbsent,
+  reconcileFinished,
+  reconcileJoined,
+} from "../../livekit-reconcile";
 
 const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const error = (status: number, code: string, message: string) =>
   Response.json({ error: { code, message } }, { status });
+
+/** How long someone may be gone (F5, bad network) before they count as having left. */
+const GRACE_MS = 20_000;
+/** Room for the grace period, which runs after the response. */
+export const maxDuration = 60;
 
 export async function POST(request: Request) {
   const authorization = request.headers.get("authorization");
@@ -38,16 +49,24 @@ export async function POST(request: Request) {
     auth: { autoRefreshToken: false, persistSession: false, detectSessionInUrl: false },
   });
   try {
-    const result =
-      event.event === "room_finished"
-        ? await reconcileFinished(db, { roomId: roomId.toLowerCase() })
-        : event.event === "participant_joined"
-          ? await reconcileJoined(db, liveKit, {
-              roomId,
-              userId,
-              attributeRole: event.participant?.attributes?.role,
-            })
-          : await reconcileLeft(db, liveKit, { roomId, userId });
+    if (event.event === "room_finished")
+      return Response.json({
+        ok: true,
+        ...(await reconcileFinished(db, { roomId: roomId.toLowerCase() })),
+      });
+    // On joining too: that finds people whose leaving went unseen while the room was empty.
+    const absentBefore = await absentMembers(db, liveKit, roomId);
+    if (absentBefore.length > 0)
+      after(async () => {
+        await new Promise((resolve) => setTimeout(resolve, GRACE_MS));
+        await dropAbsent(db, liveKit, { roomId, absentBefore });
+      });
+    if (event.event === "participant_left") return Response.json({ ok: true });
+    const result = await reconcileJoined(db, liveKit, {
+      roomId,
+      userId,
+      attributeRole: event.participant?.attributes?.role,
+    });
     return Response.json({ ok: true, ...result });
   } catch {
     // Non-2xx makes LiveKit retry the webhook; every step above is idempotent.

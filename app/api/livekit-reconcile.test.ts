@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { SupabaseClient } from "@supabase/supabase-js";
-import { reconcileFinished, reconcileJoined, reconcileLeft } from "./livekit-reconcile";
+import { dropAbsent, reconcileFinished, reconcileJoined } from "./livekit-reconcile";
 
 const roomId = "00000000-0000-4000-8000-000000000001";
 const host = "00000000-0000-4000-8000-0000000000a1";
@@ -73,49 +73,43 @@ describe("reconcileJoined", () => {
   });
 });
 
-describe("reconcileLeft", () => {
-  const input = { roomId, userId: host };
+describe("dropAbsent", () => {
+  const room = { host_id: host, status: "open" };
+  const members = [{ user_id: host }, { user_id: early }, { user_id: late }];
+  const run = (db: SupabaseClient, absentBefore: string[]) =>
+    dropAbsent(db, liveKit, { roomId, absentBefore });
 
-  it("hands the room to the earliest member still connected", async () => {
-    liveKit.identities.mockResolvedValue([late, host]);
-    const { db, rpc } = fakeDb(
-      { room: { host_id: host, status: "open" }, members: [{ user_id: early }, { user_id: late }] },
-      { hostId: late },
-    );
-    expect(await reconcileLeft(db, liveKit, input)).toEqual({
-      action: "host_transferred",
-      hostId: late,
-    });
-    expect(rpc).toHaveBeenCalledWith("k405_transfer_host", {
-      p_actor: host,
-      p_room_id: roomId,
-      p_target: late,
-    });
-    expect(liveKit.setRole).toHaveBeenCalledWith(roomId, late, "host");
+  it("takes out the host who did not come back and gives the next one the role", async () => {
+    liveKit.identities.mockResolvedValue([early, late]);
+    const { db, rpc } = fakeDb({ room, members }, { code: "OK", hostId: early });
+    expect(await run(db, [host])).toEqual({ action: "dropped", userIds: [host] });
+    expect(rpc.mock.calls).toEqual([["k405_drop_member", { p_room_id: roomId, p_user: host }]]);
+    expect(liveKit.setRole).toHaveBeenCalledWith(roomId, early, "host");
   });
 
-  it("ignores a member who is not the host", async () => {
-    const { db, rpc } = fakeDb({ room: { host_id: early, status: "open" } });
-    expect(await reconcileLeft(db, liveKit, input)).toEqual({ action: "none" });
-    expect(liveKit.identities).not.toHaveBeenCalled();
+  it("leaves alone whoever came back in time", async () => {
+    liveKit.identities.mockResolvedValue([host, early, late]);
+    const { db, rpc } = fakeDb({ room, members });
+    expect(await run(db, [host])).toEqual({ action: "none" });
     expect(rpc).not.toHaveBeenCalled();
   });
 
-  it("keeps the host when nobody else is connected", async () => {
-    liveKit.identities.mockResolvedValue([]);
-    const { db, rpc } = fakeDb({ room: { host_id: host, status: "open" }, members: [] });
-    expect(await reconcileLeft(db, liveKit, input)).toEqual({ action: "none" });
-    expect(rpc).not.toHaveBeenCalled();
-  });
-
-  it("does not touch LiveKit when another request already moved the host", async () => {
+  it("leaves alone whoever was still there 20 seconds ago", async () => {
     liveKit.identities.mockResolvedValue([early]);
-    const { db } = fakeDb(
-      { room: { host_id: host, status: "open" }, members: [{ user_id: early }] },
-      { code: "FORBIDDEN" },
-    );
-    expect(await reconcileLeft(db, liveKit, input)).toEqual({ action: "none" });
+    const { db, rpc } = fakeDb({ room, members }, { code: "OK", hostId: host });
+    expect(await run(db, [late])).toEqual({ action: "dropped", userIds: [late] });
+    expect(rpc).toHaveBeenCalledTimes(1);
     expect(liveKit.setRole).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    ["an empty room", room, []],
+    ["an ended room", { ...room, status: "ended" }, [early]],
+  ])("does nothing in %s", async (_label, theRoom, identities) => {
+    liveKit.identities.mockResolvedValue(identities);
+    const { db, rpc } = fakeDb({ room: theRoom, members });
+    expect(await run(db, [host, late])).toEqual({ action: "none" });
+    expect(rpc).not.toHaveBeenCalled();
   });
 });
 

@@ -37,6 +37,7 @@ class MockRoom extends EventEmitter {
   }
 }
 vi.doMock("livekit-client", () => ({
+  DisconnectReason: { DUPLICATE_IDENTITY: 2 },
   Room: MockRoom,
   Track: {
     Kind: {

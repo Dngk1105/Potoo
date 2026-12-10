@@ -1,4 +1,5 @@
 import {
+  DisconnectReason,
   Room,
   RoomEvent as LiveKitEvent,
   Track,
@@ -163,6 +164,7 @@ export function createRealRealtime({
 } {
   let active: Room | undefined;
   let activeRoomId: string | undefined;
+  let replaced = false;
   let generation = 0;
   let pendingTransitions = 0;
   let pendingVerifications = 0;
@@ -500,9 +502,10 @@ export function createRealRealtime({
     if (LiveKitEvent.LocalTrackUnpublished) {
       connection.on(LiveKitEvent.LocalTrackUnpublished, onTracksChanged);
     }
-    connection.on(LiveKitEvent.Disconnected, () => {
+    connection.on(LiveKitEvent.Disconnected, (reason) => {
       releaseLocalTrackWatchers(connection);
       if (active !== connection) return;
+      replaced = reason === DisconnectReason.DUPLICATE_IDENTITY;
       active = undefined;
       activeRoomId = undefined;
       generation++;
@@ -595,6 +598,7 @@ export function createRealRealtime({
           dynacast: true,
           stopLocalTrackOnUnpublish: false,
         });
+        replaced = false;
         bind(connection);
         try {
           await connection.connect(url, token);
@@ -639,6 +643,7 @@ export function createRealRealtime({
         pendingTransitions--;
       });
     },
+    wasReplaced: () => replaced,
     participants() {
       if (!active) return [];
       return [active.localParticipant, ...active.remoteParticipants.values()]

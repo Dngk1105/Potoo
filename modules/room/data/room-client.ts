@@ -62,6 +62,9 @@ export const roomClient = {
     displayName: string,
   ): Promise<RoomResult<{ roomId: string; pending?: boolean }>> =>
     send("POST", "/api/rooms/join", { roomId, displayName }),
+  /** For members; a host hands the room over first. */
+  leave: (roomId: string): Promise<RoomResult<unknown>> =>
+    send("POST", `/api/rooms/${roomId}/leave`, {}),
   answerRequest: (roomId: string, userId: string, admit: boolean): Promise<RoomResult<unknown>> =>
     send("POST", `/api/rooms/${roomId}/requests`, { userId, admit }),
   patch: (
@@ -79,6 +82,9 @@ export const roomClient = {
     command: "kick" | "block" | "host",
     userId: string,
   ): Promise<RoomResult<unknown>> => send("POST", `/api/rooms/${roomId}/${command}`, { userId }),
+  /** Closes the room for everyone. */
+  end: (roomId: string): Promise<RoomResult<unknown>> =>
+    send("POST", `/api/rooms/${roomId}/end`, {}),
   startSession: (
     roomId: string,
     seen: { boothVersion: number; memberIds: string[] },

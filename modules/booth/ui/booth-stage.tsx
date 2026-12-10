@@ -2,7 +2,13 @@
 
 import * as React from "react";
 import { Badge } from "@/core/ui";
-import { CameraPermissionDialog, DeviceButtons, ParticipantTile, useRoom } from "@/modules/room";
+import {
+  CameraPermissionDialog,
+  DeviceButtons,
+  LeaveRoomButton,
+  ParticipantTile,
+  useRoom,
+} from "@/modules/room";
 import { StripView, type StripSlot } from "@/modules/strip";
 import { poseOf } from "../logic/poses";
 import type { Stage } from "../logic/stage";
@@ -117,6 +123,7 @@ export function BoothStage({ snapshot, onRetry, onCancel }: BoothStageProps) {
 
       <div className="flex flex-wrap gap-2">
         <DeviceButtons status={devices} onToggle={toggleDevice} />
+        <LeaveRoomButton />
       </div>
       <CameraPermissionDialog
         errorReason={deviceError}

@@ -74,6 +74,8 @@ export interface RoomPort {
   /** The real adapter obtains connection credentials for this room from the server. */
   join(input: RoomJoinInput): Promise<void>;
   leave(): Promise<void>;
+  /** The connection ended because the same user joined from another device. */
+  wasReplaced(): boolean;
   /** A snapshot of the participants currently in the room, including the local participant. */
   participants(): readonly RoomParticipant[];
   /** Subscribe to membership or attribute changes. Read the new snapshot with participants(). */

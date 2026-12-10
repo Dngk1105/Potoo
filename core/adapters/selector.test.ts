@@ -15,6 +15,7 @@ function realFactories() {
     room: {
       join: vi.fn(),
       leave: vi.fn(),
+      wasReplaced: () => false,
       participants: vi.fn(() => []),
       onParticipantsChanged: vi.fn(() => () => {}),
       remoteTracks: vi.fn(() => []),
