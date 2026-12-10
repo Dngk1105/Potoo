@@ -61,6 +61,51 @@ function FormError({ children }: { children: string | null }) {
   );
 }
 
+const ASK_AGAIN_MS = 5_000;
+
+/** In line for a room. Keeps asking until there is a place. */
+function RoomQueue({
+  position,
+  ask,
+  onCancel,
+}: {
+  position: number;
+  ask: () => Promise<void>;
+  onCancel: () => void;
+}) {
+  const askAgain = React.useEffectEvent(ask);
+  React.useEffect(() => {
+    let timer: ReturnType<typeof setTimeout>;
+    let left = false;
+    const next = () => {
+      if (!left) timer = setTimeout(() => void askAgain().then(next), ASK_AGAIN_MS);
+    };
+    next();
+    return () => {
+      left = true;
+      clearTimeout(timer);
+    };
+  }, []);
+  return (
+    <Card data-slot="room-queue">
+      <CardHeader>
+        <CardTitle className="text-xl">Đang xếp hàng</CardTitle>
+        <CardDescription>
+          Các room đang kín chỗ. Giữ trang này mở, có chỗ là bạn vào ngay.
+        </CardDescription>
+      </CardHeader>
+      <CardContent className="flex flex-col gap-4">
+        <p role="status" className="font-display text-3xl font-bold">
+          Bạn đứng thứ {position}
+        </p>
+        <Button type="button" variant="outline" onClick={onCancel}>
+          Thôi xếp hàng
+        </Button>
+      </CardContent>
+    </Card>
+  );
+}
+
 function CreateRoom({ onOpen }: { onOpen: (roomId: string) => void }) {
   const [name, setName] = React.useState("");
   const [settings, setSettings] = React.useState<RoomSettings>(DEFAULT_SETTINGS);
@@ -68,14 +113,44 @@ function CreateRoom({ onOpen }: { onOpen: (roomId: string) => void }) {
   const [error, setError] = React.useState<string | null>(null);
   const change = (part: Partial<RoomSettings>) => setSettings((all) => ({ ...all, ...part }));
 
+  const [position, setPosition] = React.useState<number | null>(null);
+  // An answer that arrives after giving up the place must not open a room.
+  const waiting = React.useRef(false);
+
+  async function ask() {
+    const result = await roomClient.create({ name: name.trim(), settings });
+    if (!waiting.current) return;
+    if (!result.ok) {
+      setError(result.message);
+      // While in line, a failed try is not the end: the next one comes soon.
+      return;
+    }
+    setError(null);
+    if ("roomId" in result.data) {
+      waiting.current = false;
+      onOpen(result.data.roomId);
+    } else setPosition(result.data.position);
+  }
+
   async function submit(event: React.FormEvent) {
     event.preventDefault();
+    waiting.current = true;
     setBusy(true);
-    const result = await roomClient.create({ name: name.trim(), settings });
+    await ask();
     setBusy(false);
-    if (result.ok) onOpen(result.data.roomId);
-    else setError(result.message);
   }
+
+  if (position !== null)
+    return (
+      <RoomQueue
+        position={position}
+        ask={ask}
+        onCancel={() => {
+          waiting.current = false;
+          setPosition(null);
+        }}
+      />
+    );
 
   return (
     <Card>

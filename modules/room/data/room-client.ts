@@ -50,10 +50,12 @@ async function send<T>(method: "POST" | "PATCH", url: string, body: unknown) {
 type Target = { roomId: string } | { pin: string };
 
 export const roomClient = {
+  /** `position`: all places are taken. Asking again within a minute keeps the place in line. */
   create: (input: {
     name: string;
     settings: RoomSettings;
-  }): Promise<RoomResult<{ roomId: string }>> => send("POST", "/api/rooms", input),
+  }): Promise<RoomResult<{ roomId: string } | { position: number }>> =>
+    send("POST", "/api/rooms", input),
   peek: (target: Target): Promise<RoomResult<RoomPreview>> =>
     send("POST", "/api/rooms/peek", target),
   /** `pending`: the host has to let you in first. */

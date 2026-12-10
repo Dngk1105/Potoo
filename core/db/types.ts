@@ -375,6 +375,33 @@ export type Database = {
           },
         ];
       };
+      room_queue: {
+        Row: {
+          joined_at: string;
+          seen_at: string;
+          user_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          joined_at?: string;
+          seen_at?: string;
+          user_id: string;
+        };
+        Update: {
+          joined_at?: string;
+          seen_at?: string;
+          user_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "room_queue_user_id_fkey";
+            columns: ["user_id"];
+            isOneToOne: true;
+            referencedRelation: "profiles";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
       room_requests: {
         Row: {
           created_at: string;
@@ -792,6 +819,17 @@ export type Database = {
       };
       k405_peek_room: {
         Args: { p_actor: string; p_pin: string; p_room_id: string };
+        Returns: Json;
+      };
+      k405_queue_room: {
+        Args: {
+          p_actor: string;
+          p_capacity: number;
+          p_live: string[];
+          p_name?: string;
+          p_pin: string;
+          p_settings?: Json;
+        };
         Returns: Json;
       };
       k405_set_slots: {

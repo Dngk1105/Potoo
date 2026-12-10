@@ -110,3 +110,16 @@ export function liveKitRoomService(): LiveKitRoomService | null {
   const config = liveKitConfig();
   return config ? createLiveKitRoomService(config) : null;
 }
+
+/** Ids of the rooms somebody is or just was connected to. Null when LiveKit does not say. */
+export async function liveRoomIds(): Promise<string[] | null> {
+  const config = liveKitConfig();
+  if (!config) return null;
+  try {
+    const client = new RoomServiceClient(config.httpUrl, config.apiKey, config.apiSecret);
+    const uuid = /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/;
+    return (await client.listRooms()).map(({ name }) => name).filter((name) => uuid.test(name));
+  } catch {
+    return null;
+  }
+}

@@ -18,3 +18,11 @@ export function readAdapterConfig(): AdapterConfig {
     media: readMode("MEDIA_ADAPTER", process.env.MEDIA_ADAPTER),
   };
 }
+
+/** How many rooms may be open at once; more people wait in line. Null: no limit. */
+export function readRoomCapacity(): number | null {
+  const value = process.env.ROOM_CAPACITY;
+  if (!value) return null;
+  if (!/^\d{1,4}$/.test(value)) throw new Error("Invalid ROOM_CAPACITY. Expected a whole number.");
+  return Number(value);
+}

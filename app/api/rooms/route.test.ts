@@ -6,6 +6,9 @@ vi.mock("../route-auth", () => ({
   withRouteAuth: (_request: NextRequest, handler: (context: unknown) => Promise<Response>) =>
     handler({ user: { id: "actor" }, createAdminClient: () => ({ rpc }) }),
 }));
+const liveRoomIds = vi.fn();
+vi.mock("server-only", () => ({}));
+vi.mock("../livekit-server", () => ({ liveRoomIds: () => liveRoomIds() }));
 import { POST } from "./route";
 
 function request(body: string, contentType = "application/json") {
@@ -67,6 +70,25 @@ describe("create room", () => {
     expect(await response.json()).toEqual({
       error: { code: "SERVICE_UNAVAILABLE", message: "Service unavailable" },
     });
+  });
+
+  it("says the place in line when the system is full", async () => {
+    vi.stubEnv("ROOM_CAPACITY", "15");
+    liveRoomIds.mockResolvedValue(["live"]);
+    rpc.mockResolvedValueOnce({ data: { code: "QUEUED", position: 3 }, error: null });
+    const queued = await POST(request("{}"));
+    expect(queued.status).toBe(202);
+    expect(await queued.json()).toEqual({ position: 3 });
+    expect(rpc.mock.calls[0]).toEqual([
+      "k405_queue_room",
+      expect.objectContaining({ p_actor: "actor", p_capacity: 15, p_live: ["live"] }),
+    ]);
+
+    rpc.mockResolvedValueOnce({ data: { code: "OK", roomId: "room-id" }, error: null });
+    const created = await POST(request("{}"));
+    expect(created.status).toBe(201);
+    expect(await created.json()).toMatchObject({ roomId: "room-id" });
+    vi.unstubAllEnvs();
   });
 
   it("limits collision retries", async () => {

@@ -17,7 +17,7 @@ Mỗi lúc tối đa 2 làn. Mỗi việc xong là một commit đã qua `npm ru
 |---|---|---|---|
 | 1. Luồng chính | Opus 5.5 medium | C7, C8, C10, C11, C12 (phần máy) | Xong |
 | 2. Phụ | Sonnet 5.5 medium | C9, E8, D1 (phần máy) | Xong cả ba, chờ Dũng thử máy thật |
-| 3. Studio | Opus 5.5 low | E1, E2, E7, F1 | Xong E1, E2. Dừng vì hạn mức 5 giờ (75%), làm tiếp từ E7 |
+| 3. Studio | Opus 5.5 low | E1, E2, E7, F1 | Xong cả bốn (phần máy) |
 | 4. Hiệu ứng, theme | Opus 5.5 medium | E3, E4, E5 | E3 xong phần máy, dừng vì hạn mức. Tiếp: E4, E5 |
 | Chưa mở | | D2–D4 rồi E6 (chờ D5) | |
 
@@ -43,13 +43,13 @@ Hạn mức tuần tới 90% thì cả hai làn dừng.
 
 | Chặng D | | Chặng E | | Chặng F | |
 |---|---|---|---|---|---|
-| D1 Trang thử ảnh | [?] | E1 Studio | [x] | F1 Hàng đợi | [ ] |
+| D1 Trang thử ảnh | [?] | E1 Studio | [x] | F1 Hàng đợi | [x] |
 | D2 Một worker | [ ] | E2 Strip nháp | [x] | F2 Đo thật | [ ] |
 | D3 Tách nền trên worker | [ ] | E3 Hiệu ứng | [?] | F3 Chuẩn bị main | [ ] |
 | D4 Hai worker | [ ] | E4 Theme | [ ] | F4 Theme đẹp | [ ] |
 | D5 Quyết | [ ] | E5 Mode chung | [ ] | F5 Tập demo | [ ] |
 | | | E6 Worker thật | [ ] | F6 Đề xuất nhóm | [ ] |
-| | | E7 Upload frame | [ ] | | |
+| | | E7 Upload frame | [x] | | |
 | | | E8 Trang chủ | [?] | | |
 | | | E9 Trang theo dõi | [ ] | | |
 
@@ -59,6 +59,7 @@ Việc máy đã xong, cần Dũng thử hoặc quyết.
 
 | Ngày | Việc | Cần gì |
 |---|---|---|
+| 2026-12-10 | F1: đặt sức chứa | Đặt biến `ROOM_CAPACITY` (số room mở cùng lúc) trên Vercel. Để trống là không giới hạn. Ước tính ban đầu 15 room, tức 60 người; chốt sau khi đo ở F2 |
 | 2026-12-10 | E3: xem accessory và ảnh cắt theo mặt bằng người thật | Vào lobby, bấm Tai mèo, Kính tròn, nghiêng đầu: kính phải đúng mắt và nghiêng theo. Chụp một session ngồi lệch một bên: mặt vẫn nằm giữa slot. Xem cả trên iPhone, và tải PNG có filter trên iPhone (Safari dùng cách vẽ khác). Chưa thử với mặt thật nào: cam giả của test không có mặt |
 | 2026-12-10 | C12: chụp thử bằng 2 điện thoại và 1 laptop thật | Xem: giao diện không vỡ, ảnh đủ nét, iPhone chụp được, tiếng nghe được, mỗi round chờ bao lâu |
 | 2026-12-10 | C2–C4: ba migration mới chỉ mới chạy trên máy local | Trước khi lên cloud: job dọn C4 sẽ xoá thật strip chưa lưu và shot thừa của room kết thúc quá 24 giờ (room kết thúc trước đó được tính lại từ lúc chạy migration) |
@@ -73,6 +74,9 @@ Chi tiết chưa chốt mà AI tự chọn. Dũng thấy sai thì sửa.
 
 | Ngày | Việc | Chọn gì, vì sao |
 |---|---|---|
+| 2026-12-10 | F1 | Sức chứa tính theo room, mỗi room 4 chỗ. Người đợi phải giữ trang mở: im 1 phút là mất chỗ. Khi đầy, room không có trên LiveKit và tạo quá 5 phút thì coi là bỏ hoang, không tính chỗ |
+| 2026-12-10 | E7 | Server chặn: frame upload luôn ở chế độ riêng tư, chỉ host là chủ frame mới chọn được. Trước đó, ai cũng tự đăng được frame công khai cho mọi người. Giao host xong thì room vẫn giữ frame đó tới khi host mới đổi |
+| 2026-12-10 | E7 | Lỗ trong suốt chạm mép ảnh là phần ngoài khung, không tính slot; lỗ nhỏ hơn 1% ảnh cũng bỏ qua. Slot xếp từ trên xuống, trái sang phải. Chưa có nút xoá frame đã tải lên |
 | 2026-12-10 | E3 | **Cách gắn accessory vào studio:** `import { FILTERS, ACCESSORIES, filterOf, wearing } from "@/modules/effects"` và `withLook` từ `@/modules/strip`. Đổi một lớp: `withLook(doc, layer.id, { accessories: wearing(["glasses"]), filter: filterOf("bw") })`; hàm trả về doc mới, `StripView` và PNG tự vẽ. Layer có `face: null` (không thấy mặt lúc chụp) thì accessory không hiện: studio nên khoá nút và nói rõ |
 | 2026-12-10 | E3 | Có sẵn `LookPicker` (props `look`, `onChange`), studio dùng lại được: `look={{ filter: layer.filter?.name ?? null, accessories: layer.accessories.map((a) => a.id) }}` |
 | 2026-12-10 | E3 | Filter và accessory gửi kèm gói `PRESENCE` để cả nhóm thấy, nhớ trong tab (F5 không mất). Lúc chụp lưu vào cột mới `shots.look` (filter, tọa độ mặt, accessory); database kiểm định dạng vì nội dung này vào strip người khác mở. Session xong thì server chép vào lớp của strip |
@@ -144,6 +148,8 @@ Mới nhất ở trên. Mỗi dòng: ngày giờ, việc, kết quả kiểm tra
 
 | Lúc | Việc | Kết quả |
 |---|---|---|
+| 2026-12-10 09:20 | F1: `ROOM_CAPACITY`, bảng `room_queue`, migration `20261210150000_f1_room_queue.sql`; trang tạo room hiện "Bạn đứng thứ N", có chỗ thì vào | Test RLS `f1-room-queue.sql` qua; `e2e/room-queue.spec.ts` qua với câu trả lời giả của server; `npm run check` 596 test qua. Chưa thử đầy thật trên trình duyệt, chưa thử nhiều người cùng giành chỗ |
+| 2026-12-10 09:15 | E7: host tải PNG lên làm frame, tự nhận ra slot; migration `20261210140000_e7_frames.sql` | `e2e/frame-upload.spec.ts` qua: tải lên, chụp ra strip có frame đó, người khác không chọn được; test RLS `e7-frames.sql` qua. Chạy hết test RLS: `four-users.sql` và `k406-k407-lifecycle.sql` báo sai. `four-users` đã biết, do database local có dữ liệu; `k406-k407-lifecycle` (dọn mất event mới) chưa tìm nguyên nhân |
 | 2026-12-10 | E3 phần máy: chọn filter, accessory trong lobby, cả nhóm thấy ngay, dò mặt, ảnh cắt theo mặt, lưu kèm shot, vẽ vào strip và PNG. Migration `20261210130500_e3_look.sql` | 13/14 test e2e qua (thêm `look.spec.ts`); test hỏng là `call.spec.ts:71`, trang studio mới có hai link "Về lobby" (Làn 3). `tests/rls/e3-look.sql` qua. Chưa thử với mặt người thật |
 | 2026-12-10 08:55 | E1, E2: studio mới trên `StripDoc` (đổi chỗ slot, đổi frame cùng số slot, chữ, sticker, tải PNG), host trang trí strip nháp ở `/room/{id}/studio`; xoá studio cũ, `gallery-view.tsx`, `strip-draft-store.ts` | `e2e/studio.spec.ts` qua: member thấy ngay chữ và sticker, đúng chỗ như host; strip ra có chữ; sửa, mở lại còn nguyên; tải PNG. `npm run check` qua (578 test). Chưa thử: điện thoại, kéo bằng ngón tay, đổi frame trên trình duyệt (mới có test hàm), chưa ngắm giao diện bằng mắt |
 | 2026-12-10 08:50 | Phiên điều phối nghiệm thu chặng C tại `ae1c010` | Tự chạy lại: 12/12 test Playwright qua (4,8 phút), `npm run check` 566 test qua, 3 bỏ qua, lint 0 lỗi 4 cảnh báo |
