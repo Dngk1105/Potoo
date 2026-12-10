@@ -109,5 +109,5 @@ begin
       'public.k405_answer_request(uuid,uuid,uuid,boolean)', 'public.k407_start_session(uuid,uuid,integer,uuid[])']) fn
       where has_function_privilege(role_name, fn, 'execute')) then raise exception 'Incorrect privileges'; end if;
   if (select array_agg(jsonb_array_length(manifest->'slots') order by id) from public.assets
-      where id::text like 'f4a3%' and visibility = 'public') <> array[2, 3, 4, 6, 8] then raise exception 'System frames'; end if;
+      where id::text like 'f4a30000-0000-4000-8000-00000000000%' and visibility = 'public') <> array[2, 3, 4, 6, 8] then raise exception 'System frames'; end if;
 end $$;
