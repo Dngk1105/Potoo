@@ -1,7 +1,7 @@
 "use client";
 
 import * as React from "react";
-import { Badge, cn } from "@/core/ui";
+import { Badge, Button, cn } from "@/core/ui";
 import { findFace, LiveLook, lookForStage } from "@/modules/effects";
 import { GroupStage } from "@/modules/group-slot";
 import {
@@ -12,8 +12,13 @@ import {
   useRoom,
 } from "@/modules/room";
 import { shootersOfRound, StripView, type StripDoc, type StripSlot } from "@/modules/strip";
-import { useOverlayUrl } from "@/modules/theme";
-import { useTheme } from "@/modules/theme";
+import {
+  isSoundBlocked,
+  subscribeSoundBlocked,
+  unlockSound,
+  useOverlayUrl,
+  useTheme,
+} from "@/modules/theme";
 import { poseOf } from "../logic/poses";
 import type { Stage } from "../logic/stage";
 import type { BoothSnapshot } from "../state/booth-run";
@@ -103,6 +108,11 @@ export function BoothStage({ snapshot, onRetry, onCancel }: BoothStageProps) {
     camera,
   } = useRoom();
   const { stage, session, cameraMissed, retrying } = snapshot;
+  const soundBlocked = React.useSyncExternalStore(
+    subscribeSoundBlocked,
+    isSoundBlocked,
+    isSoundBlocked,
+  );
   const slot = session && "round" in stage ? sharedSlot(session.doc, stage.round) : null;
   const { theme } = useTheme();
   // "turns": one person takes the round, and everybody sees who.
@@ -194,6 +204,16 @@ export function BoothStage({ snapshot, onRetry, onCancel }: BoothStageProps) {
 
       <div className="flex flex-wrap gap-2">
         <DeviceButtons status={devices} onToggle={toggleDevice} />
+        {soundBlocked ? (
+          <Button
+            type="button"
+            variant="outline"
+            data-slot="unlock-sound"
+            onClick={() => void unlockSound()}
+          >
+            Bật tiếng
+          </Button>
+        ) : null}
         <LeaveRoomButton />
       </div>
       <CameraPermissionDialog
