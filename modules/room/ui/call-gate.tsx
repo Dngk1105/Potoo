@@ -50,7 +50,7 @@ export function CallGate({ children }: { children: React.ReactNode }) {
               </Button>
             )}
             <Button asChild>
-              <Link href="/room/new">Vào room khác</Link>
+              <Link href="/room">Vào room khác</Link>
             </Button>
           </div>
         }

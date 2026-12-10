@@ -211,48 +211,6 @@
       "count": 1
     }
   },
-  "modules/room/archive-lobby-hub.test.tsx": {
-    "sonarjs/cognitive-complexity": {
-      "count": 1
-    },
-    "sonarjs/updated-loop-counter": {
-      "count": 1
-    }
-  },
-  "modules/room/archive-lobby-hub.tsx": {
-    "sonarjs/cognitive-complexity": {
-      "count": 1
-    },
-    "sonarjs/no-nested-conditional": {
-      "count": 2
-    }
-  },
-  "modules/room/booth-step.tsx": {
-    "sonarjs/cognitive-complexity": {
-      "count": 2
-    },
-    "sonarjs/no-nested-conditional": {
-      "count": 1
-    }
-  },
-  "modules/room/frame-step.tsx": {
-    "sonarjs/cognitive-complexity": {
-      "count": 1
-    }
-  },
-  "modules/room/lobby-step.tsx": {
-    "sonarjs/cognitive-complexity": {
-      "count": 1
-    }
-  },
-  "modules/room/mock-room-store.ts": {
-    "sonarjs/cognitive-complexity": {
-      "count": 1
-    },
-    "sonarjs/no-nested-conditional": {
-      "count": 1
-    }
-  },
   "modules/room/qr-code.ts": {
     "sonarjs/cognitive-complexity": {
       "count": 3
@@ -262,48 +220,6 @@
     },
     "sonarjs/updated-loop-counter": {
       "count": 1
-    }
-  },
-  "modules/room/result-step.tsx": {
-    "sonarjs/cognitive-complexity": {
-      "count": 1
-    },
-    "sonarjs/no-nested-conditional": {
-      "count": 4
-    }
-  },
-  "modules/room/room-api.ts": {
-    "sonarjs/super-linear-regex": {
-      "count": 1
-    }
-  },
-  "modules/room/room-lobby-flow.test.tsx": {
-    "sonarjs/cognitive-complexity": {
-      "count": 1
-    }
-  },
-  "modules/room/room-lobby-flow.tsx": {
-    "boundaries/dependencies": {
-      "count": 1
-    },
-    "sonarjs/cognitive-complexity": {
-      "count": 4
-    }
-  },
-  "modules/room/strip-preview.tsx": {
-    "sonarjs/cognitive-complexity": {
-      "count": 1
-    },
-    "sonarjs/no-nested-conditional": {
-      "count": 12
-    }
-  },
-  "modules/room/types.ts": {
-    "sonarjs/cognitive-complexity": {
-      "count": 4
-    },
-    "sonarjs/no-nested-conditional": {
-      "count": 5
     }
   },
   "modules/studio/studio-editor-view.tsx": {

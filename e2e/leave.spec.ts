@@ -35,13 +35,13 @@ test("leaving by the button: hand over, then close the room", async ({ browser }
 
   await host.locator('[data-slot="leave-room"]').click();
   await host.getByRole("button", { name: /^Giao host cho Binh/ }).click();
-  await host.waitForURL(/\/room\/new$/);
+  await host.waitForURL(/\/room$/);
   await expect(hostTile(binh)).toContainText("(bạn)");
   await expect(binh.getByRole("button", { name: "1 người" })).toBeVisible();
 
   await binh.locator('[data-slot="leave-room"]').click();
   await binh.locator('[data-slot="close-room"]').click();
-  await binh.waitForURL(/\/room\/new$/);
+  await binh.waitForURL(/\/room$/);
 });
 
 test("the same account on a second device takes over from the first", async ({ browser }) => {

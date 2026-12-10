@@ -18,7 +18,7 @@ import {
   MAX_SESSIONS_OPTIONS,
   type RoomSettings,
 } from "../logic/settings";
-import { parseRoomJoinInput } from "../room-api";
+import { parseRoomJoinInput } from "../logic/join-input";
 
 function Choice<T>({
   label,

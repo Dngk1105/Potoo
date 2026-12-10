@@ -1,6 +1,6 @@
 import type { MediaSource } from "@/core/contracts";
 import type { CameraPermissionErrorReason } from "@/core/ui";
-import { resolveCameraErrorReason } from "../types";
+import { resolveCameraErrorReason } from "../logic/camera-error";
 
 export type Device = "camera" | "mic";
 export type DeviceStatus = "off" | "starting" | "on";

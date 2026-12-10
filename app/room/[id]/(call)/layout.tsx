@@ -31,7 +31,7 @@ function AccessError({ title, description }: { title: string; description: strin
         description={description}
         action={
           <Button asChild variant="pill">
-            <Link href="/room/new">Vào room khác</Link>
+            <Link href="/room">Vào room khác</Link>
           </Button>
         }
       />

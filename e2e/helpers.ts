@@ -24,7 +24,7 @@ export async function pickUser(page: Page, user: User) {
   await page.locator('[data-slot="sample-signin-button"]', { hasText: USERS[user] }).click();
 }
 
-export async function signInAs(browser: Browser, user: User, landOn = "/room/new") {
+export async function signInAs(browser: Browser, user: User, landOn = "/room") {
   const page = await newPage(browser);
   await page.goto(`/login?next=${landOn}`);
   await pickUser(page, user);
@@ -33,7 +33,7 @@ export async function signInAs(browser: Browser, user: User, landOn = "/room/new
   return page;
 }
 
-/** Host, on /room/new. Ends in the prejoin of the new room. */
+/** Host, on /room. Ends in the prejoin of the new room. */
 export async function createRoom(page: Page, options: { name?: string; approve?: boolean } = {}) {
   if (options.name) await page.getByLabel("Tên room").fill(options.name);
   if (options.approve) await page.getByRole("button", { name: "Chờ host duyệt" }).click();

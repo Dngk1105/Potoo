@@ -12,7 +12,7 @@ import {
   toast,
 } from "@/core/ui";
 import { RoomQrCode } from "../qr-code-svg";
-import { formatRoomPinDisplay } from "../room-api";
+import { formatRoomPinDisplay } from "../logic/join-input";
 import { useRoom } from "../state/room-provider";
 
 async function copy(text: string, what: string) {

@@ -1,15 +1,8 @@
 import type { Metadata } from "next";
-import { ArchiveLobbyHub } from "@/modules/room";
+import { NewRoomScreen } from "@/modules/room";
 
-export const metadata: Metadata = {
-  title: "Phòng chụp - Phô tô bút",
-  description: "Tạo room tối đa 4 người hoặc nhập mã phòng / quét QR để vào phòng chờ duyệt.",
-};
+export const metadata: Metadata = { title: "Vào chụp · Phô tô bút" };
 
-export default function RoomLobbyPage() {
-  return (
-    <main data-slot="room-lobby-page" className="w-full">
-      <ArchiveLobbyHub currentPath="/room" />
-    </main>
-  );
+export default function RoomPage() {
+  return <NewRoomScreen />;
 }

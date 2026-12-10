@@ -88,7 +88,7 @@ test("a room with approval lets nobody in by themselves", async ({ browser }) =>
   const duy = await signInAs(browser, "duy");
   await duy.goto(`/room/${roomId}/lobby`);
   await duy.waitForURL((url) => url.pathname === `/room/${roomId}`);
-  await duy.goto("/room/new");
+  await duy.goto("/room");
   await duy.getByLabel("Mã PIN hoặc link").fill("abc");
   await duy.locator('[data-slot="find-room"]').click();
   await expect(duy.getByRole("alert").filter({ hasText: "Mã phòng" })).toBeVisible();

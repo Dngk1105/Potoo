@@ -1,0 +1,15 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`QR code generator > still draws the verified code for 482910 1`] = `"2e693727e891ea80"`;
+
+exports[`QR code generator > still draws the verified code for Phô tô bút · Phòng chụp 4 người 1`] = `"500a76c1e3177cba"`;
+
+exports[`QR code generator > still draws the verified code for https://example.com/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa 1`] = `"78171a9556c5d040"`;
+
+exports[`QR code generator > still draws the verified code for https://example.com/bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb 1`] = `"a9191896bb943dfd"`;
+
+exports[`QR code generator > still draws the verified code for https://example.com/cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc 1`] = `"f69c5af4bda759db"`;
+
+exports[`QR code generator > still draws the verified code for https://potoo.app/room?roomId=12345678-1234-4234-8234-123456789abc 1`] = `"ae99eb26ef9bcafc"`;
+
+exports[`QR code generator > still draws the verified code for https://potoo-staging.vercel.app/room?roomId=12345678-1234-4234-8234-123456789abc&from=qr 1`] = `"d7131ff8005d84bb"`;

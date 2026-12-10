@@ -52,7 +52,7 @@ function Refused({ reason, onRetry }: { reason: string; onRetry: () => void }) {
               Thử lại
             </Button>
             <Button asChild>
-              <Link href="/room/new">Vào room khác</Link>
+              <Link href="/room">Vào room khác</Link>
             </Button>
           </div>
         }

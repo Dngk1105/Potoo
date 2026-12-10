@@ -30,7 +30,7 @@ function useLeave() {
 
   async function run(steps: () => Promise<boolean>) {
     setBusy(true);
-    if (await steps()) router.push("/room/new");
+    if (await steps()) router.push("/room");
     else await connection.roomChanged();
     setBusy(false);
   }
