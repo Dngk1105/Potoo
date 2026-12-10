@@ -1,0 +1,128 @@
+"use client";
+
+import * as React from "react";
+import { cn } from "@/core/ui";
+import {
+  buildRenderPlan,
+  loadImage,
+  paint,
+  soloSlot,
+  type FaceBox,
+  type Picture,
+  type StripAccessory,
+  type StripDoc,
+  type StripFilter,
+} from "@/modules/strip";
+import { cutLive, type LiveCut, type StagePerson } from "../vision/live-cut";
+
+export type GroupStagePerson = Omit<StagePerson, "needsFace"> & {
+  filter: StripFilter | null;
+  accessories: StripAccessory[];
+};
+
+export type GroupStageProps = {
+  doc: StripDoc;
+  slotIndex: number;
+  people: readonly GroupStagePerson[];
+  findFace: (picture: HTMLCanvasElement) => Promise<FaceBox | null>;
+  className?: string;
+};
+
+/** On the longer side. */
+const PIXELS = 960;
+/** At most 20 pictures a second; a slow device rests as long as it works. */
+const EVERY_MS = 50;
+
+/** Pictures of the theme; null the first time, until they are here. */
+function createAssets() {
+  const loaded = new Map<string, Picture | null>();
+  return (path: string): Picture | null => {
+    if (!loaded.has(path)) {
+      loaded.set(path, null);
+      if (path.startsWith("/")) void loadImage(path).then((image) => loaded.set(path, image));
+    }
+    return loaded.get(path) ?? null;
+  };
+}
+
+function drawStage(
+  canvas: HTMLCanvasElement,
+  doc: StripDoc,
+  cuts: ReadonlyMap<string, LiveCut>,
+  asset: (path: string) => Picture | null,
+) {
+  const context = canvas.getContext("2d");
+  if (!context) return;
+  const { width, height, commands } = buildRenderPlan(doc);
+  const ratio = canvas.width / width;
+  context.setTransform(ratio, 0, 0, ratio, 0, 0);
+  context.clearRect(0, 0, width, height);
+  paint(context, commands, {
+    shot: ({ src }) => cuts.get(src.userId)?.canvas ?? null,
+    asset,
+  });
+}
+
+/** One slot of a "shared" strip, live: everyone cut out of their video, standing in the scene. */
+export function GroupStage({ doc, slotIndex, people, findFace, className }: GroupStageProps) {
+  const canvas = React.useRef<HTMLCanvasElement>(null);
+  const box = doc.frame.slots[slotIndex];
+  const latest = React.useEffectEvent(() => ({ doc, slotIndex, people, findFace }));
+
+  React.useEffect(() => {
+    let stopped = false;
+    let timer: ReturnType<typeof setTimeout>;
+    const cuts = new Map<string, LiveCut>();
+    const asset = createAssets();
+
+    async function cutEveryone() {
+      for (const person of latest().people) {
+        const needsFace = person.accessories.length > 0;
+        const cut = await cutLive({ ...person, needsFace }, latest().findFace).catch(() => null);
+        if (stopped) return;
+        if (cut) cuts.set(person.userId, cut);
+        else cuts.delete(person.userId);
+      }
+    }
+    function draw() {
+      const now = latest();
+      const solo = soloSlot(now.doc, now.slotIndex, (userId) => {
+        const person = now.people.find((one) => one.userId === userId);
+        return {
+          filter: person?.filter ?? null,
+          accessories: person?.accessories ?? [],
+          anchor: person?.anchor ?? null,
+          face: cuts.get(userId)?.face ?? null,
+        };
+      });
+      if (solo && canvas.current) drawStage(canvas.current, solo, cuts, asset);
+    }
+    async function loop() {
+      const start = performance.now();
+      await cutEveryone();
+      if (stopped) return;
+      draw();
+      const spent = performance.now() - start;
+      timer = setTimeout(() => void loop(), Math.max(EVERY_MS - spent, spent, 0));
+    }
+    void loop();
+    return () => {
+      stopped = true;
+      clearTimeout(timer);
+    };
+  }, []);
+
+  if (!box) return null;
+  const scale = PIXELS / Math.max(box.width, box.height);
+  return (
+    <canvas
+      ref={canvas}
+      data-slot="group-stage"
+      role="img"
+      aria-label="Cả nhóm trong cảnh"
+      width={Math.round(box.width * scale)}
+      height={Math.round(box.height * scale)}
+      className={cn("rounded-lg border border-border bg-strip-muted-surface", className)}
+    />
+  );
+}

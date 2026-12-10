@@ -22,7 +22,7 @@ export type StripEditorProps = {
   actions: React.ReactNode;
   /** More tools, below text and stickers. */
   tools?: (pickedSlot: number | null) => React.ReactNode;
-} & Pick<StripViewProps, "shotUrls" | "assetUrl" | "slotLabel">;
+} & Pick<StripViewProps, "shotUrls" | "maskUrls" | "assetUrl" | "slotLabel">;
 
 /** The strip on one side, the tools on the other. Where the strip comes from is the caller's. */
 export function StripEditor({ editor, title, actions, tools, ...view }: StripEditorProps) {

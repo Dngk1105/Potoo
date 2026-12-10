@@ -56,9 +56,10 @@ function Countdown({ stage, bounce }: { stage: Stage; bounce: boolean }) {
 function HalfStrip({ snapshot }: { snapshot: BoothSnapshot }) {
   const { info } = useRoom();
   const assetUrl = useOverlayUrl();
-  const { session, shotUrls } = snapshot;
+  const { session, shotUrls, maskUrls } = snapshot;
   if (!session) return null;
   const label = (slot: StripSlot) => {
+    if (slot.layers.length > 1) return ["Cả nhóm", `Round ${slot.round}`] as const;
     const owner = slot.layers[0]?.shot?.userId;
     const name = info.members.find(({ userId }) => userId === owner)?.name ?? "";
     return [name, `Round ${slot.round}`] as const;
@@ -68,6 +69,7 @@ function HalfStrip({ snapshot }: { snapshot: BoothSnapshot }) {
       <StripView
         doc={session.doc}
         shotUrls={shotUrls}
+        maskUrls={maskUrls}
         assetUrl={assetUrl}
         slotLabel={label}
         className="mx-auto h-96 w-auto max-w-full"

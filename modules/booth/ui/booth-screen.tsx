@@ -4,10 +4,11 @@ import * as React from "react";
 import { useRouter } from "next/navigation";
 import { createSupabaseBrowserAuthClient, createSupabaseStorage } from "@/core/adapters";
 import { lookOfShot, warmUpFaces } from "@/modules/effects";
+import { shotMask } from "@/modules/group-slot";
 import { useRoom, type RoomConnection } from "@/modules/room";
 import { useTheme } from "@/modules/theme";
 import { cancelSession, fetchSession, fetchShotUrls } from "../data/session";
-import { sendShot } from "../data/send-shot";
+import { sendMask, sendShot } from "../data/send-shot";
 import { createBoothRun } from "../state/booth-run";
 import { playCues } from "../state/cues";
 import { captureFrame, toJpeg } from "../state/capture";
@@ -26,16 +27,20 @@ function createRun(connection: RoomConnection, sessionId: string, userId: string
     isHost: () => room().hostId === userId,
     fetchSession: () => fetchSession(client, sessionId),
     fetchShotUrls: (paths) => fetchShotUrls(client, paths),
-    async capture() {
+    async capture(isShared) {
       const canvas = captureFrame(connection.video(userId));
       if (!canvas) return null;
       const worn = connection.getSnapshot().presence[userId]?.look;
       const [image, look] = await Promise.all([toJpeg(canvas), lookOfShot(canvas, worn)]);
-      return image && { image, look };
+      const person = { face: look.face ?? worn?.anchor ?? null, alone: worn?.alone ?? false };
+      const mask = isShared ? await shotMask(canvas, person) : null;
+      return image && { image, mask, look };
     },
-    async send(shot, signal) {
+    async send({ mask, ...shot }, signal) {
       const storage = createSupabaseStorage(client);
       try {
+        // First, so that whoever sees the shot also finds its mask.
+        if (mask) await sendMask(client, { sessionId, userId, ...shot }, mask);
         return await sendShot(storage, { sessionId, userId, ...shot }, signal);
       } finally {
         storage.dispose();
@@ -62,13 +67,14 @@ function BoothSessionView({ sessionId, onLeave }: { sessionId: string; onLeave: 
   const sound = useTheme().theme?.manifest.sound;
   React.useEffect(() => (sound ? playCues(run, sound) : undefined), [run, sound]);
 
-  const { session, shotUrls, stage } = snapshot;
+  const { session, shotUrls, maskUrls, stage } = snapshot;
   if (session && (stage.kind === "done" || stage.kind === "cancelled"))
     return (
       <BoothResult
         doc={stage.kind === "done" ? session.doc : null}
         stripId={session.stripId}
         shotUrls={shotUrls}
+        maskUrls={maskUrls}
         onLeave={onLeave}
       />
     );

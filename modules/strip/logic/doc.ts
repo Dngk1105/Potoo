@@ -1,4 +1,5 @@
 import type { FrameManifest } from "@/core/contracts";
+import { spotsFor } from "./stage";
 import { isFrameValid, roundCount } from "./frame";
 import type { LayerPlacement, ShotRef, StripDoc, StripLayer, StripSlot } from "./types";
 
@@ -6,15 +7,11 @@ function layerId(slotIndex: number, layerIndex: number): string {
   return `slot-${slotIndex}-layer-${layerIndex}`;
 }
 
-function newLayer(
-  id: string,
-  shot: ShotRef,
-  placement: Pick<LayerPlacement, "x" | "mirrored">,
-): StripLayer {
+function newLayer(id: string, shot: ShotRef, placement: Partial<LayerPlacement>): StripLayer {
   return {
     id,
     shot,
-    placement: { y: 0.5, scale: 1, row: "front", ...placement },
+    placement: { x: 0.5, y: 0.5, scale: 1, row: "front", mirrored: false, ...placement },
     filter: null,
     face: null,
     accessories: [],
@@ -46,18 +43,17 @@ export function createDraft(
           index,
           round: shot.round,
           scene: null,
-          layers: [newLayer(layerId(index, 0), shot, { x: 0.5, mirrored: false })],
+          layers: [newLayer(layerId(index, 0), shot, {})],
         }))
       : frame.slots.map((_, index) => ({
           index,
           round: index + 1,
           scene: null,
-          // Spread evenly until a theme or the host places people.
           layers: members.map((userId, layer) =>
             newLayer(
               layerId(index, layer),
               { userId, round: index + 1 },
-              { x: (layer + 0.5) / members.length, mirrored: true },
+              { ...spotsFor(members.length)[layer], mirrored: true },
             ),
           ),
         }));
@@ -80,7 +76,14 @@ export function fitDraft(
     saved.members.length === members.length &&
     members.every((member) => saved.members.includes(member));
   if (samePeople && saved.mode === mode && saved.slots.length === frame.slots.length) return saved;
-  return { ...createDraft(frame, members, mode), decor: saved.decor };
+  const fresh = createDraft(frame, members, mode);
+  const isSame = saved.mode === mode && saved.slots.length === fresh.slots.length;
+  const sceneOf = (index: number) => (isSame ? (saved.slots[index]?.scene ?? null) : null);
+  return {
+    ...fresh,
+    slots: fresh.slots.map((slot, index) => ({ ...slot, scene: sceneOf(index) })),
+    decor: saved.decor,
+  };
 }
 
 /** Swaps what fills two slots; layers keep their id, filter and accessories. Returns a new doc. */

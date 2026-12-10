@@ -8,6 +8,8 @@ declare
 begin
   assert public.k407_valid_look(ok), 'a normal look';
   assert public.k407_valid_look('{"filter": null, "face": null, "accessories": []}'), 'nothing worn';
+  assert public.k407_valid_look(ok || jsonb_build_object('anchor', ok->'face')), 'face at READY';
+  assert not public.k407_valid_look(ok || '{"anchor": {"x": 1}}'), 'half a face';
   assert not public.k407_valid_look('{}'), 'empty';
   assert not public.k407_valid_look(ok || '{"placement": {}}'), 'other layer fields';
   assert not public.k407_valid_look(jsonb_set(ok, '{accessories,0,asset}', '"//evil.test/x.svg"')), 'foreign image';

@@ -203,9 +203,9 @@ describe("render plan", () => {
     const { commands } = buildRenderPlan(doc);
     expect(commands.map((c) => c.kind)).toEqual(["scene", "image", "scene", "image", "overlay"]);
     expect(commands[0]).toMatchObject({ path: "bg.png" });
-    expect(commands[1]).toMatchObject({ src: { userId: "b" }, x: 55, y: 32.5, width: 45 });
+    expect(commands[1]).toMatchObject({ src: { userId: "b" }, cutOut: true });
     expect(commands[2]).toMatchObject({ path: "fg.png" });
-    expect(commands[3]).toMatchObject({ src: { userId: "a" }, x: -12.5, filter, mirrored: true });
+    expect(commands[3]).toMatchObject({ src: { userId: "a" }, filter, mirrored: true });
   });
 });
 

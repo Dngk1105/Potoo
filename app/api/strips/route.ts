@@ -206,18 +206,22 @@ export async function GET(request: NextRequest) {
         };
         if (!base.mine) return base;
         const shotUrls: Record<string, string> = {};
+        const maskUrls: Record<string, string> = {};
         const assetUrls: Record<string, string> = {};
+        const isShared = (row.canvas_json as { mode?: unknown } | null)?.mode === "shared";
         await Promise.all([
           ...(shots.get(row.id) ?? []).map(async ({ id, path }) => {
             const url = await urlOf(path, thumb);
             if (url) shotUrls[id] = url;
+            const mask = isShared && (await urlOf(path.replace(/\.jpg$/, ".mask.png"), false));
+            if (mask) maskUrls[id] = mask;
           }),
           ...assetPaths(row.canvas_json).map(async (path) => {
             const url = await urlOf(path, false);
             if (url) assetUrls[path] = url;
           }),
         ]);
-        return { ...base, doc: row.canvas_json, shotUrls, assetUrls };
+        return { ...base, doc: row.canvas_json, shotUrls, maskUrls, assetUrls };
       }),
     );
     return Response.json({ strips });

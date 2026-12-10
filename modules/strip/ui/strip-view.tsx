@@ -7,7 +7,7 @@ import { DecorLayer, type DecorLayerProps } from "./decor-layer";
 import { assetUrlOf } from "./draw-strip";
 import { buildRenderPlan } from "../logic/render";
 import type { ShotRef, StripDoc, StripSlot } from "../logic/types";
-import { ShotImage } from "./shot-image";
+import { CutOutImage, SceneImage, ShotImage } from "./shot-image";
 
 /** Where a shot is found in `shotUrls`. */
 export const shotKey = ({ round, userId }: ShotRef): string => `${round}:${userId}`;
@@ -16,6 +16,8 @@ export type StripViewProps = {
   doc: StripDoc;
   /** Image address by `shotKey`; shots without one leave their slot empty. */
   shotUrls?: Readonly<Record<string, string>>;
+  /** In "shared" mode, the mask of each shot by `shotKey`: people show without their background. */
+  maskUrls?: Readonly<Record<string, string>>;
   /** Two short lines written in a slot that has no image yet. */
   slotLabel?: (slot: StripSlot) => readonly [string, string];
   /** With this, slots are buttons. */
@@ -40,6 +42,7 @@ function fontSizeFor(text: string, slot: FrameSlot): number {
 export function StripView({
   doc,
   shotUrls = {},
+  maskUrls = {},
   slotLabel,
   onSlotClick,
   selectedSlot = null,
@@ -49,7 +52,6 @@ export function StripView({
 }: StripViewProps) {
   const id = React.useId();
   const { width, height, commands } = buildRenderPlan(doc);
-  const images = commands.filter((command) => command.kind === "image");
   const overlay = doc.frame.overlay && assetUrlOf(doc.frame.overlay, assetUrl);
   const isFilled = (slot: StripSlot) =>
     slot.layers.every(({ shot }) => shot !== null && shotKey(shot) in shotUrls);
@@ -80,12 +82,28 @@ export function StripView({
           className="fill-strip-muted-surface"
         />
       ))}
-      {images.map((image, index) => {
-        const href = shotUrls[shotKey(image.src)];
-        const clip = doc.frame.slots.indexOf(image.clip);
-        return href ? (
-          <ShotImage key={index} image={image} href={href} clipId={`${id}-${clip}`} />
-        ) : null;
+      {commands.map((command, index) => {
+        if (command.kind !== "image" && command.kind !== "scene") return null;
+        const clipId = `${id}-${doc.frame.slots.indexOf(command.clip)}`;
+        if (command.kind === "scene")
+          return (
+            <SceneImage
+              key={index}
+              clip={command.clip}
+              clipId={clipId}
+              href={assetUrlOf(command.path, assetUrl)}
+            />
+          );
+        const key = shotKey(command.src);
+        const href = shotUrls[key];
+        if (!href) return null;
+        const photo = { image: command, href, clipId };
+        const maskUrl = command.cutOut ? maskUrls[key] : undefined;
+        return maskUrl ? (
+          <CutOutImage key={index} {...photo} maskUrl={maskUrl} />
+        ) : (
+          <ShotImage key={index} {...photo} />
+        );
       })}
       {overlay ? <image href={overlay} width={width} height={height} pointerEvents="none" /> : null}
       {doc.slots.map((slot) => {

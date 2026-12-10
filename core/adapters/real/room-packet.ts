@@ -1,4 +1,10 @@
-import type { PersonLook, RoomEvent, RoomEventSender, RoomPlace } from "@/core/contracts";
+import type {
+  FaceMeasure,
+  PersonLook,
+  RoomEvent,
+  RoomEventSender,
+  RoomPlace,
+} from "@/core/contracts";
 
 const MAX_PACKET_BYTES = 15 * 1024;
 const PLACES: readonly unknown[] = ["lobby", "booth", "gallery", "studio"] satisfies RoomPlace[];
@@ -10,12 +16,25 @@ function isRecord(value: unknown): value is Record<string, unknown> {
 
 const isName = (value: unknown): value is string => typeof value === "string" && value.length <= 40;
 
+const FACE_KEYS = ["x", "y", "width", "height", "rotation", "aspect"] as const;
+
+function readFace(value: unknown): FaceMeasure | undefined {
+  if (!isRecord(value) || !FACE_KEYS.every((key) => Number.isFinite(value[key]))) return;
+  return Object.fromEntries(FACE_KEYS.map((key) => [key, value[key]])) as FaceMeasure;
+}
+
 function readLook(value: unknown): PersonLook | undefined {
   if (!isRecord(value)) return;
   const { filter, accessories } = value;
   if (filter !== null && !isName(filter)) return;
   if (!Array.isArray(accessories) || accessories.length > 5 || !accessories.every(isName)) return;
-  return { filter, accessories };
+  const anchor = readFace(value.anchor);
+  return {
+    filter,
+    accessories,
+    ...(value.alone === true && { alone: true }),
+    ...(anchor && { anchor }),
+  };
 }
 
 function readPresence(payload: Record<string, unknown>): RoomEvent | undefined {

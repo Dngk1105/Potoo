@@ -11,6 +11,8 @@ export type GalleryStrip = {
   expiresAt: string | null;
   doc?: StripDoc;
   shotUrls?: Record<string, string>;
+  /** Of strips with the whole group in a slot, by shot id. */
+  maskUrls?: Record<string, string>;
   assetUrls?: Record<string, string>;
 };
 

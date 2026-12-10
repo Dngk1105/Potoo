@@ -57,11 +57,12 @@ export type BoothResultProps = {
   doc: StripDoc | null;
   stripId: string | null;
   shotUrls: Readonly<Record<string, string>>;
+  maskUrls: Readonly<Record<string, string>>;
   onLeave: () => void;
 };
 
 /** The whole group looks at the strip that just came out. */
-export function BoothResult({ doc, stripId, shotUrls, onLeave }: BoothResultProps) {
+export function BoothResult({ doc, stripId, shotUrls, maskUrls, onLeave }: BoothResultProps) {
   const { info } = useRoom();
   const assetUrl = useOverlayUrl();
   if (!doc) return <Cancelled onLeave={onLeave} />;
@@ -75,6 +76,7 @@ export function BoothResult({ doc, stripId, shotUrls, onLeave }: BoothResultProp
       <StripView
         doc={doc}
         shotUrls={shotUrls}
+        maskUrls={maskUrls}
         assetUrl={assetUrl}
         className="h-[60dvh] w-auto max-w-full"
       />

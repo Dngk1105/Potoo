@@ -1,7 +1,13 @@
+import type { SupabaseClient } from "@supabase/supabase-js";
 import type { StoragePort } from "@/core/contracts";
 import type { ShotLook } from "@/modules/strip";
 
+import { maskPath } from "./session";
+
 const RETRY_MS = 2000;
+
+const pathOf = (shot: Pick<ShotToSend, "sessionId" | "round" | "attempt" | "userId">) =>
+  `sessions/${shot.sessionId}/${shot.round}-${shot.attempt}/${shot.userId}.jpg`;
 
 export type ShotToSend = {
   sessionId: string;
@@ -35,7 +41,7 @@ export async function sendShot(
   shot: ShotToSend,
   signal: AbortSignal,
 ): Promise<boolean> {
-  const path = `sessions/${shot.sessionId}/${shot.round}-${shot.attempt}/${shot.userId}.jpg`;
+  const path = pathOf(shot);
   const upload = () => storage.upload({ bucket: "media", path, body: shot.image });
   let kept = (await upload()).ok;
   while (!signal.aborted) {
@@ -48,4 +54,20 @@ export async function sendShot(
     else kept = (await upload()).ok;
   }
   return false;
+}
+
+const MASK_TRIES = 3;
+
+/** Without its mask a shot shows with its background, so this gives up rather than stop the round. */
+export async function sendMask(
+  client: SupabaseClient,
+  shot: Pick<ShotToSend, "sessionId" | "round" | "attempt" | "userId">,
+  mask: Blob,
+) {
+  const bucket = client.storage.from("media");
+  for (let i = 0; i < MASK_TRIES; i++) {
+    const path = maskPath(pathOf(shot));
+    const { error } = await bucket.upload(path, mask, { contentType: "image/png" });
+    if (!error) return;
+  }
 }

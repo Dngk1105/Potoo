@@ -8,6 +8,7 @@ import type { GalleryStrip } from "./strip-api";
 export function sourceOf(strip: GalleryStrip): StripImageSource {
   return {
     shot: (ref) => (ref.shotId ? (strip.shotUrls?.[ref.shotId] ?? null) : null),
+    mask: (ref) => (ref.shotId ? (strip.maskUrls?.[ref.shotId] ?? null) : null),
     asset: (path) => strip.assetUrls?.[path] ?? null,
   };
 }

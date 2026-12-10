@@ -15,10 +15,10 @@ export type ShotRef = {
 
 /** Where a person stands, as fractions of the slot, so it fits any frame. */
 export type LayerPlacement = {
-  /** Center of the image: 0.5, 0.5 is the middle of the slot. */
+  /** Center of the image, or of the face in "shared" mode: 0.5, 0.5 is the middle of the slot. */
   x: number;
   y: number;
-  /** 1 means as large as the slot. */
+  /** 1 means as large as the slot; in "shared" mode it sizes the face (logic/stage.ts). */
   scale: number;
   /** Front row is drawn over the scene's foreground; within a row, array order decides. */
   row: "back" | "front";
@@ -60,11 +60,16 @@ export type StripLayer = {
   filter: StripFilter | null;
   /** Null until captured, or when no face was found. */
   face: FaceBox | null;
+  /**
+   * Face when the person pressed READY. Sizes them in "shared" mode: measured once, so nobody grows
+   * and shrinks with every breath.
+   */
+  anchor?: FaceBox | null;
   accessories: StripAccessory[];
 };
 
 /** What a person wore when a shot was taken; saved with the shot. */
-export type ShotLook = Pick<StripLayer, "filter" | "face" | "accessories">;
+export type ShotLook = Pick<StripLayer, "filter" | "face" | "anchor" | "accessories">;
 
 /** Images behind and in front of the group. Shared mode only. */
 export type SlotScene = { background: string; foreground: string | null };

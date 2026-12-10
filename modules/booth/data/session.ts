@@ -2,6 +2,9 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import { applyLooks, shotKey, type ShotLook, type StripDoc } from "@/modules/strip";
 import type { BoothSession } from "../logic/stage";
 
+/** The mask is kept next to the shot (shot_path_of_file in the database). */
+export const maskPath = (shotPath: string) => shotPath.replace(/\.jpg$/, ".mask.png");
+
 const URL_SECONDS = 60 * 60;
 
 export type LoadedSession = BoothSession & {

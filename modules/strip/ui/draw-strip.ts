@@ -1,3 +1,5 @@
+import { cutOut } from "./cut-out";
+import { loadImage, type Picture } from "./picture";
 import type { FrameSlot } from "@/core/contracts";
 import { buildRenderPlan, type DrawCommand, type DrawImage } from "../logic/render";
 import { canvasFilter, colorMatrix, recolor } from "../logic/filter";
@@ -10,6 +12,8 @@ export type ResolvedShotRef = ShotRef & { shotId?: string };
 /** Tells the renderer where to load pixels from. Return null when an image is not available. */
 export type StripImageSource = {
   shot(ref: ResolvedShotRef): string | null;
+  /** The mask of a shot, in "shared" mode; without it the whole photo is drawn. */
+  mask?(ref: ResolvedShotRef): string | null;
   /** Storage path of a frame overlay, scene or sticker. */
   asset(path: string): string | null;
 };
@@ -20,18 +24,6 @@ export type DrawStripOptions = {
   background?: string;
 };
 
-type Loaded = HTMLImageElement | ImageBitmap;
-
-function loadImage(url: string): Promise<Loaded | null> {
-  return new Promise((resolve) => {
-    const image = new Image();
-    image.crossOrigin = "anonymous";
-    image.onload = () => resolve(image);
-    image.onerror = () => resolve(null);
-    image.src = url;
-  });
-}
-
 function clipPath(ctx: CanvasRenderingContext2D, clip: FrameSlot) {
   ctx.beginPath();
   if (clip.radius && ctx.roundRect)
@@ -41,7 +33,7 @@ function clipPath(ctx: CanvasRenderingContext2D, clip: FrameSlot) {
 }
 
 /** Draw the image like CSS `object-fit: cover`. */
-function drawCover(ctx: CanvasRenderingContext2D, image: Loaded, clip: FrameSlot) {
+function drawCover(ctx: CanvasRenderingContext2D, image: Picture, clip: FrameSlot) {
   if (!image.width || !image.height) return;
   const { x, y, width, height } = placeShot(clip, image.width / image.height, null);
   ctx.drawImage(image, x, y, width, height);
@@ -50,7 +42,7 @@ function drawCover(ctx: CanvasRenderingContext2D, image: Loaded, clip: FrameSlot
 const canvasHasFilter = () => "filter" in CanvasRenderingContext2D.prototype;
 
 /** Safari has no canvas filter, so there the pixels are changed one by one. */
-function recolored(image: Loaded, filter: StripFilter): Loaded | HTMLCanvasElement {
+function recolored(image: Picture, filter: StripFilter): Picture {
   const canvas = document.createElement("canvas");
   canvas.width = image.width;
   canvas.height = image.height;
@@ -66,9 +58,9 @@ function recolored(image: Loaded, filter: StripFilter): Loaded | HTMLCanvasEleme
 /** A shot with its filter, cropped around the face, then the accessories on that face. */
 function drawShot(
   ctx: CanvasRenderingContext2D,
-  image: Loaded,
+  image: Picture,
   command: DrawImage,
-  accessoryImage: (asset: string) => Loaded | null,
+  accessoryImage: (asset: string) => Picture | null,
 ) {
   if (!image.width || !image.height) return;
   const { x, y, width, height, face, filter } = command;
@@ -80,11 +72,11 @@ function drawShot(
     ctx.scale(-1, 1);
   }
   const rect = placeShot(command, image.width / image.height, face);
-  let picture: Loaded | HTMLCanvasElement = image;
+  let picture = image;
   if (canvasHasFilter()) ctx.filter = canvasFilter(filter);
   else if (filter) picture = recolored(image, filter);
   ctx.drawImage(picture, rect.x, rect.y, rect.width, rect.height);
-  ctx.filter = "none";
+  if (canvasHasFilter()) ctx.filter = "none";
   if (!face) return;
   for (const accessory of command.accessories) {
     const worn = accessoryImage(accessory.asset);
@@ -124,6 +116,81 @@ function urlOf(command: DrawCommand, source: StripImageSource): string | null {
   }
 }
 
+/** Where the painter gets its pictures. Null leaves one out. */
+export type Pictures = {
+  shot(command: DrawImage): Picture | null;
+  asset(path: string): Picture | null;
+};
+
+function paintSticker(
+  ctx: CanvasRenderingContext2D,
+  command: Extract<DrawCommand, { kind: "sticker" }>,
+  image: Picture,
+) {
+  const fit = (STICKER_SIZE * command.scale) / Math.max(image.width, image.height);
+  const width = image.width * fit;
+  const height = image.height * fit;
+  ctx.translate(command.x, command.y);
+  ctx.rotate((command.rotation * Math.PI) / 180);
+  ctx.drawImage(image, -width / 2, -height / 2, width, height);
+}
+
+function paintText(ctx: CanvasRenderingContext2D, command: Extract<DrawCommand, { kind: "text" }>) {
+  ctx.translate(command.x, command.y);
+  ctx.rotate((command.rotation * Math.PI) / 180);
+  ctx.fillStyle = command.color;
+  ctx.font = `${command.size}px ${command.font}`;
+  ctx.textAlign = "center";
+  ctx.textBaseline = "middle";
+  ctx.fillText(command.value, 0, 0);
+}
+
+function pictureFor(command: DrawCommand, pictures: Pictures): Picture | null {
+  if (command.kind === "image") return pictures.shot(command);
+  if (command.kind === "sticker") return pictures.asset(command.asset);
+  // An empty overlay path means the frame has no border image.
+  if (command.kind === "text" || !command.path) return null;
+  return pictures.asset(command.path);
+}
+
+function paintPicture(
+  ctx: CanvasRenderingContext2D,
+  command: Exclude<DrawCommand, { kind: "text" }>,
+  image: Picture,
+  pictures: Pictures,
+) {
+  switch (command.kind) {
+    case "image":
+      clipPath(ctx, command.clip);
+      drawShot(ctx, image, command, pictures.asset);
+      return;
+    case "scene":
+      clipPath(ctx, command.clip);
+      drawCover(ctx, image, command.clip);
+      return;
+    case "overlay":
+      ctx.drawImage(image, 0, 0, command.width, command.height);
+      return;
+    case "sticker":
+      paintSticker(ctx, command, image);
+  }
+}
+
+/** Draws a plan, in order. Strip, booth and lobby look the same because all of them use this. */
+export function paint(
+  ctx: CanvasRenderingContext2D,
+  commands: readonly DrawCommand[],
+  pictures: Pictures,
+) {
+  for (const command of commands) {
+    const image = pictureFor(command, pictures);
+    ctx.save();
+    if (command.kind === "text") paintText(ctx, command);
+    else if (image) paintPicture(ctx, command, image, pictures);
+    ctx.restore();
+  }
+}
+
 /**
  * Draw a strip onto a new canvas by walking `buildRenderPlan`. Images that cannot be loaded are
  * skipped, so a missing shot leaves a hole instead of failing the whole strip.
@@ -142,65 +209,37 @@ export async function drawStrip(
   if (!ctx) throw new Error("Canvas is not available");
 
   // Fetch every image at once, then draw in plan order.
-  const urls = plan.commands.map((command) => urlOf(command, source));
   const worn = plan.commands.flatMap((command) =>
     command.kind === "image" ? command.accessories : [],
   );
-  const accessoryUrl = (asset: string) => assetUrlOf(asset, source.asset);
-  const wanted = new Set([...urls, ...worn.map(({ asset }) => accessoryUrl(asset))]);
-  const loaded = new Map<string | null, Loaded | null>();
+  const masks = plan.commands.map((command) =>
+    command.kind === "image" && command.cutOut ? (source.mask?.(command.src) ?? null) : null,
+  );
+  const wanted = new Set([
+    ...plan.commands.map((command) => urlOf(command, source)),
+    ...worn.map(({ asset }) => assetUrlOf(asset, source.asset)),
+    ...masks,
+  ]);
+  const loaded = new Map<string | null, HTMLImageElement | null>();
   await Promise.all(
     [...wanted].map(async (url) => {
       if (url) loaded.set(url, await loadImage(url));
     }),
   );
-  const images = urls.map((url) => loaded.get(url) ?? null);
+  const pictureOf = (url: string | null) => loaded.get(url) ?? null;
 
   ctx.scale(ratio, ratio);
   if (options.background) {
     ctx.fillStyle = options.background;
     ctx.fillRect(0, 0, plan.width, plan.height);
   }
-  plan.commands.forEach((command, i) => {
-    const image = images[i];
-    ctx.save();
-    switch (command.kind) {
-      case "image":
-        if (image) {
-          clipPath(ctx, command.clip);
-          drawShot(ctx, image, command, (asset) => loaded.get(accessoryUrl(asset)) ?? null);
-        }
-        break;
-      case "scene":
-        if (image) {
-          clipPath(ctx, command.clip);
-          drawCover(ctx, image, command.clip);
-        }
-        break;
-      case "overlay":
-        if (image) ctx.drawImage(image, 0, 0, command.width, command.height);
-        break;
-      case "sticker":
-        if (image) {
-          const fit = (STICKER_SIZE * command.scale) / Math.max(image.width, image.height);
-          const w = image.width * fit;
-          const h = image.height * fit;
-          ctx.translate(command.x, command.y);
-          ctx.rotate((command.rotation * Math.PI) / 180);
-          ctx.drawImage(image, -w / 2, -h / 2, w, h);
-        }
-        break;
-      case "text":
-        ctx.translate(command.x, command.y);
-        ctx.rotate((command.rotation * Math.PI) / 180);
-        ctx.fillStyle = command.color;
-        ctx.font = `${command.size}px ${command.font}`;
-        ctx.textAlign = "center";
-        ctx.textBaseline = "middle";
-        ctx.fillText(command.value, 0, 0);
-        break;
-    }
-    ctx.restore();
+  paint(ctx, plan.commands, {
+    shot(command) {
+      const photo = pictureOf(source.shot(command.src));
+      const mask = command.cutOut ? pictureOf(source.mask?.(command.src) ?? null) : null;
+      return photo && mask ? cutOut(photo, mask) : photo;
+    },
+    asset: (path) => pictureOf(assetUrlOf(path, source.asset)),
   });
   return canvas;
 }

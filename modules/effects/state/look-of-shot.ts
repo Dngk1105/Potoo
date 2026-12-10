@@ -16,5 +16,6 @@ export async function lookOfShot(
     filter: filterOf(look?.filter),
     face: await Promise.race([findFace(shot), tooSlow]),
     accessories: wearing(look?.accessories ?? []),
+    ...(look?.anchor && { anchor: look.anchor }),
   };
 }

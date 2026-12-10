@@ -21,7 +21,12 @@ describe("room packet codec", () => {
       payload: {
         place: "lobby",
         readyVersion: null,
-        look: { filter: "bw", accessories: ["glasses"] },
+        look: {
+          filter: "bw",
+          accessories: ["glasses"],
+          alone: true,
+          anchor: { x: 0.1, y: 0.2, width: 0.3, height: 0.4, rotation: 5, aspect: 1.5 },
+        },
         ask: false,
       },
     },

@@ -93,8 +93,25 @@ export interface RoomPort {
 /** Which screen of the room someone is looking at. */
 export type RoomPlace = "lobby" | "booth" | "gallery" | "studio";
 
-/** Filter and accessories someone chose, by name (modules/effects). */
-export type PersonLook = { filter: string | null; accessories: string[] };
+/** A face in a picture, as fractions of it. `aspect` is the picture's width / height. */
+export type FaceMeasure = {
+  x: number;
+  y: number;
+  width: number;
+  height: number;
+  rotation: number;
+  aspect: number;
+};
+
+/** What someone chose to look like; names are from modules/effects. */
+export type PersonLook = {
+  filter: string | null;
+  accessories: string[];
+  /** Cut other people out of their picture. */
+  alone?: boolean;
+  /** Their face when they pressed READY. */
+  anchor?: FaceMeasure;
+};
 
 export type RoomPresence = {
   place: RoomPlace;

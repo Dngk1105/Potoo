@@ -5,7 +5,7 @@ import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { Download, Images, SlidersHorizontal } from "lucide-react";
 import { Button, EmptyState, toast } from "@/core/ui";
-import { canvasToPng, downloadBlob, drawStrip, shotKey } from "@/modules/strip";
+import { canvasToPng, downloadBlob, drawStrip, shotKey, type StripDoc } from "@/modules/strip";
 import { overlayUrlIn, useFrames } from "@/modules/theme";
 import { loadSavedStrip, saveStripDoc, type SavedStrip } from "../data/strip-client";
 import { useStripEditor } from "../state/use-strip-editor";
@@ -44,23 +44,36 @@ function Notice({
   );
 }
 
+/** Addresses by `shotKey` instead of shot id. */
+function byShotKey(doc: StripDoc, byId: Record<string, string>): Record<string, string> {
+  const shots = doc.slots.flatMap(({ layers }) => layers.map(({ shot }) => shot));
+  return Object.fromEntries(
+    shots.flatMap((shot) => {
+      const url = shot?.shotId && byId[shot.shotId];
+      return shot && url ? [[shotKey(shot), url]] : [];
+    }),
+  );
+}
+
 function Loaded({ strip, galleryHref }: GalleryHref & { strip: SavedStrip }) {
   const editor = useStripEditor(strip.doc, (doc) => saveStripDoc(strip.id, doc));
   const [exporting, setExporting] = React.useState(false);
   const { doc } = editor;
   const { frames } = useFrames();
   const assetUrl = (path: string) => strip.assetUrls[path] ?? overlayUrlIn(frames)(path);
-  const shotUrls: Record<string, string> = {};
-  for (const { shot } of doc.slots.flatMap(({ layers }) => layers)) {
-    const url = shot?.shotId && strip.shotUrls[shot.shotId];
-    if (shot && url) shotUrls[shotKey(shot)] = url;
-  }
+  const shotUrls = byShotKey(doc, strip.shotUrls);
+  const maskUrls = byShotKey(doc, strip.maskUrls);
 
   async function download() {
     setExporting(true);
     try {
       const shot = (ref: Parameters<typeof shotKey>[0]) => shotUrls[shotKey(ref)] ?? null;
-      const canvas = await drawStrip(doc, { shot, asset: assetUrl }, { background: "#ffffff" });
+      const mask = (ref: Parameters<typeof shotKey>[0]) => maskUrls[shotKey(ref)] ?? null;
+      const canvas = await drawStrip(
+        doc,
+        { shot, mask, asset: assetUrl },
+        { background: "#ffffff" },
+      );
       downloadBlob(await canvasToPng(canvas), `photobooth-${strip.id.slice(0, 8)}.png`);
     } catch {
       toast({ title: "Chưa tải được ảnh. Thử lại sau ít giây.", variant: "destructive" });
@@ -73,6 +86,7 @@ function Loaded({ strip, galleryHref }: GalleryHref & { strip: SavedStrip }) {
       editor={editor}
       title="Chỉnh strip"
       shotUrls={shotUrls}
+      maskUrls={maskUrls}
       assetUrl={assetUrl}
       actions={
         <>

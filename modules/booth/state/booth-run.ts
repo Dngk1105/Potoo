@@ -1,6 +1,6 @@
 import type { RoomEventPayloads, Unsubscribe } from "@/core/contracts";
 import { shotKey, type ShotLook } from "@/modules/strip";
-import type { LoadedSession } from "../data/session";
+import { maskPath, type LoadedSession } from "../data/session";
 import { BETWEEN_MS, POSE_MS, stageOf, type ShotCommand, type Stage } from "../logic/stage";
 
 type StartShot = RoomEventPayloads["START_SHOT"];
@@ -10,12 +10,19 @@ export type BoothSnapshot = {
   session: LoadedSession | null;
   /** By `shotKey`. */
   shotUrls: Readonly<Record<string, string>>;
+  /** By `shotKey`, in "shared" mode. */
+  maskUrls: Readonly<Record<string, string>>;
   /** The camera was off when the photo was taken. */
   cameraMissed: boolean;
   retrying: boolean;
 };
 
-export type CapturedShot = { image: Blob; look: ShotLook };
+export type CapturedShot = {
+  image: Blob;
+  /** In "shared" mode: which part of the image is the person. */
+  mask: Blob | null;
+  look: ShotLook;
+};
 
 export type BoothRunOptions = {
   sessionId: string;
@@ -23,7 +30,7 @@ export type BoothRunOptions = {
   isHost: () => boolean;
   fetchSession: () => Promise<LoadedSession>;
   fetchShotUrls: (paths: string[]) => Promise<Record<string, string>>;
-  capture: () => Promise<CapturedShot | null>;
+  capture: (isShared: boolean) => Promise<CapturedShot | null>;
   /** True when the shot is recorded on the server. */
   send: (
     shot: { round: number; attempt: number } & CapturedShot,
@@ -63,6 +70,7 @@ export function createBoothRun(options: BoothRunOptions) {
     stage: { kind: "loading" },
     session: null,
     shotUrls: {},
+    maskUrls: {},
     cameraMissed: false,
     retrying: false,
   };
@@ -120,13 +128,21 @@ export function createBoothRun(options: BoothRunOptions) {
   async function load() {
     const loaded = await options.fetchSession();
     const ended = loaded.status !== "running" && session?.status !== loaded.status;
-    await loadUrls(loaded.paths);
+    const isShared = loaded.doc.mode === "shared";
+    await loadUrls([...loaded.paths, ...(isShared ? loaded.paths.map(maskPath) : [])]);
     session = loaded;
-    const known = loaded.shots.flatMap((shot, index) => {
-      const url = urlByPath[loaded.paths[index]!];
-      return url ? [[shotKey(shot), url] as const] : [];
+    const urlsOf = (pathOf: (path: string) => string) =>
+      Object.fromEntries(
+        loaded.shots.flatMap((shot, index) => {
+          const url = urlByPath[pathOf(loaded.paths[index]!)];
+          return url ? [[shotKey(shot), url]] : [];
+        }),
+      );
+    set({
+      session: loaded,
+      shotUrls: urlsOf((path) => path),
+      maskUrls: isShared ? urlsOf(maskPath) : {},
     });
-    set({ session: loaded, shotUrls: Object.fromEntries(known) });
     tick();
     if (!ended) return;
     current.abort();
@@ -149,7 +165,7 @@ export function createBoothRun(options: BoothRunOptions) {
 
   // Taking the photo -----------------------------------------------------------------------------
   async function shoot({ round, attempt }: ShotCommand, signal: AbortSignal) {
-    const shot = await options.capture();
+    const shot = await options.capture(session?.doc.mode === "shared");
     if (signal.aborted) return;
     set({ cameraMissed: shot === null });
     if (shot && (await options.send({ round, attempt, ...shot }, signal)))

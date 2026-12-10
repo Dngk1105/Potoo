@@ -5,6 +5,8 @@ export type SavedStrip = {
   doc: StripDoc;
   /** By `shots.id`. */
   shotUrls: Record<string, string>;
+  /** Of strips with the whole group in a slot, by `shots.id`. */
+  maskUrls: Record<string, string>;
   assetUrls: Record<string, string>;
 };
 
