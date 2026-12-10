@@ -28,7 +28,7 @@ export type StripViewProps = {
   /** Address of a storage path named in the strip; without it only built-in pictures show. */
   assetUrl?: (path: string) => string | null;
   /** With this, text and stickers can be selected and dragged. */
-  decor?: Pick<DecorLayerProps, "selected" | "onSelect" | "onMove">;
+  decor?: Pick<DecorLayerProps, "selected" | "onSelect" | "onMove" | "onRemove">;
   className?: string;
 };
 

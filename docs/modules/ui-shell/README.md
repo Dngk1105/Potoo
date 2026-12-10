@@ -63,7 +63,7 @@ Module khác xem file `index.ts` của module đó:
 | `booth` | `BoothScreen` |
 | `gallery` | `RoomGallery`, `PersonalGallery`, `RecentStrips` |
 | `studio` | `DraftStudio`, `SavedStripStudio` |
-| `strip` | `StripDoc`, `StripView`, `drawStrip`, luật frame và round, `fetchStrips`, `saveStrip` |
+| `strip` | `StripDoc`, `StripView`, `drawStrip`, luật frame và round, `fetchOwnStrips`, `fetchRoomStrips`, `saveStrip` |
 | `theme` | `ThemeProvider`, `useTheme`, `useFrames`, `FrameUpload` |
 | `effects` | `LookPicker`, `LiveLook`, `FILTERS`, `ACCESSORIES`, `ServerProcessing` |
 | `group-slot` | `GroupStage`, `shotMask` |

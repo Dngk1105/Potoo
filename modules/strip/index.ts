@@ -1,7 +1,9 @@
 // Public API of modules/strip. Other modules import only from this file.
 export {
+  deleteStrip,
+  fetchOwnStrips,
+  fetchRoomStrips,
   fetchStrip,
-  fetchStrips,
   saveStrip,
   saveStripDoc,
   type ListedStrip,

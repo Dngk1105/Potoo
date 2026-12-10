@@ -13,6 +13,7 @@ export type DecorLayerProps = {
   onSelect?: (id: string) => void;
   /** With this, decor can be dragged. */
   onMove?: (id: string, x: number, y: number) => void;
+  onRemove?: (id: string) => void;
 };
 
 function Picture({ item, assetUrl }: { item: StripDecor } & Pick<DecorLayerProps, "assetUrl">) {
@@ -31,6 +32,37 @@ function Picture({ item, assetUrl }: { item: StripDecor } & Pick<DecorLayerProps
   const href = assetUrlOf(item.asset, assetUrl);
   const size = STICKER_SIZE * item.scale;
   return href ? <image href={href} x={-size / 2} y={-size / 2} width={size} height={size} /> : null;
+}
+
+/** About as wide as the words: a letter is a bit over half as wide as it is high. */
+function sizeOf(item: StripDecor) {
+  if (item.kind === "text")
+    return { width: item.value.length * item.size * 0.6, height: item.size * 1.4 };
+  const size = STICKER_SIZE * item.scale;
+  return { width: size, height: size };
+}
+
+/** Two lines, so that it shows on any photo. */
+function SelectionBox({ item, line }: { item: StripDecor; line: number }) {
+  const { width, height } = sizeOf(item);
+  const box = {
+    x: -width / 2 - line * 2,
+    y: -height / 2 - line * 2,
+    width: width + line * 4,
+    height: height + line * 4,
+    rx: line * 2,
+  };
+  return (
+    <g data-slot="decor-selection" fill="none" pointerEvents="none">
+      <rect {...box} className="stroke-sticker" strokeWidth={line * 2} />
+      <rect
+        {...box}
+        className="stroke-primary"
+        strokeWidth={line}
+        strokeDasharray={`${line * 3} ${line * 2}`}
+      />
+    </g>
+  );
 }
 
 /** Same point on the strip, whatever size it has on screen. */
@@ -53,6 +85,7 @@ function DecorItem({
   selected,
   onSelect,
   onMove,
+  onRemove,
 }: { item: StripDecor } & Omit<DecorLayerProps, "decor">) {
   // Where the pointer holds the item, then where it has been dragged to.
   const grab = React.useRef<{ dx: number; dy: number } | null>(null);
@@ -89,6 +122,11 @@ function DecorItem({
           setDragged(null);
         },
         onKeyDown: (event: React.KeyboardEvent) => {
+          if (onRemove && (event.key === "Delete" || event.key === "Backspace")) {
+            event.preventDefault();
+            onRemove(item.id);
+            return;
+          }
           const step = ARROWS[event.key];
           if (!step) return;
           event.preventDefault();
@@ -107,6 +145,7 @@ function DecorItem({
       {...edit}
     >
       <Picture item={item} assetUrl={assetUrl} />
+      {onMove && selected === item.id ? <SelectionBox item={item} line={width * 0.008} /> : null}
     </g>
   );
 }

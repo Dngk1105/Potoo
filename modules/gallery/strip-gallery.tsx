@@ -10,23 +10,25 @@ import {
   downloadBlob,
   drawStrip,
   fetchStrip,
-  fetchStrips,
+  fetchOwnStrips,
+  fetchRoomStrips,
   saveStrip,
   type ListedStrip,
 } from "@/modules/strip";
 import { RoomHeader } from "@/modules/room";
+import { StripDialog } from "./strip-dialog";
 import { sourceOf, StripThumbnail } from "./strip-thumbnail";
 import { timeLeft } from "./time-left";
+import { byDay, stripAlt } from "./when";
 
-function StripCard({
-  strip,
-  roomId,
-  onSaved,
-}: {
-  strip: ListedStrip;
+type CardsProps = {
   roomId?: string;
   onSaved: (id: string) => void;
-}) {
+  onDeleted: (id: string) => void;
+};
+
+function StripCard({ strip, roomId, onSaved, onDeleted }: CardsProps & { strip: ListedStrip }) {
+  const [open, setOpen] = React.useState(false);
   const { toast } = useToast();
   const router = useRouter();
   const [busy, setBusy] = React.useState<"save" | "edit" | "png" | null>(null);
@@ -83,7 +85,15 @@ function StripCard({
     <Card data-slot="gallery-strip-card" data-strip-id={strip.id} className="flex flex-col">
       <CardContent className="flex flex-1 flex-col items-center justify-center gap-3 p-3">
         {strip.mine ? (
-          <StripThumbnail strip={strip} />
+          <button
+            type="button"
+            data-slot="gallery-open"
+            aria-label={`Xem ${stripAlt(strip.createdAt, strip.doc?.members?.length ?? 1)}`}
+            className="w-full cursor-zoom-in rounded-md outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
+            onClick={() => setOpen(true)}
+          >
+            <StripThumbnail strip={strip} />
+          </button>
         ) : (
           <div className="flex aspect-3/5 w-full flex-col items-center justify-center gap-2 rounded-md border border-dashed text-sm text-muted-foreground">
             <Lock className="size-5" aria-hidden="true" />
@@ -91,17 +101,17 @@ function StripCard({
           </div>
         )}
         <div className="flex flex-wrap justify-center gap-1.5">
-          {strip.saved ? <Badge variant="secondary">Đã lưu</Badge> : null}
+          {strip.saved && roomId ? <Badge variant="secondary">Đã lưu</Badge> : null}
           {left ? <Badge variant="outline">Sắp mất, {left}</Badge> : null}
         </div>
       </CardContent>
       {strip.mine ? (
-        <CardFooter className="flex gap-1.5 px-3 pb-3">
+        <CardFooter className="flex flex-wrap gap-1.5 px-3 pb-3">
           {!strip.saved ? (
             <Button
               type="button"
               size="sm"
-              className="flex-1 px-2"
+              className="w-full px-2"
               disabled={busy !== null}
               onClick={save}
               data-slot="gallery-save-button"
@@ -119,8 +129,8 @@ function StripCard({
             onClick={edit}
             data-slot="gallery-edit-button"
           >
-            <Pencil className="size-4" aria-hidden="true" />
-            <span className="sr-only">Chỉnh</span>
+            <Pencil className="hidden size-4 sm:block" aria-hidden="true" />
+            <span>Chỉnh</span>
           </Button>
           <Button
             type="button"
@@ -131,10 +141,19 @@ function StripCard({
             onClick={download}
             data-slot="gallery-download-button"
           >
-            <Download className="size-4" aria-hidden="true" />
-            <span className="sr-only">Tải PNG</span>
+            <Download className="hidden size-4 sm:block" aria-hidden="true" />
+            <span>Tải</span>
           </Button>
         </CardFooter>
+      ) : null}
+      {open ? (
+        <StripDialog
+          strip={strip}
+          roomId={roomId}
+          onEdit={() => void edit()}
+          onClose={() => setOpen(false)}
+          onDeleted={() => onDeleted(strip.id)}
+        />
       ) : null}
     </Card>
   );
@@ -143,46 +162,73 @@ function StripCard({
 type State =
   { status: "loading" } | { status: "error" } | { status: "ready"; strips: ListedStrip[] };
 
+/** Saved strips at a time. */
+const PAGE = 24;
+
+const loadFirst = (roomId: string | undefined, signal: AbortSignal) =>
+  roomId ? fetchRoomStrips(roomId, signal) : fetchOwnStrips({ limit: PAGE }, signal);
+
+const savedOf = (strips: readonly ListedStrip[]) => strips.filter(({ saved }) => saved);
+
 function useStrips(roomId?: string) {
   const [state, setState] = React.useState<State>({ status: "loading" });
   const [tries, setTries] = React.useState(0);
+  /** Whether there are older ones. */
+  const [hasMore, setHasMore] = React.useState(false);
   React.useEffect(() => {
     const controller = new AbortController();
-    fetchStrips(roomId, controller.signal)
-      .then((strips) => setState({ status: "ready", strips }))
+    loadFirst(roomId, controller.signal)
+      .then((strips) => {
+        setState({ status: "ready", strips });
+        setHasMore(!roomId && savedOf(strips).length === PAGE);
+      })
       .catch((error: unknown) => {
         if ((error as Error).name !== "AbortError") setState({ status: "error" });
       });
     return () => controller.abort();
   }, [roomId, tries]);
-  const markSaved = React.useCallback((id: string) => {
+
+  const change = (next: (strips: ListedStrip[]) => ListedStrip[]) =>
     setState((prev) =>
-      prev.status === "ready"
-        ? {
-            status: "ready",
-            strips: prev.strips.map((s) => (s.id === id ? { ...s, saved: true } : s)),
-          }
-        : prev,
+      prev.status === "ready" ? { status: "ready", strips: next(prev.strips) } : prev,
     );
-  }, []);
-  const retry = () => {
-    setState({ status: "loading" });
-    setTries((count) => count + 1);
+
+  async function loadMore(): Promise<boolean> {
+    if (state.status !== "ready") return false;
+    // One just saved carries the date of the group's strip and may be older than the rest.
+    const last = savedOf(state.strips)
+      .filter(({ kind }) => kind === "personal")
+      .at(-1);
+    if (!last) return false;
+    try {
+      const older = await fetchOwnStrips({ limit: PAGE, before: last.createdAt });
+      change((strips) => [...strips, ...older]);
+      setHasMore(older.length === PAGE);
+      return true;
+    } catch {
+      return false;
+    }
+  }
+
+  return {
+    state,
+    hasMore,
+    loadMore,
+    markSaved: (id: string) =>
+      change((strips) => strips.map((s) => (s.id === id ? { ...s, saved: true } : s))),
+    remove: (id: string) => change((strips) => strips.filter((s) => s.id !== id)),
+    retry() {
+      setState({ status: "loading" });
+      setTries((count) => count + 1);
+    },
   };
-  return { state, markSaved, retry };
 }
 
 function StripCards({
   label,
   strips,
-  roomId,
-  onSaved,
-}: {
-  label: string;
-  strips: readonly ListedStrip[];
-  roomId?: string;
-  onSaved: (id: string) => void;
-}) {
+  ...actions
+}: CardsProps & { label: string; strips: readonly ListedStrip[] }) {
   return (
     <section
       aria-label={label}
@@ -190,49 +236,81 @@ function StripCards({
       className="grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-5 lg:grid-cols-4"
     >
       {strips.map((strip) => (
-        <StripCard key={strip.id} strip={strip} roomId={roomId} onSaved={onSaved} />
+        <StripCard key={strip.id} strip={strip} {...actions} />
       ))}
     </section>
   );
 }
 
 /** The caller's strips. Those not saved yet come first: they go away some time. */
-function OwnStrips({
-  strips,
-  onSaved,
-}: {
-  strips: readonly ListedStrip[];
-  onSaved: (id: string) => void;
-}) {
+function OwnStrips({ strips, ...actions }: CardsProps & { strips: readonly ListedStrip[] }) {
   const unsaved = strips.filter(({ saved }) => !saved);
-  const saved = strips.filter((strip) => strip.saved);
-  if (unsaved.length === 0)
-    return <StripCards label="Strip đã lưu" strips={saved} onSaved={onSaved} />;
   return (
     <>
-      <div data-slot="gallery-unsaved" className="flex flex-col gap-3">
-        <div>
-          <h2 className="font-display text-xl">Chưa lưu</h2>
-          <p className="text-sm text-muted-foreground">
-            Room kết thúc quá 24 giờ thì strip chưa lưu bị xoá.
-          </p>
-        </div>
-        <StripCards label="Strip chưa lưu" strips={unsaved} onSaved={onSaved} />
-      </div>
-      {saved.length > 0 ? (
-        <div className="flex flex-col gap-3">
-          <h2 className="font-display text-xl">Đã lưu</h2>
-          <StripCards label="Strip đã lưu" strips={saved} onSaved={onSaved} />
+      {unsaved.length > 0 ? (
+        <div data-slot="gallery-unsaved" className="flex flex-col gap-3">
+          <div>
+            <h2 className="font-display text-xl">Chưa lưu</h2>
+            <p className="text-sm text-muted-foreground">
+              Room kết thúc quá 24 giờ thì strip chưa lưu bị xoá.
+            </p>
+          </div>
+          <StripCards label="Strip chưa lưu" strips={unsaved} {...actions} />
         </div>
       ) : null}
+      {byDay(savedOf(strips)).map(({ day, items }) => (
+        <div key={day} className="flex flex-col gap-3">
+          <h2 className="font-display text-xl">{day}</h2>
+          <StripCards label={`Strip ${day}`} strips={items} {...actions} />
+        </div>
+      ))}
     </>
   );
 }
 
+function MoreButton({ onLoad }: { onLoad: () => Promise<boolean> }) {
+  const [busy, setBusy] = React.useState(false);
+  const { toast } = useToast();
+  async function load() {
+    setBusy(true);
+    if (!(await onLoad()))
+      toast({ title: "Chưa tải thêm được. Thử lại sau ít giây.", variant: "destructive" });
+    setBusy(false);
+  }
+  return (
+    <Button
+      type="button"
+      variant="outline"
+      className="self-center"
+      data-slot="gallery-more"
+      disabled={busy}
+      onClick={() => void load()}
+    >
+      {busy ? "Đang tải…" : "Xem strip cũ hơn"}
+    </Button>
+  );
+}
+
+function CardsLoading() {
+  return (
+    <div
+      role="status"
+      aria-label="Đang tải strip"
+      className="grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-5 lg:grid-cols-4"
+    >
+      {[0, 1, 2, 3].map((index) => (
+        <div
+          key={index}
+          className="aspect-3/5 animate-pulse rounded-xl bg-muted motion-reduce:animate-none"
+        />
+      ))}
+    </div>
+  );
+}
+
 function Grid({ roomId, empty }: { roomId?: string; empty: React.ReactNode }) {
-  const { state, markSaved, retry } = useStrips(roomId);
-  if (state.status === "loading")
-    return <p className="text-sm text-muted-foreground">Đang tải strip...</p>;
+  const { state, hasMore, loadMore, markSaved, remove, retry } = useStrips(roomId);
+  if (state.status === "loading") return <CardsLoading />;
   if (state.status === "error")
     return (
       <EmptyState
@@ -246,9 +324,13 @@ function Grid({ roomId, empty }: { roomId?: string; empty: React.ReactNode }) {
       />
     );
   if (state.strips.length === 0) return empty;
-  if (!roomId) return <OwnStrips strips={state.strips} onSaved={markSaved} />;
+  const cards = { strips: state.strips, roomId, onSaved: markSaved, onDeleted: remove };
+  if (roomId) return <StripCards label="Danh sách strip" {...cards} />;
   return (
-    <StripCards label="Danh sách strip" strips={state.strips} roomId={roomId} onSaved={markSaved} />
+    <>
+      <OwnStrips {...cards} />
+      {hasMore ? <MoreButton onLoad={loadMore} /> : null}
+    </>
   );
 }
 

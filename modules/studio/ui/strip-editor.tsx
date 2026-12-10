@@ -1,8 +1,8 @@
 "use client";
 
 import * as React from "react";
-import { Undo2 } from "lucide-react";
-import { Badge, Button } from "@/core/ui";
+import { ArrowLeftRight, Undo2 } from "lucide-react";
+import { Badge, Button, Tabs, TabsContent, TabsList, TabsTrigger } from "@/core/ui";
 import { StripView, type StripViewProps } from "@/modules/strip";
 import type { SaveStatus } from "../logic/autosave";
 import type { StripEditor as Editor } from "../state/use-strip-editor";
@@ -15,40 +15,107 @@ const STATUS_LABELS: Record<SaveStatus, string> = {
   failed: "Chưa lưu được",
 };
 
+export type StudioTab = {
+  value: string;
+  label: string;
+  content: (pickedSlot: number | null) => React.ReactNode;
+};
+
 export type StripEditorProps = {
   editor: Editor;
   title: string;
   /** Links and buttons beside the title. */
   actions: React.ReactNode;
-  /** More tools, below text and stickers. */
-  tools?: (pickedSlot: number | null) => React.ReactNode;
+  /** Tools for the photo that is picked. */
+  photoTab?: StudioTab;
+  /** More tools. */
+  tabs?: readonly StudioTab[];
 } & Pick<StripViewProps, "shotUrls" | "maskUrls" | "assetUrl" | "slotLabel">;
 
+const DECOR_TAB = "decor";
+
+/** What tapping a photo does. */
+function usePickedSlot(editor: Editor, onPick: () => void) {
+  const [picked, setPicked] = React.useState<number | null>(null);
+  const [swapping, setSwapping] = React.useState(false);
+  return {
+    picked,
+    swapping,
+    startSwap: () => setSwapping(true),
+    clear() {
+      setPicked(null);
+      setSwapping(false);
+    },
+    tap(index: number) {
+      if (swapping && picked !== null && picked !== index)
+        editor.edit({ type: "swap-slots", a: picked, b: index });
+      setSwapping(false);
+      setPicked(index);
+      onPick();
+    },
+  };
+}
+
+type SwapHintProps = { slot: ReturnType<typeof usePickedSlot>; canSwap: boolean };
+
+function SwapHint({ slot, canSwap }: SwapHintProps) {
+  if (slot.picked === null)
+    return <p className="text-sm text-muted-foreground">Bấm vào một ảnh để chỉnh.</p>;
+  if (slot.swapping)
+    return (
+      <p role="status" className="text-sm font-medium">
+        Bấm ảnh muốn đổi chỗ.
+      </p>
+    );
+  if (!canSwap) return null;
+  return (
+    <Button
+      type="button"
+      size="sm"
+      variant="outline"
+      data-slot="studio-swap"
+      onClick={slot.startSwap}
+    >
+      <ArrowLeftRight aria-hidden="true" />
+      Đổi chỗ với ảnh khác
+    </Button>
+  );
+}
+
 /** The strip on one side, the tools on the other. Where the strip comes from is the caller's. */
-export function StripEditor({ editor, title, actions, tools, ...view }: StripEditorProps) {
+export function StripEditor({
+  editor,
+  title,
+  actions,
+  photoTab,
+  tabs = [],
+  ...view
+}: StripEditorProps) {
   const { doc, status, edit, undo, retrySave } = editor;
   const [selectedId, setSelectedId] = React.useState<string | null>(null);
-  const [pickedSlot, setPickedSlot] = React.useState<number | null>(null);
-  const selected = doc.decor.find(({ id }) => id === selectedId) ?? null;
-
-  function pickSlot(index: number) {
+  const [tab, setTab] = React.useState(DECOR_TAB);
+  const slot = usePickedSlot(editor, () => {
     setSelectedId(null);
-    // With the whole group in each slot there is nothing to swap.
-    if (pickedSlot === null || doc.mode === "shared") {
-      setPickedSlot(index);
-      return;
-    }
-    setPickedSlot(null);
-    if (pickedSlot !== index) edit({ type: "swap-slots", a: pickedSlot, b: index });
-  }
+    if (photoTab) setTab(photoTab.value);
+  });
+  const selected = doc.decor.find(({ id }) => id === selectedId) ?? null;
+  const all: readonly StudioTab[] = [
+    ...(photoTab ? [photoTab] : []),
+    {
+      value: DECOR_TAB,
+      label: "Chữ, sticker",
+      content: () => <DecorTools editor={editor} selected={selected} onSelect={setSelectedId} />,
+    },
+    ...tabs,
+  ];
 
   return (
     <main
       data-slot="studio-page"
-      className="mx-auto flex w-full max-w-6xl flex-1 flex-col gap-5 px-4 py-5 sm:px-6"
+      className="mx-auto flex w-full max-w-6xl flex-1 flex-col gap-3 px-4 py-4 sm:gap-5 sm:px-6"
     >
-      <header className="flex flex-wrap items-center gap-2 border-b border-border pb-4">
-        <h1 className="mr-auto font-display text-2xl font-bold tracking-tight">{title}</h1>
+      <header className="flex flex-wrap items-center gap-2 border-b border-border pb-3">
+        <h1 className="mr-auto font-display text-xl sm:text-2xl">{title}</h1>
         <Badge
           variant={status === "failed" ? "destructive" : "secondary"}
           data-slot="studio-save-status"
@@ -67,33 +134,46 @@ export function StripEditor({ editor, title, actions, tools, ...view }: StripEdi
         {actions}
       </header>
 
-      <div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-2">
-        <figure className="flex flex-col items-center gap-2">
+      <div className="grid grid-cols-1 items-start gap-3 lg:grid-cols-2 lg:gap-6">
+        {/* On a phone it stays in view while the tools below it scroll. */}
+        <figure className="sticky top-0 z-10 -mx-4 flex flex-col items-center gap-2 bg-background px-4 py-2 in-data-[shell-chrome=visible]:top-16 sm:mx-0">
           <StripView
             doc={doc}
             {...view}
-            selectedSlot={pickedSlot}
-            onSlotClick={pickSlot}
+            selectedSlot={slot.picked}
+            onSlotClick={slot.tap}
             decor={{
               selected: selected?.id,
               onSelect: (id) => {
                 setSelectedId(id);
-                setPickedSlot(null);
+                slot.clear();
+                setTab(DECOR_TAB);
               },
               onMove: (id, x, y) => edit({ type: "update-decor", id, change: { x, y } }),
+              onRemove: (id) => edit({ type: "remove-decor", id }),
             }}
-            className="h-[60dvh] w-auto max-w-full"
+            className="h-[38dvh] w-auto max-w-full lg:h-[66dvh]"
           />
-          {doc.mode !== "shared" ? (
-            <figcaption className="text-sm text-muted-foreground">
-              Bấm hai slot để đổi chỗ.
-            </figcaption>
-          ) : null}
+          <figcaption className="flex min-h-11 items-center sm:min-h-9">
+            <SwapHint slot={slot} canSwap={doc.mode !== "shared" && doc.slots.length > 1} />
+          </figcaption>
         </figure>
-        <div className="flex flex-col gap-5">
-          <DecorTools editor={editor} selected={selected} onSelect={setSelectedId} />
-          {tools?.(pickedSlot)}
-        </div>
+        <Tabs value={tab} onValueChange={setTab} className="min-w-0">
+          {all.length > 1 ? (
+            <TabsList className="w-full">
+              {all.map(({ value, label }) => (
+                <TabsTrigger key={value} value={value} className="flex-1">
+                  {label}
+                </TabsTrigger>
+              ))}
+            </TabsList>
+          ) : null}
+          {all.map(({ value, content }) => (
+            <TabsContent key={value} value={value} className="pt-3">
+              {content(slot.picked)}
+            </TabsContent>
+          ))}
+        </Tabs>
       </div>
     </main>
   );

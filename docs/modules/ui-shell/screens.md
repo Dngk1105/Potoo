@@ -92,8 +92,8 @@ host trang trí strip nháp: chữ, sticker. Người khác thấy thay đổi.
 
 | Màn | Làm được gì |
 |---|---|
-| `/gallery` | Xem, chỉnh, tải strip. Mục "Chưa lưu" ở trên cùng: strip có mặt user mà chưa lưu, kể cả khi room đã kết thúc |
-| `/studio` | Chữ, sticker, đổi chỗ slot, đổi frame cùng số slot, filter, accessory, lật ảnh, hoàn tác. Tự lưu sau mỗi lần sửa. Xuất PNG |
+| `/gallery` | Xem to, gửi, chỉnh, tải, xoá strip. Xếp theo ngày, mỗi lần tải 24 strip đã lưu. Xoá chỉ mất bản của mình. Mục "Chưa lưu" ở trên cùng: strip có mặt user mà chưa lưu, kể cả khi room đã kết thúc |
+| `/studio` | Bấm một ảnh để chọn, rồi đổi chỗ slot hoặc chỉnh. Chữ, sticker, đổi frame cùng số slot, filter, accessory, lật ảnh, hoàn tác. Tự lưu sau mỗi lần sửa. Xuất PNG |
 
 ## Trạng thái lỗi trong room
 

@@ -42,7 +42,7 @@ vi.mock("@/server/http/route-auth", () => ({
             }
             return { data: null, error: null };
           };
-          for (const name of ["select", "in", "order", "limit"]) chain[name] = () => chain;
+          for (const name of ["select", "in", "order", "limit", "lt"]) chain[name] = () => chain;
           chain.eq = (column: string, value: unknown) => {
             filters[column] = value;
             return chain;
@@ -100,6 +100,12 @@ describe("list strips", () => {
     };
     expect((await get(`?roomId=${id}`)).status).toBe(403);
   });
+  it.each(["?limit=0", "?limit=101", "?limit=x", "?before=yesterday"])(
+    "rejects %s",
+    async (query) => {
+      expect((await get(query)).status).toBe(400);
+    },
+  );
   it("lists the caller's personal strips", async () => {
     const response = await get("");
     expect(response.status).toBe(200);

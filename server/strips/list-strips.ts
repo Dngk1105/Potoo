@@ -9,8 +9,17 @@ const THUMB_WIDTH = 480;
 
 type Admin = Db;
 /** `full`: full-size shots instead of thumbnails. */
-type Query = { roomId: string | null; only: string | null; full: boolean };
+type Query = {
+  roomId: string | null;
+  only: string | null;
+  full: boolean;
+  /** How many saved strips, and from when back. Not for a room. */
+  page: Page;
+};
+type Page = { limit: number; before: string | null };
 type Loaded = LoadedRow[] | Response;
+/** `only`: just this strip, whatever the page. */
+type OwnQuery = Page & { only: string | null };
 type StripRow = {
   id: string;
   kind: string;
@@ -121,41 +130,52 @@ async function loadRoom(admin: Admin, userId: string, roomId: string): Promise<L
   return (strips.data ?? []).map((row) => ({ ...row, endedAt }));
 }
 
-async function loadPersonal(admin: Admin, userId: string): Promise<Loaded> {
-  const strips = await admin
+async function loadPersonal(admin: Admin, userId: string, query: OwnQuery): Promise<Loaded> {
+  const { limit, before, only } = query;
+  let saved = admin
     .from("strips")
     .select(COLUMNS)
     .eq("kind", "personal")
     .eq("created_by", userId)
     .order("created_at", { ascending: false })
-    .limit(100);
+    .limit(limit);
+  if (only) saved = saved.eq("id", only);
+  else if (before) saved = saved.lt("created_at", before);
+  const strips = await saved;
   if (strips.error) return unavailable();
   return (strips.data ?? []).map((row) => ({ ...row, endedAt: null }));
 }
 
 /** Strips of the group with the caller in them, whatever became of the room. */
-async function loadShared(admin: Admin, userId: string): Promise<Loaded> {
-  const strips = await admin
+async function loadShared(admin: Admin, userId: string, query: OwnQuery): Promise<Loaded> {
+  let shared = admin
     .from("strips")
-    .select(`${COLUMNS},strip_owners!inner(user_id),sessions(rooms(ended_at))`)
+    .select(`${COLUMNS},strip_owners!inner(user_id,hidden_at),sessions(rooms(ended_at))`)
     .eq("kind", "shared")
     .eq("strip_owners.user_id", userId)
+    .is("strip_owners.hidden_at", null)
     .order("created_at", { ascending: false })
     .limit(100);
+  if (query.only) shared = shared.eq("id", query.only);
+  const strips = await shared;
   if (strips.error) return unavailable();
   return strips.data.map((row) => ({ ...row, endedAt: row.sessions?.rooms?.ended_at ?? null }));
 }
 
 /** The caller's saved strips, and those they could still save. */
-async function loadOwn(admin: Admin, userId: string): Promise<Loaded> {
-  const [saved, shared] = await Promise.all([
-    loadPersonal(admin, userId),
-    loadShared(admin, userId),
-  ]);
-  if (saved instanceof Response) return saved;
+async function loadOwn(admin: Admin, userId: string, query: OwnQuery): Promise<Loaded> {
+  const saved = await loadPersonal(admin, userId, query);
+  // The first page has all of those not saved yet.
+  if (saved instanceof Response || query.before) return saved;
+  const shared = await loadShared(admin, userId, query);
   if (shared instanceof Response) return shared;
-  const copied = new Set(saved.map((row) => row.source_strip_id));
-  return [...shared.filter((row) => !copied.has(row.id)), ...saved];
+  const copies = await ownership(
+    admin,
+    userId,
+    shared.map((row) => row.id),
+  );
+  if (!copies) return unavailable();
+  return [...shared.filter((row) => !copies.saved.has(row.id)), ...saved];
 }
 
 /** Which of the strips the caller is in, and which they already saved a copy of. */
@@ -201,8 +221,14 @@ async function shotPaths(admin: Admin, stripIds: string[]) {
  * Strips of a room, newest first; or without a room the caller's own: those not saved yet, then the
  * saved ones. A strip the caller is not in comes back with `mine: false` and no content.
  */
-export async function listStrips(admin: Admin, userId: string, { roomId, only, full }: Query) {
-  const loaded = roomId ? await loadRoom(admin, userId, roomId) : await loadOwn(admin, userId);
+export async function listStrips(
+  admin: Admin,
+  userId: string,
+  { roomId, only, full, page }: Query,
+) {
+  const loaded = roomId
+    ? await loadRoom(admin, userId, roomId)
+    : await loadOwn(admin, userId, { ...page, only: only?.toLowerCase() ?? null });
   if (loaded instanceof Response) return loaded;
   const rows = only ? loaded.filter((r) => r.id === only.toLowerCase()) : loaded;
   const owned = await ownership(

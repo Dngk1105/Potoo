@@ -73,3 +73,39 @@ export async function PATCH(
     });
   });
 }
+
+/**
+ * Delete one's own copy. The strip of the group it came from, where it still exists, is not shown to
+ * the caller any more either; others keep theirs.
+ */
+export async function DELETE(
+  request: NextRequest,
+  { params }: { params: Promise<{ stripId: string }> },
+) {
+  return withRouteAuth(request, async ({ user, createAdminClient }) => {
+    const { stripId } = await params;
+    if (!uuid(stripId)) return fail(400, "INVALID_REQUEST", "Invalid request");
+    const admin = createAdminClient();
+    const removed = await admin
+      .from("strips")
+      .delete()
+      .eq("id", stripId)
+      .eq("kind", "personal")
+      .eq("created_by", user.id)
+      .select("source_strip_id")
+      .maybeSingle();
+    if (removed.error) return fail(503, "SERVICE_UNAVAILABLE", "Service unavailable");
+    if (!removed.data) return fail(404, "NOT_FOUND", "Not found");
+    const source = removed.data.source_strip_id;
+    if (source) {
+      const hidden = await admin
+        .from("strip_owners")
+        .update({ hidden_at: new Date().toISOString() })
+        .eq("strip_id", source)
+        .eq("user_id", user.id);
+      // The copy is gone all the same; the original goes by itself after the room ends.
+      if (hidden.error) console.error("[strips] could not hide the source strip", hidden.error);
+    }
+    return Response.json({ ok: true });
+  });
+}

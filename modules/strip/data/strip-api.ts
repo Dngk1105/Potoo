@@ -33,12 +33,20 @@ class StripRequestError extends Error {
   }
 }
 
+/** Strips of a room. Shots come as thumbnails. */
+export function fetchRoomStrips(roomId: string, signal?: AbortSignal): Promise<ListedStrip[]> {
+  return request({ roomId }, signal);
+}
+
 /**
- * Strips of a room, or without `roomId` the caller's own: not saved yet, then saved. Shots come as
- * thumbnails.
+ * The caller's own strips: those not saved yet, then at most `limit` saved ones. `before` (the
+ * `createdAt` of the last saved one) brings the next page. Shots come as thumbnails.
  */
-export function fetchStrips(roomId?: string, signal?: AbortSignal): Promise<ListedStrip[]> {
-  return request(roomId ? { roomId } : {}, signal);
+export function fetchOwnStrips(
+  { limit, before }: { limit: number; before?: string },
+  signal?: AbortSignal,
+): Promise<ListedStrip[]> {
+  return request({ limit: String(limit), ...(before && { before }) }, signal);
 }
 
 /**
@@ -79,4 +87,10 @@ export async function saveStripDoc(stripId: string, doc: StripDoc): Promise<bool
     keepalive: true,
   });
   return response.ok;
+}
+
+/** Deletes one's own copy. */
+export async function deleteStrip(stripId: string): Promise<boolean> {
+  const response = await fetch(`/api/strips/${stripId}`, { method: "DELETE" }).catch(() => null);
+  return response?.ok ?? false;
 }

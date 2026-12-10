@@ -1,7 +1,7 @@
 "use client";
 
 import { FlipHorizontal2 } from "lucide-react";
-import { Button, Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/core/ui";
+import { Button } from "@/core/ui";
 import { filterOf, LookPicker, wearing } from "@/modules/effects";
 import type { StripLayer } from "@/modules/strip";
 import type { StripEditor } from "../state/use-strip-editor";
@@ -59,22 +59,20 @@ export type LookToolsProps = {
 export function LookTools({ editor, slotIndex }: LookToolsProps) {
   const layers = editor.doc.slots.find(({ index }) => index === slotIndex)?.layers ?? [];
   const taken = layers.filter(({ shot }) => shot?.shotId);
+  if (taken.length === 0)
+    return (
+      <p className="text-sm text-muted-foreground">
+        Bấm một ảnh trên strip để chọn filter và accessory.
+      </p>
+    );
   return (
-    <Card>
-      <CardHeader className="pb-3">
-        <CardTitle className="text-base">Filter và accessory</CardTitle>
-        <CardDescription>Bấm một slot trên strip để đổi.</CardDescription>
-      </CardHeader>
-      {taken.length > 0 ? (
-        <CardContent className="flex flex-col gap-5">
-          {taken.map((layer, index) => (
-            <section key={layer.id} className="flex flex-col gap-2">
-              {taken.length > 1 ? <h3 className="text-sm font-medium">Người {index + 1}</h3> : null}
-              <LayerTools editor={editor} layer={layer} />
-            </section>
-          ))}
-        </CardContent>
-      ) : null}
-    </Card>
+    <div className="flex flex-col gap-5">
+      {taken.map((layer, index) => (
+        <section key={layer.id} className="flex flex-col gap-2">
+          {taken.length > 1 ? <h2 className="text-sm font-medium">Người {index + 1}</h2> : null}
+          <LayerTools editor={editor} layer={layer} />
+        </section>
+      ))}
+    </div>
   );
 }

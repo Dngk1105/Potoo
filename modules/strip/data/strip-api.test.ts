@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { fetchStrip, fetchStrips, saveStrip, saveStripDoc } from "./strip-api";
+import { fetchOwnStrips, fetchRoomStrips, fetchStrip, saveStrip, saveStripDoc } from "./strip-api";
 import type { StripDoc } from "../logic/types";
 
 const answer = (status: number, body: unknown = {}) => {
@@ -9,15 +9,15 @@ const answer = (status: number, body: unknown = {}) => {
 };
 afterEach(() => vi.unstubAllGlobals());
 
-describe("fetchStrips", () => {
+describe("lists of strips", () => {
   it("asks for the strips of one room", async () => {
     const fetcher = answer(200, { strips: [{ id: "a" }] });
-    expect(await fetchStrips("room")).toEqual([{ id: "a" }]);
+    expect(await fetchRoomStrips("room")).toEqual([{ id: "a" }]);
     expect(fetcher.mock.calls[0]![0]).toBe("/api/strips?roomId=room");
   });
   it("throws when the server fails", async () => {
     answer(503);
-    await expect(fetchStrips()).rejects.toThrow("503");
+    await expect(fetchOwnStrips({ limit: 24 })).rejects.toThrow("503");
   });
 });
 

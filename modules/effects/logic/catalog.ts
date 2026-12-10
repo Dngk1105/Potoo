@@ -5,7 +5,7 @@ import type { StripAccessory, StripFilter } from "@/modules/strip";
 export const FILTERS = [
   { name: "bw", label: "Đen trắng" },
   { name: "warm", label: "Ấm" },
-  { name: "cool", label: "Lạnh" },
+  { name: "cool", label: "Dịu" },
   { name: "pop", label: "Rực rỡ" },
   { name: "bright", label: "Sáng" },
 ] as const;

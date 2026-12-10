@@ -80,6 +80,8 @@ function nearest(spots: ReadonlyMap<string, Spot>, point: Spot): [string, Spot] 
 
 type DragAreaProps = {
   spots: React.RefObject<Map<string, Spot>>;
+  /** Every finger movement drags. */
+  free: boolean;
   onPick: (userId: string) => void;
   /** While dragging. */
   onMove: (move: Move) => void;
@@ -88,7 +90,7 @@ type DragAreaProps = {
 };
 
 /** Grab a person anywhere and drag them. */
-function DragArea({ spots, onPick, onMove, onDrop, children }: DragAreaProps) {
+function DragArea({ spots, free, onPick, onMove, onDrop, children }: DragAreaProps) {
   const held = React.useRef<{ userId: string; from: Spot; spot: Spot; last: Move | null } | null>(
     null,
   );
@@ -105,7 +107,11 @@ function DragArea({ spots, onPick, onMove, onDrop, children }: DragAreaProps) {
   }
   return (
     <div
-      className="relative mx-auto w-fit cursor-grab touch-none active:cursor-grabbing"
+      className={cn(
+        "relative mx-auto w-fit cursor-grab active:cursor-grabbing",
+        // Until somebody is picked, a finger moving up or down scrolls the page.
+        free ? "touch-none" : "touch-pan-y",
+      )}
       onPointerDown={(event) => {
         const from = at(event);
         const found = nearest(spots.current, from);
@@ -137,9 +143,10 @@ type PersonToolsProps = {
   placement: LayerPlacement;
   onChange: (change: Change) => void;
   onForward: () => void;
+  onDone: () => void;
 };
 
-function PersonTools({ name, placement, onChange, onForward }: PersonToolsProps) {
+function PersonTools({ name, placement, onChange, onForward, onDone }: PersonToolsProps) {
   const { row, scale } = placement;
   return (
     <div className="flex flex-wrap items-center gap-2">
@@ -174,6 +181,9 @@ function PersonTools({ name, placement, onChange, onForward }: PersonToolsProps)
       <Button type="button" size="sm" variant="outline" onClick={onForward}>
         <ArrowUpToLine aria-hidden="true" />
         Che người khác
+      </Button>
+      <Button type="button" size="sm" onClick={onDone}>
+        Xong
       </Button>
     </div>
   );
@@ -259,6 +269,7 @@ export function StageEditor({ draft, doc }: { draft: Draft; doc: StripDoc }) {
       {isHost ? (
         <DragArea
           spots={spots}
+          free={selected !== null}
           onPick={setSelected}
           onMove={setMoving}
           onDrop={({ userId, x, y }) => void put(arrange(doc, userId, { x, y, lifted: true }))}
@@ -309,11 +320,12 @@ export function StageEditor({ draft, doc }: { draft: Draft; doc: StripDoc }) {
           placement={picked.placement}
           onChange={(change) => void put(arrange(doc, selected, change))}
           onForward={() => void put(bringForward(doc, selected))}
+          onDone={() => setSelected(null)}
         />
       ) : null}
       {isHost ? (
         <p className="text-center text-sm text-muted-foreground">
-          Kéo người để dời chỗ. Bấm vào người để chỉnh to nhỏ.
+          Bấm vào một người rồi kéo để dời chỗ, chỉnh to nhỏ.
         </p>
       ) : null}
     </section>

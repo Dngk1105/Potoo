@@ -56,6 +56,7 @@ test("the host decorates the draft, the member sees it; a saved strip keeps its 
       .locator('[data-slot="strip-slot"]')
       .first()
       .click({ position: { x: 5, y: 5 } });
+    await page.locator('[data-slot="studio-swap"]').click();
     await page
       .locator('[data-slot="strip-slot"]')
       .nth(1)

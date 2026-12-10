@@ -3,6 +3,7 @@
 import * as React from "react";
 import Image from "next/image";
 import { Button } from "@/core/ui";
+import { stripAlt } from "./when";
 import { drawStrip, type ListedStrip, type StripImageSource } from "@/modules/strip";
 
 export function sourceOf(strip: ListedStrip): StripImageSource {
@@ -18,8 +19,19 @@ type Drawn = { src: string; width: number; height: number };
 export function StripThumbnail({ strip }: { strip: ListedStrip }) {
   const [pic, setPic] = React.useState<Drawn | "failed" | null>(null);
   const [tries, setTries] = React.useState(0);
+  const [near, setNear] = React.useState(false);
+  const box = React.useRef<HTMLDivElement>(null);
+  // Drawing one takes several photos, so only those about to be seen are drawn.
   React.useEffect(() => {
-    if (!strip.doc) return;
+    if (!box.current) return;
+    const observer = new IntersectionObserver(([entry]) => entry?.isIntersecting && setNear(true), {
+      rootMargin: "400px",
+    });
+    observer.observe(box.current);
+    return () => observer.disconnect();
+  }, []);
+  React.useEffect(() => {
+    if (!strip.doc || !near) return;
     let alive = true;
     // What is there after a second try is all there is.
     const complete = tries === 0;
@@ -38,7 +50,7 @@ export function StripThumbnail({ strip }: { strip: ListedStrip }) {
     return () => {
       alive = false;
     };
-  }, [strip, tries]);
+  }, [strip, tries, near]);
   if (pic === "failed")
     return (
       <div
@@ -61,7 +73,11 @@ export function StripThumbnail({ strip }: { strip: ListedStrip }) {
     );
   if (!pic)
     return (
-      <div className="aspect-3/5 w-full animate-pulse rounded-md bg-muted" aria-hidden="true" />
+      <div
+        ref={box}
+        className="aspect-3/5 w-full animate-pulse rounded-md bg-muted motion-reduce:animate-none"
+        aria-hidden="true"
+      />
     );
   // The picture is drawn in the browser, so there is nothing for the image optimizer to do.
   return (
@@ -70,7 +86,7 @@ export function StripThumbnail({ strip }: { strip: ListedStrip }) {
       src={pic.src}
       width={pic.width}
       height={pic.height}
-      alt="Strip"
+      alt={stripAlt(strip.createdAt, strip.doc?.members?.length ?? 1)}
       className="mx-auto max-h-96 w-auto rounded-md border"
     />
   );

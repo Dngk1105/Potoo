@@ -121,12 +121,18 @@ function Loaded({ strip, galleryHref }: GalleryHref & { strip: OpenedStrip }) {
           </Button>
         </>
       }
-      tools={(pickedSlot) => (
-        <>
-          <LookTools editor={editor} slotIndex={pickedSlot} />
-          <FrameTools editor={editor} frames={frames} />
-        </>
-      )}
+      photoTab={{
+        value: "look",
+        label: "Ảnh",
+        content: (pickedSlot) => <LookTools editor={editor} slotIndex={pickedSlot} />,
+      }}
+      tabs={[
+        {
+          value: "frame",
+          label: "Frame",
+          content: () => <FrameTools editor={editor} frames={frames} />,
+        },
+      ]}
     />
   );
 }

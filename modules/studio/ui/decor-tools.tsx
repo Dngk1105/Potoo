@@ -2,15 +2,7 @@
 
 import Image from "next/image";
 import { Minus, Plus, RotateCcw, RotateCw, Trash2, Type } from "lucide-react";
-import {
-  Button,
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-  Input,
-} from "@/core/ui";
+import { Button, Input } from "@/core/ui";
 import { useTheme } from "@/modules/theme";
 import type { StripDecor } from "@/modules/strip";
 import {
@@ -125,36 +117,31 @@ export function DecorTools({ editor, selected, onSelect }: DecorToolsProps) {
     onSelect(item.id);
   }
   return (
-    <Card>
-      <CardHeader className="pb-3">
-        <CardTitle className="text-base">Chữ và sticker</CardTitle>
-        <CardDescription>Bấm để thêm, kéo trên strip để dời chỗ.</CardDescription>
-      </CardHeader>
-      <CardContent className="flex flex-col gap-4">
-        <div className="flex flex-wrap gap-2">
+    <div className="flex flex-col gap-4">
+      <p className="text-sm text-muted-foreground">Bấm để thêm, kéo trên strip để dời chỗ.</p>
+      <div className="flex flex-wrap gap-2">
+        <Button
+          type="button"
+          variant="secondary"
+          data-slot="studio-add-text"
+          onClick={() => add(newText(editor.doc))}
+        >
+          <Type aria-hidden="true" />
+          Thêm chữ
+        </Button>
+        {[...ofTheme, ...STICKERS].map(({ label, asset }) => (
           <Button
+            key={asset}
             type="button"
             variant="secondary"
-            data-slot="studio-add-text"
-            onClick={() => add(newText(editor.doc))}
+            aria-label={`Thêm sticker ${label}`}
+            onClick={() => add(newSticker(editor.doc, asset))}
           >
-            <Type aria-hidden="true" />
-            Thêm chữ
+            <Image unoptimized src={asset} alt="" width={32} height={32} />
           </Button>
-          {[...ofTheme, ...STICKERS].map(({ label, asset }) => (
-            <Button
-              key={asset}
-              type="button"
-              variant="secondary"
-              aria-label={`Thêm sticker ${label}`}
-              onClick={() => add(newSticker(editor.doc, asset))}
-            >
-              <Image unoptimized src={asset} alt="" width={24} height={24} />
-            </Button>
-          ))}
-        </div>
-        {selected ? <SelectedTools editor={editor} item={selected} /> : null}
-      </CardContent>
-    </Card>
+        ))}
+      </div>
+      {selected ? <SelectedTools editor={editor} item={selected} /> : null}
+    </div>
   );
 }

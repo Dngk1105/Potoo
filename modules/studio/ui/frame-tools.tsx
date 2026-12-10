@@ -1,6 +1,6 @@
 "use client";
 
-import { Button, Card, CardContent, CardHeader, CardTitle } from "@/core/ui";
+import { Button } from "@/core/ui";
 import { FrameThumbnail, type Frame } from "@/modules/theme";
 import type { StripEditor } from "../state/use-strip-editor";
 
@@ -16,31 +16,23 @@ export function FrameTools({
   const choices =
     frames?.filter(({ canChoose, manifest }) => canChoose && manifest.slots.length === slotCount) ??
     [];
-  if (!choices.length) return null;
+  if (!choices.length)
+    return <p className="text-sm text-muted-foreground">Không có frame nào khác cùng số slot.</p>;
   return (
-    <Card>
-      <CardHeader className="pb-3">
-        <CardTitle className="text-base">Frame</CardTitle>
-      </CardHeader>
-      <CardContent className="grid grid-cols-3 gap-2">
-        {choices.map(({ id, name, manifest, overlayUrl }) => (
-          <Button
-            key={id}
-            type="button"
-            variant="outline"
-            data-slot="studio-frame-option"
-            className="h-auto flex-col gap-1.5 p-2"
-            onClick={() => editor.edit({ type: "set-frame", frame: manifest })}
-          >
-            <FrameThumbnail
-              manifest={manifest}
-              overlayUrl={overlayUrl}
-              className="size-auto h-24"
-            />
-            <span className="text-xs">{name}</span>
-          </Button>
-        ))}
-      </CardContent>
-    </Card>
+    <div className="grid grid-cols-3 gap-2">
+      {choices.map(({ id, name, manifest, overlayUrl }) => (
+        <Button
+          key={id}
+          type="button"
+          variant="outline"
+          data-slot="studio-frame-option"
+          className="h-auto flex-col gap-1.5 p-2"
+          onClick={() => editor.edit({ type: "set-frame", frame: manifest })}
+        >
+          <FrameThumbnail manifest={manifest} overlayUrl={overlayUrl} className="size-auto h-24" />
+          <span className="text-xs">{name}</span>
+        </Button>
+      ))}
+    </div>
   );
 }

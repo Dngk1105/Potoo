@@ -2,19 +2,26 @@ import type { StripDecor, StripDoc } from "@/modules/strip";
 
 /** Built-in stickers, in public/stickers. Themes bring their own. */
 export const STICKERS = [
-  { label: "Tim", asset: "/stickers/heart.svg" },
-  { label: "Ngôi sao", asset: "/stickers/star.svg" },
-  { label: "Lấp lánh", asset: "/stickers/sparkle.svg" },
-  { label: "Mặt cười", asset: "/stickers/smile.svg" },
-  { label: "Vương miện", asset: "/stickers/crown.svg" },
-  { label: "Bong bóng thoại", asset: "/stickers/bubble.svg" },
+  { label: "Tim", asset: "/stickers/album/heart.svg" },
+  { label: "Ngôi sao", asset: "/stickers/album/star.svg" },
+  { label: "Lấp lánh", asset: "/stickers/album/sparkle.svg" },
+  { label: "Mặt cười", asset: "/stickers/album/smile.svg" },
+  { label: "Vương miện", asset: "/stickers/album/crown.svg" },
+  { label: "Bong bóng thoại", asset: "/stickers/album/bubble.svg" },
+  { label: "Hoa", asset: "/stickers/album/flower.svg" },
+  { label: "Mây", asset: "/stickers/album/cloud.svg" },
+  { label: "Tia chớp", asset: "/stickers/album/bolt.svg" },
+  { label: "Mèo", asset: "/stickers/album/cat.svg" },
+  { label: "Nơ", asset: "/stickers/album/bow.svg" },
+  { label: "Máy ảnh", asset: "/stickers/album/camera.svg" },
 ] as const;
 
+/** The app's own fonts first: those look the same on every device. */
 export const FONTS = [
-  { label: "Không chân", value: "sans-serif" },
+  { label: "Tròn", value: '"Paytone One", sans-serif' },
+  { label: "Thường", value: '"Be Vietnam Pro", sans-serif' },
   { label: "Có chân", value: '"Times New Roman", serif' },
   { label: "Viết tay", value: "cursive" },
-  { label: "Máy chữ", value: "monospace" },
 ] as const;
 
 /** Drawn into the picture, so not design tokens: they must not change with dark mode. */
@@ -42,9 +49,9 @@ export function newText(doc: StripDoc): StripDecor {
   return {
     ...start(doc),
     kind: "text",
-    value: "Phô tô bút",
+    value: "Hôm nay vui ghê",
     font: FONTS[0].value,
-    size: doc.frame.width * 0.09,
+    size: doc.frame.width * 0.08,
     color: TEXT_COLORS[0].value,
   };
 }

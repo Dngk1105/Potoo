@@ -4,7 +4,7 @@ import * as React from "react";
 import Link from "next/link";
 import { Images } from "lucide-react";
 import { Button } from "@/core/ui";
-import { fetchStrips, type ListedStrip } from "@/modules/strip";
+import { fetchOwnStrips, type ListedStrip } from "@/modules/strip";
 import { StripThumbnail } from "./strip-thumbnail";
 
 /**
@@ -15,8 +15,8 @@ export function RecentStrips({ limit = 6 }: { limit?: number }) {
   const [strips, setStrips] = React.useState<ListedStrip[] | null>(null);
   React.useEffect(() => {
     const controller = new AbortController();
-    fetchStrips(undefined, controller.signal)
-      .then((list) => setStrips(list.filter(({ saved }) => saved).slice(0, limit)))
+    fetchOwnStrips({ limit }, controller.signal)
+      .then((list) => setStrips(list.filter(({ saved }) => saved)))
       .catch(() => setStrips(null));
     return () => controller.abort();
   }, [limit]);
