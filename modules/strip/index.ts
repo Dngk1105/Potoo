@@ -8,6 +8,7 @@ export {
   missingShots,
   swapSlots,
 } from "./logic/doc";
+export { applyEdit, type StripEdit } from "./logic/edit";
 export { buildRenderPlan } from "./logic/render";
 export type { DrawCommand } from "./logic/render";
 export { StripView, shotKey, type StripViewProps } from "./ui/strip-view";

@@ -20,7 +20,10 @@ type StripRow = {
   source_strip_id: string | null;
 };
 
-/** Asset paths named in a strip document (frame overlay, scenes, stickers). */
+/**
+ * Asset paths named in a strip document (frame overlay, scenes, stickers). People write these
+ * documents themselves, so only asset files are signed: never somebody else's shot.
+ */
 function assetPaths(doc: unknown): string[] {
   const out = new Set<string>();
   const d = doc as {
@@ -29,7 +32,7 @@ function assetPaths(doc: unknown): string[] {
     decor?: { kind?: unknown; asset?: unknown }[];
   } | null;
   const add = (value: unknown) => {
-    if (typeof value === "string" && value) out.add(value);
+    if (typeof value === "string" && /^assets\/[\w/-]+\.\w+$/.test(value)) out.add(value);
   };
   add(d?.frame?.overlay);
   d?.slots?.forEach((slot) => {

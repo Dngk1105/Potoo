@@ -83,6 +83,14 @@ function drawCover(
   ctx.restore();
 }
 
+/** Width and height of the box a sticker of scale 1 is fitted into, in frame pixels. */
+export const STICKER_SIZE = 200;
+
+/** A path starting with "/" is a file of the app itself, such as a built-in sticker. */
+export function assetUrlOf(path: string, signed: StripImageSource["asset"]): string | null {
+  return path.startsWith("/") ? path : signed(path);
+}
+
 function urlOf(command: DrawCommand, source: StripImageSource): string | null {
   switch (command.kind) {
     case "image":
@@ -90,9 +98,9 @@ function urlOf(command: DrawCommand, source: StripImageSource): string | null {
     case "scene":
     case "overlay":
       // An empty overlay path means the frame has no border image.
-      return command.path ? source.asset(command.path) : null;
+      return command.path ? assetUrlOf(command.path, source.asset) : null;
     case "sticker":
-      return source.asset(command.asset);
+      return assetUrlOf(command.asset, source.asset);
     default:
       return null;
   }
@@ -153,8 +161,9 @@ export async function drawStrip(
         break;
       case "sticker":
         if (image) {
-          const w = image.width * command.scale;
-          const h = image.height * command.scale;
+          const fit = (STICKER_SIZE * command.scale) / Math.max(image.width, image.height);
+          const w = image.width * fit;
+          const h = image.height * fit;
           ctx.translate(command.x, command.y);
           ctx.rotate((command.rotation * Math.PI) / 180);
           ctx.drawImage(image, -w / 2, -h / 2, w, h);

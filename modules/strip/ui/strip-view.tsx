@@ -3,6 +3,8 @@
 import * as React from "react";
 import type { FrameSlot } from "@/core/contracts";
 import { cn } from "@/core/ui";
+import { DecorLayer, type DecorLayerProps } from "./decor-layer";
+import { assetUrlOf } from "./draw-strip";
 import { buildRenderPlan, type DrawImage } from "../logic/render";
 import type { ShotRef, StripDoc, StripSlot } from "../logic/types";
 
@@ -18,8 +20,14 @@ export type StripViewProps = {
   /** With this, slots are buttons. */
   onSlotClick?: (index: number) => void;
   selectedSlot?: number | null;
+  /** Address of a storage path named in the strip; without it only built-in pictures show. */
+  assetUrl?: (path: string) => string | null;
+  /** With this, text and stickers can be selected and dragged. */
+  decor?: Pick<DecorLayerProps, "selected" | "onSelect" | "onMove">;
   className?: string;
 };
+
+const noAssets = () => null;
 
 function ShotImage({ image, href, clipId }: { image: DrawImage; href: string; clipId: string }) {
   const { x, y, width, height, mirrored } = image;
@@ -52,11 +60,14 @@ export function StripView({
   slotLabel,
   onSlotClick,
   selectedSlot = null,
+  assetUrl = noAssets,
+  decor,
   className,
 }: StripViewProps) {
   const id = React.useId();
   const { width, height, commands } = buildRenderPlan(doc);
   const images = commands.filter((command) => command.kind === "image");
+  const overlay = doc.frame.overlay && assetUrlOf(doc.frame.overlay, assetUrl);
   const isFilled = (slot: StripSlot) =>
     slot.layers.every(({ shot }) => shot !== null && shotKey(shot) in shotUrls);
 
@@ -93,6 +104,7 @@ export function StripView({
           <ShotImage key={index} image={image} href={href} clipId={`${id}-${clip}`} />
         ) : null;
       })}
+      {overlay ? <image href={overlay} width={width} height={height} pointerEvents="none" /> : null}
       {doc.slots.map((slot) => {
         const box = doc.frame.slots[slot.index];
         if (!box) return null;
@@ -147,6 +159,7 @@ export function StripView({
           </g>
         );
       })}
+      <DecorLayer decor={doc.decor} width={width} assetUrl={assetUrl} {...decor} />
     </svg>
   );
 }
