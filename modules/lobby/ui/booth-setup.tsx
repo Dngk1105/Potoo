@@ -337,7 +337,7 @@ export function BoothSetup({ onDone }: { onDone: () => void }) {
       {info.members.length > 1 ? (
         <p className="text-sm text-muted-foreground">Đổi booth thì mọi người phải READY lại.</p>
       ) : null}
-      <div className="sticky bottom-0 z-20 -mx-4 flex gap-2 border-t border-border bg-background px-4 pt-3 pb-4 sm:mx-0 sm:px-0">
+      <div className="sticky bottom-0 z-20 -mx-4 flex gap-2 border-t border-border bg-background px-4 pt-3 pb-4 sm:-mx-2 sm:px-2">
         <Button
           type="button"
           size="lg"

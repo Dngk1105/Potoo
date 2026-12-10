@@ -55,7 +55,7 @@ video nhỏ dưới đáy (`CallDock`). `CallGate` thay màn khi user bị đưa
 | Thành phần | Ai dùng | Ghi chú |
 |---|---|---|
 | Chọn booth (`BoothSetup`) | host | Theme, kiểu chụp, cách chụp, frame, tải frame của mình. Hiện khi bấm "Đổi booth". Room mới: máy host tự chọn frame gần 4 slot nhất mà hợp số người |
-| Giới thiệu booth (`BoothIntro`) | Mọi người | Hiện khi vào lobby và mỗi lần host đổi booth |
+| Giới thiệu booth (`BoothIntro`) | member | Hộp thoại khi vào lobby. Mỗi lần host đổi booth thì hiện `Toast` |
 | Lưới video hoặc cảnh chung | Mọi người | Mode chung một slot: host kéo chỗ đứng, đổi cảnh |
 | Strip xem trước | Mọi người | Chân strip có tên room và ngày nếu frame còn chỗ. Mỗi slot ghi tên người và round. host bấm hai slot để đổi chỗ |
 | Filter, accessory | Từng người | Mode chung một slot có thêm "Chỉ lấy mình tôi" |

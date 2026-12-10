@@ -38,8 +38,8 @@ Giao diện lấy ý từ album hình dán: trang nền màu lạnh, ảnh viề
 
 - Màu của một người giống nhau ở thẻ tên và ở slot trống trên strip. Lấy qua `personTone()`, `personFill()` của `modules/room`.
 - Theme của booth ghi đè các token từ `background` tới `ring` cho mọi màn trong room. Không ghi đè `sticker`, `ready`, `sun`, `person-*`.
-- Nền sáng là mặc định: màn hình sáng rọi lên mặt người ngồi trước cam.
-- Bo góc gốc `--radius` là `0.875rem`. Video và nút có hình dùng `rounded-2xl`.
+- Nền sáng là mặc định, kể cả khi máy đặt nền tối: màn hình sáng rọi lên mặt người ngồi trước cam. User tự đổi sang nền tối bằng `ThemeToggle`.
+- Bo góc gốc `--radius` là `0.875rem`. Video và nút có hình dùng `rounded-2xl`; `Button` dùng `rounded-full`.
 
 ### 2.2. Chữ
 
@@ -62,9 +62,9 @@ Mọi chuyển động tắt khi máy bật giảm chuyển động (`motion-red
 
 ### 2.4. Màn trong room
 
-- Lobby và booth không có thanh đầu trang của app; thay bằng `RoomBar`.
-- Điện thoại: nút hành động dính đáy màn hình, nút phụ chỉ hiện hình, chữ dành cho trình đọc màn hình (`sr-only sm:not-sr-only`).
-- Thông báo `Toast` hiện trên cùng ở điện thoại để không che nút.
+- Lobby, booth, gallery và studio của room không có thanh đầu trang của app; thay bằng `RoomBar`.
+- Điện thoại: nút hành động dính đáy màn hình, nút cam, mic chỉ hiện hình, chữ dành cho trình đọc màn hình. Nút trong `RoomBar` có chữ nhỏ dưới hình.
+- Thông báo `Toast` hiện trên cùng để không che nút. Chạm hoặc rê chuột vào thì không tự ẩn.
 
 ## 3. Bộ component nền tảng trong `core/ui/`
 
@@ -78,7 +78,7 @@ Toàn bộ component nền tảng đặt trong `core/ui/` và export công khai 
 | Thẻ chứa | `core/ui/card.tsx` | `Card`, `CardHeader`, `CardTitle`, `CardDescription`, `CardAction`, `CardContent`, `CardFooter`, `cardVariants` | Thiết kế phẳng viền `border-border`; hỗ trợ `variant`: `default`, `elevated`, `photoFrame` (khung cho shot và strip) |
 | Nhãn trạng thái | `core/ui/badge.tsx` | `Badge`, `badgeVariants` | Hỗ trợ `variant`: `default`, `secondary`, `outline`, `accent`, `destructive` |
 | Hộp thoại | `core/ui/dialog.tsx` | `Dialog`, `DialogTrigger`, `DialogPortal`, `DialogOverlay`, `DialogContent`, `DialogHeader`, `DialogFooter`, `DialogTitle`, `DialogDescription`, `DialogClose` | Dùng `@radix-ui/react-dialog`, hỗ trợ đóng bằng phím `Esc` và trap focus |
-| Thông báo nhanh | `core/ui/toast.tsx` | `ToastProvider`, `Toaster`, `ToastViewport`, `Toast`, `useToast`, `toast`, `toastVariants` | Provider + hook gọn nhẹ, tự động ẩn sau timeout mặc định `4000 ms`, hỗ trợ `default`, `accent`, `destructive` |
+| Thông báo nhanh | `core/ui/toast.tsx` | `ToastProvider`, `Toaster`, `ToastViewport`, `Toast`, `useToast`, `toast`, `toastVariants` | Provider + hook gọn nhẹ, tự động ẩn sau `4000 ms`, lỗi sau `8000 ms`, hỗ trợ `default`, `accent`, `destructive` |
 | Menu thả xuống | `core/ui/dropdown-menu.tsx` | `DropdownMenu`, `DropdownMenuTrigger`, `DropdownMenuContent`, `DropdownMenuItem`, `DropdownMenuCheckboxItem`, `DropdownMenuRadioGroup`, `DropdownMenuRadioItem`, `DropdownMenuLabel`, `DropdownMenuSeparator`, `DropdownMenuShortcut`, `DropdownMenuGroup`, `DropdownMenuSub`, `DropdownMenuSubTrigger`, `DropdownMenuSubContent` | Dùng `@radix-ui/react-dropdown-menu`, hỗ trợ điều hướng bàn phím |
 | Chuyển tab | `core/ui/tabs.tsx` | `Tabs`, `TabsList`, `TabsTrigger`, `TabsContent` | Dùng `@radix-ui/react-tabs`, hỗ trợ chuyển tab bằng phím mũi tên |
 | Tab panel phẳng | `core/ui/folder-tabs.tsx` | `FolderTabs`, `FolderTabsList`, `FolderTabsTrigger`, `FolderTabsContent` | Tab viền `border-border` tối giản trên nền `bg-secondary`, tab đang chọn dùng `bg-background text-foreground`, panel phẳng (`surface`: `folder` dùng `bg-card`, `paper` dùng `bg-background`), giữ prop `ruled` cho tương thích ngược, touch target tối thiểu `44×44 px` |
@@ -87,7 +87,7 @@ Toàn bộ component nền tảng đặt trong `core/ui/` và export công khai 
 | Khung điều hướng | `core/ui/app-shell.tsx` | `AppShell`, `DEFAULT_APP_SHELL_NAV_ITEMS`, `getUserInitials`, `isNavHrefActive` | Sticky header phẳng gồm 3 mục `Chụp ảnh` (`/room`), `Gallery` (`/gallery`), `Studio` (`/studio`), mobile navigation drawer (`@radix-ui/react-dialog`), `ThemeToggle`, menu tài khoản avatar (`DropdownMenu`), `OfflineBanner`, footer có link `/privacy` |
 | Trạng thái rỗng | `core/ui/empty-state.tsx` | `EmptyState` | Hiển thị icon, badge, tiêu đề `font-display`, mô tả ngắn và action slot; hỗ trợ `tone`: `default`, `muted`, `destructive` và `compact` |
 | Trạng thái mất mạng | `core/ui/offline-banner.tsx` | `OfflineBanner`, `useNetworkStatus`, `readNavigatorOnline`, `subscribeNetworkStatus` | Lắng nghe sự kiện `online`/`offline` qua `useSyncExternalStore`, vùng `aria-live="polite"`, tích hợp sẵn trong `AppShell` |
-| Hướng dẫn quyền camera | `core/ui/camera-permission-guide.tsx` | `CameraPermissionGuide`, `CAMERA_ERROR_COPY`, `CAMERA_GUIDE_PLATFORMS`, `detectCameraGuidePlatform`, `mapMediaErrorToReason` | Hướng dẫn bật quyền camera và micro trên Chrome (máy tính, Android) và Safari (iOS, macOS); nhận `errorReason` (`denied`, `not-found`, `in-use`, `unknown`) và `onRetry` |
+| Hướng dẫn quyền camera | `core/ui/camera-permission-guide.tsx` | `CameraPermissionGuide`, `CAMERA_ERROR_COPY`, `CAMERA_GUIDE_PLATFORMS`, `detectCameraGuidePlatform`, `mapMediaErrorToReason` | Hướng dẫn bật quyền camera và micro theo trình duyệt đang dùng: Chrome (máy tính, Android), Safari (iOS, macOS); nhận `errorReason` (`denied`, `not-found`, `in-use`, `unknown`) và `onRetry` |
 
 ## 4. Bảng ánh xạ component Figma → code
 
@@ -111,7 +111,7 @@ Bảng này là nguồn đối chiếu chuẩn giữa file Figma và code trong 
 | `App Shell` | `AppShell` | `Auth`: Guest, Signed In; `Footer`: Shown, Hidden | `user`: `AppShellUser \| null`, `hideFooter`: `boolean`, `hideOfflineBanner`: `boolean`, `navItems` |
 | `Empty State` | `EmptyState` | `Tone`: Default, Muted, Destructive; `Size`: Regular, Compact | `tone`: `"default" \| "muted" \| "destructive"`, `compact`: `boolean`, `icon`, `badge`, `title`, `description`, `action` |
 | `Offline Banner` | `OfflineBanner` | `Visibility`: Auto (`navigator.onLine`), Forced Preview | `forceVisible`: `boolean`, `title`, `description`, `onRetry`, `retryLabel` |
-| `Camera Permission Guide` | `CameraPermissionGuide` | `Reason`: Denied, Not Found, In Use, Unknown; `Platform`: Chrome PC/Android, Safari iOS/macOS | `errorReason`: `"denied" \| "not-found" \| "in-use" \| "unknown"`, `defaultPlatform`, `onRetry`, `isRetrying`, `secondaryAction` |
+| `Camera Permission Guide` | `CameraPermissionGuide` | `Reason`: Denied, Not Found, In Use, Unknown; `Platform`: Chrome PC/Android, Safari iOS/macOS | `errorReason`: `"denied" \| "not-found" \| "in-use" \| "unknown"`, `platform`, `onRetry`, `isRetrying`, `secondaryAction` |
 
 ## 5. Luật viết UI cho người làm và AI
 

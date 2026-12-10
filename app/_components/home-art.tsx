@@ -1,4 +1,13 @@
-type SeatProps = { x: number; y: number; tone: string; prop: string; mood: "smile" | "wow" };
+/** Where each accessory sits on a head. */
+const PROP_Y = { "cat-ears": 0, glasses: 25, "party-hat": -32 } as const;
+
+type SeatProps = {
+  x: number;
+  y: number;
+  tone: string;
+  prop: keyof typeof PROP_Y;
+  mood: "smile" | "wow";
+};
 
 /** A friend in their place on the page, wearing something from the booth. */
 function Seat({ x, y, tone, prop, mood }: SeatProps) {
@@ -17,13 +26,7 @@ function Seat({ x, y, tone, prop, mood }: SeatProps) {
           <ellipse cx="75" cy="80" rx="6" ry="7" />
         )}
       </g>
-      <image
-        href={`/effects/${prop}.svg`}
-        x="36"
-        y={prop === "glasses" ? 25 : 0}
-        width="78"
-        height="78"
-      />
+      <image href={`/effects/${prop}.svg`} x="36" y={PROP_Y[prop]} width="78" height="78" />
     </g>
   );
 }

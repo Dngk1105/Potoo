@@ -366,7 +366,7 @@ export function PersonalGallery() {
         <Button asChild>
           <Link href="/room/new">
             <Camera className="size-4" aria-hidden="true" />
-            <span>Chụp tiếp</span>
+            <span>Chụp strip mới</span>
           </Link>
         </Button>
       </header>
