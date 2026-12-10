@@ -1,9 +1,18 @@
 "use client";
 
 import * as React from "react";
-import { useRoom } from "@/modules/room";
+import { useRoom, type RoomMember } from "@/modules/room";
 import { StripView, type StripSlot } from "@/modules/strip";
 import type { Draft } from "../state/use-draft";
+
+/** What an empty slot says: whose photo goes there, in which round. */
+export function draftSlotLabel(members: readonly RoomMember[]) {
+  const names = new Map(members.map(({ userId, name }) => [userId, name]));
+  return (slot: StripSlot) => {
+    const people = slot.layers.map(({ shot }) => (shot && names.get(shot.userId)) ?? "?");
+    return [people.join(", "), `Round ${slot.round}`] as const;
+  };
+}
 
 /** The strip to come: who goes where, in which round. The host taps two slots to swap them. */
 export function DraftStrip({ draft }: { draft: Draft }) {
@@ -12,11 +21,6 @@ export function DraftStrip({ draft }: { draft: Draft }) {
   const { frame, doc, saving } = draft;
   if (!frame || !doc) return null;
 
-  const names = new Map(info.members.map(({ userId, name }) => [userId, name]));
-  const label = (slot: StripSlot) => {
-    const people = slot.layers.map(({ shot }) => (shot && names.get(shot.userId)) ?? "?");
-    return [people.join(", "), `Round ${slot.round}`] as const;
-  };
   function pick(index: number) {
     if (saving) return;
     if (picked === null) {
@@ -31,7 +35,7 @@ export function DraftStrip({ draft }: { draft: Draft }) {
     <figure data-slot="draft-strip" className="flex flex-col items-center gap-2">
       <StripView
         doc={doc}
-        slotLabel={label}
+        slotLabel={draftSlotLabel(info.members)}
         selectedSlot={picked}
         onSlotClick={isHost ? pick : undefined}
         className="h-96 w-auto max-w-full"

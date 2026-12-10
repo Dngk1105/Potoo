@@ -1,11 +1,16 @@
+import * as React from "react";
 import type { Metadata } from "next";
-import { StudioEditor } from "@/modules/studio";
+import { SavedStripStudio } from "@/modules/studio";
 
 export const metadata: Metadata = {
   title: "Chỉnh ảnh · Phô tô bút",
-  description: "Tự chỉnh frame, bộ lọc, sticker trên strip cá nhân và lưu nháp hoặc xuất PNG.",
+  description: "Chỉnh chữ, sticker, frame trên strip của bạn và tải ảnh PNG.",
 };
 
 export default function StudioPage() {
-  return <StudioEditor />;
+  return (
+    <React.Suspense fallback={null}>
+      <SavedStripStudio galleryHref="/gallery" />
+    </React.Suspense>
+  );
 }

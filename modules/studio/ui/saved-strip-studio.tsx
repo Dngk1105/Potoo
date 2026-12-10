@@ -1,0 +1,148 @@
+"use client";
+
+import * as React from "react";
+import Link from "next/link";
+import { useSearchParams } from "next/navigation";
+import { Download, Images, SlidersHorizontal } from "lucide-react";
+import { Button, EmptyState, toast } from "@/core/ui";
+import { canvasToPng, downloadBlob, drawStrip, shotKey } from "@/modules/strip";
+import { loadSavedStrip, saveStripDoc, type SavedStrip } from "../data/strip-client";
+import { useStripEditor } from "../state/use-strip-editor";
+import { FrameTools } from "./frame-tools";
+import { StripEditor } from "./strip-editor";
+
+type GalleryHref = { galleryHref: string };
+
+function GalleryLink({ galleryHref }: GalleryHref) {
+  return (
+    <Button asChild size="sm" variant="outline">
+      <Link href={galleryHref}>
+        <Images aria-hidden="true" />
+        Gallery
+      </Link>
+    </Button>
+  );
+}
+
+function Notice({
+  title,
+  description,
+  galleryHref,
+}: GalleryHref & Record<"title" | "description", string>) {
+  return (
+    <main className="mx-auto flex w-full max-w-4xl flex-1 items-center justify-center px-4 py-12">
+      <EmptyState
+        headingAs="h1"
+        icon={<SlidersHorizontal className="size-6" aria-hidden="true" />}
+        title={title}
+        description={description}
+        action={<GalleryLink galleryHref={galleryHref} />}
+      />
+    </main>
+  );
+}
+
+function Loaded({ strip, galleryHref }: GalleryHref & { strip: SavedStrip }) {
+  const editor = useStripEditor(strip.doc, (doc) => saveStripDoc(strip.id, doc));
+  const [exporting, setExporting] = React.useState(false);
+  const { doc } = editor;
+  const assetUrl = (path: string) => strip.assetUrls[path] ?? null;
+  const shotUrls: Record<string, string> = {};
+  for (const { shot } of doc.slots.flatMap(({ layers }) => layers)) {
+    const url = shot?.shotId && strip.shotUrls[shot.shotId];
+    if (shot && url) shotUrls[shotKey(shot)] = url;
+  }
+
+  async function download() {
+    setExporting(true);
+    try {
+      const shot = (ref: Parameters<typeof shotKey>[0]) => shotUrls[shotKey(ref)] ?? null;
+      const canvas = await drawStrip(doc, { shot, asset: assetUrl }, { background: "#ffffff" });
+      downloadBlob(await canvasToPng(canvas), `photobooth-${strip.id.slice(0, 8)}.png`);
+    } catch {
+      toast({ title: "Chưa tải được ảnh. Thử lại sau ít giây.", variant: "destructive" });
+    }
+    setExporting(false);
+  }
+
+  return (
+    <StripEditor
+      editor={editor}
+      title="Chỉnh strip"
+      shotUrls={shotUrls}
+      assetUrl={assetUrl}
+      actions={
+        <>
+          <GalleryLink galleryHref={galleryHref} />
+          <Button
+            type="button"
+            size="sm"
+            data-slot="studio-download"
+            disabled={exporting}
+            onClick={() => void download()}
+          >
+            <Download aria-hidden="true" />
+            {exporting ? "Đang xuất…" : "Tải PNG"}
+          </Button>
+        </>
+      }
+    >
+      <FrameTools editor={editor} />
+    </StripEditor>
+  );
+}
+
+type State = "loading" | "failed" | "missing" | SavedStrip;
+
+function Loader({ stripId, galleryHref }: GalleryHref & { stripId: string }) {
+  const [state, setState] = React.useState<State>("loading");
+  React.useEffect(() => {
+    const controller = new AbortController();
+    loadSavedStrip(stripId, controller.signal)
+      .then((strip) => setState(strip ?? "missing"))
+      .catch(() => {
+        if (!controller.signal.aborted) setState("failed");
+      });
+    return () => controller.abort();
+  }, [stripId]);
+
+  if (state === "loading") return <p className="p-6 text-muted-foreground">Đang mở strip…</p>;
+  if (state === "failed")
+    return (
+      <Notice
+        title="Chưa mở được strip"
+        description="Kiểm tra mạng rồi tải lại trang."
+        galleryHref={galleryHref}
+      />
+    );
+  if (state === "missing")
+    return (
+      <Notice
+        title="Không tìm thấy strip"
+        description="Strip này chưa được lưu hoặc không phải của bạn."
+        galleryHref={galleryHref}
+      />
+    );
+  return <Loaded strip={state} galleryHref={galleryHref} />;
+}
+
+/**
+ * Edits the saved strip named by `?stripId=`. `fallback` shows when there is none. Reads the
+ * address, so it needs a Suspense boundary.
+ */
+export function SavedStripStudio({
+  galleryHref,
+  fallback,
+}: GalleryHref & { fallback?: React.ReactNode }) {
+  const stripId = useSearchParams().get("stripId");
+  if (stripId) return <Loader key={stripId} stripId={stripId} galleryHref={galleryHref} />;
+  return (
+    fallback ?? (
+      <Notice
+        title="Chọn một strip để chỉnh"
+        description="Mở gallery, bấm Chỉnh ở strip bạn muốn."
+        galleryHref={galleryHref}
+      />
+    )
+  );
+}

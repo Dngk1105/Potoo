@@ -17,7 +17,7 @@ Mỗi lúc tối đa 2 làn. Mỗi việc xong là một commit đã qua `npm ru
 |---|---|---|---|
 | 1. Luồng chính | Opus 5.5 medium | C7, C8, C10, C11, C12 (phần máy) | Xong |
 | 2. Phụ | Sonnet 5.5 medium | C9, E8, D1 (phần máy) | Xong cả ba, chờ Dũng thử máy thật |
-| 3. Studio | Opus 5.5 low | E1, E2, E7, F1 | E1 |
+| 3. Studio | Opus 5.5 low | E1, E2, E7, F1 | Xong E1, E2. Dừng vì hạn mức 5 giờ (75%), làm tiếp từ E7 |
 | 4. Hiệu ứng, theme | Opus 5.5 medium | E3, E4, E5 | E3 |
 | Chưa mở | | D2–D4 rồi E6 (chờ D5) | |
 
@@ -43,8 +43,8 @@ Hạn mức tuần tới 90% thì cả hai làn dừng.
 
 | Chặng D | | Chặng E | | Chặng F | |
 |---|---|---|---|---|---|
-| D1 Trang thử ảnh | [?] | E1 Studio | [ ] | F1 Hàng đợi | [ ] |
-| D2 Một worker | [ ] | E2 Strip nháp | [ ] | F2 Đo thật | [ ] |
+| D1 Trang thử ảnh | [?] | E1 Studio | [x] | F1 Hàng đợi | [ ] |
+| D2 Một worker | [ ] | E2 Strip nháp | [x] | F2 Đo thật | [ ] |
 | D3 Tách nền trên worker | [ ] | E3 Hiệu ứng | [ ] | F3 Chuẩn bị main | [ ] |
 | D4 Hai worker | [ ] | E4 Theme | [ ] | F4 Theme đẹp | [ ] |
 | D5 Quyết | [ ] | E5 Mode chung | [ ] | F5 Tập demo | [ ] |
@@ -72,6 +72,11 @@ Chi tiết chưa chốt mà AI tự chọn. Dũng thấy sai thì sửa.
 
 | Ngày | Việc | Chọn gì, vì sao |
 |---|---|---|
+| 2026-12-10 | E1 | Studio tự lưu sau mỗi lần sửa, có nút Hoàn tác, không có nút Lưu. Gallery bấm Chỉnh ở strip chưa lưu thì tự lưu một bản riêng rồi mở bản đó |
+| 2026-12-10 | E1 | 6 sticker tạm ở `public/stickers` (đường dẫn bắt đầu bằng `/` là file của app), chờ theme E4. Sticker cỡ 1 nằm gọn trong ô 200×200 điểm của frame |
+| 2026-12-10 | E1 | Bỏ bộ lọc màu và tông nền của studio cũ; gỡ, đổi filter và accessory trong studio là phần của E3 |
+| 2026-12-10 | E1 | `GET /api/strips` chỉ ký địa chỉ file trong `assets/`. Trước đó, sửa nội dung strip là lấy được ảnh của người khác nếu biết đường dẫn |
+| 2026-12-10 | E2 | Host không trang trí được khi frame chưa hợp số người. Đổi frame thì chữ và sticker của strip nháp mất (luật có từ C2) |
 | 2026-12-10 | C12 | Trên điện thoại: lưới video lobby hai cột, hàng nút READY dính đáy màn hình, để không phải cuộn mới thấy READY |
 | 2026-12-10 | C11 | Trang vào chụp là `/room`; `/room/new` chuyển sang đó vì trang chủ còn trỏ tới |
 | 2026-12-10 | C11 | Test giải mã mã QR dài 200 dòng vi phạm lint nặng, thay bằng dấu vân tay của 7 mã đã kiểm. Sửa bộ vẽ QR thì phải quét thử bằng điện thoại |
@@ -133,6 +138,7 @@ Mới nhất ở trên. Mỗi dòng: ngày giờ, việc, kết quả kiểm tra
 
 | Lúc | Việc | Kết quả |
 |---|---|---|
+| 2026-12-10 08:55 | E1, E2: studio mới trên `StripDoc` (đổi chỗ slot, đổi frame cùng số slot, chữ, sticker, tải PNG), host trang trí strip nháp ở `/room/{id}/studio`; xoá studio cũ, `gallery-view.tsx`, `strip-draft-store.ts` | `e2e/studio.spec.ts` qua: member thấy ngay chữ và sticker, đúng chỗ như host; strip ra có chữ; sửa, mở lại còn nguyên; tải PNG. `npm run check` qua (578 test). Chưa thử: điện thoại, kéo bằng ngón tay, đổi frame trên trình duyệt (mới có test hàm), chưa ngắm giao diện bằng mắt |
 | 2026-12-10 08:50 | Phiên điều phối nghiệm thu chặng C tại `ae1c010` | Tự chạy lại: 12/12 test Playwright qua (4,8 phút), `npm run check` 566 test qua, 3 bỏ qua, lint 0 lỗi 4 cảnh báo |
 | 2026-12-10 | Kiểm cuối chặng C: `next build` và RLS | `next build` qua; 11/12 file test RLS qua. `four-users.sql` báo sai vì database local còn 57 room do e2e tạo (test cần database sạch), không chạy `db:reset` vì phiên khác đang dùng chung |
 | 2026-12-10 | C12 phần máy: 7/8 kịch bản có test, kịch bản điện thoại mới thử bằng cửa sổ cỡ điện thoại | 12 test e2e qua (`late-joiner`, `phone` mới thêm): người thứ tư vào giữa lúc chụp không làm hỏng round, không xem được strip; các màn không tràn ngang ở cỡ Pixel 7. Chưa thử điện thoại thật |

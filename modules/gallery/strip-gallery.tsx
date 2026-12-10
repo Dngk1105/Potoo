@@ -2,7 +2,8 @@
 
 import * as React from "react";
 import Link from "next/link";
-import { Camera, Download, Images, Lock, Save } from "lucide-react";
+import { useRouter } from "next/navigation";
+import { Camera, Download, Images, Lock, Pencil, Save } from "lucide-react";
 import { Badge, Button, Card, CardContent, CardFooter, EmptyState, useToast } from "@/core/ui";
 import { canvasToPng, downloadBlob, drawStrip } from "@/modules/strip";
 import { fetchStrips, saveStrip, timeLeft, type GalleryStrip } from "./strip-api";
@@ -18,7 +19,8 @@ function StripCard({
   onSaved: (id: string) => void;
 }) {
   const { toast } = useToast();
-  const [busy, setBusy] = React.useState<"save" | "png" | null>(null);
+  const router = useRouter();
+  const [busy, setBusy] = React.useState<"save" | "edit" | "png" | null>(null);
   // Only the unsaved strips of an ended room carry a deadline.
   const left = strip.saved ? null : timeLeft(strip.expiresAt);
 
@@ -30,6 +32,21 @@ function StripCard({
       toast({ title: "Đã lưu strip", description: "Xem lại ở Thư viện ảnh của bạn." });
     } catch {
       toast({ title: "Chưa lưu được", description: "Thử lại sau ít phút." });
+    } finally {
+      setBusy(null);
+    }
+  };
+
+  /** Edits happen on one's own copy, so a strip that is not saved yet gets saved first. */
+  const edit = async () => {
+    setBusy("edit");
+    try {
+      const id = await saveStrip(strip.id);
+      onSaved(strip.id);
+      const base = roomId ? `/room/${roomId}` : "";
+      router.push(`${base}/studio?stripId=${id}`);
+    } catch {
+      toast({ title: "Chưa mở được studio", description: "Thử lại sau ít phút." });
     } finally {
       setBusy(null);
     }
@@ -67,7 +84,7 @@ function StripCard({
         </div>
       </CardContent>
       {strip.mine ? (
-        <CardFooter className="flex gap-2 pt-0">
+        <CardFooter className="flex flex-wrap gap-2 pt-0">
           {!strip.saved ? (
             <Button
               type="button"
@@ -81,6 +98,18 @@ function StripCard({
               <span>Lưu</span>
             </Button>
           ) : null}
+          <Button
+            type="button"
+            size="sm"
+            variant="outline"
+            className="flex-1"
+            disabled={busy !== null}
+            onClick={edit}
+            data-slot="gallery-edit-button"
+          >
+            <Pencil className="size-4" aria-hidden="true" />
+            <span>Chỉnh</span>
+          </Button>
           <Button
             type="button"
             size="sm"

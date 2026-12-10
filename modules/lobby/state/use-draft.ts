@@ -14,6 +14,8 @@ export type Draft = {
   saving: boolean;
   /** Host only. */
   swap: (a: number, b: number) => Promise<void>;
+  /** Host only. Saves `next`; everyone else sees it at once. False when it could not. */
+  put: (next: StripDoc) => Promise<boolean>;
   /** Make the server hold exactly `doc`. False when it could not. */
   save: () => Promise<boolean>;
 };
@@ -58,6 +60,7 @@ export function useDraft(): Draft {
     frame,
     doc,
     saving,
+    put,
     swap: async (a, b) => {
       if (doc && a !== b) await put(swapSlots(doc, a, b));
     },
