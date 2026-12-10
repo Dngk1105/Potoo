@@ -58,3 +58,56 @@ jobs:
         run: npx supabase db reset
       - name: RLS tests
         run: npm run test:rls
+
+  # The main flow in real browsers: enter a room, get ready, take a strip. The other e2e/ files run
+  # on a developer's machine. The web app is the production build, with the sample users to sign in.
+  e2e:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
+      - name: Start Supabase (migrations and seed included)
+        run: npx supabase start -x studio,imgproxy,edge-runtime,logflare,vector,supavisor,realtime,mailpit,postgres-meta
+      - name: Start LiveKit
+        run: npm run livekit
+      # Keys of a database that lives as long as this job, and signing keys made on the spot.
+      - name: Write .env.local
+        run: |
+          eval "$(npx supabase status -o env 2>/dev/null)"
+          signing_key=$(node -p 'crypto.randomBytes(32).toString("base64url")')
+          ed25519_key=$(node -p 'crypto.generateKeyPairSync("ed25519").privateKey.export({ type: "pkcs8", format: "der" }).toString("base64url")')
+          cat > .env.local <<EOF
+          NEXT_PUBLIC_SUPABASE_URL=$API_URL
+          NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY=$PUBLISHABLE_KEY
+          SUPABASE_SECRET_KEY=$SECRET_KEY
+          NEXT_PUBLIC_LIVEKIT_URL=ws://localhost:7880
+          LIVEKIT_API_KEY=devkey
+          LIVEKIT_API_SECRET=secret
+          START_SHOT_SIGNING_KEY=$signing_key
+          START_SHOT_ED25519_PRIVATE_KEY=$ed25519_key
+          NEXT_PUBLIC_SAMPLE_LOGIN=1
+          EOF
+      - run: npm run build
+      - name: Start the web app
+        run: |
+          npm start > web.log 2>&1 &
+          curl --silent --fail --output /dev/null --retry 30 --retry-delay 1 --retry-all-errors http://localhost:3000/login
+      - name: Playwright
+        run: npx playwright test e2e/entry.spec.ts e2e/lobby.spec.ts e2e/booth.spec.ts --retries=1
+        env:
+          # Already on the runner, so no browser download.
+          E2E_CHANNEL: chrome
+      - name: Keep the traces
+        if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: e2e-traces
+          path: |
+            test-results/
+            web.log
+          retention-days: 7
