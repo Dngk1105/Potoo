@@ -13,6 +13,7 @@ khác nhau thì theo `proposals/`. Xoá mục này khi gộp vào `dev`.
 
 ## Kiểm tra trước khi commit
 
+- Trước khi viết hoặc sửa code: nạp skill `photobooth-code`. Agent không có skill thì đọc `.agents/skills/photobooth-code/SKILL.md`.
 - `npm run check` chạy lint, kiểu, test. Hook pre-commit tự chạy lint trên file đã stage; lỗi mới là không commit được.
 - Lỗi cũ nằm trong `eslint-suppressions.json`. Sửa xong một lỗi cũ thì chạy `npx eslint --prune-suppressions`.
 

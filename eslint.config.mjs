@@ -101,6 +101,7 @@ const eslintConfig = defineConfig([
     ".claude/**",
     ".codex/**",
     ".gemini/**",
+    ".github/skills/**",
     ".impeccable/**",
   ]),
 ]);
