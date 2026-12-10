@@ -8,7 +8,15 @@ import { canvasToPng, downloadBlob, drawStrip } from "@/modules/strip";
 import { fetchStrips, saveStrip, timeLeft, type GalleryStrip } from "./strip-api";
 import { sourceOf, StripThumbnail } from "./strip-thumbnail";
 
-function StripCard({ strip, onSaved }: { strip: GalleryStrip; onSaved: (id: string) => void }) {
+function StripCard({
+  strip,
+  roomId,
+  onSaved,
+}: {
+  strip: GalleryStrip;
+  roomId?: string;
+  onSaved: (id: string) => void;
+}) {
   const { toast } = useToast();
   const [busy, setBusy] = React.useState<"save" | "png" | null>(null);
   // Only the unsaved strips of an ended room carry a deadline.
@@ -31,7 +39,7 @@ function StripCard({ strip, onSaved }: { strip: GalleryStrip; onSaved: (id: stri
     setBusy("png");
     try {
       // The list only loads thumbnails; the PNG needs the full-size shots.
-      const [full] = await fetchStrips({ stripId: strip.id, full: true });
+      const [full] = await fetchStrips({ roomId, stripId: strip.id, full: true });
       if (!full?.doc) throw new Error("Strip is not available");
       const canvas = await drawStrip(full.doc, sourceOf(full), { background: "#ffffff" });
       downloadBlob(await canvasToPng(canvas), `photobooth-${strip.id.slice(0, 8)}.png`);
@@ -134,7 +142,7 @@ function Grid({ roomId, empty }: { roomId?: string; empty: React.ReactNode }) {
       className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3"
     >
       {state.strips.map((strip) => (
-        <StripCard key={strip.id} strip={strip} onSaved={markSaved} />
+        <StripCard key={strip.id} strip={strip} roomId={roomId} onSaved={markSaved} />
       ))}
     </section>
   );

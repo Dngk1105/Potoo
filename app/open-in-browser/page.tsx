@@ -1,3 +1,4 @@
+import * as React from "react";
 import type { Metadata } from "next";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/core/ui";
 import { OpenInBrowserActions } from "./open-in-browser-actions";
@@ -10,7 +11,7 @@ export const metadata: Metadata = {
   robots: { index: false },
 };
 
-export default async function OpenInBrowserPage({
+async function OpenInBrowserContent({
   searchParams,
 }: {
   searchParams: Promise<{ next?: string | string[] }>;
@@ -39,5 +40,17 @@ export default async function OpenInBrowserPage({
         </CardContent>
       </Card>
     </main>
+  );
+}
+
+export default function OpenInBrowserPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ next?: string | string[] }>;
+}) {
+  return (
+    <React.Suspense fallback={null}>
+      <OpenInBrowserContent searchParams={searchParams} />
+    </React.Suspense>
   );
 }
