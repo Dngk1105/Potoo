@@ -63,7 +63,7 @@ export function createBoothRun(options: BoothRunOptions) {
   let failedRound: number | null = null;
   let starting = false;
   let betweenSince: number | null = null;
-  let refreshing = false;
+  let refreshing: Promise<void> | null = null;
   let refreshAgain = false;
   let shotTimer: ReturnType<typeof setTimeout> | undefined;
   /** Aborted when a newer command or the end makes the current shot pointless. */
@@ -152,24 +152,29 @@ export function createBoothRun(options: BoothRunOptions) {
     options.onOver();
   }
   /** Calls during a read share one more read after it. */
-  async function refresh() {
+  function refresh(): Promise<void> {
     if (refreshing) {
       refreshAgain = true;
-      return;
+      return refreshing;
     }
-    refreshing = true;
-    do {
-      refreshAgain = false;
-      await load().catch(() => {}); // the poll tries again
-    } while (refreshAgain);
-    refreshing = false;
+    refreshing = (async () => {
+      do {
+        refreshAgain = false;
+        await load().catch(() => {}); // the poll tries again
+      } while (refreshAgain);
+    })().finally(() => {
+      refreshing = null;
+    });
+    return refreshing;
   }
 
   // Taking the photo -----------------------------------------------------------------------------
   async function shoot({ round, attempt }: ShotCommand, signal: AbortSignal) {
+    if (!session) await refresh();
+    if (!session || signal.aborted) return;
     // In "turns" the others only watch; the round waits for one shot.
-    if (session && !shootersOfRound(session.doc, round).includes(options.userId)) return;
-    const shot = await options.capture(session?.doc.mode === "shared");
+    if (!shootersOfRound(session.doc, round).includes(options.userId)) return;
+    const shot = await options.capture(session.doc.mode === "shared");
     if (signal.aborted) return;
     set({ cameraMissed: shot === null });
     if (shot && (await options.send({ round, attempt, ...shot }, signal)))
