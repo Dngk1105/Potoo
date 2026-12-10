@@ -4,17 +4,22 @@ import { canvasFilter } from "../logic/filter";
 import type { DrawImage } from "../logic/render";
 import { placeAccessory, placeShot, type Box } from "../logic/shot";
 import { useCutOut } from "./cut-out";
+import { assetUrlOf } from "./draw-strip";
+
+const noSignedAsset = () => null;
 
 function Accessories({ image, rect }: { image: DrawImage; rect: Box }) {
   const { face } = image;
   if (!face) return null;
   return image.accessories.map((accessory) => {
+    const href = assetUrlOf(accessory.asset, noSignedAsset);
+    if (!href) return null;
     const { x, y, size, rotation } = placeAccessory(rect, face, accessory);
     return (
       <image
         key={accessory.id}
         data-slot="strip-accessory"
-        href={accessory.asset}
+        href={href}
         x={x - size / 2}
         y={y - size / 2}
         width={size}

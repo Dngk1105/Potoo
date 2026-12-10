@@ -63,10 +63,7 @@ function drawShot(
   accessoryImage: (asset: string) => Picture | null,
 ) {
   if (!image.width || !image.height) return;
-  const { x, y, width, height, face, filter } = command;
-  ctx.beginPath();
-  ctx.rect(x, y, width, height);
-  ctx.clip();
+  const { x, width, face, filter } = command;
   if (command.mirrored) {
     ctx.translate(2 * x + width, 0);
     ctx.scale(-1, 1);
