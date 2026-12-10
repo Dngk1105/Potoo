@@ -1,5 +1,5 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
-import type { StripDoc } from "@/modules/strip";
+import { applyLooks, shotKey, type ShotLook, type StripDoc } from "@/modules/strip";
 import type { BoothSession } from "../logic/stage";
 
 const URL_SECONDS = 60 * 60;
@@ -17,7 +17,7 @@ type Row = {
   rounds: number;
   strip_draft: StripDoc;
   session_members: { user_id: string }[];
-  shots: { user_id: string; round: number; storage_path: string }[];
+  shots: { user_id: string; round: number; storage_path: string; look: ShotLook | null }[];
 };
 
 async function fetchFinished(client: SupabaseClient, sessionId: string) {
@@ -36,19 +36,22 @@ export async function fetchSession(client: SupabaseClient, id: string): Promise<
   const { data, error } = await client
     .from("sessions")
     .select(
-      "id,status,rounds,strip_draft,session_members(user_id),shots(user_id,round,storage_path)",
+      "id,status,rounds,strip_draft,session_members(user_id),shots(user_id,round,storage_path,look)",
     )
     .eq("id", id)
     .single()
     .overrideTypes<Row, { merge: false }>();
   if (error) throw error;
   const finished = data.status === "done" ? await fetchFinished(client, id) : null;
+  const looks = new Map(
+    data.shots.map(({ user_id, round, look }) => [shotKey({ userId: user_id, round }), look]),
+  );
   return {
     id: data.id,
     status: data.status,
     rounds: data.rounds,
     memberIds: data.session_members.map(({ user_id }) => user_id),
-    doc: finished?.doc ?? data.strip_draft,
+    doc: finished?.doc ?? applyLooks(data.strip_draft, (shot) => looks.get(shotKey(shot))),
     shots: data.shots.map(({ user_id, round }) => ({ userId: user_id, round })),
     paths: data.shots.map(({ storage_path }) => storage_path),
     stripId: finished?.stripId ?? null,

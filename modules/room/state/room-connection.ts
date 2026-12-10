@@ -1,5 +1,6 @@
 import type {
   MediaSource,
+  PersonLook,
   RoomBus,
   RoomEventPayloads,
   RoomParticipant,
@@ -90,7 +91,8 @@ export function createRoomConnection({
     void bus.send({ type: "PRESENCE", payload: { ...own(), ask } }).catch(() => {});
   }
   function setOwnPresence(next: RoomPresence) {
-    if (next.place === own().place && next.readyVersion === own().readyVersion) return;
+    const { place, readyVersion, look } = own();
+    if (next.place === place && next.readyVersion === readyVersion && next.look === look) return;
     set({ presence: { ...snapshot.presence, [userId]: next } });
     sendPresence();
   }
@@ -271,6 +273,8 @@ export function createRoomConnection({
     goTo: (place: RoomPlace) => setOwnPresence(moveTo(own(), place)),
     setReady: (ready: boolean) =>
       setOwnPresence(withReady(own(), ready, snapshot.info.boothVersion)),
+    /** Own filter and accessories; everyone in the call sees them. */
+    setLook: (look: PersonLook) => setOwnPresence({ ...own(), look }),
     startDevice: devices.start,
     stopDevice: devices.stop,
     dismissDeviceError: devices.dismissError,

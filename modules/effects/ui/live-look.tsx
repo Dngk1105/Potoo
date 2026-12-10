@@ -1,0 +1,89 @@
+"use client";
+
+import * as React from "react";
+import type { PersonLook } from "@/core/contracts";
+import { canvasFilter, placeAccessory, placeShot, type FaceBox } from "@/modules/strip";
+import { filterOf, wearing } from "../logic/catalog";
+import { findFace } from "../state/find-face";
+
+/** Video tiles are 16:9. */
+const TILE = { x: 0, y: 0, width: 160, height: 90 };
+const LOOK_EVERY_MS = 80;
+
+type WornProps = { video: HTMLVideoElement; names: readonly string[]; mirrored: boolean };
+
+function Worn({ video, names, mirrored }: WornProps) {
+  const [face, setFace] = React.useState<FaceBox | null>(null);
+  React.useEffect(() => {
+    let timer: ReturnType<typeof setTimeout>;
+    let stopped = false;
+    async function look() {
+      const start = performance.now();
+      const found = await findFace(video);
+      if (stopped) return;
+      setFace(found);
+      // A slow phone spends at most a third of its time on this.
+      const spent = performance.now() - start;
+      timer = setTimeout(() => void look(), Math.max(LOOK_EVERY_MS, spent * 2));
+    }
+    void look();
+    return () => {
+      stopped = true;
+      clearTimeout(timer);
+    };
+  }, [video]);
+
+  if (!face) return null;
+  const rect = placeShot(TILE, face.aspect, null);
+  return (
+    <svg
+      data-slot="live-accessories"
+      viewBox={`0 0 ${TILE.width} ${TILE.height}`}
+      preserveAspectRatio="xMidYMid slice"
+      aria-hidden="true"
+      className="pointer-events-none absolute inset-0 size-full overflow-hidden rounded-lg"
+    >
+      <g transform={mirrored ? `translate(${TILE.width} 0) scale(-1 1)` : undefined}>
+        {wearing(names).map((accessory) => {
+          const { x, y, size, rotation } = placeAccessory(rect, face, accessory);
+          const corner = -size / 2;
+          return (
+            <image
+              key={accessory.id}
+              href={accessory.asset}
+              width={size}
+              height={size}
+              transform={`translate(${x} ${y}) rotate(${rotation}) translate(${corner} ${corner})`}
+            />
+          );
+        })}
+      </g>
+    </svg>
+  );
+}
+
+export type LiveLookProps = {
+  look: PersonLook | undefined;
+  /** The video inside `children`, to find the face in. */
+  video: HTMLVideoElement | undefined;
+  mirrored: boolean;
+  children: React.ReactNode;
+};
+
+/** Around a person's video tile: the filter and accessories they chose. */
+export function LiveLook({ look, video, mirrored, children }: LiveLookProps) {
+  const filter = { "--look-filter": canvasFilter(filterOf(look?.filter)) } as React.CSSProperties;
+  return (
+    <div
+      data-slot="live-look"
+      data-filter={look?.filter ?? undefined}
+      style={filter}
+      className="relative [&_video]:[filter:var(--look-filter)]"
+    >
+      {children}
+      {video && look && look.accessories.length > 0 ? (
+        <Worn video={video} names={look.accessories} mirrored={mirrored} />
+      ) : null}
+    </div>
+  );
+}

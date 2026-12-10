@@ -2,6 +2,7 @@
 
 import * as React from "react";
 import { Badge } from "@/core/ui";
+import { LiveLook } from "@/modules/effects";
 import {
   CameraPermissionDialog,
   DeviceButtons,
@@ -72,7 +73,15 @@ export type BoothStageProps = {
 };
 
 export function BoothStage({ snapshot, onRetry, onCancel }: BoothStageProps) {
-  const { info, devices, deviceError, toggleDevice, connection } = useRoom();
+  const {
+    info,
+    devices,
+    deviceError,
+    toggleDevice,
+    connection,
+    presence,
+    userId: self,
+  } = useRoom();
   const { stage, session, cameraMissed, retrying } = snapshot;
   const people = info.members.filter(
     ({ userId }) => !session || session.memberIds.includes(userId),
@@ -113,7 +122,14 @@ export function BoothStage({ snapshot, onRetry, onCancel }: BoothStageProps) {
         <div className="relative flex-1">
           <div className="grid grid-cols-2 gap-3">
             {people.map(({ userId }) => (
-              <ParticipantTile key={userId} userId={userId} />
+              <LiveLook
+                key={userId}
+                look={presence[userId]?.look}
+                video={connection.video(userId)}
+                mirrored={userId === self}
+              >
+                <ParticipantTile userId={userId} />
+              </LiveLook>
             ))}
           </div>
           <Countdown stage={stage} />

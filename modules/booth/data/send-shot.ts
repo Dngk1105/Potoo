@@ -1,4 +1,5 @@
 import type { StoragePort } from "@/core/contracts";
+import type { ShotLook } from "@/modules/strip";
 
 const RETRY_MS = 2000;
 
@@ -8,16 +9,18 @@ export type ShotToSend = {
   round: number;
   attempt: number;
   image: Blob;
+  look: ShotLook;
 };
 
 async function record(shot: ShotToSend): Promise<"recorded" | "too-late" | "not-yet"> {
   const response = await fetch(`/api/sessions/${shot.sessionId}/shots`, {
     method: "POST",
     headers: { "content-type": "application/json" },
-    body: JSON.stringify({ round: shot.round, attempt: shot.attempt }),
+    body: JSON.stringify({ round: shot.round, attempt: shot.attempt, look: shot.look }),
   }).catch(() => null);
   if (response?.ok) return "recorded";
-  if (response?.status === 403) return "too-late";
+  // 400 would only be refused again.
+  if (response?.status === 403 || response?.status === 400) return "too-late";
   if (response?.status !== 409) return "not-yet";
   const body = await response.json().catch(() => null);
   return body?.error?.code === "STALE" ? "too-late" : "not-yet";

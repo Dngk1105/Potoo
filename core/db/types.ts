@@ -570,6 +570,7 @@ export type Database = {
           attempt: number;
           created_at: string;
           id: string;
+          look: Json | null;
           round: number;
           session_id: string | null;
           storage_path: string;
@@ -580,6 +581,7 @@ export type Database = {
           attempt?: number;
           created_at?: string;
           id?: string;
+          look?: Json | null;
           round: number;
           session_id?: string | null;
           storage_path: string;
@@ -589,6 +591,7 @@ export type Database = {
           attempt?: number;
           created_at?: string;
           id?: string;
+          look?: Json | null;
           round?: number;
           session_id?: string | null;
           storage_path?: string;
@@ -873,6 +876,7 @@ export type Database = {
         Args: { p_actor: string; p_booth_version: number; p_members: string[]; p_room: string };
         Returns: Json;
       };
+      k407_valid_look: { Args: { p_look: Json }; Returns: boolean };
       shot_path_of_file: { Args: { p_name: string }; Returns: string };
       try_uuid: { Args: { p: string }; Returns: string };
     };

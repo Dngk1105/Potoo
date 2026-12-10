@@ -6,7 +6,7 @@ export const UNKNOWN_PRESENCE: RoomPresence = { place: "lobby", readyVersion: nu
 /** Only the lobby keeps a READY: opening the gallery or the studio drops it. */
 export function moveTo(presence: RoomPresence, place: RoomPlace): RoomPresence {
   if (presence.place === place) return presence;
-  return { place, readyVersion: null };
+  return { ...presence, place, readyVersion: null };
 }
 
 export function withReady(

@@ -93,10 +93,14 @@ export interface RoomPort {
 /** Which screen of the room someone is looking at. */
 export type RoomPlace = "lobby" | "booth" | "gallery" | "studio";
 
+/** Filter and accessories someone chose, by name (modules/effects). */
+export type PersonLook = { filter: string | null; accessories: string[] };
+
 export type RoomPresence = {
   place: RoomPlace;
   /** `rooms.booth_version` the person said READY to; null when not READY. An older one is void. */
   readyVersion: number | null;
+  look?: PersonLook;
 };
 
 export type RoomEventPayloads = {

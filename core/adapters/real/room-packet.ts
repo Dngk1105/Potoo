@@ -1,4 +1,4 @@
-import type { RoomEvent, RoomEventSender, RoomPlace } from "@/core/contracts";
+import type { PersonLook, RoomEvent, RoomEventSender, RoomPlace } from "@/core/contracts";
 
 const MAX_PACKET_BYTES = 15 * 1024;
 const PLACES: readonly unknown[] = ["lobby", "booth", "gallery", "studio"] satisfies RoomPlace[];
@@ -6,6 +6,16 @@ const encoder = new TextEncoder();
 
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null && !Array.isArray(value);
+}
+
+const isName = (value: unknown): value is string => typeof value === "string" && value.length <= 40;
+
+function readLook(value: unknown): PersonLook | undefined {
+  if (!isRecord(value)) return;
+  const { filter, accessories } = value;
+  if (filter !== null && !isName(filter)) return;
+  if (!Array.isArray(accessories) || accessories.length > 5 || !accessories.every(isName)) return;
+  return { filter, accessories };
 }
 
 function readPresence(payload: Record<string, unknown>): RoomEvent | undefined {
@@ -16,9 +26,15 @@ function readPresence(payload: Record<string, unknown>): RoomEvent | undefined {
     typeof ask !== "boolean"
   )
     return;
+  const look = readLook(payload.look);
   return {
     type: "PRESENCE",
-    payload: { place: place as RoomPlace, readyVersion: readyVersion as number | null, ask },
+    payload: {
+      place: place as RoomPlace,
+      readyVersion: readyVersion as number | null,
+      ...(look && { look }),
+      ask,
+    },
   };
 }
 

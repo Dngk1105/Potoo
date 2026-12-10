@@ -16,6 +16,15 @@ describe("room packet codec", () => {
     { type: "NUDGE", payload: { userId: "x" } },
     { type: "PRESENCE", payload: { place: "lobby", readyVersion: 3, ask: true } },
     { type: "PRESENCE", payload: { place: "gallery", readyVersion: null, ask: false } },
+    {
+      type: "PRESENCE",
+      payload: {
+        place: "lobby",
+        readyVersion: null,
+        look: { filter: "bw", accessories: ["glasses"] },
+        ask: false,
+      },
+    },
     { type: "SHOT_UPLOADED", payload: { round: 2 } },
     { type: "ROOM_CHANGED" },
   ])("round trips $type", (event) => {

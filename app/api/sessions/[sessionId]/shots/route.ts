@@ -26,14 +26,18 @@ export async function POST(
       !body ||
       typeof body !== "object" ||
       Array.isArray(body) ||
-      Object.keys(body).length !== ("attempt" in body ? 2 : 1) ||
+      Object.keys(body).some((key) => !["round", "attempt", "look"].includes(key)) ||
       !("round" in body) ||
       typeof body.round !== "number" ||
       !Number.isInteger(body.round) ||
       body.round < 0 ||
       body.round > 2147483647 ||
       ("attempt" in body &&
-        (typeof body.attempt !== "number" || !Number.isInteger(body.attempt) || body.attempt < 1))
+        (typeof body.attempt !== "number" ||
+          !Number.isInteger(body.attempt) ||
+          body.attempt < 1)) ||
+      // The database checks the rest of its shape (shots_look_valid).
+      ("look" in body && (!body.look || typeof body.look !== "object"))
     )
       return fail(400, "INVALID_REQUEST", "Invalid request");
     const membership = await supabase.rpc("is_session_member", { p_session_id: sessionId });
@@ -70,6 +74,7 @@ export async function POST(
         round: body.round,
         attempt,
         storage_path: path,
+        ...("look" in body && { look: body.look }),
       })
       .select("id")
       .single();
@@ -90,6 +95,7 @@ export async function POST(
       }
       // k407_shot_guard: the session is over, or the host is already taking this round again.
       if (inserted.error.code === "55000") return fail(409, "STALE", "Too late");
+      if (inserted.error.code === "23514") return fail(400, "INVALID_REQUEST", "Invalid look");
       if (inserted.error.code === "42501") return fail(403, "FORBIDDEN", "Forbidden");
       return fail(503, "SERVICE_UNAVAILABLE", "Service unavailable");
     }

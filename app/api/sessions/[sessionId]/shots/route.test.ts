@@ -63,6 +63,13 @@ describe("record shot", () => {
     expect(response.status).toBe(409);
     expect((await response.json()).error.code).toBe("STALE");
   });
+  it("records what the person wore, unless the database does not accept it", async () => {
+    const look = { filter: null, face: null, accessories: [] };
+    expect((await POST(req({ round: 1, attempt: 1, look }), context)).status).toBe(201);
+    expect(mocks.insert.mock.calls[0]?.[0]).toMatchObject({ look });
+    mocks.single.mockResolvedValue({ data: null, error: { code: "23514" } });
+    expect((await POST(req({ round: 1, attempt: 1, look }), context)).status).toBe(400);
+  });
   it("rejects non-members before storage access", async () => {
     mocks.rpc.mockResolvedValue({ data: false, error: null });
     expect((await POST(req({ round: 0 }), context)).status).toBe(403);

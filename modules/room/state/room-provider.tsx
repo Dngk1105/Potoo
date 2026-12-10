@@ -7,11 +7,12 @@ import {
   createRealAdapterFactories,
   createSupabaseBrowserAuthClient,
 } from "@/core/adapters";
-import type { MediaSource, RoomPlace } from "@/core/contracts";
+import type { MediaSource, PersonLook, RoomPlace } from "@/core/contracts";
 import { toast } from "@/core/ui";
 import { fetchRoomInfo, type RoomInfo } from "../data/room-info";
 import { readDeviceChoice, saveDeviceChoice } from "./device-choice";
 import type { Device } from "./devices";
+import { readLookChoice, saveLookChoice } from "./look-choice";
 import { createMediaElements } from "./media-elements";
 import { createRoomConnection, type RoomConnection, type RoomSnapshot } from "./room-connection";
 
@@ -21,6 +22,8 @@ type RoomContextValue = RoomSnapshot & {
   connection: RoomConnection;
   /** Turn the camera or mic on or off, and remember it for after F5. */
   toggleDevice: (device: Device) => void;
+  /** Choose own filter and accessories, and remember them for after F5. */
+  changeLook: (look: PersonLook) => void;
 };
 
 const RoomContext = React.createContext<RoomContextValue | null>(null);
@@ -74,6 +77,8 @@ export function RoomProvider({ userId, initialInfo, media, children }: RoomProvi
 
   React.useEffect(() => {
     const stop = connection.start();
+    const look = readLookChoice();
+    if (look) connection.setLook(look);
     const wanted = readDeviceChoice();
     if (wanted.camera) void connection.startDevice("camera");
     if (wanted.mic) void connection.startDevice("mic");
@@ -106,6 +111,10 @@ export function RoomProvider({ userId, initialInfo, media, children }: RoomProvi
         saveDeviceChoice({ [device]: turnOn });
         if (turnOn) void connection.startDevice(device);
         else connection.stopDevice(device);
+      },
+      changeLook(look: PersonLook) {
+        saveLookChoice(look);
+        connection.setLook(look);
       },
     }),
     [snapshot, userId, connection],

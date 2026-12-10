@@ -3,11 +3,12 @@
 import * as React from "react";
 import { useRouter } from "next/navigation";
 import { createSupabaseBrowserAuthClient, createSupabaseStorage } from "@/core/adapters";
+import { lookOfShot, warmUpFaces } from "@/modules/effects";
 import { useRoom, type RoomConnection } from "@/modules/room";
 import { cancelSession, fetchSession, fetchShotUrls } from "../data/session";
 import { sendShot } from "../data/send-shot";
 import { createBoothRun } from "../state/booth-run";
-import { captureFrame } from "../state/capture";
+import { captureFrame, toJpeg } from "../state/capture";
 import { BoothResult } from "./booth-result";
 import { BoothStage } from "./booth-stage";
 
@@ -23,7 +24,13 @@ function createRun(connection: RoomConnection, sessionId: string, userId: string
     isHost: () => room().hostId === userId,
     fetchSession: () => fetchSession(client, sessionId),
     fetchShotUrls: (paths) => fetchShotUrls(client, paths),
-    capture: () => captureFrame(connection.video(userId)),
+    async capture() {
+      const canvas = captureFrame(connection.video(userId));
+      if (!canvas) return null;
+      const worn = connection.getSnapshot().presence[userId]?.look;
+      const [image, look] = await Promise.all([toJpeg(canvas), lookOfShot(canvas, worn)]);
+      return image && { image, look };
+    },
     async send(shot, signal) {
       const storage = createSupabaseStorage(client);
       try {
@@ -44,7 +51,11 @@ function BoothSessionView({ sessionId, onLeave }: { sessionId: string; onLeave: 
   const { connection, userId } = useRoom();
   const [run] = React.useState(() => createRun(connection, sessionId, userId));
   const snapshot = React.useSyncExternalStore(run.subscribe, run.getSnapshot, run.getSnapshot);
-  React.useEffect(() => run.start(), [run]);
+  React.useEffect(() => {
+    // Ready before the first photo.
+    void warmUpFaces();
+    return run.start();
+  }, [run]);
 
   const { session, shotUrls, stage } = snapshot;
   if (session && (stage.kind === "done" || stage.kind === "cancelled"))

@@ -18,7 +18,7 @@ Mỗi lúc tối đa 2 làn. Mỗi việc xong là một commit đã qua `npm ru
 | 1. Luồng chính | Opus 5.5 medium | C7, C8, C10, C11, C12 (phần máy) | Xong |
 | 2. Phụ | Sonnet 5.5 medium | C9, E8, D1 (phần máy) | Xong cả ba, chờ Dũng thử máy thật |
 | 3. Studio | Opus 5.5 low | E1, E2, E7, F1 | Xong E1, E2. Dừng vì hạn mức 5 giờ (75%), làm tiếp từ E7 |
-| 4. Hiệu ứng, theme | Opus 5.5 medium | E3, E4, E5 | E3 |
+| 4. Hiệu ứng, theme | Opus 5.5 medium | E3, E4, E5 | E3 xong phần máy, dừng vì hạn mức. Tiếp: E4, E5 |
 | Chưa mở | | D2–D4 rồi E6 (chờ D5) | |
 
 **Luật hạn mức:** trước mỗi việc và giữa việc dài, xem hạn mức 5 giờ. Làn 3 không mở việc mới từ 65%, làn 4 từ 75%.
@@ -45,7 +45,7 @@ Hạn mức tuần tới 90% thì cả hai làn dừng.
 |---|---|---|---|---|---|
 | D1 Trang thử ảnh | [?] | E1 Studio | [x] | F1 Hàng đợi | [ ] |
 | D2 Một worker | [ ] | E2 Strip nháp | [x] | F2 Đo thật | [ ] |
-| D3 Tách nền trên worker | [ ] | E3 Hiệu ứng | [ ] | F3 Chuẩn bị main | [ ] |
+| D3 Tách nền trên worker | [ ] | E3 Hiệu ứng | [?] | F3 Chuẩn bị main | [ ] |
 | D4 Hai worker | [ ] | E4 Theme | [ ] | F4 Theme đẹp | [ ] |
 | D5 Quyết | [ ] | E5 Mode chung | [ ] | F5 Tập demo | [ ] |
 | | | E6 Worker thật | [ ] | F6 Đề xuất nhóm | [ ] |
@@ -59,6 +59,7 @@ Việc máy đã xong, cần Dũng thử hoặc quyết.
 
 | Ngày | Việc | Cần gì |
 |---|---|---|
+| 2026-12-10 | E3: xem accessory và ảnh cắt theo mặt bằng người thật | Vào lobby, bấm Tai mèo, Kính tròn, nghiêng đầu: kính phải đúng mắt và nghiêng theo. Chụp một session ngồi lệch một bên: mặt vẫn nằm giữa slot. Xem cả trên iPhone, và tải PNG có filter trên iPhone (Safari dùng cách vẽ khác). Chưa thử với mặt thật nào: cam giả của test không có mặt |
 | 2026-12-10 | C12: chụp thử bằng 2 điện thoại và 1 laptop thật | Xem: giao diện không vỡ, ảnh đủ nét, iPhone chụp được, tiếng nghe được, mỗi round chờ bao lâu |
 | 2026-12-10 | C2–C4: ba migration mới chỉ mới chạy trên máy local | Trước khi lên cloud: job dọn C4 sẽ xoá thật strip chưa lưu và shot thừa của room kết thúc quá 24 giờ (room kết thúc trước đó được tính lại từ lúc chạy migration) |
 | 2026-12-10 | C9: lưu trên laptop, mở thấy trên điện thoại | Chụp một session thật, bấm Lưu ở gallery room, mở `/gallery` trên điện thoại (cùng tài khoản). Chưa thử trên máy thật; chưa chạy e2e có ảnh thật, mới kiểm API bằng test mock và kiểm PostgREST embed trên database local |
@@ -72,6 +73,11 @@ Chi tiết chưa chốt mà AI tự chọn. Dũng thấy sai thì sửa.
 
 | Ngày | Việc | Chọn gì, vì sao |
 |---|---|---|
+| 2026-12-10 | E3 | **Cách gắn accessory vào studio:** `import { FILTERS, ACCESSORIES, filterOf, wearing } from "@/modules/effects"` và `withLook` từ `@/modules/strip`. Đổi một lớp: `withLook(doc, layer.id, { accessories: wearing(["glasses"]), filter: filterOf("bw") })`; hàm trả về doc mới, `StripView` và PNG tự vẽ. Layer có `face: null` (không thấy mặt lúc chụp) thì accessory không hiện: studio nên khoá nút và nói rõ |
+| 2026-12-10 | E3 | Có sẵn `LookPicker` (props `look`, `onChange`), studio dùng lại được: `look={{ filter: layer.filter?.name ?? null, accessories: layer.accessories.map((a) => a.id) }}` |
+| 2026-12-10 | E3 | Filter và accessory gửi kèm gói `PRESENCE` để cả nhóm thấy, nhớ trong tab (F5 không mất). Lúc chụp lưu vào cột mới `shots.look` (filter, tọa độ mặt, accessory); database kiểm định dạng vì nội dung này vào strip người khác mở. Session xong thì server chép vào lớp của strip |
+| 2026-12-10 | E3 | Dò mặt chạy CPU (model nhỏ, bật nhanh hơn GPU), tải từ CDN. Lúc chụp chờ tối đa 2 giây rồi bỏ qua, ảnh cắt ở giữa. Dò trực tiếp chỉ chạy khi có người đang đeo accessory |
+| 2026-12-10 | E3 | 5 filter, 6 accessory tự vẽ SVG vuông ở `public/effects`. Filter chỉ đổi màu ảnh, không đổi màu accessory. Chọn tối đa 5 accessory |
 | 2026-12-10 | E1 | Studio tự lưu sau mỗi lần sửa, có nút Hoàn tác, không có nút Lưu. Gallery bấm Chỉnh ở strip chưa lưu thì tự lưu một bản riêng rồi mở bản đó |
 | 2026-12-10 | E1 | 6 sticker tạm ở `public/stickers` (đường dẫn bắt đầu bằng `/` là file của app), chờ theme E4. Sticker cỡ 1 nằm gọn trong ô 200×200 điểm của frame |
 | 2026-12-10 | E1 | Bỏ bộ lọc màu và tông nền của studio cũ; gỡ, đổi filter và accessory trong studio là phần của E3 |
@@ -138,6 +144,7 @@ Mới nhất ở trên. Mỗi dòng: ngày giờ, việc, kết quả kiểm tra
 
 | Lúc | Việc | Kết quả |
 |---|---|---|
+| 2026-12-10 | E3 phần máy: chọn filter, accessory trong lobby, cả nhóm thấy ngay, dò mặt, ảnh cắt theo mặt, lưu kèm shot, vẽ vào strip và PNG. Migration `20261210130500_e3_look.sql` | 13/14 test e2e qua (thêm `look.spec.ts`); test hỏng là `call.spec.ts:71`, trang studio mới có hai link "Về lobby" (Làn 3). `tests/rls/e3-look.sql` qua. Chưa thử với mặt người thật |
 | 2026-12-10 08:55 | E1, E2: studio mới trên `StripDoc` (đổi chỗ slot, đổi frame cùng số slot, chữ, sticker, tải PNG), host trang trí strip nháp ở `/room/{id}/studio`; xoá studio cũ, `gallery-view.tsx`, `strip-draft-store.ts` | `e2e/studio.spec.ts` qua: member thấy ngay chữ và sticker, đúng chỗ như host; strip ra có chữ; sửa, mở lại còn nguyên; tải PNG. `npm run check` qua (578 test). Chưa thử: điện thoại, kéo bằng ngón tay, đổi frame trên trình duyệt (mới có test hàm), chưa ngắm giao diện bằng mắt |
 | 2026-12-10 08:50 | Phiên điều phối nghiệm thu chặng C tại `ae1c010` | Tự chạy lại: 12/12 test Playwright qua (4,8 phút), `npm run check` 566 test qua, 3 bỏ qua, lint 0 lỗi 4 cảnh báo |
 | 2026-12-10 | Kiểm cuối chặng C: `next build` và RLS | `next build` qua; 11/12 file test RLS qua. `four-users.sql` báo sai vì database local còn 57 room do e2e tạo (test cần database sạch), không chạy `db:reset` vì phiên khác đang dùng chung |

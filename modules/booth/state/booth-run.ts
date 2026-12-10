@@ -1,5 +1,5 @@
 import type { RoomEventPayloads, Unsubscribe } from "@/core/contracts";
-import { shotKey } from "@/modules/strip";
+import { shotKey, type ShotLook } from "@/modules/strip";
 import type { LoadedSession } from "../data/session";
 import { BETWEEN_MS, POSE_MS, stageOf, type ShotCommand, type Stage } from "../logic/stage";
 
@@ -15,16 +15,18 @@ export type BoothSnapshot = {
   retrying: boolean;
 };
 
+export type CapturedShot = { image: Blob; look: ShotLook };
+
 export type BoothRunOptions = {
   sessionId: string;
   countdownSeconds: number;
   isHost: () => boolean;
   fetchSession: () => Promise<LoadedSession>;
   fetchShotUrls: (paths: string[]) => Promise<Record<string, string>>;
-  capture: () => Promise<Blob | null>;
+  capture: () => Promise<CapturedShot | null>;
   /** True when the shot is recorded on the server. */
   send: (
-    shot: { round: number; attempt: number; image: Blob },
+    shot: { round: number; attempt: number } & CapturedShot,
     signal: AbortSignal,
   ) => Promise<boolean>;
   startShot: (payload: StartShot) => Promise<void>;
@@ -147,10 +149,10 @@ export function createBoothRun(options: BoothRunOptions) {
 
   // Taking the photo -----------------------------------------------------------------------------
   async function shoot({ round, attempt }: ShotCommand, signal: AbortSignal) {
-    const image = await options.capture();
+    const shot = await options.capture();
     if (signal.aborted) return;
-    set({ cameraMissed: image === null });
-    if (image && (await options.send({ round, attempt, image }, signal)))
+    set({ cameraMissed: shot === null });
+    if (shot && (await options.send({ round, attempt, ...shot }, signal)))
       options.announceShot(round);
     void refresh();
   }

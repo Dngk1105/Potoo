@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { Images, LayoutGrid, Pencil } from "lucide-react";
 import { Badge, Button, cn } from "@/core/ui";
+import { LiveLook, LookPicker } from "@/modules/effects";
 import {
   CameraPermissionDialog,
   DeviceButtons,
@@ -93,10 +94,18 @@ export function LobbyScreen() {
       <div className="flex flex-col gap-4 lg:flex-row lg:items-start">
         <div className={cn("grid flex-1 gap-3 sm:grid-cols-2", isPair && "grid-cols-2")}>
           {info.members.map((member) => (
-            <ParticipantTile key={member.userId} userId={member.userId} />
+            <LiveLook
+              key={member.userId}
+              look={presence[member.userId]?.look}
+              video={connection.video(member.userId)}
+              mirrored={member.userId === userId}
+            >
+              <ParticipantTile userId={member.userId} />
+            </LiveLook>
           ))}
         </div>
-        <aside className="lg:w-64">
+        <aside className="flex flex-col gap-4 lg:w-64">
+          <LookPicker look={presence[userId]?.look} onChange={room.changeLook} />
           <DraftStrip draft={draft} />
         </aside>
       </div>
