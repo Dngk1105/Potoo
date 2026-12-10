@@ -15,6 +15,7 @@ import {
   ParticipantTile,
   useRoom,
 } from "@/modules/room";
+import { useTheme } from "@/modules/theme";
 import { BoothIntro } from "./booth-intro";
 import { useDraft } from "../state/use-draft";
 import { BoothSetup } from "./booth-setup";
@@ -36,6 +37,7 @@ export function LobbyScreen() {
   const { status, info, isHost, presence, devices, deviceError, userId, connection } = room;
   const [choosing, setChoosing] = React.useState(false);
   const draft = useDraft();
+  const { theme } = useTheme();
   const ready = isReady(presence[userId], info.boothVersion);
   // On a phone one column each would push READY off the screen.
   const isPair = info.members.length > 1;
@@ -70,7 +72,7 @@ export function LobbyScreen() {
         {isHost ? (
           <Button type="button" size="sm" variant="outline" onClick={() => setChoosing(true)}>
             <LayoutGrid aria-hidden="true" />
-            Đổi frame
+            Đổi booth
           </Button>
         ) : null}
       </div>
@@ -105,7 +107,11 @@ export function LobbyScreen() {
           ))}
         </div>
         <aside className="flex flex-col gap-4 lg:w-64">
-          <LookPicker look={presence[userId]?.look} onChange={room.changeLook} />
+          <LookPicker
+            look={presence[userId]?.look}
+            onChange={room.changeLook}
+            suggested={theme?.manifest}
+          />
           <DraftStrip draft={draft} />
         </aside>
       </div>

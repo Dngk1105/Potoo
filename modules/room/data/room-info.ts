@@ -14,6 +14,7 @@ export type RoomInfo = {
   hostId: string | null;
   status: "open" | "locked" | "editing" | "ended";
   frameId: string | null;
+  themeId: string | null;
   mode: StripMode;
   boothVersion: number;
   stripDraft: StripDoc | null;
@@ -40,7 +41,9 @@ export async function fetchRoomInfo(
   const [room, members, requests, sessions, auth] = await Promise.all([
     client
       .from("rooms")
-      .select("id,name,pin,host_id,status,frame_id,mode,booth_version,strip_draft,settings")
+      .select(
+        "id,name,pin,host_id,status,frame_id,theme_id,mode,booth_version,strip_draft,settings",
+      )
       .eq("id", roomId)
       .maybeSingle(),
     client
@@ -82,6 +85,7 @@ export async function fetchRoomInfo(
     hostId: room.data.host_id,
     status: room.data.status,
     frameId: room.data.frame_id,
+    themeId: room.data.theme_id,
     mode: room.data.mode,
     boothVersion: room.data.booth_version,
     stripDraft: room.data.strip_draft,

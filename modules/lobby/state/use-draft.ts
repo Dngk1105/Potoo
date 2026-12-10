@@ -3,7 +3,7 @@
 import * as React from "react";
 import { roomClient, useRoom } from "@/modules/room";
 import { fitDraft, swapSlots, type StripDoc } from "@/modules/strip";
-import { overlayUrlIn, useFrames, type Frame } from "@/modules/theme";
+import { overlayUrlIn, useFrames, useTheme, withTheme, type Frame } from "@/modules/theme";
 import { toast } from "@/core/ui";
 
 export type Draft = {
@@ -37,17 +37,13 @@ export function useDraft(): Draft {
     if (missing) reload();
   }, [missing]);
 
-  const doc = React.useMemo(
-    () =>
-      frame &&
-      fitDraft(
-        stripDraft,
-        frame.manifest,
-        members.map(({ userId }) => userId),
-        mode,
-      ),
-    [frame, stripDraft, members, mode],
-  );
+  const { theme, loading } = useTheme();
+  const doc = React.useMemo(() => {
+    if (!frame || loading) return null;
+    const people = members.map(({ userId }) => userId);
+    const fitted = fitDraft(stripDraft, frame.manifest, people, mode);
+    return fitted && theme && !stripDraft ? withTheme(fitted, theme.manifest) : fitted;
+  }, [frame, stripDraft, members, mode, theme, loading]);
 
   async function put(next: StripDoc): Promise<boolean> {
     setSaving(true);

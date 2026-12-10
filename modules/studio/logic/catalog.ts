@@ -1,6 +1,6 @@
 import type { StripDecor, StripDoc } from "@/modules/strip";
 
-/** Built-in stickers, in public/stickers. Themes bring their own in E4. */
+/** Built-in stickers, in public/stickers. Themes bring their own. */
 export const STICKERS = [
   { label: "Tim", asset: "/stickers/heart.svg" },
   { label: "Ngôi sao", asset: "/stickers/star.svg" },

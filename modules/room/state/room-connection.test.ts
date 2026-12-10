@@ -12,6 +12,7 @@ const info = (change: Partial<RoomInfo> = {}): RoomInfo => ({
   hostId: "me",
   status: "open",
   frameId: null,
+  themeId: null,
   mode: "per-person",
   boothVersion: 1,
   stripDraft: null,

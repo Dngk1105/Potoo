@@ -1,7 +1,7 @@
 "use client";
 
 import * as React from "react";
-import { Badge } from "@/core/ui";
+import { Badge, cn } from "@/core/ui";
 import { LiveLook } from "@/modules/effects";
 import {
   CameraPermissionDialog,
@@ -12,16 +12,17 @@ import {
 } from "@/modules/room";
 import { StripView, type StripSlot } from "@/modules/strip";
 import { useOverlayUrl } from "@/modules/theme";
+import { useTheme } from "@/modules/theme";
 import { poseOf } from "../logic/poses";
 import type { Stage } from "../logic/stage";
 import type { BoothSnapshot } from "../state/booth-run";
 import { StuckRound } from "./stuck-round";
 
-function headline(stage: Stage): string {
+function headline(stage: Stage, poses?: readonly string[]): string {
   switch (stage.kind) {
     case "pose":
     case "countdown":
-      return poseOf(stage.round);
+      return poseOf(stage.round, poses);
     case "collecting":
       return "Đang gom ảnh của mọi người…";
     case "stuck":
@@ -31,14 +32,20 @@ function headline(stage: Stage): string {
   }
 }
 
-function Countdown({ stage }: { stage: Stage }) {
+function Countdown({ stage, bounce }: { stage: Stage; bounce: boolean }) {
   if (stage.kind !== "countdown") return null;
   return (
     <div
       data-slot="countdown"
       className="pointer-events-none absolute inset-0 flex items-center justify-center"
     >
-      <span className="flex size-28 items-center justify-center rounded-full bg-background/80 font-display text-7xl font-bold">
+      <span
+        className={cn(
+          "flex size-28 items-center justify-center rounded-full bg-background/80 font-display text-7xl font-bold",
+          bounce &&
+            "size-36 animate-bounce bg-primary text-primary-foreground motion-reduce:animate-none",
+        )}
+      >
         {stage.seconds}
       </span>
     </div>
@@ -86,6 +93,7 @@ export function BoothStage({ snapshot, onRetry, onCancel }: BoothStageProps) {
     userId: self,
   } = useRoom();
   const { stage, session, cameraMissed, retrying } = snapshot;
+  const { theme } = useTheme();
   const people = info.members.filter(
     ({ userId }) => !session || session.memberIds.includes(userId),
   );
@@ -98,7 +106,7 @@ export function BoothStage({ snapshot, onRetry, onCancel }: BoothStageProps) {
     >
       <div className="flex flex-wrap items-center gap-2">
         <h1 aria-live="polite" className="font-display text-xl font-semibold">
-          {headline(stage)}
+          {headline(stage, theme?.manifest.poses)}
         </h1>
         {session && "round" in stage ? (
           <Badge variant="secondary">
@@ -135,7 +143,7 @@ export function BoothStage({ snapshot, onRetry, onCancel }: BoothStageProps) {
               </LiveLook>
             ))}
           </div>
-          <Countdown stage={stage} />
+          <Countdown stage={stage} bounce={theme?.manifest.countdown === "bounce"} />
         </div>
         <HalfStrip snapshot={snapshot} />
       </div>

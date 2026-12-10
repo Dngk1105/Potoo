@@ -4,7 +4,14 @@ import * as React from "react";
 import { Badge, Button, cn, toast } from "@/core/ui";
 import { roomClient, useRoom } from "@/modules/room";
 import { isFrameValid, MAX_ROOM_MEMBERS } from "@/modules/strip";
-import { FrameThumbnail, FrameUpload, useFrames, type Frame } from "@/modules/theme";
+import {
+  FrameThumbnail,
+  FrameUpload,
+  useFrames,
+  useTheme,
+  type Frame,
+  type Theme,
+} from "@/modules/theme";
 
 /** How many people a frame suits, e.g. "1, 2, 4 người". */
 function suits(slotCount: number): string {
@@ -41,18 +48,67 @@ function FrameCard({
   );
 }
 
-/** The host picks what the booth is: frame and mode. Themes join in E4. */
+/** The theme's frames first. Frames made for other themes are left out. */
+function framesFor(
+  frames: readonly Frame[],
+  theme: Theme | null,
+  themes: readonly Theme[],
+): Frame[] {
+  const own = theme?.manifest.frames ?? [];
+  const themed = new Set(themes.flatMap(({ manifest }) => manifest.frames));
+  const choices = frames.filter(({ canChoose }) => canChoose);
+  return [
+    ...choices.filter(({ id }) => own.includes(id)),
+    ...choices.filter(({ id }) => !themed.has(id)),
+  ];
+}
+
+type ThemeCardProps = { theme: Theme; selected: boolean; onSelect: () => void };
+
+/** In its own colors. */
+function ThemeCard({ theme, selected, onSelect }: ThemeCardProps) {
+  const { colors, pitch } = theme.manifest;
+  return (
+    <button
+      type="button"
+      aria-pressed={selected}
+      data-slot="theme-option"
+      style={{ backgroundColor: colors.background, color: colors.foreground }}
+      className={cn(
+        "flex max-w-64 cursor-pointer flex-col gap-1 rounded-md border border-border p-3 text-left text-sm",
+        selected && "ring-2 ring-ring",
+      )}
+      onClick={onSelect}
+    >
+      <span className="font-semibold">{theme.name}</span>
+      <span>{pitch}</span>
+    </button>
+  );
+}
+
+/** The host picks what the booth is: theme, frame and mode. */
 export function BoothSetup({ onDone }: { onDone: () => void }) {
   const { info, connection } = useRoom();
   const { frames, failed, retry } = useFrames();
   const [frameId, setFrameId] = React.useState(info.frameId);
-  const choices = frames?.filter(({ canChoose }) => canChoose);
+  const { themes } = useTheme();
+  const [themeId, setThemeId] = React.useState(info.themeId);
+  const theme = themes?.find(({ id }) => id === themeId) ?? null;
+  const choices = frames && framesFor(frames, theme, themes ?? []);
+
+  function chooseTheme(next: Theme | null) {
+    setThemeId(next?.id ?? null);
+    // A frame of the theme left behind would look odd; the new theme's first one is a start.
+    const isPlain = !themes?.some(({ manifest }) => manifest.frames.includes(frameId ?? ""));
+    if (next) setFrameId(next.manifest.frames[0] ?? frameId);
+    else if (!isPlain) setFrameId(null);
+  }
   const [saving, setSaving] = React.useState(false);
 
   async function save() {
     if (!frameId) return;
     setSaving(true);
-    const result = await roomClient.patch(info.id, { frameId, mode: "per-person" });
+    const result = await roomClient.patch(info.id, { frameId, themeId, mode: "per-person" });
     if (result.ok) await connection.roomChanged();
     setSaving(false);
     if (result.ok) onDone();
@@ -77,6 +133,31 @@ export function BoothSetup({ onDone }: { onDone: () => void }) {
           </Button>
         </div>
       </section>
+
+      {themes?.length ? (
+        <section className="flex flex-col gap-2">
+          <h2 className="text-sm font-medium">Theme</h2>
+          <div className="flex flex-wrap items-stretch gap-2">
+            <Button
+              type="button"
+              variant="outline"
+              aria-pressed={themeId === null}
+              className={cn("h-auto", themeId === null && "ring-2 ring-ring")}
+              onClick={() => chooseTheme(null)}
+            >
+              Không theme
+            </Button>
+            {themes.map((one) => (
+              <ThemeCard
+                key={one.id}
+                theme={one}
+                selected={one.id === themeId}
+                onSelect={() => chooseTheme(one)}
+              />
+            ))}
+          </div>
+        </section>
+      ) : null}
 
       <section className="flex flex-col gap-2">
         <h2 className="text-sm font-medium">Frame</h2>

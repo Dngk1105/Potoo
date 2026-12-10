@@ -20,6 +20,7 @@ function accessory(name: string, label: string, y: number, scale: number): Acces
 export const ACCESSORIES: readonly Accessory[] = [
   accessory("cat-ears", "Tai mèo", -0.65, 1.5),
   accessory("bunny-ears", "Tai thỏ", -0.95, 1.4),
+  accessory("winter-hat", "Mũ len", -0.8, 1.5),
   accessory("party-hat", "Mũ tiệc", -0.95, 1),
   accessory("glasses", "Kính tròn", -0.12, 1),
   accessory("sunglasses", "Kính râm", -0.1, 1.05),

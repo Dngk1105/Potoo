@@ -1,0 +1,66 @@
+import type { SlotScene, StripDecor, StripDoc } from "@/modules/strip";
+
+/** A short sound: oscillator shape and pitches in hertz. */
+export type ThemeSound = {
+  wave: "sine" | "square" | "sawtooth" | "triangle";
+  /** Each second of the countdown. */
+  tick: number;
+  /** The photo is taken. */
+  shot: number;
+};
+
+/**
+ * The parts of a theme. Pictures are paths as in strips; filters and accessories are names from
+ * modules/effects.
+ */
+export type ThemeManifest = {
+  version: 1;
+  /** One sentence to introduce the booth with. */
+  pitch: string;
+  /** Ids of its frames. */
+  frames: string[];
+  /** Scenes for "shared" mode; slots take turns. */
+  scenes: SlotScene[];
+  filters: string[];
+  stickers: string[];
+  accessories: string[];
+  /** Values for the color tokens in app/globals.css, by name. */
+  colors: Record<string, string>;
+  poses: string[];
+  sound: ThemeSound;
+  /** Written on every strip to start with. */
+  text: { value: string; font: string; color: string };
+  countdown: "plain" | "bounce";
+};
+
+export type Theme = { id: string; name: string; manifest: ThemeManifest };
+
+/** The theme's words, in the empty space below the last slot. Afterwards it is text like any. */
+function themeText({ frame }: StripDoc, { text }: ThemeManifest): StripDecor {
+  const bottom = Math.max(...frame.slots.map(({ y, height }) => y + height));
+  const space = frame.height - bottom;
+  return {
+    id: "theme-text",
+    kind: "text",
+    value: text.value,
+    font: text.font,
+    color: text.color,
+    size: Math.max(frame.width * 0.04, Math.min(space * 0.35, frame.width * 0.07)),
+    x: frame.width / 2,
+    y: frame.height - space / 2,
+    rotation: 0,
+  };
+}
+
+/** A new draft as the theme wants it. */
+export function withTheme(doc: StripDoc, theme: ThemeManifest): StripDoc {
+  const { scenes } = theme;
+  return {
+    ...doc,
+    decor: [...doc.decor, themeText(doc, theme)],
+    slots:
+      doc.mode === "shared" && scenes.length > 0
+        ? doc.slots.map((slot) => ({ ...slot, scene: scenes[slot.index % scenes.length]! }))
+        : doc.slots,
+  };
+}

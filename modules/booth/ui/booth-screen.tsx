@@ -5,9 +5,11 @@ import { useRouter } from "next/navigation";
 import { createSupabaseBrowserAuthClient, createSupabaseStorage } from "@/core/adapters";
 import { lookOfShot, warmUpFaces } from "@/modules/effects";
 import { useRoom, type RoomConnection } from "@/modules/room";
+import { useTheme } from "@/modules/theme";
 import { cancelSession, fetchSession, fetchShotUrls } from "../data/session";
 import { sendShot } from "../data/send-shot";
 import { createBoothRun } from "../state/booth-run";
+import { playCues } from "../state/cues";
 import { captureFrame, toJpeg } from "../state/capture";
 import { BoothResult } from "./booth-result";
 import { BoothStage } from "./booth-stage";
@@ -56,6 +58,9 @@ function BoothSessionView({ sessionId, onLeave }: { sessionId: string; onLeave: 
     void warmUpFaces();
     return run.start();
   }, [run]);
+
+  const sound = useTheme().theme?.manifest.sound;
+  React.useEffect(() => (sound ? playCues(run, sound) : undefined), [run, sound]);
 
   const { session, shotUrls, stage } = snapshot;
   if (session && (stage.kind === "done" || stage.kind === "cancelled"))

@@ -11,6 +11,7 @@ import {
   CardTitle,
   Input,
 } from "@/core/ui";
+import { useTheme } from "@/modules/theme";
 import type { StripDecor } from "@/modules/strip";
 import {
   FONTS,
@@ -117,6 +118,8 @@ export type DecorToolsProps = {
 
 /** Put text and stickers on the strip, change the selected one. */
 export function DecorTools({ editor, selected, onSelect }: DecorToolsProps) {
+  const { theme } = useTheme();
+  const ofTheme = theme?.manifest.stickers.map((asset) => ({ label: theme.name, asset })) ?? [];
   function add(item: StripDecor) {
     editor.edit({ type: "add-decor", item });
     onSelect(item.id);
@@ -138,7 +141,7 @@ export function DecorTools({ editor, selected, onSelect }: DecorToolsProps) {
             <Type aria-hidden="true" />
             Thêm chữ
           </Button>
-          {STICKERS.map(({ label, asset }) => (
+          {[...ofTheme, ...STICKERS].map(({ label, asset }) => (
             <Button
               key={asset}
               type="button"

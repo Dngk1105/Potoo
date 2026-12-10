@@ -28,12 +28,14 @@ export async function PATCH(
       !body ||
       !Object.keys(body).length ||
       Object.keys(body).some(
-        (key) => !["locked", "frameId", "settings", "name", "mode", "stripDraft"].includes(key),
+        (key) =>
+          !["locked", "frameId", "settings", "name", "mode", "stripDraft", "themeId"].includes(key),
       ) ||
       ("name" in body && typeof body.name !== "string") ||
       ("mode" in body && body.mode !== "per-person" && body.mode !== "shared") ||
       ("locked" in body && typeof body.locked !== "boolean") ||
       ("frameId" in body && body.frameId !== null && !uuid(body.frameId)) ||
+      ("themeId" in body && body.themeId !== null && !uuid(body.themeId)) ||
       // The database checks the rest of its shape and its size.
       ("stripDraft" in body && (!body.stripDraft || typeof body.stripDraft !== "object")) ||
       ("settings" in body && !validSettings(body.settings))

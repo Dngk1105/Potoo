@@ -456,6 +456,7 @@ export type Database = {
           settings: NonNullable<Json>;
           status: string;
           strip_draft: Json | null;
+          theme_id: string | null;
         };
         ComputedFields: never;
         Insert: {
@@ -471,6 +472,7 @@ export type Database = {
           settings?: NonNullable<Json>;
           status?: string;
           strip_draft?: Json | null;
+          theme_id?: string | null;
         };
         Update: {
           booth_version?: number;
@@ -485,6 +487,7 @@ export type Database = {
           settings?: NonNullable<Json>;
           status?: string;
           strip_draft?: Json | null;
+          theme_id?: string | null;
         };
         Relationships: [
           {
@@ -499,6 +502,13 @@ export type Database = {
             columns: ["host_id"];
             isOneToOne: false;
             referencedRelation: "profiles";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "rooms_theme_id_fkey";
+            columns: ["theme_id"];
+            isOneToOne: false;
+            referencedRelation: "assets";
             referencedColumns: ["id"];
           },
         ];

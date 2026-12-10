@@ -37,14 +37,14 @@ test("four people get ready, the host changes the frame, one leaves", async ({ b
 
   // A new frame voids everybody's READY.
   await readyUp(members);
-  await host.getByRole("button", { name: "Đổi frame" }).click();
+  await host.getByRole("button", { name: "Đổi booth" }).click();
   await chooseFrame(host, "4 ảnh");
   for (const page of members) await dismissIntro(page, "Host vừa đổi booth");
   for (const page of everyone)
     await expect(readyButton(page)).toHaveAttribute("aria-pressed", "false");
 
   // Three people cannot fill eight slots.
-  await host.getByRole("button", { name: "Đổi frame" }).click();
+  await host.getByRole("button", { name: "Đổi booth" }).click();
   await chooseFrame(host, "8 ảnh");
   await duy!.evaluate(async (id) => {
     const headers = { "content-type": "application/json" };

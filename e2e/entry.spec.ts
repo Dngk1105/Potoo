@@ -41,7 +41,7 @@ test("an invite link opened while signed out leads into that room", async ({ bro
     .locator('[data-slot="participant-tile"]', { hasText: "Bình" })
     .locator('[data-slot="participant-status"]');
   await expect(status).toHaveText("READY");
-  await an.getByRole("button", { name: "Đổi frame" }).click();
+  await an.getByRole("button", { name: "Đổi booth" }).click();
   await chooseFrame(an, "6 ảnh");
   await dismissIntro(binh, "Host vừa đổi booth");
   await expect(status).toHaveText("Chưa READY");

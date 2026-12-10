@@ -23,10 +23,20 @@ function Choice({ label, on, onClick }: ChoiceProps) {
 export type LookPickerProps = {
   look: PersonLook | undefined;
   onChange: (look: PersonLook) => void;
+  /** Names a theme goes with; they come first. */
+  suggested?: { filters: readonly string[]; accessories: readonly string[] };
 };
 
+function suggestedFirst<T extends { name: string }>(
+  all: readonly T[],
+  names: readonly string[] = [],
+): T[] {
+  const isSuggested = ({ name }: T) => names.includes(name);
+  return [...all.filter(isSuggested), ...all.filter((one) => !isSuggested(one))];
+}
+
 /** Filter (one) and accessories (any). */
-export function LookPicker({ look = NO_LOOK, onChange }: LookPickerProps) {
+export function LookPicker({ look = NO_LOOK, onChange, suggested }: LookPickerProps) {
   const toggle = (name: string) =>
     look.accessories.includes(name)
       ? look.accessories.filter((worn) => worn !== name)
@@ -39,17 +49,19 @@ export function LookPicker({ look = NO_LOOK, onChange }: LookPickerProps) {
           on={look.filter === null}
           onClick={() => onChange({ ...look, filter: null })}
         />
-        {FILTERS.map(({ name, label }) => (
-          <Choice
-            key={name}
-            label={label}
-            on={look.filter === name}
-            onClick={() => onChange({ ...look, filter: name })}
-          />
-        ))}
+        {suggestedFirst<(typeof FILTERS)[number]>(FILTERS, suggested?.filters).map(
+          ({ name, label }) => (
+            <Choice
+              key={name}
+              label={label}
+              on={look.filter === name}
+              onClick={() => onChange({ ...look, filter: name })}
+            />
+          ),
+        )}
       </div>
       <div role="group" aria-label="Accessory" className="flex flex-wrap gap-1.5">
-        {ACCESSORIES.map(({ name, label }) => (
+        {suggestedFirst(ACCESSORIES, suggested?.accessories).map(({ name, label }) => (
           <Choice
             key={name}
             label={label}

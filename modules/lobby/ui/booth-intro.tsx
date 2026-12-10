@@ -10,7 +10,7 @@ import {
   DialogTitle,
 } from "@/core/ui";
 import { useRoom } from "@/modules/room";
-import { FrameThumbnail, useFrames } from "@/modules/theme";
+import { FrameThumbnail, useFrames, useTheme } from "@/modules/theme";
 
 function IntroFrame({ frameId }: { frameId: string }) {
   const { frames } = useFrames();
@@ -18,7 +18,7 @@ function IntroFrame({ frameId }: { frameId: string }) {
   if (!frame) return null;
   return (
     <figure className="flex flex-col items-center gap-2">
-      <FrameThumbnail manifest={frame.manifest} className="h-48" />
+      <FrameThumbnail manifest={frame.manifest} overlayUrl={frame.overlayUrl} className="h-48" />
       <figcaption className="text-sm text-muted-foreground">
         Frame {frame.name}, {frame.manifest.slots.length} slot
       </figcaption>
@@ -31,6 +31,7 @@ export function BoothIntro() {
   const { info, isHost } = useRoom();
   const [seenVersion, setSeenVersion] = React.useState<number | null>(null);
   const open = !isHost && info.frameId !== null && seenVersion !== info.boothVersion;
+  const { theme } = useTheme();
   const changed = seenVersion !== null;
   const close = () => setSeenVersion(info.boothVersion);
 
@@ -45,6 +46,12 @@ export function BoothIntro() {
               : "Mỗi người một slot. Mọi người cùng READY thì host bắt đầu chụp."}
           </DialogDescription>
         </DialogHeader>
+        {theme ? (
+          <div data-slot="booth-intro-theme" className="text-center">
+            <p className="font-display text-2xl font-bold">{theme.name}</p>
+            <p className="text-sm text-muted-foreground">{theme.manifest.pitch}</p>
+          </div>
+        ) : null}
         {info.frameId ? <IntroFrame frameId={info.frameId} /> : null}
         <Button type="button" onClick={close}>
           Đã hiểu

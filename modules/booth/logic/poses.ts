@@ -1,4 +1,4 @@
-/** Suggestions until themes bring their own (E4). */
+/** For rooms without a theme. */
 const POSES = [
   "Cười thật tươi nào!",
   "Giơ tay chữ V",
@@ -10,4 +10,8 @@ const POSES = [
   "Tạo dáng thật ngầu",
 ];
 
-export const poseOf = (round: number): string => POSES[(round - 1) % POSES.length]!;
+/** `poses` are the theme's. */
+export function poseOf(round: number, poses: readonly string[] = []): string {
+  const list = poses.length > 0 ? poses : POSES;
+  return list[(round - 1) % list.length]!;
+}

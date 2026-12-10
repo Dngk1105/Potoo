@@ -19,8 +19,13 @@ type Row = Pick<Frame, "id" | "name" | "manifest"> & {
 // As long as a room is likely to stay open.
 const URL_SECONDS = 12 * 60 * 60;
 
+/** A file in public/, as opposed to one in storage. */
+const isOfApp = (path: string) => path.startsWith("/");
+
 async function signOverlays(client: SupabaseClient, rows: readonly Row[]) {
-  const paths = rows.map(({ manifest }) => manifest.overlay).filter(Boolean);
+  const paths = rows
+    .map(({ manifest }) => manifest.overlay)
+    .filter((path) => path && !isOfApp(path));
   if (!paths.length) return new Map<string, string>();
   const { data } = await client.storage.from("media").createSignedUrls(paths, URL_SECONDS);
   return new Map(
@@ -50,7 +55,7 @@ export async function fetchFrames(client: SupabaseClient): Promise<Frame[]> {
     id,
     name,
     manifest,
-    overlayUrl: urls.get(manifest.overlay) ?? null,
+    overlayUrl: isOfApp(manifest.overlay) ? manifest.overlay : (urls.get(manifest.overlay) ?? null),
     canChoose: visibility === "public" || owner_id === me,
   }));
 }

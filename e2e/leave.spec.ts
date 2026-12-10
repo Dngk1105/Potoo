@@ -19,7 +19,7 @@ test("a reload keeps the host; closing the tab hands the room over after 20 seco
   // Longer than the grace period.
   await host.waitForTimeout(25_000);
   await expect(hostTile(host)).toContainText("(bạn)");
-  await expect(host.getByRole("button", { name: "Đổi frame" })).toBeVisible();
+  await expect(host.getByRole("button", { name: "Đổi booth" })).toBeVisible();
 
   await host.context().close();
   await expect(hostTile(binh)).not.toContainText("(bạn)");

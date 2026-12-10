@@ -1,5 +1,8 @@
 // Public API of modules/theme. Other modules import only from this file.
 export type { Frame } from "./data/frames";
+export { withTheme, type Theme, type ThemeSound } from "./logic/theme";
+export { playSound } from "./state/sound";
+export { ThemeProvider, useTheme, type ThemeProviderProps } from "./state/theme-provider";
 export { overlayUrlIn, useFrames, useOverlayUrl } from "./state/use-frames";
 export { FrameUpload } from "./ui/frame-upload";
 export { FrameThumbnail } from "./ui/frame-thumbnail";

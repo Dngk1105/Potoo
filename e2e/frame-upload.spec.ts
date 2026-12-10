@@ -34,7 +34,7 @@ test("the host uploads a frame, the room takes a strip with it, others cannot ch
   const binh = members[0]!;
   const name = `Khung ${Date.now()}`;
 
-  await host.getByRole("button", { name: "Đổi frame" }).click();
+  await host.getByRole("button", { name: "Đổi booth" }).click();
   const file = host.locator('[data-slot="frame-file"]');
   await file.setInputFiles({
     name: "khung.png",
