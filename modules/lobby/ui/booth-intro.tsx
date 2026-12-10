@@ -8,6 +8,7 @@ import {
   DialogDescription,
   DialogHeader,
   DialogTitle,
+  toast,
 } from "@/core/ui";
 import { useRoom } from "@/modules/room";
 import { FrameThumbnail, useFrames, useTheme } from "@/modules/theme";
@@ -32,24 +33,43 @@ function IntroFrame({ frameId }: { frameId: string }) {
   );
 }
 
-/** Shows members what the booth is, on entering and again every time the host changes it. */
+/** Tells members when the host changes the booth under them. */
+function useChangeNotice(names: string) {
+  const { info, isHost } = useRoom();
+  const seen = React.useRef<number | null>(null);
+  const tell = React.useEffectEvent(() =>
+    toast({
+      id: "booth-changed",
+      title: "Host vừa đổi booth",
+      description: `${names}. Bấm READY lại nhé.`,
+      variant: "accent",
+      duration: 8000,
+    }),
+  );
+  const version = info.frameId === null ? null : info.boothVersion;
+  React.useEffect(() => {
+    if (isHost || version === null) return;
+    if (seen.current !== null && seen.current !== version) tell();
+    seen.current = version;
+  }, [isHost, version]);
+}
+
+/** Shows members what the booth is, once, when they come in. */
 export function BoothIntro() {
   const { info, isHost } = useRoom();
-  const [seenVersion, setSeenVersion] = React.useState<number | null>(null);
-  const open = !isHost && info.frameId !== null && seenVersion !== info.boothVersion;
+  const [seen, setSeen] = React.useState(false);
+  const open = !isHost && info.frameId !== null && !seen;
   const { theme } = useTheme();
-  const changed = seenVersion !== null;
-  const close = () => setSeenVersion(info.boothVersion);
+  const close = () => setSeen(true);
+  useChangeNotice([theme?.name, MODE_LABELS[info.mode]].filter(Boolean).join(", "));
 
   return (
     <Dialog open={open} onOpenChange={(next) => (next ? undefined : close())}>
       <DialogContent className="sm:max-w-md" data-slot="booth-intro">
         <DialogHeader>
-          <DialogTitle>{changed ? "Host vừa đổi booth" : "Booth của room"}</DialogTitle>
+          <DialogTitle>Booth của room</DialogTitle>
           <DialogDescription>
-            {changed
-              ? `${MODE_LABELS[info.mode]}. Mọi người cần bấm READY lại.`
-              : `${MODE_LABELS[info.mode]}. Mọi người cùng READY thì host bắt đầu chụp.`}
+            {MODE_LABELS[info.mode]}. Mọi người cùng READY thì host bắt đầu chụp.
           </DialogDescription>
         </DialogHeader>
         {theme ? (

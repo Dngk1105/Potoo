@@ -3,6 +3,6 @@ export type { Frame } from "./data/frames";
 export { PLAIN_SOUND, withCaption, withTheme, type Theme, type ThemeSound } from "./logic/theme";
 export { isSoundBlocked, playSound, subscribeSoundBlocked, unlockSound } from "./state/sound";
 export { ThemeProvider, useTheme, type ThemeProviderProps } from "./state/theme-provider";
-export { overlayUrlIn, useFrames, useOverlayUrl } from "./state/use-frames";
+export { deleteFrame, overlayUrlIn, useFrames, useOverlayUrl } from "./state/use-frames";
 export { FrameUpload } from "./ui/frame-upload";
 export { FrameThumbnail } from "./ui/frame-thumbnail";

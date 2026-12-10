@@ -59,7 +59,7 @@ export interface RoomNavigationLockContextValue {
 }
 
 export const DEFAULT_CAPTURE_LOCK_NOTICE =
-  "Đang trong phòng chụp. Rời hoặc kết thúc phòng để mở Thư viện ảnh và Chỉnh ảnh.";
+  "Đang trong room. Rời hoặc kết thúc room để mở Gallery và Studio.";
 
 const NOOP_LOCK_CONTEXT: RoomNavigationLockContextValue = {
   lockConfig: null,
@@ -119,8 +119,8 @@ export interface AppShellProps {
 
 export const DEFAULT_APP_SHELL_NAV_ITEMS: readonly AppShellNavItem[] = [
   { href: "/room", label: "Chụp ảnh", icon: "room" },
-  { href: "/gallery", label: "Thư viện ảnh", icon: "gallery" },
-  { href: "/studio", label: "Chỉnh ảnh", icon: "studio" },
+  { href: "/gallery", label: "Gallery", icon: "gallery" },
+  { href: "/studio", label: "Studio", icon: "studio" },
 ];
 
 export function isNavHrefActive(pathname: string | null | undefined, href: string): boolean {
@@ -302,7 +302,12 @@ function UserAvatarBadge({ user }: { user: AppShellUser }) {
     >
       {user.avatarUrl ? (
         // eslint-disable-next-line @next/next/no-img-element
-        <img src={user.avatarUrl} alt={user.name} className="size-full object-cover" />
+        <img
+          src={user.avatarUrl}
+          alt={user.name}
+          referrerPolicy="no-referrer"
+          className="size-full object-cover"
+        />
       ) : (
         <span aria-hidden="true">{initials}</span>
       )}
@@ -360,7 +365,7 @@ function UserProfileMenu({
         <DropdownMenuItem asChild>
           <Link href="/gallery">
             <Images className="size-4" aria-hidden="true" />
-            <span>Thư viện ảnh</span>
+            <span>Gallery</span>
           </Link>
         </DropdownMenuItem>
         <DropdownMenuSeparator />
@@ -453,7 +458,7 @@ function AppShell({
                     <span className="inline-flex size-8 items-center justify-center rounded-md bg-primary text-primary-foreground">
                       <Camera className="size-4" aria-hidden="true" />
                     </span>
-                    <DialogPrimitive.Title className="font-display text-lg font-bold tracking-tight text-foreground">
+                    <DialogPrimitive.Title className="font-display text-lg font-bold text-foreground">
                       Phô tô bút
                     </DialogPrimitive.Title>
                   </Link>
@@ -545,7 +550,7 @@ function AppShell({
             <span className="hidden size-8 items-center justify-center rounded-md bg-primary text-primary-foreground sm:inline-flex">
               <Camera className="size-4" aria-hidden="true" />
             </span>
-            <span className="font-display text-lg font-bold tracking-tight">Phô tô bút</span>
+            <span className="font-display text-lg font-bold">Phô tô bút</span>
           </Link>
         </div>
 
@@ -584,13 +589,13 @@ function AppShell({
             href="/gallery"
             className="inline-flex min-h-11 items-center rounded-md px-2.5 text-muted-foreground transition-colors hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none sm:min-h-9"
           >
-            Thư viện ảnh
+            Gallery
           </Link>
           <Link
             href="/studio"
             className="inline-flex min-h-11 items-center rounded-md px-2.5 text-muted-foreground transition-colors hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none sm:min-h-9"
           >
-            Chỉnh ảnh
+            Studio
           </Link>
           <Link
             href="/privacy"

@@ -3,7 +3,7 @@
 import * as React from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { Loader2, ShieldAlert } from "lucide-react";
+import { ShieldAlert } from "lucide-react";
 import {
   Button,
   Card,
@@ -13,6 +13,7 @@ import {
   CardTitle,
   EmptyState,
   Input,
+  Loading,
 } from "@/core/ui";
 import { roomClient, type RoomPreview, type RoomResult } from "../data/room-client";
 import { useDevicePreview } from "../state/use-device-preview";
@@ -163,7 +164,9 @@ function PrejoinForm({ room, media }: { room: RoomPreview; media: "real" | "mock
     <Centered>
       <Card className="w-full" data-slot="prejoin">
         <CardHeader>
-          <CardTitle className="text-2xl">{room.name || "Vào room"}</CardTitle>
+          <CardTitle as="h1" className="text-2xl">
+            {room.name || "Vào room"}
+          </CardTitle>
           <CardDescription>
             {room.hostName ? `Host: ${room.hostName}. ` : ""}Kiểm tra cam, mic và tên trước khi vào.
           </CardDescription>
@@ -225,7 +228,7 @@ export function PrejoinScreen({ roomId, media }: { roomId: string; media: "real"
   if (!room)
     return (
       <Centered>
-        <Loader2 className="size-6 animate-spin text-muted-foreground" aria-label="Đang mở room" />
+        <Loading label="Đang mở room…" />
       </Centered>
     );
   return <PrejoinForm key={visit} room={room} media={media} />;

@@ -1,7 +1,7 @@
 import { spawn, spawnSync, type ChildProcess } from "node:child_process";
 import { expect, type Page, type TestInfo } from "@playwright/test";
 import {
-  dismissIntro,
+  expectBoothChanged,
   expectInLobby,
   gather,
   readyUp,
@@ -73,7 +73,7 @@ async function gatherShared(browser: Parameters<typeof gather>[0], users: readon
   await host.getByRole("button", { name: "Chung một slot" }).click();
   await host.getByRole("button", { name: "Xong" }).click();
   await expectInLobby(host);
-  for (const page of members) await dismissIntro(page, "Host vừa đổi booth");
+  for (const page of members) await expectBoothChanged(page);
   return group;
 }
 
@@ -245,7 +245,7 @@ test("off, kicked, gone: the worker goes too, and it never counts as a person", 
   await expect(pictures(duy)).toHaveCount(1, { timeout: 30_000 });
   await host.getByRole("button", { name: "4 người" }).click();
   const person = host.locator('[data-slot="person"]', { hasText: "Binh" });
-  await person.getByRole("button", { name: "Mời ra" }).click();
+  await person.getByRole("button", { name: "Cho ra khỏi room" }).click();
   await person.getByRole("button", { name: "Đồng ý" }).click();
   await gone("kicked");
   await host.keyboard.press("Escape");

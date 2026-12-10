@@ -1,7 +1,7 @@
 "use client";
 
 import * as React from "react";
-import { fetchFrames, type Frame } from "../data/frames";
+import { fetchFrames, removeFrame, type Frame } from "../data/frames";
 import { browserClient } from "./browser-client";
 
 /** Null while loading. `failed` when the server did not answer; `retry` asks again. */
@@ -24,6 +24,9 @@ export function useFrames(): { frames: Frame[] | null; failed: boolean; retry: (
 
   return { frames, failed, retry: () => void load() };
 }
+
+/** Takes one's own upload off the list. */
+export const deleteFrame = (id: string): Promise<boolean> => removeFrame(browserClient(), id);
 
 /** Addresses of the pictures of frames, by storage path. */
 export function overlayUrlIn(frames: readonly Frame[] | null) {

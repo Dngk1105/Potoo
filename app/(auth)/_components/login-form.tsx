@@ -109,13 +109,13 @@ export function LoginFormView({
   return (
     <Card variant="elevated" className="w-full" data-slot="login-card">
       <CardHeader className="space-y-2 pb-4">
-        <CardTitle className="font-display text-2xl">
+        <CardTitle as="h1" className="text-2xl">
           {invited ? "Bạn được mời vào một room" : "Đăng nhập"}
         </CardTitle>
         <CardDescription>
           {invited
             ? "Đăng nhập để vào chụp cùng bạn bè. Xong là vào thẳng room."
-            : "Vào room cùng nhóm bạn, chụp theo countdown và lưu strip vào Thư viện ảnh."}
+            : "Vào room cùng nhóm bạn, chụp theo countdown và lưu strip vào Gallery."}
         </CardDescription>
       </CardHeader>
 

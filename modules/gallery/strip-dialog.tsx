@@ -130,8 +130,8 @@ function DeleteStrip({ strip, onDeleted }: { strip: ListedStrip; onDeleted: () =
   return (
     <div role="alert" className="flex w-full flex-wrap items-center gap-2">
       <p className="w-full text-sm">
-        Xoá hẳn strip này khỏi Thư viện ảnh của bạn? Không lấy lại được. Bản của những người khác
-        vẫn còn.
+        Xoá hẳn strip này khỏi Gallery của bạn? Không lấy lại được. Bản của những người khác vẫn
+        còn.
       </p>
       <Button
         type="button"

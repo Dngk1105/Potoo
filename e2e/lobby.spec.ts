@@ -1,5 +1,5 @@
 import { expect } from "@playwright/test";
-import { chooseFrame, dismissIntro, gather, readyButton, readyUp, test } from "./helpers";
+import { chooseFrame, expectBoothChanged, gather, readyButton, readyUp, test } from "./helpers";
 
 test("four people get ready, the host changes the frame, one leaves", async ({ browser }) => {
   test.setTimeout(180_000);
@@ -39,7 +39,7 @@ test("four people get ready, the host changes the frame, one leaves", async ({ b
   await readyUp(members);
   await host.getByRole("button", { name: "Đổi booth" }).click();
   await chooseFrame(host, "4 ảnh");
-  for (const page of members) await dismissIntro(page, "Host vừa đổi booth");
+  for (const page of members) await expectBoothChanged(page);
   for (const page of everyone)
     await expect(readyButton(page)).toHaveAttribute("aria-pressed", "false");
 
@@ -66,7 +66,7 @@ test("four people get ready, the host changes the frame, one leaves", async ({ b
   // Kick from the list of people.
   await host.getByRole("button", { name: "3 người" }).click();
   const person = host.locator('[data-slot="person"]', { hasText: "Binh" });
-  await person.getByRole("button", { name: "Mời ra" }).click();
+  await person.getByRole("button", { name: "Cho ra khỏi room" }).click();
   await person.getByRole("button", { name: "Đồng ý" }).click();
   await expect(host.locator('[data-slot="person"]')).toHaveCount(2);
   await expect(binh!.getByRole("heading", { name: "Bạn không còn trong room" })).toBeVisible();

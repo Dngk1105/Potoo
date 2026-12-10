@@ -4,6 +4,7 @@ import * as React from "react";
 import { useRouter } from "next/navigation";
 import type { AuthUser } from "@/core/contracts";
 import { AppShell, type AppShellUser, useToast } from "@/core/ui";
+import { createSupabaseBrowserAuthClient } from "@/core/adapters";
 import { getBrowserAuthPort } from "./auth-port";
 
 function toAppShellUser(user: AuthUser | null): AppShellUser | null {
@@ -15,6 +16,19 @@ function toAppShellUser(user: AuthUser | null): AppShellUser | null {
     name: displayName && displayName.length > 0 ? displayName : "Thành viên",
     email: user.email,
   };
+}
+
+/** The name and picture of the Google account, where there is one. */
+async function fetchProfile(): Promise<Partial<AppShellUser>> {
+  const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
+  const key = process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY;
+  if (!url || !key) return {};
+  const { data } = await createSupabaseBrowserAuthClient(url, key).auth.getSession();
+  const profile: Record<string, unknown> = data.session?.user.user_metadata ?? {};
+  const text = (value: unknown) => (typeof value === "string" && value ? value : undefined);
+  const name = text(profile.full_name) ?? text(profile.name);
+  const avatarUrl = text(profile.avatar_url);
+  return { ...(name && { name }), ...(avatarUrl && { avatarUrl }) };
 }
 
 export function AuthShell({ children }: { children: React.ReactNode }) {
@@ -29,12 +43,24 @@ export function AuthShell({ children }: { children: React.ReactNode }) {
     }
 
     let active = true;
+    let shown: string | null = null;
+    async function addProfile(id: string) {
+      const profile = await fetchProfile();
+      if (active && shown === id) setUser((before) => before && { ...before, ...profile });
+    }
+    function show(current: AuthUser | null) {
+      const same = current !== null && current.id === shown;
+      shown = current?.id ?? null;
+      if (same) return;
+      setUser(toAppShellUser(current));
+      if (!current) return;
+      // Not inside this call: Supabase holds a lock while it tells of a change.
+      setTimeout(() => void addProfile(current.id), 0);
+    }
     void authPort
       .currentUser()
       .then((current) => {
-        if (active) {
-          setUser(toAppShellUser(current));
-        }
+        if (active) show(current);
       })
       .catch(() => {
         if (active) {
@@ -43,9 +69,7 @@ export function AuthShell({ children }: { children: React.ReactNode }) {
       });
 
     const unsubscribe = authPort.onChange((nextUser) => {
-      if (active) {
-        setUser(toAppShellUser(nextUser));
-      }
+      if (active) show(nextUser);
     });
 
     return () => {

@@ -12,7 +12,7 @@ export const metadata: Metadata = {
 
 const STEPS = [
   { title: "Rủ bạn", text: "Gửi link hoặc mã PIN. Một room có tối đa 4 người." },
-  { title: "Tạo dáng", text: "Chọn khung, đeo tai mèo, đếm ngược rồi chụp cùng lúc." },
+  { title: "Tạo dáng", text: "Chọn frame, đeo tai mèo, đếm ngược rồi chụp cùng lúc." },
   { title: "Giữ strip", text: "Cả nhóm chung một strip. Mỗi người lưu và chỉnh bản của mình." },
 ] as const;
 
@@ -38,6 +38,8 @@ export default function HomePage() {
         <HomeArt className="mx-auto w-full max-w-md lg:max-w-none" />
       </section>
 
+      <RecentStrips />
+
       <ol data-slot="home-steps-summary" className="grid gap-x-10 gap-y-6 sm:grid-cols-3">
         {STEPS.map(({ title, text }) => (
           <li key={title}>
@@ -46,8 +48,6 @@ export default function HomePage() {
           </li>
         ))}
       </ol>
-
-      <RecentStrips />
     </main>
   );
 }

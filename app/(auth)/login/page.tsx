@@ -6,6 +6,11 @@ import { LoginForm } from "../_components/login-form";
 export const metadata: Metadata = {
   title: "Đăng nhập · Phô tô bút",
   description: "Đăng nhập vào Phô tô bút bằng Google.",
+  // What a chat shows for an invite link: its crawler is sent here to sign in.
+  openGraph: {
+    title: "Vào chụp photobooth cùng nhau · Phô tô bút",
+    description: "Gọi video, đếm ngược rồi chụp chung một strip. Bấm để vào room.",
+  },
 };
 
 function LoginFallback() {

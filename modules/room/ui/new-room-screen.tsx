@@ -40,6 +40,7 @@ function Choice<T>({
             key={option.label}
             type="button"
             size="sm"
+            className="min-w-11"
             variant={option.value === value ? "default" : "outline"}
             aria-pressed={option.value === value}
             onClick={() => onChange(option.value)}
@@ -89,7 +90,9 @@ function RoomQueue({
   return (
     <Card data-slot="room-queue">
       <CardHeader>
-        <CardTitle className="text-xl">Đang xếp hàng</CardTitle>
+        <CardTitle as="h2" className="text-xl">
+          Đang xếp hàng
+        </CardTitle>
         <CardDescription>
           Các room đang kín chỗ. Giữ trang này mở, có chỗ là bạn vào ngay.
         </CardDescription>
@@ -155,7 +158,9 @@ function CreateRoom({ onOpen }: { onOpen: (roomId: string) => void }) {
   return (
     <Card>
       <CardHeader>
-        <CardTitle className="text-xl">Tạo room</CardTitle>
+        <CardTitle as="h2" className="text-xl">
+          Tạo room
+        </CardTitle>
         <CardDescription>Tối đa 4 người. Bạn là host.</CardDescription>
       </CardHeader>
       <CardContent>
@@ -239,7 +244,9 @@ function FindRoom({ onOpen }: { onOpen: (roomId: string) => void }) {
   return (
     <Card>
       <CardHeader>
-        <CardTitle className="text-xl">Vào room có sẵn</CardTitle>
+        <CardTitle as="h2" className="text-xl">
+          Vào room có sẵn
+        </CardTitle>
         <CardDescription>Nhập mã PIN bạn bè gửi, hoặc dán link mời.</CardDescription>
       </CardHeader>
       <CardContent>
@@ -251,15 +258,16 @@ function FindRoom({ onOpen }: { onOpen: (roomId: string) => void }) {
             <Input
               id="room-pin"
               autoComplete="off"
-              className="min-h-14 text-center font-display text-2xl tracking-widest sm:text-2xl"
-              placeholder="482910"
+              inputMode="numeric"
+              className="min-h-14 text-center font-display text-2xl tracking-widest placeholder:font-sans placeholder:text-base placeholder:tracking-normal sm:text-2xl"
+              placeholder="6 chữ số"
               aria-invalid={Boolean(error)}
               value={input}
               onChange={(event) => setInput(event.target.value)}
             />
           </div>
           <FormError>{error}</FormError>
-          <Button type="submit" size="lg" disabled={busy} data-slot="find-room">
+          <Button type="submit" size="lg" variant="outline" disabled={busy} data-slot="find-room">
             {busy ? "Đang tìm…" : "Tiếp tục"}
           </Button>
         </form>
@@ -275,8 +283,8 @@ export function NewRoomScreen() {
     <main className="mx-auto w-full max-w-4xl flex-1 px-4 py-8 sm:px-6">
       <h1 className="mb-6 font-display text-3xl sm:text-5xl">Vào chụp thôi!</h1>
       <div className="grid grid-cols-1 items-start gap-6 md:grid-cols-2">
-        <FindRoom onOpen={open} />
         <CreateRoom onOpen={open} />
+        <FindRoom onOpen={open} />
       </div>
     </main>
   );

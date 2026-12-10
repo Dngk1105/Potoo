@@ -24,7 +24,6 @@ export function DeviceButtons({ status, onToggle, flip }: DeviceButtonsProps) {
       <Button
         type="button"
         variant={cameraOn ? "outline" : "destructive"}
-        aria-pressed={cameraOn}
         disabled={status.camera === "starting"}
         data-slot="camera-toggle"
         className="min-w-12 px-3 sm:px-5"
@@ -48,7 +47,6 @@ export function DeviceButtons({ status, onToggle, flip }: DeviceButtonsProps) {
       <Button
         type="button"
         variant={micOn ? "outline" : "destructive"}
-        aria-pressed={micOn}
         disabled={status.mic === "starting"}
         data-slot="mic-toggle"
         className="min-w-12 px-3 sm:px-5"

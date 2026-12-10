@@ -26,7 +26,7 @@ export function FrameTools({
           type="button"
           variant="outline"
           data-slot="studio-frame-option"
-          className="h-auto flex-col gap-1.5 p-2"
+          className="h-auto flex-col gap-1.5 rounded-2xl p-2 whitespace-normal"
           onClick={() => editor.edit({ type: "set-frame", frame: manifest })}
         >
           <FrameThumbnail manifest={manifest} overlayUrl={overlayUrl} className="size-auto h-24" />

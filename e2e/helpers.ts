@@ -85,9 +85,16 @@ export async function expectInLobby(page: Page) {
 }
 
 /** A member arriving in the lobby first reads what the booth is. */
-export async function dismissIntro(page: Page, title = "Booth của room") {
-  await expect(page.getByRole("dialog", { name: title })).toBeVisible();
+export async function dismissIntro(page: Page) {
+  await expect(page.getByRole("dialog", { name: "Booth của room" })).toBeVisible();
   await page.getByRole("button", { name: "Đã hiểu" }).click();
+}
+
+/** Later changes of the booth are announced to members. */
+export async function expectBoothChanged(page: Page) {
+  const notice = page.locator('[data-slot="toast"]', { hasText: "Host vừa đổi booth" });
+  await expect(notice).toBeVisible();
+  await notice.getByRole("button", { name: "Đóng thông báo" }).click();
 }
 
 /** The PIN shown in the lobby. */

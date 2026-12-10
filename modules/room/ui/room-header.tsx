@@ -8,7 +8,7 @@ import type { RoomPlace } from "@/core/contracts";
 import { useRoom } from "../state/room-provider";
 import { InviteDialog } from "./invite-dialog";
 import { LeaveRoomButton } from "./leave-room";
-import { RoomBar } from "./room-bar";
+import { ROOM_BAR_BUTTON, ROOM_BAR_LABEL, RoomBar } from "./room-bar";
 
 const STATUS_LABELS = {
   connecting: "Đang kết nối",
@@ -61,7 +61,7 @@ export type RoomHeaderProps = {
 
 /** On top of the room's pages, in place of the app's own header. */
 export function RoomHeader({ place, children }: RoomHeaderProps) {
-  const { info } = useRoom();
+  const { info, isHost } = useRoom();
   const Title = place === "lobby" ? "h1" : "p";
   return (
     <RoomBar
@@ -76,11 +76,14 @@ export function RoomHeader({ place, children }: RoomHeaderProps) {
       }
     >
       <RejoinButton />
-      {PAGES.filter((page) => page.place !== place).map(({ place: to, label, Icon }) => (
-        <Button key={to} asChild size="sm" variant="ghost">
+      {PAGES.filter(
+        // Only the host decorates the strip to come.
+        (page) => page.place !== place && (page.place !== "studio" || isHost),
+      ).map(({ place: to, label, Icon }) => (
+        <Button key={to} asChild size="sm" variant="ghost" className={ROOM_BAR_BUTTON}>
           <Link href={`/room/${info.id}/${to}`}>
             <Icon aria-hidden="true" />
-            <span className="sr-only sm:not-sr-only">{label}</span>
+            <span className={ROOM_BAR_LABEL}>{label}</span>
           </Link>
         </Button>
       ))}

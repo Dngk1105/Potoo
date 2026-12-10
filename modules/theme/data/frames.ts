@@ -62,3 +62,13 @@ export async function fetchFrames(client: Db): Promise<Frame[]> {
     canChoose: visibility === "public" || owner_id === me,
   }));
 }
+
+/** Takes one's own upload off the list. Strips and rooms that have it keep it. False if it fails. */
+export async function removeFrame(client: Db, id: string): Promise<boolean> {
+  const { data, error } = await client
+    .from("assets")
+    .update({ deleted_at: new Date().toISOString() })
+    .eq("id", id)
+    .select("id");
+  return !error && data.length === 1;
+}

@@ -25,7 +25,9 @@ async function OpenInBrowserContent({
     >
       <Card>
         <CardHeader>
-          <CardTitle className="font-display text-2xl">Mở bằng Chrome hoặc Safari</CardTitle>
+          <CardTitle as="h1" className="text-2xl">
+            Mở bằng Chrome hoặc Safari
+          </CardTitle>
           <CardDescription className="leading-relaxed">
             Trình duyệt trong Zalo, Messenger hay Facebook không cho đăng nhập Google và hay chặn
             camera. Mở link này ở trình duyệt chính của máy để vào chụp.
@@ -33,10 +35,6 @@ async function OpenInBrowserContent({
         </CardHeader>
         <CardContent className="flex flex-col gap-5">
           <OpenInBrowserActions next={path} />
-          <ol className="list-decimal space-y-1 pl-5 text-sm text-muted-foreground">
-            <li>Bấm nút trên, hoặc dấu ⋯ ở góc rồi chọn &ldquo;Mở bằng trình duyệt&rdquo;.</li>
-            <li>Nếu không được, bấm &ldquo;Sao chép link&rdquo; và dán vào Chrome hoặc Safari.</li>
-          </ol>
         </CardContent>
       </Card>
     </main>

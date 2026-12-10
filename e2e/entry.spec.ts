@@ -3,6 +3,7 @@ import {
   chooseFrame,
   createRoom,
   dismissIntro,
+  expectBoothChanged,
   enterFromPrejoin,
   expectInLobby,
   newPage,
@@ -43,7 +44,7 @@ test("an invite link opened while signed out leads into that room", async ({ bro
   await expect(status).toHaveText("READY");
   await an.getByRole("button", { name: "Đổi booth" }).click();
   await chooseFrame(an, "6 ảnh");
-  await dismissIntro(binh, "Host vừa đổi booth");
+  await expectBoothChanged(binh);
   await expect(status).toHaveText("Chưa READY");
 
   // F5 stays in the room with the camera on.

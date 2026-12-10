@@ -13,6 +13,7 @@ import {
 import { RoomQrCode } from "../qr-code-svg";
 import { formatRoomPinDisplay } from "../logic/join-input";
 import { useRoom } from "../state/room-provider";
+import { ROOM_BAR_BUTTON, ROOM_BAR_LABEL } from "./room-bar";
 import { useInvite } from "../state/use-invite";
 
 function ShareButton() {
@@ -85,9 +86,15 @@ export function InviteDialog() {
   return (
     <Dialog>
       <DialogTrigger asChild>
-        <Button type="button" variant="outline" size="sm" data-slot="invite">
+        <Button
+          type="button"
+          variant="outline"
+          size="sm"
+          data-slot="invite"
+          className={ROOM_BAR_BUTTON}
+        >
           <UserPlus aria-hidden="true" />
-          <span className="sr-only sm:not-sr-only">Mời bạn</span>
+          <span className={ROOM_BAR_LABEL}>Mời bạn</span>
         </Button>
       </DialogTrigger>
       <DialogContent className="sm:max-w-md">

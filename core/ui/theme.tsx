@@ -9,9 +9,10 @@ export type Theme = "light" | "dark";
 
 export const THEME_STORAGE_KEY = "potoo-theme";
 
-// Inline bootstrap script placed in <head> to apply the persisted or system theme
+// Light unless the person chose dark, whatever the system says: a light screen lights up the faces
+// in front of it. Inline script placed in <head> to apply the choice
 // before first paint and prevent a light/dark flash.
-export const THEME_INIT_SCRIPT = `(function(){try{var k="${THEME_STORAGE_KEY}";var s=window.localStorage.getItem(k);var t=s==="dark"||s==="light"?s:(window.matchMedia&&window.matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light");var r=document.documentElement;r.classList.toggle("dark",t==="dark");r.style.colorScheme=t;}catch(e){}})();`;
+export const THEME_INIT_SCRIPT = `(function(){try{var k="${THEME_STORAGE_KEY}";var s=window.localStorage.getItem(k);var t=s==="dark"?"dark":"light";var r=document.documentElement;r.classList.toggle("dark",t==="dark");r.style.colorScheme=t;}catch(e){}})();`;
 
 type ThemeListener = () => void;
 
@@ -50,9 +51,6 @@ export function resolveClientTheme(defaultTheme: Theme = "light"): Theme {
   const stored = readStoredTheme();
   if (stored) {
     return stored;
-  }
-  if (typeof window !== "undefined" && typeof window.matchMedia === "function") {
-    return window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
   }
   if (typeof document !== "undefined" && document.documentElement.classList.contains("dark")) {
     return "dark";

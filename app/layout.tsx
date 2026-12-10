@@ -21,7 +21,8 @@ const heading = Paytone_One({
 export const metadata: Metadata = {
   title: "Phô tô bút",
   description:
-    "Photobooth online cho nhóm bạn: tạo room, chụp cùng countdown, chỉnh strip và chia sẻ.",
+    "Photobooth online cho nhóm bạn: tạo room, chụp cùng countdown, chỉnh strip và gửi nhau.",
+  openGraph: { siteName: "Phô tô bút", locale: "vi_VN", type: "website" },
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {

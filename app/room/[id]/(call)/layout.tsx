@@ -6,7 +6,7 @@ import { notFound, redirect } from "next/navigation";
 import { ShieldAlert } from "lucide-react";
 import { createSupabaseServerAuthClient } from "@/core/adapters";
 import { readAdapterConfig } from "@/core/config";
-import { Button, EmptyState } from "@/core/ui";
+import { Button, EmptyState, Loading } from "@/core/ui";
 import {
   CallDock,
   CallGate,
@@ -33,7 +33,7 @@ function AccessError({ title, description }: { title: string; description: strin
         action={
           <div className="flex flex-wrap justify-center gap-2">
             <Button asChild>
-              <Link href="/gallery">Mở Thư viện ảnh</Link>
+              <Link href="/gallery">Mở Gallery</Link>
             </Button>
             <Button asChild variant="outline">
               <Link href="/room">Vào room khác</Link>
@@ -78,7 +78,7 @@ async function Call({ children, params }: CallLayoutProps) {
     return (
       <AccessError
         title="Room đã kết thúc"
-        description="Strip chưa lưu còn giữ 24 giờ trong Thư viện ảnh."
+        description="Strip chưa lưu còn giữ 24 giờ trong Gallery."
       />
     );
 
@@ -106,7 +106,7 @@ async function Call({ children, params }: CallLayoutProps) {
  */
 export default function CallLayout({ children, params }: CallLayoutProps) {
   return (
-    <React.Suspense fallback={<p className="p-6 text-muted-foreground">Đang mở room…</p>}>
+    <React.Suspense fallback={<Loading label="Đang mở room…" />}>
       <Call params={params}>{children}</Call>
     </React.Suspense>
   );

@@ -1,5 +1,5 @@
 import { expect, type Page } from "@playwright/test";
-import { dismissIntro, expectInLobby, gather, startSession, test } from "./helpers";
+import { expectBoothChanged, expectInLobby, gather, startSession, test } from "./helpers";
 
 const colorOf = (page: Page) =>
   page
@@ -18,9 +18,7 @@ test("the host chooses a theme: everyone's lobby, poses and strip change", async
   await host.getByRole("button", { name: "Xong" }).click();
   await expectInLobby(host);
 
-  const intro = binh.locator('[data-slot="booth-intro-theme"]');
-  await expect(intro).toContainText("Mùa đông");
-  await dismissIntro(binh, "Host vừa đổi booth");
+  await expectBoothChanged(binh);
   for (const page of everyone) {
     await expect.poll(() => colorOf(page)).not.toBe(plain);
     await expect(page.locator('[data-slot="draft-strip"]')).toContainText("Mùa đông năm ấy");

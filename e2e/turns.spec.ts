@@ -1,5 +1,5 @@
 import { expect, type Page } from "@playwright/test";
-import { dismissIntro, expectInLobby, gather, startSession, test } from "./helpers";
+import { expectBoothChanged, expectInLobby, gather, startSession, test } from "./helpers";
 
 const result = (page: Page) => page.locator('[data-slot="booth-result"]');
 
@@ -14,7 +14,7 @@ test("turns: one person at a time takes the slots in order, everybody gets the s
   await host.getByRole("button", { name: "Lần lượt" }).click();
   await host.getByRole("button", { name: "Xong" }).click();
   await expectInLobby(host);
-  await dismissIntro(binh, "Host vừa đổi booth");
+  await expectBoothChanged(binh);
   // Four slots, one round each.
   for (const page of everyone)
     await expect(page.locator('[data-slot="draft-strip"]')).toContainText("4 round");

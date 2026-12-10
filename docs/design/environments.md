@@ -120,6 +120,7 @@ dữ liệu, sửa code, rồi mới drop cột cũ ở migration sau.
 | `START_SHOT_ED25519_PRIVATE_KEY` | Server | Ed25519 PKCS#8 DER mã hoá base64url; key riêng cho từng môi trường, Route Handler ký event |
 | `MEDIA_ADAPTER` | Server | `real` hoặc `mock` cho `MediaSource`. Bỏ qua để dùng `real` |
 | `ROOM_CAPACITY` | Server | Số room mở cùng lúc; hết chỗ thì xếp hàng. Để trống là không giới hạn |
+| `CONTACT_EMAIL` | Server | Email chung nhận yêu cầu xoá dữ liệu, hiện ở `/privacy`. Phải có trước khi lên main; thiếu thì trang chỉ tới GitHub issue |
 | `NEXT_PUBLIC_WORKER_ENABLED` | Server, trình duyệt | `1` để bật cụm worker và trang `/cluster`. Mặc định tắt |
 | `WORKER_MAX_JOBS` | Server | Số việc worker chạy cùng lúc. Mặc định 8 |
 | `SHOT_RETENTION_HOURS` | Server | Chỉ `/api/health` kiểm tra: local 5, staging và main 24. Job dọn luôn dùng 24 giờ |

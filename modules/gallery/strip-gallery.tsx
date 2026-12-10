@@ -40,7 +40,7 @@ function StripCard({ strip, roomId, onSaved, onDeleted }: CardsProps & { strip: 
     try {
       await saveStrip(strip.id);
       onSaved(strip.id);
-      toast({ title: "Đã lưu strip", description: "Xem lại ở Thư viện ảnh của bạn." });
+      toast({ title: "Đã lưu strip", description: "Xem lại ở Gallery của bạn." });
     } catch {
       toast({ title: "Chưa lưu được", description: "Thử lại sau ít phút." });
     } finally {
@@ -362,11 +362,11 @@ export function PersonalGallery() {
       className="mx-auto flex w-full max-w-6xl flex-1 flex-col gap-6 px-4 py-8 sm:px-6 sm:py-10"
     >
       <header className="flex flex-wrap items-end justify-between gap-4">
-        <h1 className="font-display text-3xl sm:text-5xl">Thư viện ảnh</h1>
+        <h1 className="font-display text-3xl sm:text-5xl">Gallery</h1>
         <Button asChild>
           <Link href="/room/new">
             <Camera className="size-4" aria-hidden="true" />
-            <span>Chụp phiên mới</span>
+            <span>Chụp tiếp</span>
           </Link>
         </Button>
       </header>
@@ -375,7 +375,7 @@ export function PersonalGallery() {
           <EmptyState
             icon={<Images className="size-6" aria-hidden="true" />}
             title="Chưa có strip nào được lưu"
-            description="Chụp xong, bấm Lưu ở gallery của room để strip nằm ở đây."
+            description="Chụp xong, bấm Lưu ở Gallery của room để strip nằm ở đây."
           />
         }
       />

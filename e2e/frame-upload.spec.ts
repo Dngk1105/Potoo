@@ -2,7 +2,7 @@ import { expect, type Page } from "@playwright/test";
 import {
   chooseFrame,
   createRoom,
-  dismissIntro,
+  expectBoothChanged,
   enterFromPrejoin,
   gather,
   signInAs,
@@ -53,7 +53,7 @@ test("the host uploads a frame, the room takes a strip with it, others cannot ch
   await expect(draft).toContainText(name);
   await expect(draft.locator('image[href*="/assets/"]')).toHaveCount(1);
 
-  await dismissIntro(binh, "Host vừa đổi booth");
+  await expectBoothChanged(binh);
   await startSession(everyone);
   for (const page of everyone) {
     const result = page.locator('[data-slot="booth-result"]');

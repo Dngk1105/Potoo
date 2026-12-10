@@ -49,7 +49,7 @@ describe("app/not-found.tsx", () => {
     expect(html).toContain('href="/"');
     expect(html).toContain('href="/room"');
     expect(html).toContain("Về trang chủ");
-    expect(html).toContain("Vào sảnh room");
+    expect(html).toContain("Vào chụp");
     expect(html).toContain("min-h-11");
     expect(html).not.toMatch(/#[0-9a-fA-F]{3,8}/);
   });

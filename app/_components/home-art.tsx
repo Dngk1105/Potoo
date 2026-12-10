@@ -8,7 +8,7 @@ function Seat({ x, y, tone, prop, mood }: SeatProps) {
       <rect x="7" y="7" width="136" height="116" rx="12" className={tone} />
       <path d="M33 123q0-32 42-32t42 32z" className="fill-sticker" />
       <circle cx="75" cy="68" r="30" className="fill-sticker" />
-      <g className="fill-foreground">
+      <g className="fill-strip-light-ink">
         <circle cx="64" cy="65" r="3.6" />
         <circle cx="86" cy="65" r="3.6" />
         {mood === "smile" ? (
@@ -28,16 +28,26 @@ function Seat({ x, y, tone, prop, mood }: SeatProps) {
   );
 }
 
-/** The home page's picture: a page with four places, three found and one still to come. */
+/** The home page's picture: a strip with four slots, three taken and one still to come. */
 export function HomeArt({ className }: { className?: string }) {
   return (
     <svg
-      viewBox="0 0 400 350"
+      viewBox="0 0 400 410"
       role="img"
       aria-label="Một strip có bốn người bạn"
       className={className}
     >
-      <rect x="20" y="8" width="360" height="334" rx="26" className="fill-primary" />
+      <rect x="24" y="14" width="360" height="394" rx="14" className="fill-foreground/10" />
+      <rect x="20" y="8" width="360" height="394" rx="14" className="fill-strip-light-surface" />
+      <text
+        x="200"
+        y="374"
+        textAnchor="middle"
+        fontSize="30"
+        className="fill-strip-light-ink font-display"
+      >
+        Hội bạn thân
+      </text>
       <Seat x={40} y={32} tone="fill-person-3" prop="cat-ears" mood="smile" />
       <Seat x={210} y={32} tone="fill-person-2" prop="glasses" mood="wow" />
       <Seat x={40} y={180} tone="fill-person-4" prop="party-hat" mood="wow" />
@@ -51,24 +61,12 @@ export function HomeArt({ className }: { className?: string }) {
           fill="none"
           strokeWidth="5"
           strokeDasharray="13 11"
-          className="stroke-primary-foreground"
+          className="stroke-primary"
         />
-        <text
-          x="75"
-          y="62"
-          textAnchor="middle"
-          fontSize="26"
-          className="fill-primary-foreground font-display"
-        >
+        <text x="75" y="62" textAnchor="middle" fontSize="26" className="fill-primary font-display">
           Còn bạn
         </text>
-        <text
-          x="75"
-          y="94"
-          textAnchor="middle"
-          fontSize="26"
-          className="fill-primary-foreground font-display"
-        >
+        <text x="75" y="94" textAnchor="middle" fontSize="26" className="fill-primary font-display">
           nữa thôi
         </text>
       </g>

@@ -38,7 +38,7 @@ export function CallGate({ children }: { children: React.ReactNode }) {
         title={ended ? "Room đã kết thúc" : "Bạn không còn trong room"}
         description={
           ended
-            ? "Strip chưa lưu còn giữ 24 giờ trong Thư viện ảnh. Lưu lại để không mất."
+            ? "Strip chưa lưu còn giữ 24 giờ trong Gallery. Lưu lại để không mất."
             : "Bạn đã rời, mất kết nối quá lâu hoặc bị mời ra khỏi room."
         }
         action={
@@ -50,7 +50,7 @@ export function CallGate({ children }: { children: React.ReactNode }) {
               </Button>
             )}
             <Button asChild variant={ended ? "default" : "outline"}>
-              <Link href="/gallery">Mở Thư viện ảnh</Link>
+              <Link href="/gallery">Mở Gallery</Link>
             </Button>
             <Button asChild variant={ended ? "outline" : "default"}>
               <Link href="/room">Vào room khác</Link>

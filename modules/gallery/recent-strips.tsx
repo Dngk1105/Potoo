@@ -33,7 +33,7 @@ export function RecentStrips({ limit = 6 }: { limit?: number }) {
         <Button asChild variant="outline" size="sm" data-slot="home-gallery-link">
           <Link href="/gallery">
             <Images className="size-4" aria-hidden="true" />
-            <span>Thư viện ảnh</span>
+            <span>Gallery</span>
           </Link>
         </Button>
       </div>

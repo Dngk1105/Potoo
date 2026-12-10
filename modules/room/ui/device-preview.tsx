@@ -26,7 +26,7 @@ function CameraPreview({ stream, mirrored }: { stream: MediaStream; mirrored: bo
 
 /** Moves while the person speaks, so they can see that the mic works. */
 function MicLevel({ stream }: { stream: MediaStream }) {
-  const meter = React.useRef<HTMLMeterElement>(null);
+  const meter = React.useRef<HTMLDivElement>(null);
   React.useEffect(() => {
     const context = new AudioContext();
     const analyser = context.createAnalyser();
@@ -35,7 +35,7 @@ function MicLevel({ stream }: { stream: MediaStream }) {
     let frame = requestAnimationFrame(function draw() {
       analyser.getFloatTimeDomainData(samples);
       const loudest = samples.reduce((max, sample) => Math.max(max, Math.abs(sample)), 0);
-      if (meter.current) meter.current.value = loudest;
+      if (meter.current) meter.current.style.scale = `${Math.min(loudest * 2, 1)} 1`;
       frame = requestAnimationFrame(draw);
     });
     return () => {
@@ -43,7 +43,15 @@ function MicLevel({ stream }: { stream: MediaStream }) {
       void context.close();
     };
   }, [stream]);
-  return <meter ref={meter} min={0} max={0.5} aria-label="Âm lượng mic" className="w-full" />;
+  return (
+    <div
+      role="img"
+      aria-label="Âm lượng mic"
+      className="h-2.5 w-full overflow-hidden rounded-full bg-secondary"
+    >
+      <div ref={meter} className="size-full origin-left scale-x-0 rounded-full bg-ready" />
+    </div>
+  );
 }
 
 /** Camera picture, mic level and their switches. */

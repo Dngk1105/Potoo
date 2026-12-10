@@ -7,6 +7,7 @@ import { framesFor } from "../logic/frames";
 import { DeviceButtons, RoomHeader, roomClient, useRoom } from "@/modules/room";
 import { isFrameValid, MAX_ROOM_MEMBERS, type StripMode } from "@/modules/strip";
 import {
+  deleteFrame,
   FrameThumbnail,
   FrameUpload,
   useFrames,
@@ -115,7 +116,10 @@ function FrameCard({
       variant="outline"
       aria-pressed={selected}
       data-slot="frame-option"
-      className={cn("h-auto flex-col gap-1.5 p-3", selected && "ring-4 ring-primary")}
+      className={cn(
+        "h-auto flex-1 flex-col gap-1.5 rounded-2xl p-3 whitespace-normal",
+        selected && "ring-4 ring-primary",
+      )}
       onClick={onSelect}
     >
       <FrameThumbnail
@@ -128,6 +132,42 @@ function FrameCard({
         {suits(frame.manifest.slots.length, mode)}
       </span>
     </Button>
+  );
+}
+
+type FrameGridProps = {
+  frames: readonly Frame[];
+  mode: StripMode;
+  frameId: string | null;
+  onSelect: (id: string) => void;
+  onDelete: (id: string) => void;
+};
+
+function FrameGrid({ frames, mode, frameId, onSelect, onDelete }: FrameGridProps) {
+  return (
+    <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6">
+      {frames.map((frame) => (
+        <div key={frame.id} className="flex flex-col gap-1">
+          <FrameCard
+            frame={frame}
+            mode={mode}
+            selected={frame.id === frameId}
+            onSelect={() => onSelect(frame.id)}
+          />
+          {frame.isPublic || frame.id === frameId ? null : (
+            <Button
+              type="button"
+              size="sm"
+              variant="ghost"
+              aria-label={`Xoá frame ${frame.name}`}
+              onClick={() => onDelete(frame.id)}
+            >
+              Xoá
+            </Button>
+          )}
+        </div>
+      ))}
+    </div>
   );
 }
 
@@ -185,6 +225,16 @@ export function BoothSetup({ onDone }: { onDone: () => void }) {
   const [mode, setMode] = React.useState(info.mode);
   const [saving, setSaving] = React.useState(false);
 
+  const fits = ({ manifest }: Frame) =>
+    isFrameValid(manifest.slots.length, info.members.length, mode);
+  const fitting = choices?.filter(fits) ?? [];
+  const others = choices?.filter((frame) => !fits(frame)) ?? [];
+
+  async function remove(id: string) {
+    if (await deleteFrame(id)) retry();
+    else toast({ title: "Chưa xoá được frame. Thử lại sau ít giây.", variant: "destructive" });
+  }
+
   async function save() {
     if (!frameId) return;
     setSaving(true);
@@ -220,12 +270,15 @@ export function BoothSetup({ onDone }: { onDone: () => void }) {
       {themes?.length ? (
         <section className="flex flex-col gap-2">
           <h3 className="font-display text-lg">Theme</h3>
-          <div className="scroll-row -mx-4 flex items-stretch gap-3 px-4 py-1.5 sm:mx-0 sm:px-1.5">
+          <div className="scroll-row -mx-4 flex items-stretch gap-3 px-4 py-1.5 sm:mx-0 sm:flex-wrap sm:px-1.5">
             <Button
               type="button"
               variant="outline"
               aria-pressed={themeId === null}
-              className={cn("h-auto shrink-0", themeId === null && "ring-4 ring-primary")}
+              className={cn(
+                "h-auto shrink-0 rounded-2xl",
+                themeId === null && "ring-4 ring-primary",
+              )}
               onClick={() => chooseTheme(null)}
             >
               Không theme
@@ -252,17 +305,27 @@ export function BoothSetup({ onDone }: { onDone: () => void }) {
             </Button>
           </p>
         ) : null}
-        <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6">
-          {choices?.map((frame) => (
-            <FrameCard
-              key={frame.id}
-              frame={frame}
+        <FrameGrid
+          frames={fitting}
+          mode={mode}
+          frameId={frameId}
+          onSelect={setFrameId}
+          onDelete={(id) => void remove(id)}
+        />
+        {others.length > 0 ? (
+          <details>
+            <summary className="flex min-h-11 cursor-pointer items-center text-sm font-medium text-primary">
+              {others.length} frame không chia đều cho {info.members.length} người
+            </summary>
+            <FrameGrid
+              frames={others}
               mode={mode}
-              selected={frame.id === frameId}
-              onSelect={() => setFrameId(frame.id)}
+              frameId={frameId}
+              onSelect={setFrameId}
+              onDelete={(id) => void remove(id)}
             />
-          ))}
-        </div>
+          </details>
+        ) : null}
         <FrameUpload
           onUploaded={(id) => {
             retry();
@@ -271,6 +334,9 @@ export function BoothSetup({ onDone }: { onDone: () => void }) {
         />
       </section>
 
+      {info.members.length > 1 ? (
+        <p className="text-sm text-muted-foreground">Đổi booth thì mọi người phải READY lại.</p>
+      ) : null}
       <div className="sticky bottom-0 z-20 -mx-4 flex gap-2 border-t border-border bg-background px-4 pt-3 pb-4 sm:mx-0 sm:px-0">
         <Button
           type="button"

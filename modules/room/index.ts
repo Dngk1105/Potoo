@@ -6,7 +6,7 @@ export type { RoomConnection } from "./state/room-connection";
 export { RoomProvider, useRoom, type RoomProviderProps } from "./state/room-provider";
 export { personFill, personTone } from "./logic/person-tone";
 export { CallStatus, RejoinButton, RoomHeader } from "./ui/room-header";
-export { RoomBar, type RoomBarProps } from "./ui/room-bar";
+export { ROOM_BAR_BUTTON, ROOM_BAR_LABEL, RoomBar, type RoomBarProps } from "./ui/room-bar";
 export { CallDock } from "./ui/call-dock";
 export { DeviceButtons } from "./ui/device-buttons";
 export { InviteDialog, InviteSeat } from "./ui/invite-dialog";

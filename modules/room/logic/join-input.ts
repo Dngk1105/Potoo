@@ -30,7 +30,7 @@ export function parseRoomJoinInput(
   | { readonly ok: true; readonly payload: RoomJoinTarget }
   | { readonly ok: false; readonly message: string } {
   const typed = rawInput.trim();
-  if (!typed) return { ok: false, message: "Nhập mã phòng gồm 6 chữ số hoặc dán link mời." };
+  if (!typed) return { ok: false, message: "Nhập mã PIN gồm 6 chữ số hoặc dán link mời." };
   const value = readLink(typed) ?? typed;
   if (isRoomUuid(value))
     return { ok: true, payload: { kind: "roomId", roomId: value.toLowerCase() } };
@@ -38,7 +38,7 @@ export function parseRoomJoinInput(
   if (PIN_REGEX.test(pin)) return { ok: true, payload: { kind: "pin", pin } };
   return {
     ok: false,
-    message: "Mã phòng cần gồm đúng 6 chữ số (ví dụ 482910) hoặc dán đúng link mời room.",
+    message: "Mã PIN cần gồm đúng 6 chữ số (ví dụ 482910) hoặc dán đúng link mời room.",
   };
 }
 

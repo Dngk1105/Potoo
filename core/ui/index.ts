@@ -3,6 +3,7 @@ export { cn } from "./utils";
 
 export { Button, buttonVariants, type ButtonProps } from "./button";
 export { Input, type InputProps } from "./input";
+export { Loading, type LoadingProps } from "./loading";
 export {
   Card,
   CardAction,

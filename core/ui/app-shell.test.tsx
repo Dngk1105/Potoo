@@ -148,7 +148,7 @@ describe("AppShell helpers and layout rendering", () => {
     expect(getUserInitials("   ", null)).toBe("U");
   });
 
-  test("renders sticky header with 3 apps (Chụp ảnh, Thư viện ảnh, Chỉnh ảnh), theme toggle, login CTA, and footer for guest", () => {
+  test("renders sticky header with 3 apps (Chụp ảnh, Gallery, Studio), theme toggle, login CTA, and footer for guest", () => {
     const html = renderToStaticMarkup(
       <ThemeProvider>
         <AppShell activePath="/room">
@@ -160,8 +160,8 @@ describe("AppShell helpers and layout rendering", () => {
     expect(DEFAULT_APP_SHELL_NAV_ITEMS).toHaveLength(3);
     expect(DEFAULT_APP_SHELL_NAV_ITEMS.map((item) => item.label)).toEqual([
       "Chụp ảnh",
-      "Thư viện ảnh",
-      "Chỉnh ảnh",
+      "Gallery",
+      "Studio",
     ]);
     expect(DEFAULT_APP_SHELL_NAV_ITEMS.map((item) => item.href)).toEqual([
       "/room",
@@ -181,9 +181,9 @@ describe("AppShell helpers and layout rendering", () => {
     expect(html).toContain('href="/room"');
     expect(html).toContain("Chụp ảnh");
     expect(html).toContain('href="/gallery"');
-    expect(html).toContain("Thư viện ảnh");
+    expect(html).toContain("Gallery");
     expect(html).toContain('href="/studio"');
-    expect(html).toContain("Chỉnh ảnh");
+    expect(html).toContain("Studio");
     expect(html).toContain('aria-current="page"');
     expect(html).toContain('data-slot="theme-toggle"');
     expect(html).toContain('data-slot="login-link"');

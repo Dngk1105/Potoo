@@ -77,7 +77,7 @@ export function ServerProcessing({
             <DialogTitle>Gửi video của bạn lên server?</DialogTitle>
             <DialogDescription>
               Video camera của bạn sẽ được gửi tới một máy của nhóm để cắt nền, rồi gửi lại cho cả
-              phòng. Ảnh chụp vẫn lấy từ camera gốc của bạn. Rời phòng hoặc bấm tắt là dừng ngay.
+              room. Ảnh chụp vẫn lấy từ camera gốc của bạn. Rời room hoặc bấm tắt là dừng ngay.
             </DialogDescription>
           </DialogHeader>
           <DialogFooter>

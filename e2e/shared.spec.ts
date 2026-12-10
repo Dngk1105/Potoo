@@ -1,5 +1,5 @@
 import { expect } from "@playwright/test";
-import { dismissIntro, expectInLobby, gather, startSession, test } from "./helpers";
+import { expectBoothChanged, expectInLobby, gather, startSession, test } from "./helpers";
 
 test("the whole group in each slot: arranged live, cut out on the strip", async ({
   browser,
@@ -13,7 +13,7 @@ test("the whole group in each slot: arranged live, cut out on the strip", async 
   await host.getByRole("button", { name: "Chung một slot" }).click();
   await host.getByRole("button", { name: "Xong" }).click();
   await expectInLobby(host);
-  await dismissIntro(binh, "Host vừa đổi booth");
+  await expectBoothChanged(binh);
   for (const page of everyone)
     await expect(page.locator('[data-slot="group-stage"]').filter({ visible: true })).toBeVisible();
   await expect(binh.locator('[data-slot="stage-handle"]')).toHaveCount(0);

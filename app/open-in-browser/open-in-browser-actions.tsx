@@ -46,6 +46,14 @@ export function OpenInBrowserActions({ next }: { next: string }) {
       <p className="text-xs break-all text-muted-foreground" data-slot="open-in-browser-url">
         {target?.href}
       </p>
+      <ol className="list-decimal space-y-1 pl-5 text-sm text-muted-foreground">
+        {chrome ? <li>Bấm &ldquo;Mở bằng Chrome&rdquo;.</li> : null}
+        <li>
+          {chrome ? "Không được thì bấm" : "Bấm"} dấu ⋯ ở góc màn hình, chọn &ldquo;Mở bằng trình
+          duyệt&rdquo;.
+        </li>
+        <li>Vẫn không được thì bấm &ldquo;Sao chép link&rdquo;, dán vào Chrome hoặc Safari.</li>
+      </ol>
     </div>
   );
 }

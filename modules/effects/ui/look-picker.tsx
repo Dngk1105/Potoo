@@ -80,7 +80,11 @@ export function LookPicker({ look = NO_LOOK, onChange, suggested }: LookPickerPr
       : [...look.accessories, name].slice(-5);
   return (
     <div data-slot="look-picker" className="flex min-w-0 flex-col gap-1">
-      <div role="group" aria-label="Accessory" className="scroll-row -mx-4 flex gap-2 px-4 py-1.5">
+      <div
+        role="group"
+        aria-label="Accessory"
+        className="scroll-row -mx-4 flex gap-2 px-4 py-1.5 sm:flex-wrap"
+      >
         {suggestedFirst(ACCESSORIES, suggested?.accessories).map(({ name, label, asset }) => (
           <Choice
             key={name}
@@ -92,7 +96,11 @@ export function LookPicker({ look = NO_LOOK, onChange, suggested }: LookPickerPr
           </Choice>
         ))}
       </div>
-      <div role="group" aria-label="Filter" className="scroll-row -mx-4 flex gap-2 px-4 py-1.5">
+      <div
+        role="group"
+        aria-label="Filter"
+        className="scroll-row -mx-4 flex gap-2 px-4 py-1.5 sm:flex-wrap"
+      >
         <Choice
           label="Gốc"
           on={look.filter === null}

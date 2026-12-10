@@ -6,6 +6,7 @@ import { LogOut } from "lucide-react";
 import {
   Button,
   Dialog,
+  DialogClose,
   DialogContent,
   DialogDescription,
   DialogHeader,
@@ -14,6 +15,7 @@ import {
   toast,
 } from "@/core/ui";
 import { roomClient, type RoomResult } from "../data/room-client";
+import { ROOM_BAR_BUTTON, ROOM_BAR_LABEL } from "./room-bar";
 import { useRoom } from "../state/room-provider";
 
 /** Run one step; on failure say why. */
@@ -85,7 +87,7 @@ function HostChoices() {
         Đóng room
       </Button>
       <p className="text-sm text-muted-foreground">
-        Đóng room thì mọi người phải ra, strip chưa lưu chỉ còn 24 giờ trong Thư viện ảnh.
+        Đóng room thì mọi người phải ra, strip chưa lưu chỉ còn 24 giờ trong Gallery.
       </p>
     </div>
   );
@@ -97,9 +99,15 @@ export function LeaveRoomButton() {
   return (
     <Dialog>
       <DialogTrigger asChild>
-        <Button type="button" size="sm" variant="ghost" data-slot="leave-room">
+        <Button
+          type="button"
+          size="sm"
+          variant="ghost"
+          data-slot="leave-room"
+          className={ROOM_BAR_BUTTON}
+        >
           <LogOut aria-hidden="true" />
-          <span className="sr-only sm:not-sr-only">Rời room</span>
+          <span className={ROOM_BAR_LABEL}>Rời room</span>
         </Button>
       </DialogTrigger>
       <DialogContent className="sm:max-w-md">
@@ -108,10 +116,15 @@ export function LeaveRoomButton() {
           <DialogDescription>
             {inSession
               ? "Session đang chụp sẽ bị huỷ, không có strip."
-              : "Strip có mặt bạn vẫn ở Thư viện ảnh. Room kết thúc quá 24 giờ thì strip chưa lưu bị xoá."}
+              : "Strip có mặt bạn vẫn ở Gallery. Room kết thúc quá 24 giờ thì strip chưa lưu bị xoá."}
           </DialogDescription>
         </DialogHeader>
         {isHost ? <HostChoices /> : <MemberChoices />}
+        <DialogClose asChild>
+          <Button type="button" variant="ghost">
+            Ở lại
+          </Button>
+        </DialogClose>
       </DialogContent>
     </Dialog>
   );

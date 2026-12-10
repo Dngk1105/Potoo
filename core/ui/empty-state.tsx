@@ -67,7 +67,7 @@ function EmptyState({
         <Heading
           data-slot="empty-state-title"
           className={cn(
-            "font-display font-bold tracking-tight text-foreground",
+            "font-display font-bold text-foreground",
             compact ? "text-lg" : "text-xl sm:text-2xl",
           )}
         >

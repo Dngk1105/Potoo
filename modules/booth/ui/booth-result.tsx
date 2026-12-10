@@ -41,7 +41,7 @@ function useSave(stripId: string | null) {
       () => false,
     );
     setState(ok ? "saved" : "no");
-    if (ok) toast({ title: "Đã lưu vào Thư viện ảnh" });
+    if (ok) toast({ title: "Đã lưu vào Gallery" });
     else toast({ title: "Chưa lưu được. Thử lại sau ít giây.", variant: "destructive" });
   }
   return { state, save };

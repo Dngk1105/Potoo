@@ -62,7 +62,7 @@ function DialogContent({
         {showCloseButton ? (
           <DialogPrimitive.Close
             data-slot="dialog-close-button"
-            aria-label="Close dialog"
+            aria-label="Đóng"
             className="absolute top-3 right-3 inline-flex size-11 items-center justify-center rounded-lg text-muted-foreground transition-colors outline-none hover:bg-accent hover:text-accent-foreground focus-visible:ring-2 focus-visible:ring-ring sm:size-9"
           >
             <X className="size-4" />
@@ -97,7 +97,7 @@ function DialogTitle({ className, ...props }: React.ComponentProps<typeof Dialog
   return (
     <DialogPrimitive.Title
       data-slot="dialog-title"
-      className={cn("font-display text-lg leading-tight font-semibold tracking-tight", className)}
+      className={cn("font-display text-lg leading-tight font-semibold", className)}
       {...props}
     />
   );

@@ -4,7 +4,7 @@ import * as React from "react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { Download, Images, SlidersHorizontal } from "lucide-react";
-import { Button, EmptyState, toast } from "@/core/ui";
+import { Button, EmptyState, Loading, toast } from "@/core/ui";
 import {
   canvasToPng,
   downloadBlob,
@@ -156,7 +156,7 @@ function Loader({
     return () => controller.abort();
   }, [stripId]);
 
-  if (state === "loading") return <p className="p-6 text-muted-foreground">Đang mở strip…</p>;
+  if (state === "loading") return <Loading label="Đang mở strip…" />;
   if (state === "failed")
     return (
       <Notice

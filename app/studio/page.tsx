@@ -3,7 +3,7 @@ import type { Metadata } from "next";
 import { SavedStripStudio } from "@/modules/studio";
 
 export const metadata: Metadata = {
-  title: "Chỉnh ảnh · Phô tô bút",
+  title: "Studio · Phô tô bút",
   description: "Chỉnh chữ, sticker, frame trên strip của bạn và tải ảnh PNG.",
 };
 
