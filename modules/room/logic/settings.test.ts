@@ -15,3 +15,8 @@ test.each([
 ])("falls back to the defaults for %j", (value) => {
   expect(parseSettings(value)).toEqual(DEFAULT_SETTINGS);
 });
+
+test("a room that saved approveJoins false keeps it", () => {
+  expect(parseSettings({ approveJoins: false }).approveJoins).toBe(false);
+  expect(DEFAULT_SETTINGS.approveJoins).toBe(true);
+});

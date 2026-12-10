@@ -16,7 +16,7 @@ const info = (change: Partial<RoomInfo> = {}): RoomInfo => ({
   mode: "per-person",
   boothVersion: 1,
   stripDraft: null,
-  settings: DEFAULT_SETTINGS,
+  settings: { ...DEFAULT_SETTINGS, approveJoins: false },
   requests: [],
   session: null,
   members: [{ userId: "me", name: "Me" }],

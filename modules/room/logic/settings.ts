@@ -11,7 +11,7 @@ export type CountdownSeconds = 3 | 5 | 10;
 export const COUNTDOWN_OPTIONS: readonly CountdownSeconds[] = [3, 5, 10];
 export const MAX_SESSIONS_OPTIONS: readonly (number | null)[] = [null, 1, 2, 3, 5];
 export const DEFAULT_SETTINGS: RoomSettings = {
-  approveJoins: false,
+  approveJoins: true,
   maxSessions: null,
   countdownSeconds: 3,
 };
@@ -20,7 +20,9 @@ export const DEFAULT_SETTINGS: RoomSettings = {
 export function parseSettings(value: unknown): RoomSettings {
   const raw = (value ?? {}) as Record<string, unknown>;
   return {
-    approveJoins: raw.approveJoins === true,
+    // Rooms that stored a value keep it; only a missing or malformed one gets the default.
+    approveJoins:
+      typeof raw.approveJoins === "boolean" ? raw.approveJoins : DEFAULT_SETTINGS.approveJoins,
     maxSessions:
       Number.isInteger(raw.maxSessions) && Number(raw.maxSessions) > 0
         ? Number(raw.maxSessions)

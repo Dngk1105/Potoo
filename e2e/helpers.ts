@@ -50,7 +50,8 @@ export async function signInAs(
 /** Host, on /room. Ends in the prejoin of the new room. */
 export async function createRoom(page: Page, options: { name?: string; approve?: boolean } = {}) {
   if (options.name) await page.getByLabel("Tên room").fill(options.name);
-  if (options.approve) await page.getByRole("button", { name: "Chờ host duyệt" }).click();
+  // Approval is on by default; every helper user skips it except the tests about approval.
+  if (!options.approve) await page.getByRole("button", { name: "Vào thẳng" }).click();
   await page.locator('[data-slot="create-room"]').click();
   await page.waitForURL(/\/room\/[0-9a-f-]{36}$/);
   return new URL(page.url()).pathname.split("/")[2]!;

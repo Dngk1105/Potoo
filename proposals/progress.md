@@ -19,7 +19,7 @@ Mỗi việc xong là một commit đã qua `npm run check`, để hết hạn m
 | 2. Phụ | Sonnet 5.5 medium | C9, E8, D1 (phần máy) | Xong cả ba, chờ Dũng thử máy thật |
 | 3. Studio | Opus 5.5 low | E1, E2, E7, F1 | Xong cả bốn (phần máy) |
 | 4. Hiệu ứng, theme | Opus 5.5 medium | E3, E4, E5 | Xong cả ba (phần máy), chờ Dũng thử |
-| 5. Sửa theo vòng 15 | Sonnet 5.5 medium | Duyệt mặc định bật, gợi ý frame, đổi cam, Chụp tiếp, chụp lần lượt | Duyệt mặc định bật |
+| 5. Sửa theo vòng 15 | Sonnet 5.5 medium | Duyệt mặc định bật, gợi ý frame, đổi cam, Chụp tiếp, chụp lần lượt | Gợi ý frame |
 | 6. Worker Python | Sonnet 5.5 medium | D2, D3, D4 | D2 |
 | 7. Worker phía app, demo | Sonnet 5.5 medium | E6, E9, phần máy của F2, F3, F5, F6 | E6 |
 
@@ -161,6 +161,7 @@ Mới nhất ở trên. Mỗi dòng: ngày giờ, việc, kết quả kiểm tra
 
 | Lúc | Việc | Kết quả |
 |---|---|---|
+| 2026-12-10 | Làn 5, việc 1: duyệt người vào mặc định bật (`DEFAULT_SETTINGS`); room đã lưu `approveJoins` giữ nguyên; helper e2e `createRoom` bấm "Vào thẳng" trừ khi `approve: true` | vitest room + api/rooms 168 qua; e2e entry, lobby qua. Server (SQL) không đổi: nó đọc giá trị đã lưu |
 | 2026-12-10 | Merge `feat/redesign-ui` của Quân (`4d57bc4`): lấy `app-shell`, `step-bar`, docs; bỏ 16 file màn cũ và 2 file mới chỉ chạy cùng màn cũ. Khảo sát ở `quan-2026-12-10.md` | 18/18 test Playwright qua (7,6 phút), `npm run check` 611 test qua, 3 bỏ qua, lint 0 lỗi 1 cảnh báo |
 | 2026-12-10 14:35 | E5 phần máy: cắt nền, cảnh chung trực tiếp trong lobby và booth, strip ghép. Migration `20261210170000_e5_anchor.sql`, `20261210180000_e4_font.sql` | 18/18 test e2e qua, `npm run check` 610 test qua, 3 bỏ qua. Tự xem ảnh màn hình với cam giả có hình vẽ người, 2 và 4 người: bố cục strip khớp hình trực tiếp, nhưng chưa có test so từng điểm ảnh. Kính trên hình vẽ bị nghiêng 10–30 độ vì bộ dò mặt đọc sai hình hoạt hoạ; chưa biết với mặt thật |
 | 2026-12-10 | E4: theme "Mùa đông" đủ 10 phần. Migration `20261210160000_e4_themes.sql` | `e2e/theme.spec.ts` qua: host đổi theme thì máy kia hiện lại màn giới thiệu, đổi màu lobby, dáng và chữ trên strip theo |
