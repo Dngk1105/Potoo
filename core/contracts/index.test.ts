@@ -28,6 +28,8 @@ test("room events expose only the documented payloads", () => {
     requestId: string;
     round: number;
     delayMs: number;
+    retry?: true;
+    attempt?: number;
   }>();
   expectTypeOf<RoomEventPayloads["READY"]>().toEqualTypeOf<{ ready: boolean }>();
   expectTypeOf<RoomEventPayloads["PRESENCE"]>().toEqualTypeOf<RoomPresence & { ask: boolean }>();

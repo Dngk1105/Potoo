@@ -1,0 +1,85 @@
+"use client";
+
+import * as React from "react";
+import Link from "next/link";
+import { Button, EmptyState, toast } from "@/core/ui";
+import { useRoom } from "@/modules/room";
+import { StripView, type StripDoc } from "@/modules/strip";
+import { saveStrip } from "../data/session";
+
+const SAVE_LABELS = { no: "Lưu strip", busy: "Đang lưu…", saved: "Đã lưu" } as const;
+
+function SaveButton({ stripId }: { stripId: string | null }) {
+  const [state, setState] = React.useState<keyof typeof SAVE_LABELS>("no");
+
+  async function save() {
+    if (!stripId) return;
+    setState("busy");
+    const ok = await saveStrip(stripId);
+    setState(ok ? "saved" : "no");
+    if (ok) toast({ title: "Đã lưu vào gallery của bạn" });
+    else toast({ title: "Chưa lưu được. Thử lại sau ít giây.", variant: "destructive" });
+  }
+
+  return (
+    <Button
+      type="button"
+      size="lg"
+      data-slot="save-strip"
+      disabled={state !== "no" || !stripId}
+      onClick={() => void save()}
+    >
+      {SAVE_LABELS[state]}
+    </Button>
+  );
+}
+
+function Cancelled({ onLeave }: { onLeave: () => void }) {
+  return (
+    <main className="mx-auto flex w-full max-w-2xl flex-1 items-center justify-center px-4 py-8">
+      <EmptyState
+        headingAs="h1"
+        title="Session đã huỷ"
+        description="Không có strip nào được tạo. Về lobby, READY lại rồi chụp session mới."
+        action={
+          <Button type="button" data-slot="booth-leave" onClick={onLeave}>
+            Về lobby
+          </Button>
+        }
+      />
+    </main>
+  );
+}
+
+export type BoothResultProps = {
+  /** Null when the session was cancelled. */
+  doc: StripDoc | null;
+  stripId: string | null;
+  shotUrls: Readonly<Record<string, string>>;
+  onLeave: () => void;
+};
+
+/** The whole group looks at the strip that just came out. */
+export function BoothResult({ doc, stripId, shotUrls, onLeave }: BoothResultProps) {
+  const { info } = useRoom();
+  if (!doc) return <Cancelled onLeave={onLeave} />;
+
+  return (
+    <main
+      data-slot="booth-result"
+      className="mx-auto flex w-full max-w-3xl flex-1 flex-col items-center gap-4 px-4 py-5 sm:px-6"
+    >
+      <h1 className="font-display text-xl font-semibold">Strip của cả nhóm đây!</h1>
+      <StripView doc={doc} shotUrls={shotUrls} className="max-h-[60dvh] w-full" />
+      <div className="flex flex-wrap justify-center gap-2">
+        <SaveButton stripId={stripId} />
+        <Button type="button" size="lg" variant="outline" data-slot="booth-leave" onClick={onLeave}>
+          Về lobby
+        </Button>
+        <Button asChild size="lg" variant="ghost">
+          <Link href={`/room/${info.id}/gallery`}>Gallery của room</Link>
+        </Button>
+      </div>
+    </main>
+  );
+}

@@ -1,0 +1,86 @@
+import { expect, type Page } from "@playwright/test";
+import { expectInLobby, gather, readyUp, test } from "./helpers";
+
+async function startSession(everyone: readonly Page[]) {
+  await readyUp(everyone);
+  await everyone[0]!.locator('[data-slot="start-session"]').click();
+  for (const page of everyone) await page.waitForURL(/\/booth$/);
+}
+
+const result = (page: Page) => page.locator('[data-slot="booth-result"]');
+
+/** The finished strip as this browser shows it, without the part of the address that expires. */
+async function readStrip(page: Page) {
+  const shots = result(page).locator('[data-slot="strip-shot"]');
+  await expect(shots).toHaveCount(8);
+  return shots.evaluateAll((elements) =>
+    Promise.all(
+      elements.map(async (element) => {
+        const href = element.getAttribute("href")!;
+        const image = new Image();
+        image.src = href;
+        await image.decode();
+        const place = ["x", "y", "width", "height"].map((name) => element.getAttribute(name));
+        return { path: new URL(href).pathname, size: image.naturalWidth, place };
+      }),
+    ),
+  );
+}
+
+test("four people take an 8-slot strip, twice", async ({ browser }) => {
+  test.setTimeout(240_000);
+  const { everyone } = await gather(browser, ["an", "binh", "chi", "duy"], "8 ảnh");
+
+  const strips: unknown[] = [];
+  for (let session = 0; session < 2; session++) {
+    await startSession(everyone);
+    for (const page of everyone) await expect(result(page)).toBeVisible({ timeout: 60_000 });
+    const seen = await Promise.all(everyone.map(readStrip));
+    for (const strip of seen) expect(strip).toEqual(seen[0]);
+    expect(new Set(seen[0]!.map(({ path }) => path)).size).toBe(8);
+    for (const { size } of seen[0]!) expect(size).toBe(1280);
+    strips.push(seen[0]);
+
+    for (const page of everyone) {
+      await page.locator('[data-slot="save-strip"]').click();
+      await expect(page.locator('[data-slot="save-strip"]')).toHaveText("Đã lưu");
+      await page.locator('[data-slot="booth-leave"]').click();
+      await expectInLobby(page);
+    }
+  }
+  expect(strips[0]).not.toEqual(strips[1]);
+});
+
+test("a camera that is off: the host sees who is missing and takes the round again", async ({
+  browser,
+}) => {
+  test.setTimeout(180_000);
+  const { host, members, everyone } = await gather(browser, ["an", "binh"], "2 ảnh");
+  const binh = members[0]!;
+  await startSession(everyone);
+  const toggle = binh.locator('[data-slot="camera-toggle"]').filter({ visible: true });
+  await toggle.click();
+  await expect(binh.getByText("Cam của bạn đang tắt")).toBeVisible({ timeout: 20_000 });
+
+  const stuck = host.locator('[data-slot="round-stuck"]');
+  await expect(stuck).toContainText("Thiếu ảnh của Binh", { timeout: 30_000 });
+  await toggle.click();
+  await expect(toggle).toHaveText("Tắt cam");
+  await host.locator('[data-slot="retry-round"]').click();
+  await expect(stuck).toHaveCount(0);
+  for (const page of everyone) await expect(result(page)).toBeVisible({ timeout: 40_000 });
+});
+
+test("someone leaves during a session: no strip, back to the lobby", async ({ browser }) => {
+  test.setTimeout(120_000);
+  const { roomId, host, members, everyone } = await gather(browser, ["an", "binh"], "2 ảnh");
+  await startSession(everyone);
+  // Somebody leaving the room ends the session for everyone.
+  await members[0]!.evaluate(async (id) => {
+    const headers = { "content-type": "application/json" };
+    await fetch(`/api/rooms/${id}/leave`, { method: "POST", headers, body: "{}" });
+  }, roomId);
+  await expect(host.getByRole("heading", { name: "Session đã huỷ" })).toBeVisible();
+  await host.locator('[data-slot="booth-leave"]').click();
+  await expectInLobby(host);
+});

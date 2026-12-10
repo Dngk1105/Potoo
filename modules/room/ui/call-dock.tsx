@@ -5,10 +5,11 @@ import { Button } from "@/core/ui";
 import { useRoom } from "../state/room-provider";
 import { ParticipantTile } from "./participant-tile";
 
-/** Small call strip shown over the gallery and studio of a room. Hidden in the lobby. */
+/** Small call strip shown over the gallery and studio of a room. Hidden where the call itself is. */
 export function CallDock({ lobbyHref }: { lobbyHref: string }) {
   const { info, presence, userId, status } = useRoom();
-  if (status === "gone" || presence[userId]?.place === "lobby") return null;
+  const place = presence[userId]?.place;
+  if (status === "gone" || place === "lobby" || place === "booth") return null;
 
   return (
     <aside

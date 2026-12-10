@@ -1,0 +1,129 @@
+"use client";
+
+import * as React from "react";
+import { Badge } from "@/core/ui";
+import { CameraPermissionDialog, DeviceButtons, ParticipantTile, useRoom } from "@/modules/room";
+import { StripView, type StripSlot } from "@/modules/strip";
+import { poseOf } from "../logic/poses";
+import type { Stage } from "../logic/stage";
+import type { BoothSnapshot } from "../state/booth-run";
+import { StuckRound } from "./stuck-round";
+
+function headline(stage: Stage): string {
+  switch (stage.kind) {
+    case "pose":
+    case "countdown":
+      return poseOf(stage.round);
+    case "collecting":
+      return "Đang gom ảnh của mọi người…";
+    case "stuck":
+      return "Round này chưa đủ ảnh";
+    default:
+      return "Chuẩn bị nhé…";
+  }
+}
+
+function Countdown({ stage }: { stage: Stage }) {
+  if (stage.kind !== "countdown") return null;
+  return (
+    <div
+      data-slot="countdown"
+      className="pointer-events-none absolute inset-0 flex items-center justify-center"
+    >
+      <span className="flex size-28 items-center justify-center rounded-full bg-background/80 font-display text-7xl font-bold">
+        {stage.seconds}
+      </span>
+    </div>
+  );
+}
+
+/** The strip so far. */
+function HalfStrip({ snapshot }: { snapshot: BoothSnapshot }) {
+  const { info } = useRoom();
+  const { session, shotUrls } = snapshot;
+  if (!session) return null;
+  const label = (slot: StripSlot) => {
+    const owner = slot.layers[0]?.shot?.userId;
+    const name = info.members.find(({ userId }) => userId === owner)?.name ?? "";
+    return [name, `Round ${slot.round}`] as const;
+  };
+  return (
+    <aside className="lg:w-64">
+      <StripView
+        doc={session.doc}
+        shotUrls={shotUrls}
+        slotLabel={label}
+        className="max-h-96 w-full"
+      />
+    </aside>
+  );
+}
+
+export type BoothStageProps = {
+  snapshot: BoothSnapshot;
+  onRetry: () => Promise<boolean>;
+  onCancel: () => Promise<boolean>;
+};
+
+export function BoothStage({ snapshot, onRetry, onCancel }: BoothStageProps) {
+  const { info, devices, deviceError, toggleDevice, connection } = useRoom();
+  const { stage, session, cameraMissed, retrying } = snapshot;
+  const people = info.members.filter(
+    ({ userId }) => !session || session.memberIds.includes(userId),
+  );
+
+  return (
+    <main
+      data-slot="booth"
+      data-stage={stage.kind}
+      className="mx-auto flex w-full max-w-6xl flex-1 flex-col gap-4 px-4 py-5 sm:px-6"
+    >
+      <div className="flex flex-wrap items-center gap-2">
+        <h1 aria-live="polite" className="font-display text-xl font-semibold">
+          {headline(stage)}
+        </h1>
+        {session && "round" in stage ? (
+          <Badge variant="secondary">
+            Round {stage.round}/{session.rounds}
+          </Badge>
+        ) : null}
+      </div>
+
+      {stage.kind === "stuck" ? (
+        <StuckRound
+          missing={stage.missing}
+          retrying={retrying}
+          onRetry={onRetry}
+          onCancel={onCancel}
+        />
+      ) : null}
+      {cameraMissed ? (
+        <p role="alert" className="text-sm text-destructive">
+          Cam của bạn đang tắt nên chưa chụp được. Bật cam rồi chờ host chụp lại.
+        </p>
+      ) : null}
+
+      <div className="flex flex-col gap-4 lg:flex-row lg:items-start">
+        <div className="relative flex-1">
+          <div className="grid grid-cols-2 gap-3">
+            {people.map(({ userId }) => (
+              <ParticipantTile key={userId} userId={userId} />
+            ))}
+          </div>
+          <Countdown stage={stage} />
+        </div>
+        <HalfStrip snapshot={snapshot} />
+      </div>
+
+      <div className="flex flex-wrap gap-2">
+        <DeviceButtons status={devices} onToggle={toggleDevice} />
+      </div>
+      <CameraPermissionDialog
+        errorReason={deviceError}
+        isRetrying={devices.camera === "starting"}
+        onRetry={() => void connection.startDevice("camera")}
+        onClose={connection.dismissDeviceError}
+      />
+    </main>
+  );
+}

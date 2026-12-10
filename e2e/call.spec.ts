@@ -1,4 +1,4 @@
-import { expect, test, type Locator, type Page } from "@playwright/test";
+import { expect, type Locator, type Page } from "@playwright/test";
 import {
   chooseFrame,
   createRoom,
@@ -6,6 +6,7 @@ import {
   enterFromPrejoin,
   expectInLobby,
   signInAs,
+  test,
 } from "./helpers";
 
 // Pages left behind stay in the DOM, hidden (cacheComponents), so look at visible tiles only.

@@ -72,6 +72,8 @@ function rpcError(code: unknown): Response {
       return error(404, "NOT_FOUND", "Not found");
     case "FORBIDDEN":
       return error(403, "FORBIDDEN", "Forbidden");
+    case "CANCELLED":
+      return error(409, "CANCELLED", "Round failed too often, session cancelled");
     case "CONFLICT":
     case "STALE":
     case "EXPIRED":
@@ -99,7 +101,8 @@ export async function startShotRoute(kind: Kind, request: NextRequest, context: 
         return invalid();
     } else if (kind === "issue") {
       if (
-        Object.keys(body).length !== 4 ||
+        Object.keys(body).length !== ("retry" in body ? 5 : 4) ||
+        ("retry" in body && body.retry !== true) ||
         !uuid(body.sessionId) ||
         !uuid(body.requestId) ||
         !Number.isSafeInteger(body.round) ||
@@ -129,6 +132,7 @@ export async function startShotRoute(kind: Kind, request: NextRequest, context: 
     }
     try {
       const admin = createAdminClient();
+      const issueFunction = body.retry ? "k407_retry_start_shot" : "k407_issue_start_shot";
       const result =
         kind === "select"
           ? await admin.rpc("k407_select_shot_session", {
@@ -137,7 +141,7 @@ export async function startShotRoute(kind: Kind, request: NextRequest, context: 
               p_session: body.sessionId,
             })
           : kind === "issue"
-            ? await admin.rpc("k407_issue_start_shot", {
+            ? await admin.rpc(issueFunction, {
                 p_actor: user.id,
                 p_room: roomId,
                 p_session: body.sessionId,
@@ -199,7 +203,8 @@ export async function startShotRoute(kind: Kind, request: NextRequest, context: 
         return NextResponse.json({ envelope });
       }
       if (
-        Object.keys(payload).length !== fields.length ||
+        payload.attempt !== signed!.attempt ||
+        Object.keys(payload).length !== fields.length + ("attempt" in payload ? 1 : 0) ||
         fields.some((field) => payload[field] !== signed![field])
       )
         return unavailable();
@@ -209,6 +214,7 @@ export async function startShotRoute(kind: Kind, request: NextRequest, context: 
           requestId: signed!.requestId,
           round: signed!.round,
           delayMs: signed!.delayMs,
+          ...(signed!.attempt !== undefined && { attempt: signed!.attempt }),
         },
         sender: { identity: signed!.hostId, role: "host" },
       });

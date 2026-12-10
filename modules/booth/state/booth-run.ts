@@ -1,0 +1,216 @@
+import type { RoomEventPayloads, Unsubscribe } from "@/core/contracts";
+import { shotKey } from "@/modules/strip";
+import type { LoadedSession } from "../data/session";
+import { BETWEEN_MS, POSE_MS, stageOf, type ShotCommand, type Stage } from "../logic/stage";
+
+type StartShot = RoomEventPayloads["START_SHOT"];
+
+export type BoothSnapshot = {
+  stage: Stage;
+  session: LoadedSession | null;
+  /** By `shotKey`. */
+  shotUrls: Readonly<Record<string, string>>;
+  /** The camera was off when the photo was taken. */
+  cameraMissed: boolean;
+  retrying: boolean;
+};
+
+export type BoothRunOptions = {
+  sessionId: string;
+  countdownSeconds: number;
+  isHost: () => boolean;
+  fetchSession: () => Promise<LoadedSession>;
+  fetchShotUrls: (paths: string[]) => Promise<Record<string, string>>;
+  capture: () => Promise<Blob | null>;
+  /** True when the shot is recorded on the server. */
+  send: (
+    shot: { round: number; attempt: number; image: Blob },
+    signal: AbortSignal,
+  ) => Promise<boolean>;
+  startShot: (payload: StartShot) => Promise<void>;
+  onStartShot: (listener: (payload: StartShot) => void) => Unsubscribe;
+  /** Someone's shot arrived, or the room changed. */
+  onNews: (listener: () => void) => Unsubscribe;
+  announceShot: (round: number) => void;
+  /** The session is over, one way or the other. */
+  onOver: () => void;
+};
+
+const TICK_MS = 100;
+const POLL_MS = 3000;
+
+export type BoothRun = ReturnType<typeof createBoothRun>;
+
+/**
+ * Runs one session on one device. Rounds follow each other by themselves: the host's device starts
+ * each one, every device takes its own photo, and the server says when a round is complete.
+ */
+export function createBoothRun(options: BoothRunOptions) {
+  const { sessionId, countdownSeconds } = options;
+  let session: LoadedSession | null = null;
+  let command: ShotCommand | null = null;
+  let failedRound: number | null = null;
+  let starting = false;
+  let betweenSince: number | null = null;
+  let refreshing = false;
+  let refreshAgain = false;
+  let shotTimer: ReturnType<typeof setTimeout> | undefined;
+  /** Aborted when a newer command or the end makes the current shot pointless. */
+  let current = new AbortController();
+  let snapshot: BoothSnapshot = {
+    stage: { kind: "loading" },
+    session: null,
+    shotUrls: {},
+    cameraMissed: false,
+    retrying: false,
+  };
+  const urlByPath: Record<string, string> = {};
+  const listeners = new Set<() => void>();
+
+  function set(change: Partial<BoothSnapshot>) {
+    snapshot = { ...snapshot, ...change };
+    for (const listener of listeners) listener();
+  }
+  const stageNow = () =>
+    stageOf({ session, command, failedRound, countdownSeconds, now: Date.now() });
+
+  // Starting rounds ------------------------------------------------------------------------------
+  const startRound = (round: number, retry: boolean) =>
+    options.startShot({
+      sessionId,
+      requestId: crypto.randomUUID(),
+      round,
+      delayMs: POSE_MS + countdownSeconds * 1000,
+      ...(retry && { retry: true }),
+    });
+  async function startNext(round: number) {
+    starting = true;
+    try {
+      await startRound(round, false);
+    } catch {
+      // Already started (this device was reloaded), or no network: retry is the way out.
+      if (command?.round !== round) failedRound = round;
+      void refresh();
+    } finally {
+      starting = false;
+    }
+  }
+
+  function tick() {
+    const stage = stageNow();
+    if (JSON.stringify(stage) !== JSON.stringify(snapshot.stage)) set({ stage });
+    if (stage.kind !== "between") {
+      betweenSince = null;
+      return;
+    }
+    betweenSince ??= Date.now();
+    const rested = Date.now() - betweenSince >= BETWEEN_MS;
+    if (rested && options.isHost() && !starting) void startNext(stage.round);
+  }
+
+  // Session from the server ----------------------------------------------------------------------
+  async function loadUrls(paths: string[]) {
+    const unknown = paths.filter((path) => !(path in urlByPath));
+    if (unknown.length === 0) return;
+    // Without addresses the slots stay empty a little longer; the rounds go on.
+    Object.assign(urlByPath, await options.fetchShotUrls(unknown).catch(() => ({})));
+  }
+  async function load() {
+    const loaded = await options.fetchSession();
+    const ended = loaded.status !== "running" && session?.status !== loaded.status;
+    await loadUrls(loaded.paths);
+    session = loaded;
+    const known = loaded.shots.flatMap((shot, index) => {
+      const url = urlByPath[loaded.paths[index]!];
+      return url ? [[shotKey(shot), url] as const] : [];
+    });
+    set({ session: loaded, shotUrls: Object.fromEntries(known) });
+    tick();
+    if (!ended) return;
+    current.abort();
+    clearTimeout(shotTimer);
+    options.onOver();
+  }
+  /** Calls during a read share one more read after it. */
+  async function refresh() {
+    if (refreshing) {
+      refreshAgain = true;
+      return;
+    }
+    refreshing = true;
+    do {
+      refreshAgain = false;
+      await load().catch(() => {}); // the poll tries again
+    } while (refreshAgain);
+    refreshing = false;
+  }
+
+  // Taking the photo -----------------------------------------------------------------------------
+  async function shoot({ round, attempt }: ShotCommand, signal: AbortSignal) {
+    const image = await options.capture();
+    if (signal.aborted) return;
+    set({ cameraMissed: image === null });
+    if (image && (await options.send({ round, attempt, image }, signal)))
+      options.announceShot(round);
+    void refresh();
+  }
+  function onStartShot(payload: StartShot) {
+    if (payload.sessionId !== sessionId) return;
+    const attempt = payload.attempt ?? 1;
+    if (command?.round === payload.round && command.attempt === attempt) return;
+    const next = { round: payload.round, attempt, shootAt: Date.now() + payload.delayMs };
+    command = next;
+    failedRound = null;
+    current.abort();
+    current = new AbortController();
+    const { signal } = current;
+    clearTimeout(shotTimer);
+    shotTimer = setTimeout(() => void shoot(next, signal), payload.delayMs);
+    set({ cameraMissed: false });
+    // A round taken again starts without its old shots.
+    void refresh();
+    tick();
+  }
+
+  return {
+    getSnapshot: () => snapshot,
+    subscribe(listener: () => void): Unsubscribe {
+      listeners.add(listener);
+      return () => listeners.delete(listener);
+    },
+    start(): () => void {
+      const unsubscribers = [
+        options.onStartShot(onStartShot),
+        options.onNews(() => void refresh()),
+      ];
+      const ticker = setInterval(tick, TICK_MS);
+      const poll = setInterval(() => {
+        if (!session || session.status === "running") void refresh();
+      }, POLL_MS);
+      void refresh();
+      return () => {
+        clearInterval(ticker);
+        clearInterval(poll);
+        clearTimeout(shotTimer);
+        current.abort();
+        for (const unsubscribe of unsubscribers) unsubscribe();
+      };
+    },
+    /** Host, when stuck. False when the server refused. */
+    async retry(): Promise<boolean> {
+      const stage = stageNow();
+      if (stage.kind !== "stuck") return false;
+      set({ retrying: true });
+      try {
+        // Nobody may have received the command at all; then this does not count as a failed try.
+        await startRound(stage.round, false).catch(() => startRound(stage.round, true));
+        return true;
+      } catch {
+        return false;
+      } finally {
+        set({ retrying: false });
+        void refresh();
+      }
+    },
+  };
+}

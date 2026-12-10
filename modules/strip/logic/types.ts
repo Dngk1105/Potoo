@@ -6,7 +6,12 @@ export const MAX_ROOM_MEMBERS = 4;
 export type StripMode = "per-person" | "shared";
 
 /** Which shot fills a slot: the person who took it, in which round. */
-export type ShotRef = { userId: string; round: number };
+export type ShotRef = {
+  userId: string;
+  round: number;
+  /** Row in `shots`. Set by the server in finished strips; still there after `userId` is deleted. */
+  shotId?: string;
+};
 
 /** Where a person stands, as fractions of the slot, so it fits any frame. */
 export type LayerPlacement = {

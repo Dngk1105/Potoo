@@ -44,8 +44,24 @@ describe("record shot", () => {
       session_id: id,
       user_id: id,
       round: 0,
+      attempt: 1,
       storage_path: `sessions/${id}/0/${id}.jpg`,
     });
+  });
+  it("keeps each try of a round under its own path", async () => {
+    expect((await POST(req({ round: 1, attempt: 2 }), context)).status).toBe(201);
+    expect(mocks.insert.mock.calls[0]?.[0]).toMatchObject({
+      round: 1,
+      attempt: 2,
+      storage_path: `sessions/${id}/1-2/${id}.jpg`,
+    });
+    expect((await POST(req({ round: 1, attempt: 0 }), context)).status).toBe(400);
+  });
+  it("says so when the round is already being taken again", async () => {
+    mocks.single.mockResolvedValue({ data: null, error: { code: "55000" } });
+    const response = await POST(req({ round: 1, attempt: 1 }), context);
+    expect(response.status).toBe(409);
+    expect((await response.json()).error.code).toBe("STALE");
   });
   it("rejects non-members before storage access", async () => {
     mocks.rpc.mockResolvedValue({ data: false, error: null });

@@ -1,6 +1,7 @@
 import type {
   MediaSource,
   RoomBus,
+  RoomEventPayloads,
   RoomParticipant,
   RoomPlace,
   RoomPort,
@@ -271,6 +272,21 @@ export function createRoomConnection({
       bus.on("NUDGE", (payload, sender) => {
         if (payload.userId === userId && sender.identity === snapshot.info.hostId) listener();
       }),
+    /** Host: everyone takes a photo after `delayMs`. Rejects when the server refuses. */
+    startShot: (payload: RoomEventPayloads["START_SHOT"]) =>
+      bus.send({ type: "START_SHOT", payload }),
+    onStartShot: (listener: (payload: RoomEventPayloads["START_SHOT"]) => void): Unsubscribe =>
+      bus.on("START_SHOT", (payload) => listener(payload)),
+    announceShot: (round: number) =>
+      void bus.send({ type: "SHOT_UPLOADED", payload: { round } }).catch(() => {}),
+    /** A shot arrived or the room changed: whoever shows either should read again. */
+    onNews(listener: () => void): Unsubscribe {
+      const unsubscribers = [
+        bus.on("SHOT_UPLOADED", () => listener()),
+        bus.on("ROOM_CHANGED", () => listener()),
+      ];
+      return () => unsubscribers.forEach((unsubscribe) => unsubscribe());
+    },
     /** Call after changing the room on the server: everyone, this device included, reads it again. */
     async roomChanged() {
       if (isConnected()) await bus.send({ type: "ROOM_CHANGED" }).catch(() => {});

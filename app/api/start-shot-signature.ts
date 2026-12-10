@@ -22,6 +22,8 @@ export type SignedStartShot = {
   delayMs: number;
   issuedAt: number;
   expiresAt: number;
+  /** Which try of the round; absent for sessions of the old screens (until C11). */
+  attempt?: number;
 };
 
 const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -117,8 +119,11 @@ export function verifyStartShotEnvelope(
 function validPayload(value: unknown): value is SignedStartShot {
   if (!value || typeof value !== "object" || Array.isArray(value)) return false;
   const data = value as Record<string, unknown>;
-  if (Object.keys(data).length !== fields.length || fields.some((field) => !(field in data)))
+  const { attempt } = data;
+  if (attempt !== undefined && !(Number.isSafeInteger(attempt) && (attempt as number) > 0))
     return false;
+  const size = fields.length + ("attempt" in data ? 1 : 0);
+  if (Object.keys(data).length !== size || fields.some((field) => !(field in data))) return false;
   for (const field of ["eventId", "requestId", "roomId", "sessionId", "hostId"]) {
     if (typeof data[field] !== "string" || !uuid.test(data[field] as string)) return false;
   }

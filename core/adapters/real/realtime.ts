@@ -56,7 +56,13 @@ function verifiedShot(
   )
     return;
   return {
-    payload: { sessionId: p.sessionId, requestId: p.requestId, round: p.round, delayMs: p.delayMs },
+    payload: {
+      sessionId: p.sessionId,
+      requestId: p.requestId,
+      round: p.round,
+      delayMs: p.delayMs,
+      ...(typeof p.attempt === "number" && { attempt: p.attempt }),
+    },
     sender: { identity: s.identity, role: "host" },
   };
 }

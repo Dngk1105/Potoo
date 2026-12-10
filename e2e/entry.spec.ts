@@ -1,4 +1,4 @@
-import { expect, test } from "@playwright/test";
+import { expect } from "@playwright/test";
 import {
   chooseFrame,
   createRoom,
@@ -9,6 +9,7 @@ import {
   pickUser,
   readPin,
   signInAs,
+  test,
 } from "./helpers";
 
 test("an invite link opened while signed out leads into that room", async ({ browser }) => {

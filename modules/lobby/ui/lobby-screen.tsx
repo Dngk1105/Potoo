@@ -2,6 +2,7 @@
 
 import * as React from "react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { Images, LayoutGrid, Pencil } from "lucide-react";
 import { Badge, Button } from "@/core/ui";
 import {
@@ -34,6 +35,12 @@ export function LobbyScreen() {
   const draft = useDraft();
   const ready = isReady(presence[userId], info.boothVersion);
   const connected = status === "connected";
+
+  const router = useRouter();
+  const called = info.session?.memberIds.includes(userId) ?? false;
+  React.useEffect(() => {
+    if (called) router.push(`/room/${info.id}/booth`);
+  }, [called, router, info.id]);
 
   if (isHost && (choosing || !info.frameId))
     return <BoothSetup onDone={() => setChoosing(false)} />;

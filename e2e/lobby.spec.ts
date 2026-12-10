@@ -1,5 +1,5 @@
-import { expect, test } from "@playwright/test";
-import { chooseFrame, dismissIntro, gather, readyButton, readyUp } from "./helpers";
+import { expect } from "@playwright/test";
+import { chooseFrame, dismissIntro, gather, readyButton, readyUp, test } from "./helpers";
 
 test("four people get ready, the host changes the frame, one leaves", async ({ browser }) => {
   test.setTimeout(180_000);

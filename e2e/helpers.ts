@@ -1,4 +1,15 @@
-import { expect, type Browser, type Page } from "@playwright/test";
+import { test as base, expect, type Browser, type Page } from "@playwright/test";
+
+/** Closes what a test opened: rooms left running slow down the tests after it. */
+export const test = base.extend<{ closeContexts: void }>({
+  closeContexts: [
+    async ({ browser }, use) => {
+      await use();
+      await Promise.all(browser.contexts().map((context) => context.close()));
+    },
+    { auto: true },
+  ],
+});
 
 const USERS = { an: "An (host)", binh: "Binh", chi: "Chi", duy: "Duy" } as const;
 export type User = keyof typeof USERS;

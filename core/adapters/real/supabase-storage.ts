@@ -31,8 +31,8 @@ function isShot(path: string, userId: string): boolean {
     parts.length === 4 &&
     parts[0] === "sessions" &&
     /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(parts[1]) &&
-    /^(0|[1-9]\d*)$/.test(parts[2]) &&
-    Number(parts[2]) <= 2147483647 &&
+    // {round}, or {round}-{attempt}
+    /^(0|[1-9]\d{0,8})(-[1-9]\d{0,2})?$/.test(parts[2]) &&
     parts[3] === `${userId}.jpg`
   );
 }

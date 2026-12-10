@@ -74,6 +74,20 @@ afterEach(() => {
 });
 
 describe("START_SHOT routes", () => {
+  test("a retry uses its own function and the attempt reaches the devices", async () => {
+    const event = { ...payload, attempt: 2 };
+    mocks.rpc.mockResolvedValue({ data: { code: "OK", ...event }, error: null });
+    const issued = await issue(req({ ...input, retry: true }), context);
+    expect(mocks.rpc.mock.calls[0]?.[0]).toBe("k407_retry_start_shot");
+    const verified = await verify(req({ envelope: (await issued.json()).envelope }), context);
+    expect((await verified.json()).payload).toEqual({ ...input, attempt: 2 });
+
+    mocks.rpc.mockResolvedValue({ data: { code: "CANCELLED" }, error: null });
+    const cancelled = await issue(req({ ...input, retry: true }), context);
+    expect(cancelled.status).toBe(409);
+    expect((await cancelled.json()).error.code).toBe("CANCELLED");
+    expect((await issue(req({ ...input, retry: false }), context)).status).toBe(400);
+  });
   test("public key requires authentication and is not cached", async () => {
     const request = new NextRequest("http://localhost/api/start-shot-public-key");
     mocks.auth = false;
