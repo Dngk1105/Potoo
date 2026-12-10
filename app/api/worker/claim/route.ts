@@ -1,5 +1,7 @@
+import type { SupabaseClient } from "@supabase/supabase-js";
 import { issueWorkerToken, liveKitConfig } from "../../livekit-server";
 import {
+  WORKER_BUSY_RETRY_SECONDS,
   WORKER_IDLE_RETRY_SECONDS,
   WORKER_PROTOCOL_VERSION,
   authenticateWorker,
@@ -18,6 +20,17 @@ function parseBody(body: unknown): { version: number; capacity: number } | null 
   return { version, capacity };
 }
 
+const idle = (seconds: number) =>
+  new Response(null, {
+    status: 204,
+    headers: { "Retry-After": String(seconds), "Cache-Control": "no-store" },
+  });
+
+async function idleSeconds(db: SupabaseClient): Promise<number> {
+  const { data } = await db.from("worker_jobs").select("id").limit(1).maybeSingle();
+  return data ? WORKER_BUSY_RETRY_SECONDS : WORKER_IDLE_RETRY_SECONDS;
+}
+
 export async function POST(request: Request) {
   const auth = await authenticateWorker(request);
   if (!auth.ok) return auth.response;
@@ -26,11 +39,7 @@ export async function POST(request: Request) {
   if (body.version < WORKER_PROTOCOL_VERSION) {
     return workerError(426, "UPGRADE_REQUIRED", "Worker version too old");
   }
-  const idle = new Response(null, {
-    status: 204,
-    headers: { "Retry-After": String(WORKER_IDLE_RETRY_SECONDS), "Cache-Control": "no-store" },
-  });
-  if (!workerEnabled()) return idle;
+  if (!workerEnabled()) return idle(WORKER_IDLE_RETRY_SECONDS);
   const config = liveKitConfig();
   if (!config) return workerError(503, "SERVICE_UNAVAILABLE", "Unavailable");
   try {
@@ -40,7 +49,7 @@ export async function POST(request: Request) {
     });
     if (claimed.error) return workerError(503, "SERVICE_UNAVAILABLE", "Unavailable");
     const data = claimed.data as { code: string; jobId: string; roomId: string; userId: string };
-    if (data.code !== "OK") return idle;
+    if (data.code !== "OK") return idle(await idleSeconds(auth.db));
     const token = await issueWorkerToken(config, {
       roomId: data.roomId,
       jobId: data.jobId,

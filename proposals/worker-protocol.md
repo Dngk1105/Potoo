@@ -16,7 +16,8 @@ Mọi lời gọi có `Authorization: Bearer <khoá của máy>`. Mỗi máy m�
 `job = { id, roomId, userId, livekitUrl, token, leaseSeconds: 5, accessories: string[] }`
 
 Worker gia hạn mỗi 2 giây. Quá 5 giây không gia hạn thì máy khác nhận được việc đó. Nhận 410 thì dừng ngay và rời room.
-Mất mạng tới server quá 5 giây thì cũng tự dừng. Rảnh thì hỏi theo `Retry-After`, mặc định 10 giây.
+Mất mạng tới server quá 5 giây thì cũng tự dừng. Rảnh thì hỏi theo `Retry-After`: server trả 1 giây khi đang có việc chạy
+hoặc chờ (để nhận thay máy chết cho nhanh), 10 giây khi không có việc nào. Không có header thì 10 giây.
 
 ## Trong room LiveKit
 

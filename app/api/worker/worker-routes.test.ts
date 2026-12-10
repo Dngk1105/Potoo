@@ -10,6 +10,7 @@ vi.mock("@supabase/supabase-js", () => ({
         select: () => query,
         eq: () => query,
         is: () => query,
+        limit: () => query,
         maybeSingle: lookup,
       };
       return query;
@@ -71,7 +72,16 @@ describe("POST /api/worker/claim", () => {
     expect(rpc).not.toHaveBeenCalled();
   });
 
+  it("asks a free worker back soon while another machine has a job", async () => {
+    rpc.mockResolvedValue({ data: { code: "NONE" }, error: null });
+    const response = await ask();
+    expect(response.status).toBe(204);
+    expect(response.headers.get("Retry-After")).toBe("1");
+  });
+
   it("answers 204 with Retry-After when there is no job", async () => {
+    lookup.mockResolvedValueOnce({ data: { id: "machine-1" }, error: null });
+    lookup.mockResolvedValueOnce({ data: null, error: null });
     rpc.mockResolvedValue({ data: { code: "NONE" }, error: null });
     const response = await ask();
     expect(response.status).toBe(204);
