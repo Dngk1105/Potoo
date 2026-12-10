@@ -9,7 +9,6 @@ import {
   Circle,
   Crown,
   Lock,
-  Monitor,
   Play,
   RefreshCw,
   RotateCcw,
@@ -26,7 +25,6 @@ import {
   Button,
   Card,
   CardContent,
-  CardDescription,
   CardHeader,
   CardTitle,
   Dialog,
@@ -197,6 +195,267 @@ function RemoteParticipantVideo({
   );
 }
 
+export interface BoothMembersDialogBodyProps {
+  currentIdentity: string;
+  hostIdentity: string | null;
+  participants: readonly RoomParticipant[];
+  readyByIdentity: Readonly<Record<string, boolean>>;
+  isTileCameraOn: (identity: string) => boolean;
+  localReady: boolean;
+  onToggleReady: () => void;
+  isRoomLocked: boolean;
+  onToggleLockRoom: () => void;
+  onKickParticipant: (identity: string) => void;
+  permissions: RoomPermissions;
+}
+
+/** Booth participant roster (READY/Cam badges, Ready toggle, Host Lock/Kick) rendered inside Booth members Dialog. */
+export function BoothMembersDialogBody({
+  currentIdentity,
+  hostIdentity,
+  participants,
+  readyByIdentity,
+  isTileCameraOn,
+  localReady,
+  onToggleReady,
+  isRoomLocked,
+  onToggleLockRoom,
+  onKickParticipant,
+  permissions,
+}: BoothMembersDialogBodyProps) {
+  const visibleParticipants = participants.slice(0, MAX_ROOM_PARTICIPANTS);
+
+  return (
+    <div className="space-y-4">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <span className="text-sm font-medium text-muted-foreground">
+          Hiển thị tối đa {MAX_ROOM_PARTICIPANTS} thành viên trong room.
+        </span>
+        <Badge variant={isRoomLocked ? "destructive" : "outline"}>
+          {isRoomLocked ? "Đã khóa" : "Đang mở"}
+        </Badge>
+      </div>
+
+      <ul
+        className="max-h-72 space-y-2 overflow-y-auto pr-1"
+        data-slot="booth-participants-list"
+        data-participant-count={visibleParticipants.length}
+      >
+        {visibleParticipants.map((participant) => {
+          const isSelf = participant.identity === currentIdentity;
+          const isHost =
+            hostIdentity !== null
+              ? participant.identity === hostIdentity
+              : participant.attributes.role === "host";
+          const isParticipantReady = Boolean(readyByIdentity[participant.identity]);
+          const tileCamOn = isTileCameraOn(participant.identity);
+          const canKickThis = canKickTargetParticipant({
+            userId: currentIdentity,
+            hostId: hostIdentity,
+            target: participant,
+          });
+
+          return (
+            <li
+              key={participant.identity}
+              data-slot="booth-participant-row"
+              data-identity={participant.identity}
+              className="flex flex-col gap-2 rounded-lg border border-border bg-muted/45 p-2.5"
+            >
+              <div className="flex items-center justify-between gap-2">
+                <div className="flex min-w-0 items-center gap-1.5">
+                  <span className="truncate text-sm font-medium text-foreground">
+                    {participant.identity}
+                  </span>
+                  {isSelf ? <Badge variant="outline">Bạn</Badge> : null}
+                </div>
+                <Badge variant={isHost ? "default" : "secondary"}>
+                  {isHost ? (
+                    <>
+                      <Crown className="size-3" aria-hidden="true" />
+                      host
+                    </>
+                  ) : (
+                    "member"
+                  )}
+                </Badge>
+              </div>
+
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div className="flex flex-wrap items-center gap-1.5">
+                  <Badge
+                    variant={isParticipantReady ? "accent" : "outline"}
+                    data-slot="booth-participant-ready-badge"
+                    data-ready={isParticipantReady ? "true" : "false"}
+                  >
+                    {isParticipantReady ? (
+                      <>
+                        <CheckCircle2 className="size-3" aria-hidden="true" />
+                        READY
+                      </>
+                    ) : (
+                      <>
+                        <Circle className="size-3" aria-hidden="true" />
+                        Chờ
+                      </>
+                    )}
+                  </Badge>
+                  <Badge
+                    variant="outline"
+                    data-slot="booth-participant-camera-badge"
+                    data-camera-state={tileCamOn ? "on" : "off"}
+                  >
+                    {tileCamOn ? (
+                      <>
+                        <Camera className="size-3" aria-hidden="true" />
+                        Bật cam
+                      </>
+                    ) : (
+                      <>
+                        <CameraOff className="size-3" aria-hidden="true" />
+                        Tắt cam
+                      </>
+                    )}
+                  </Badge>
+                </div>
+
+                {canKickThis ? (
+                  <Button
+                    type="button"
+                    size="sm"
+                    variant="ghost"
+                    data-slot="room-kick-button"
+                    data-target-identity={participant.identity}
+                    aria-label={`Kick ${participant.identity}`}
+                    onClick={() => onKickParticipant(participant.identity)}
+                    className="text-destructive hover:bg-destructive/10 hover:text-destructive"
+                  >
+                    <UserMinus className="size-3.5" aria-hidden="true" />
+                    Kick
+                  </Button>
+                ) : null}
+              </div>
+            </li>
+          );
+        })}
+      </ul>
+
+      <div className="flex flex-col gap-2 border-t border-border pt-3">
+        <Button
+          type="button"
+          size="sm"
+          variant={localReady ? "default" : "outline"}
+          aria-pressed={localReady}
+          data-slot="booth-ready-button"
+          onClick={onToggleReady}
+          className="w-full"
+        >
+          {localReady ? (
+            <>
+              <CheckCircle2 className="size-4" aria-hidden="true" />
+              Đã READY
+            </>
+          ) : (
+            <>
+              <Circle className="size-4" aria-hidden="true" />
+              Báo READY
+            </>
+          )}
+        </Button>
+
+        {permissions.canLockRoom ? (
+          <Button
+            type="button"
+            size="sm"
+            variant={isRoomLocked ? "secondary" : "outline"}
+            data-slot="room-lock-button"
+            aria-pressed={isRoomLocked}
+            onClick={onToggleLockRoom}
+            className="w-full"
+          >
+            {isRoomLocked ? (
+              <>
+                <Unlock className="size-4" aria-hidden="true" />
+                Mở khóa phòng
+              </>
+            ) : (
+              <>
+                <Lock className="size-4" aria-hidden="true" />
+                Khóa phòng
+              </>
+            )}
+          </Button>
+        ) : null}
+      </div>
+    </div>
+  );
+}
+
+export interface BoothEffectsDialogBodyProps {
+  mode: RoomMode;
+  participantCount: number;
+  canManageRoom: boolean;
+  activeEffectId: BoothEffectId;
+  onSelectEffect: (effectId: BoothEffectId) => void;
+}
+
+/** Booth live effect selector (`original` / `bw` / `merge`) rendered inside Booth effects Dialog. */
+export function BoothEffectsDialogBody({
+  mode,
+  participantCount,
+  canManageRoom,
+  activeEffectId,
+  onSelectEffect,
+}: BoothEffectsDialogBodyProps) {
+  return (
+    <div
+      data-slot="booth-effect-bar"
+      className="space-y-3 rounded-lg border border-border bg-secondary p-3.5"
+    >
+      <div className="flex items-center justify-between gap-2">
+        <span className="text-xs font-semibold tracking-wide text-muted-foreground uppercase">
+          Hiệu ứng đang chọn
+        </span>
+        <span className="text-xs text-muted-foreground">
+          {BOOTH_EFFECTS.find((item) => item.id === activeEffectId)?.description}
+        </span>
+      </div>
+
+      <div className="flex flex-wrap gap-2" role="group" aria-label="Chọn hiệu ứng chụp">
+        {BOOTH_EFFECTS.map((effect) => {
+          const selected = effect.id === activeEffectId;
+          const selectable = isEffectSelectable(effect, mode, participantCount, canManageRoom);
+          return (
+            <Button
+              key={effect.id}
+              type="button"
+              size="sm"
+              variant={selected ? "default" : "outline"}
+              disabled={!selectable}
+              aria-pressed={selected}
+              data-slot="booth-effect-option"
+              data-effect-id={effect.id}
+              onClick={() => {
+                if (!selectable) return;
+                onSelectEffect(effect.id);
+              }}
+            >
+              {effect.id === "merge" ? <Sparkles className="size-3.5" aria-hidden="true" /> : null}
+              <span>{effect.label}</span>
+            </Button>
+          );
+        })}
+      </div>
+
+      {!canManageRoom ? (
+        <p className="text-xs text-muted-foreground">
+          Chỉ <strong>host</strong> mới đổi được hiệu ứng cho toàn phòng.
+        </p>
+      ) : null}
+    </div>
+  );
+}
+
 export interface BoothCaptureStepProps {
   mode: RoomMode;
   roomCode: string;
@@ -219,7 +478,6 @@ export interface BoothCaptureStepProps {
   flashActive: boolean;
   cameraActive: boolean;
   cameraLoading: boolean;
-  isVirtualCamera?: boolean;
   cameraFacingMode?: CameraFacingMode;
   cameraErrorReason: CameraPermissionErrorReason | null;
   camEnabledByIdentity?: Readonly<Record<string, boolean>>;
@@ -229,7 +487,6 @@ export interface BoothCaptureStepProps {
   onRegisterTileVideo?: (identity: string, element: HTMLVideoElement | null) => void;
   onToggleCamera: () => void;
   onSwitchCamera?: () => void;
-  onStartVirtualCamera?: () => void;
   onRetryCamera: () => void;
   onDismissCameraError?: () => void;
   onStartAutoCapture: () => void;
@@ -244,7 +501,11 @@ export interface BoothCaptureStepProps {
   onRejectPending?: (identity: string) => void;
 }
 
-/** Step 02: Booth capture with symmetric camera grid (1-8), participant list, effects, single-shot undo, and realtime strip preview. */
+/**
+ * Step 03 (Booth capture): Focused main viewport with symmetric camera grid (1-4),
+ * countdown overlay, capture buttons, realtime strip preview, and Dialog popups for
+ * Thành viên (x) and Hiệu ứng on the compact toolbar.
+ */
 export function BoothCaptureStep({
   mode,
   roomCode,
@@ -267,7 +528,6 @@ export function BoothCaptureStep({
   flashActive,
   cameraActive,
   cameraLoading,
-  isVirtualCamera = false,
   cameraFacingMode = "user",
   cameraErrorReason,
   camEnabledByIdentity,
@@ -277,7 +537,6 @@ export function BoothCaptureStep({
   onRegisterTileVideo,
   onToggleCamera,
   onSwitchCamera,
-  onStartVirtualCamera,
   onRetryCamera,
   onDismissCameraError,
   onStartAutoCapture,
@@ -287,18 +546,20 @@ export function BoothCaptureStep({
   onUndoLastShot,
 }: BoothCaptureStepProps) {
   const [retakeConfirmOpen, setRetakeConfirmOpen] = React.useState(false);
+  const [membersDialogOpen, setMembersDialogOpen] = React.useState(false);
+  const [effectsDialogOpen, setEffectsDialogOpen] = React.useState(false);
   const providedCamMap = camEnabledByIdentity ?? cameraActiveByIdentity;
 
   const visibleParticipants = React.useMemo(
     () => participants.slice(0, MAX_ROOM_PARTICIPANTS),
     [participants],
   );
-  const showParticipantsColumn = mode !== "solo" || visibleParticipants.length > 1;
   const totalSlots = activeFrame.manifest.slots.length;
   const allSlotsFilled = canEnterResultStep(shots.length, totalSlots);
   const countdownSeconds = countdown ? Math.max(1, Math.ceil(countdown.remainingMs / 1000)) : null;
   const isCountingDown = countdown !== null;
   const nextSlotIndex = allSlotsFilled ? null : shots.length;
+  const activeEffectOption = BOOTH_EFFECTS.find((item) => item.id === activeEffectId);
 
   const isTileCameraOn = React.useCallback(
     (identity: string): boolean => {
@@ -350,224 +611,54 @@ export function BoothCaptureStep({
       data-camera-error-dialog={cameraErrorReason ? "open" : "closed"}
       className="grid grid-cols-1 items-start gap-6 lg:grid-cols-12"
     >
-      {showParticipantsColumn ? (
-        <aside data-slot="booth-participants-column" className="flex flex-col gap-4 lg:col-span-3">
-          <Card>
-            <CardHeader className="pb-3">
-              <div className="flex items-center justify-between gap-2">
-                <CardTitle className="flex items-center gap-2 text-base">
-                  <Users className="size-4 text-foreground" aria-hidden="true" />
-                  <span>Người chụp ({visibleParticipants.length})</span>
-                </CardTitle>
-                <Badge variant={isRoomLocked ? "destructive" : "outline"}>
-                  {isRoomLocked ? "Đã khóa" : "Đang mở"}
-                </Badge>
-              </div>
-              <CardDescription>
-                Hiển thị tối đa {MAX_ROOM_PARTICIPANTS} thành viên trong room.
-              </CardDescription>
-            </CardHeader>
-
-            <CardContent className="space-y-3">
-              <ul
-                className="max-h-80 space-y-2 overflow-y-auto pr-1"
-                data-slot="booth-participants-list"
-                data-participant-count={visibleParticipants.length}
-              >
-                {visibleParticipants.map((participant) => {
-                  const isSelf = participant.identity === currentIdentity;
-                  const isHost =
-                    hostIdentity !== null
-                      ? participant.identity === hostIdentity
-                      : participant.attributes.role === "host";
-                  const isParticipantReady = Boolean(readyByIdentity[participant.identity]);
-                  const tileCamOn = isTileCameraOn(participant.identity);
-                  const canKickThis = canKickTargetParticipant({
-                    userId: currentIdentity,
-                    hostId: hostIdentity,
-                    target: participant,
-                  });
-
-                  return (
-                    <li
-                      key={participant.identity}
-                      data-slot="booth-participant-row"
-                      data-identity={participant.identity}
-                      className="flex flex-col gap-2 rounded-lg border border-border bg-muted/45 p-2.5"
-                    >
-                      <div className="flex items-center justify-between gap-2">
-                        <div className="flex min-w-0 items-center gap-1.5">
-                          <span className="truncate text-sm font-medium text-foreground">
-                            {participant.identity}
-                          </span>
-                          {isSelf ? <Badge variant="outline">Bạn</Badge> : null}
-                        </div>
-                        <Badge variant={isHost ? "default" : "secondary"}>
-                          {isHost ? (
-                            <>
-                              <Crown className="size-3" aria-hidden="true" />
-                              host
-                            </>
-                          ) : (
-                            "member"
-                          )}
-                        </Badge>
-                      </div>
-
-                      <div className="flex flex-wrap items-center justify-between gap-2">
-                        <div className="flex flex-wrap items-center gap-1.5">
-                          <Badge
-                            variant={isParticipantReady ? "accent" : "outline"}
-                            data-slot="booth-participant-ready-badge"
-                            data-ready={isParticipantReady ? "true" : "false"}
-                          >
-                            {isParticipantReady ? (
-                              <>
-                                <CheckCircle2 className="size-3" aria-hidden="true" />
-                                READY
-                              </>
-                            ) : (
-                              <>
-                                <Circle className="size-3" aria-hidden="true" />
-                                Chờ
-                              </>
-                            )}
-                          </Badge>
-                          <Badge
-                            variant="outline"
-                            data-slot="booth-participant-camera-badge"
-                            data-camera-state={tileCamOn ? "on" : "off"}
-                          >
-                            {tileCamOn ? (
-                              <>
-                                <Camera className="size-3" aria-hidden="true" />
-                                Bật cam
-                              </>
-                            ) : (
-                              <>
-                                <CameraOff className="size-3" aria-hidden="true" />
-                                Tắt cam
-                              </>
-                            )}
-                          </Badge>
-                        </div>
-
-                        {canKickThis ? (
-                          <Button
-                            type="button"
-                            size="sm"
-                            variant="ghost"
-                            data-slot="room-kick-button"
-                            data-target-identity={participant.identity}
-                            aria-label={`Kick ${participant.identity}`}
-                            onClick={() => onKickParticipant(participant.identity)}
-                            className="text-destructive hover:bg-destructive/10 hover:text-destructive"
-                          >
-                            <UserMinus className="size-3.5" aria-hidden="true" />
-                            Kick
-                          </Button>
-                        ) : null}
-                      </div>
-                    </li>
-                  );
-                })}
-              </ul>
-
-              <div className="flex flex-col gap-2 border-t border-border pt-3">
-                <Button
-                  type="button"
-                  size="sm"
-                  variant={localReady ? "default" : "outline"}
-                  aria-pressed={localReady}
-                  data-slot="booth-ready-button"
-                  onClick={onToggleReady}
-                  className="w-full"
-                >
-                  {localReady ? (
-                    <>
-                      <CheckCircle2 className="size-4" aria-hidden="true" />
-                      Đã READY
-                    </>
-                  ) : (
-                    <>
-                      <Circle className="size-4" aria-hidden="true" />
-                      Báo READY
-                    </>
-                  )}
-                </Button>
-
-                {permissions.canLockRoom ? (
-                  <Button
-                    type="button"
-                    size="sm"
-                    variant={isRoomLocked ? "secondary" : "outline"}
-                    data-slot="room-lock-button"
-                    aria-pressed={isRoomLocked}
-                    onClick={onToggleLockRoom}
-                    className="w-full"
-                  >
-                    {isRoomLocked ? (
-                      <>
-                        <Unlock className="size-4" aria-hidden="true" />
-                        Mở khóa phòng
-                      </>
-                    ) : (
-                      <>
-                        <Lock className="size-4" aria-hidden="true" />
-                        Khóa phòng
-                      </>
-                    )}
-                  </Button>
-                ) : null}
-              </div>
-            </CardContent>
-          </Card>
-        </aside>
-      ) : null}
-
       <CameraPermissionDialog
         errorReason={cameraErrorReason}
         isRetrying={cameraLoading}
         onRetry={onRetryCamera}
         onClose={onDismissCameraError ?? (() => {})}
-        onUseVirtualCamera={onStartVirtualCamera}
       />
 
-      <div
-        data-slot="booth-stage-column"
-        className={cn(
-          "flex flex-col gap-4",
-          showParticipantsColumn ? "lg:col-span-6" : "lg:col-span-8",
-        )}
-      >
+      <div data-slot="booth-stage-column" className="flex flex-col gap-4 lg:col-span-8">
         <Card variant="photoFrame" className="overflow-hidden">
-          <CardHeader className="px-3 pt-3 pb-2">
+          <CardHeader data-slot="booth-toolbar" className="px-3 pt-3 pb-2">
             <div className="flex flex-wrap items-center justify-between gap-2">
-              <div className="flex items-center gap-2">
+              <div className="flex flex-wrap items-center gap-2">
                 <CardTitle className="text-base sm:text-lg">Màn chụp booth</CardTitle>
                 <Badge variant="outline" data-slot="booth-round-progress">
                   Round {Math.min(shots.length, totalSlots)}/{totalSlots}
                 </Badge>
-              </div>
-              <div className="flex flex-wrap items-center gap-2">
-                {cameraActive && isVirtualCamera ? (
-                  <Badge variant="secondary" data-slot="booth-virtual-camera-badge">
-                    Test cam
+                {activeEffectOption && activeEffectOption.id !== "original" ? (
+                  <Badge variant="secondary" data-slot="booth-active-effect-badge">
+                    {activeEffectOption.label}
                   </Badge>
                 ) : null}
-                {onStartVirtualCamera && !cameraActive ? (
-                  <Button
-                    type="button"
-                    size="sm"
-                    variant="outline"
-                    disabled={cameraLoading}
-                    data-slot="booth-virtual-camera-button"
-                    onClick={onStartVirtualCamera}
-                  >
-                    <Monitor className="size-4" aria-hidden="true" />
-                    Camera giả lập (Test)
-                  </Button>
-                ) : null}
+              </div>
+
+              <div className="flex flex-wrap items-center gap-2">
+                <Button
+                  type="button"
+                  size="sm"
+                  variant="outline"
+                  aria-haspopup="dialog"
+                  data-slot="booth-open-members-dialog-button"
+                  onClick={() => setMembersDialogOpen(true)}
+                >
+                  <Users className="size-4" aria-hidden="true" />
+                  <span>Thành viên ({visibleParticipants.length})</span>
+                </Button>
+
+                <Button
+                  type="button"
+                  size="sm"
+                  variant="outline"
+                  aria-haspopup="dialog"
+                  data-slot="booth-open-effects-dialog-button"
+                  onClick={() => setEffectsDialogOpen(true)}
+                >
+                  <Sparkles className="size-4" aria-hidden="true" />
+                  <span>Hiệu ứng</span>
+                </Button>
+
                 {onSwitchCamera ? (
                   <Button
                     type="button"
@@ -584,6 +675,7 @@ export function BoothCaptureStep({
                     <span>{cameraFacingMode === "user" ? "Cam sau" : "Cam trước"}</span>
                   </Button>
                 ) : null}
+
                 <Button
                   type="button"
                   size="sm"
@@ -654,7 +746,7 @@ export function BoothCaptureStep({
                           data-slot="booth-local-video"
                           className={cn(
                             "h-full w-full object-cover transition-all",
-                            cameraFacingMode === "user" && !isVirtualCamera && "-scale-x-100",
+                            cameraFacingMode === "user" && "-scale-x-100",
                             activeEffectId === "bw" && "grayscale contrast-110",
                             !cameraActive && "hidden",
                           )}
@@ -814,53 +906,6 @@ export function BoothCaptureStep({
                   ) : null}
                 </div>
               )}
-
-              <div
-                data-slot="booth-effect-bar"
-                className="space-y-2 rounded-lg border border-border bg-secondary p-3"
-              >
-                <div className="flex items-center justify-between gap-2">
-                  <span className="text-xs font-semibold tracking-wide text-muted-foreground uppercase">
-                    Hiệu ứng
-                  </span>
-                  <span className="text-xs text-muted-foreground">
-                    {BOOTH_EFFECTS.find((item) => item.id === activeEffectId)?.description}
-                  </span>
-                </div>
-
-                <div className="flex flex-wrap gap-2" role="group" aria-label="Chọn hiệu ứng chụp">
-                  {BOOTH_EFFECTS.map((effect) => {
-                    const selected = effect.id === activeEffectId;
-                    const selectable = isEffectSelectable(
-                      effect,
-                      mode,
-                      visibleParticipants.length,
-                      permissions.canManageRoom,
-                    );
-                    return (
-                      <Button
-                        key={effect.id}
-                        type="button"
-                        size="sm"
-                        variant={selected ? "default" : "outline"}
-                        disabled={!selectable}
-                        aria-pressed={selected}
-                        data-slot="booth-effect-option"
-                        data-effect-id={effect.id}
-                        onClick={() => {
-                          if (!selectable) return;
-                          onSelectEffect(effect.id);
-                        }}
-                      >
-                        {effect.id === "merge" ? (
-                          <Sparkles className="size-3.5" aria-hidden="true" />
-                        ) : null}
-                        <span>{effect.label}</span>
-                      </Button>
-                    );
-                  })}
-                </div>
-              </div>
             </div>
           </CardContent>
         </Card>
@@ -868,10 +913,7 @@ export function BoothCaptureStep({
 
       <aside
         data-slot="booth-strip-column"
-        className={cn(
-          "flex flex-col items-center gap-3",
-          showParticipantsColumn ? "lg:col-span-3" : "lg:col-span-4",
-        )}
+        className="flex flex-col items-center gap-3 lg:col-span-4"
       >
         <div className="flex w-full max-w-xs items-center justify-between gap-2">
           <div>
@@ -927,6 +969,53 @@ export function BoothCaptureStep({
           </div>
         ) : null}
       </aside>
+
+      {/* Popup Dialog 1: Booth members & Host room lock/kick controls */}
+      <Dialog open={membersDialogOpen} onOpenChange={setMembersDialogOpen}>
+        <DialogContent
+          data-slot="booth-members-dialog"
+          className="max-h-screen overflow-y-auto sm:max-w-lg"
+        >
+          <DialogHeader>
+            <DialogTitle>Thành viên ({visibleParticipants.length})</DialogTitle>
+            <DialogDescription>
+              Theo dõi trạng thái READY, camera của từng người và điều khiển khóa phòng.
+            </DialogDescription>
+          </DialogHeader>
+          <BoothMembersDialogBody
+            currentIdentity={currentIdentity}
+            hostIdentity={hostIdentity}
+            participants={visibleParticipants}
+            readyByIdentity={readyByIdentity}
+            isTileCameraOn={isTileCameraOn}
+            localReady={localReady}
+            onToggleReady={onToggleReady}
+            isRoomLocked={isRoomLocked}
+            onToggleLockRoom={onToggleLockRoom}
+            onKickParticipant={onKickParticipant}
+            permissions={permissions}
+          />
+        </DialogContent>
+      </Dialog>
+
+      {/* Popup Dialog 2: Booth live effect bar */}
+      <Dialog open={effectsDialogOpen} onOpenChange={setEffectsDialogOpen}>
+        <DialogContent data-slot="booth-effects-dialog" className="sm:max-w-md">
+          <DialogHeader>
+            <DialogTitle>Hiệu ứng khi chụp</DialogTitle>
+            <DialogDescription>
+              Chọn chế độ Gốc, Trắng đen hoặc Merge cho khung hình trực tiếp.
+            </DialogDescription>
+          </DialogHeader>
+          <BoothEffectsDialogBody
+            mode={mode}
+            participantCount={visibleParticipants.length}
+            canManageRoom={permissions.canManageRoom}
+            activeEffectId={activeEffectId}
+            onSelectEffect={onSelectEffect}
+          />
+        </DialogContent>
+      </Dialog>
 
       {permissions.canManageRoom ? (
         <Dialog open={retakeConfirmOpen} onOpenChange={setRetakeConfirmOpen}>

@@ -62,13 +62,24 @@ export {
   type VirtualCameraOptions,
 } from "./virtual-camera";
 export { RoomConfigStep, type RoomConfigStepProps } from "./config-step";
-export { LobbyStep, type LobbyStepProps } from "./lobby-step";
+export {
+  LobbyMembersDialogBody,
+  LobbyShareDialogBody,
+  LobbyStep,
+  type LobbyMembersDialogBodyProps,
+  type LobbyShareDialogBodyProps,
+  type LobbyStepProps,
+} from "./lobby-step";
 export { WaitingRoomScreen, type WaitingRoomScreenProps } from "./waiting-room-screen";
 export { LobbyFrameStep, type LobbyFrameStepProps } from "./frame-step";
 export {
   BoothCaptureStep,
+  BoothEffectsDialogBody,
+  BoothMembersDialogBody,
   syncRemoteVideoAttachment,
   type BoothCaptureStepProps,
+  type BoothEffectsDialogBodyProps,
+  type BoothMembersDialogBodyProps,
   type RemoteVideoAttachment,
 } from "./booth-step";
 export {
@@ -167,6 +178,8 @@ export {
   resolveValidFrameForParticipantCount,
   retakeAllCapturedShots,
   sanitizeRoomSettingsRecord,
+  shouldDeferRemoteResultStep,
+  shouldKeepResultOpenAfterRoomEnd,
   undoLastCapturedShot,
   type ActiveCountdownState,
   type BoothCameraGridLayout,

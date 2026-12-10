@@ -5,6 +5,8 @@ import type { RoomParticipant } from "@/core/contracts";
 import { ToastProvider } from "@/core/ui";
 import {
   HOST_ROOM_FLOW_STEPS,
+  LobbyMembersDialogBody,
+  LobbyShareDialogBody,
   LobbyStep,
   MAX_ROOM_PARTICIPANTS,
   MEMBER_ROOM_FLOW_STEPS,
@@ -485,25 +487,25 @@ describe("Host Config Step (1-4 people, 2/3/4/6/8 frames, session limit) and 3-c
       />,
     );
 
-    expect(hostNotReadyHtml).toContain('data-slot="lobby-3col-grid"');
-    expect(hostNotReadyHtml).toContain('data-slot="lobby-col-participants"');
-    expect(hostNotReadyHtml).toContain('data-slot="lobby-col-stage"');
-    expect(hostNotReadyHtml).toContain('data-slot="lobby-col-status"');
+    expect(hostNotReadyHtml).toContain('data-slot="lobby-main-grid"');
+    expect(hostNotReadyHtml).toContain('data-slot="lobby-strip-preview-card"');
+    expect(hostNotReadyHtml).toContain('data-slot="lobby-readiness-card"');
     expect(hostNotReadyHtml).toContain('data-slot="lobby-media-dock"');
-    expect(hostNotReadyHtml).toContain('data-slot="host-waiting-queue"');
-    expect(hostNotReadyHtml).toContain("member-minh");
-    // Already 2/2 admitted -> Accept button MUST be disabled so host cannot exceed x=2.
-    const acceptBtnTag =
-      hostNotReadyHtml.match(/<button\b[^>]*data-slot="waiting-accept-button"[^>]*>/)?.[0] ?? "";
-    expect(acceptBtnTag).not.toBe("");
-    expect(acceptBtnTag).toContain('disabled=""');
-    expect(hostNotReadyHtml).toContain('data-slot="lobby-share-card"');
-    expect(hostNotReadyHtml).toContain('data-slot="lobby-share-pin"');
-    expect(hostNotReadyHtml).toContain("482 910");
-    expect(hostNotReadyHtml).toContain('data-slot="lobby-copy-link-button"');
-    expect(hostNotReadyHtml).toContain('data-slot="room-qr-frame"');
-    expect(hostNotReadyHtml).toContain("bg-qr-surface");
-    expect(hostNotReadyHtml).toContain("text-qr-ink");
+    // Secondary cards & queues moved out of main view into Dialog popups.
+    expect(hostNotReadyHtml).not.toContain('data-slot="lobby-share-card"');
+    expect(hostNotReadyHtml).not.toContain('data-slot="lobby-admitted-list-card"');
+    expect(hostNotReadyHtml).not.toContain('data-slot="host-waiting-queue"');
+    expect(hostNotReadyHtml).not.toContain('data-slot="lobby-config-summary"');
+    // Popup triggers + pending badge + inline config summary badges appear cleanly on main cards.
+    expect(hostNotReadyHtml).toContain('data-slot="lobby-open-share-dialog-button"');
+    expect(hostNotReadyHtml).toContain("Mời bạn (QR/PIN)");
+    expect(hostNotReadyHtml).toContain('data-slot="lobby-open-members-dialog-button"');
+    expect(hostNotReadyHtml).toContain("Thành viên (2/2)");
+    expect(hostNotReadyHtml).toContain('data-slot="lobby-pending-count-badge"');
+    expect(hostNotReadyHtml).toContain("+1 chờ");
+    expect(hostNotReadyHtml).toContain('data-slot="lobby-summary-count"');
+    expect(hostNotReadyHtml).toContain('data-slot="lobby-summary-frame"');
+    expect(hostNotReadyHtml).toContain('data-slot="lobby-summary-sessions"');
     expect(hostNotReadyHtml).toContain('data-slot="lobby-switch-camera"');
     // Start Capture button MUST be disabled when 1/2 Ready.
     const disabledStartBtnTag =
@@ -513,6 +515,34 @@ describe("Host Config Step (1-4 people, 2/3/4/6/8 frames, session limit) and 3-c
     expect(disabledStartBtnTag).toContain('disabled=""');
     expect(hostNotReadyHtml).toContain('data-slot="lobby-start-gate-reason"');
     expect(hostNotReadyHtml).not.toMatch(/#[0-9a-fA-F]{3,8}/);
+
+    // Host Members & Waiting Queue popup renders capped Accept button, Kick, and Lock.
+    const hostMembersDialogHtml = renderToStaticMarkup(
+      <LobbyMembersDialogBody
+        roomCode="482 910"
+        currentIdentity="host-quan"
+        hostIdentity="host-quan"
+        requiredCount={2}
+        admittedParticipants={FOUR_PARTICIPANTS.slice(0, 2)}
+        pendingParticipants={FOUR_PARTICIPANTS.slice(2, 3)}
+        readyByIdentity={{ "host-quan": true, "member-linh": false }}
+        camEnabledByIdentity={{ "host-quan": true, "member-linh": false }}
+        permissions={resolveRoomPermissions({ userId: "host-quan", hostId: "host-quan" })}
+        isRoomLocked={false}
+        onToggleLockRoom={() => {}}
+        onAcceptPending={() => {}}
+        onRejectPending={() => {}}
+        onKickParticipant={() => {}}
+      />,
+    );
+    expect(hostMembersDialogHtml).toContain('data-slot="lobby-admitted-list-card"');
+    expect(hostMembersDialogHtml).toContain('data-slot="host-waiting-queue"');
+    expect(hostMembersDialogHtml).toContain("member-minh");
+    const acceptBtnTag =
+      hostMembersDialogHtml.match(/<button\b[^>]*data-slot="waiting-accept-button"[^>]*>/)?.[0] ??
+      "";
+    expect(acceptBtnTag).not.toBe("");
+    expect(acceptBtnTag).toContain('disabled=""');
 
     // Case 2: Exact 2/2 admitted AND 2/2 Ready -> Start Capture button is enabled!
     const hostAllReadyHtml = renderToStaticMarkup(
@@ -558,7 +588,7 @@ describe("Host Config Step (1-4 people, 2/3/4/6/8 frames, session limit) and 3-c
     expect(startBtnTag).not.toContain('disabled=""');
     expect(hostAllReadyHtml).toContain('data-slot="lobby-start-ready-note"');
 
-    // Case 3: Member view hides host waiting queue and Start Capture CTA.
+    // Case 3: Member view hides pending badge, host waiting queue (inside dialog), and Start Capture CTA.
     const memberHtml = renderToStaticMarkup(
       <LobbyStep
         roomId="12345678-1234-4234-8234-123456789abc"
@@ -594,51 +624,56 @@ describe("Host Config Step (1-4 people, 2/3/4/6/8 frames, session limit) and 3-c
         onStartCapture={() => {}}
       />,
     );
-    expect(memberHtml).not.toContain('data-slot="host-waiting-queue"');
+    expect(memberHtml).not.toContain('data-slot="lobby-pending-count-badge"');
     expect(memberHtml).not.toContain('data-slot="lobby-start-capture-button"');
     expect(memberHtml).toContain('data-slot="lobby-member-wait-capture-hint"');
     expect(memberHtml).toContain('data-slot="lobby-ready-button"');
 
-    // Verify LobbyStep QR code encodes the active deployment origin rather than hardcoding potoo.app.
-    const customOrigin = "https://staging-potoo.example.com";
-    const expectedInviteUrl = `${customOrigin}/room?roomId=12345678-1234-4234-8234-123456789abc`;
-    const expectedQrPath = qrMatrixToSvgPath(encodeQrMatrix(expectedInviteUrl), 4);
-    const customOriginHtml = renderToStaticMarkup(
-      <LobbyStep
-        roomId="12345678-1234-4234-8234-123456789abc"
+    const memberMembersDialogHtml = renderToStaticMarkup(
+      <LobbyMembersDialogBody
         roomCode="482 910"
-        roomPin="482910"
-        origin={customOrigin}
-        currentIdentity="host-quan"
+        currentIdentity="member-linh"
         hostIdentity="host-quan"
-        targetParticipantCount={2}
-        activeFrame={frame4}
+        requiredCount={2}
         admittedParticipants={FOUR_PARTICIPANTS.slice(0, 2)}
-        pendingParticipants={[]}
+        pendingParticipants={FOUR_PARTICIPANTS.slice(2, 3)}
         readyByIdentity={{ "host-quan": true, "member-linh": true }}
-        camEnabledByIdentity={{ "host-quan": true, "member-linh": true }}
-        permissions={resolveRoomPermissions({ userId: "host-quan", hostId: "host-quan" })}
+        camEnabledByIdentity={{ "host-quan": true, "member-linh": false }}
+        permissions={resolveRoomPermissions({ userId: "member-linh", hostId: "host-quan" })}
         isRoomLocked={false}
         onToggleLockRoom={() => {}}
         onAcceptPending={() => {}}
         onRejectPending={() => {}}
         onKickParticipant={() => {}}
-        maxSessions={null}
-        completedSessions={0}
-        cameraActive={false}
-        cameraLoading={false}
-        cameraErrorReason={null}
-        videoRef={videoRef}
-        onToggleCamera={() => {}}
-        onRetryCamera={() => {}}
-        micEnabled
-        onToggleMic={() => {}}
-        localReady
-        onToggleReady={() => {}}
-        onStartCapture={() => {}}
       />,
     );
-    expect(customOriginHtml).toContain(`d="${expectedQrPath}"`);
+    expect(memberMembersDialogHtml).not.toContain('data-slot="host-waiting-queue"');
+    expect(memberMembersDialogHtml).not.toContain('data-slot="room-kick-button"');
+    expect(memberMembersDialogHtml).not.toContain('data-slot="room-lock-button"');
+
+    // Verify Share Dialog body encodes active deployment origin in RoomQrCode and uses high-contrast white/black tokens.
+    const customOrigin = "https://staging-potoo.example.com";
+    const expectedInviteUrl = `${customOrigin}/room?roomId=12345678-1234-4234-8234-123456789abc`;
+    const expectedQrPath = qrMatrixToSvgPath(encodeQrMatrix(expectedInviteUrl), 4);
+    const shareDialogHtml = renderToStaticMarkup(
+      <LobbyShareDialogBody
+        roomCode="482 910"
+        inviteUrl={expectedInviteUrl}
+        copiedPin={false}
+        copiedLink={false}
+        onCopyPin={() => {}}
+        onCopyLink={() => {}}
+      />,
+    );
+    expect(shareDialogHtml).toContain('data-slot="lobby-share-card"');
+    expect(shareDialogHtml).toContain('data-slot="lobby-share-pin"');
+    expect(shareDialogHtml).toContain("482 910");
+    expect(shareDialogHtml).toContain('data-slot="lobby-copy-pin-button"');
+    expect(shareDialogHtml).toContain('data-slot="lobby-copy-link-button"');
+    expect(shareDialogHtml).toContain('data-slot="room-qr-frame"');
+    expect(shareDialogHtml).toContain("bg-qr-surface");
+    expect(shareDialogHtml).toContain("text-qr-ink");
+    expect(shareDialogHtml).toContain(`d="${expectedQrPath}"`);
   });
 
   test("persists targetParticipantCount, configLocked, admittedIdentities, flowStep, and session caps across sync & mock store", () => {
@@ -749,5 +784,30 @@ describe("Session result step: Save draft, Discard, Unsaved Finish warning, Sess
     expect(limitReachedHtml).toContain('data-slot="result-finish-session-button"');
     expect(limitReachedHtml).toContain("Kết thúc &amp; Mở Chỉnh ảnh");
     expect(limitReachedHtml).not.toMatch(/#[0-9a-fA-F]{3,8}/);
+
+    // When Host has already ended room, member keeps Result actions while Next Session is disabled.
+    const endedNoticeHtml = renderToStaticMarkup(
+      <StripResultStep
+        roomCode="482 910"
+        activeFrame={frame}
+        shots={[]}
+        activeEffectId="original"
+        canStartAnotherSession={false}
+        roomEndedByHost
+        completedSessions={1}
+        maxSessions={3}
+        stripDecision="pending"
+        onSaveDraft={() => {}}
+        onDiscardStrip={() => {}}
+        onStartNextSession={() => {}}
+        onFinishToGallery={() => {}}
+        onFinishToStudio={() => {}}
+      />,
+    );
+    expect(endedNoticeHtml).toContain('data-room-ended-by-host="true"');
+    expect(endedNoticeHtml).toContain('data-slot="result-room-ended-notice"');
+    expect(endedNoticeHtml).toContain('data-slot="result-save-draft-button"');
+    expect(endedNoticeHtml).toContain('data-slot="result-discard-button"');
+    expect(endedNoticeHtml).toContain('data-slot="result-finish-session-button"');
   });
 });

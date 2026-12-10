@@ -46,6 +46,7 @@ export interface StripResultStepProps {
   shots: readonly CapturedShot[];
   activeEffectId: BoothEffectId;
   canStartAnotherSession?: boolean;
+  roomEndedByHost?: boolean;
   completedSessions?: number;
   maxSessions?: number | null;
   stripDecision?: SessionStripDecision;
@@ -72,6 +73,7 @@ export function StripResultStep({
   shots,
   activeEffectId,
   canStartAnotherSession = true,
+  roomEndedByHost = false,
   completedSessions = 1,
   maxSessions = null,
   stripDecision = "pending",
@@ -91,7 +93,7 @@ export function StripResultStep({
 
   const withinSessionLimit = canStartNextSession(completedSessions, maxSessions);
   const remainingSessions = getRemainingSessions(completedSessions, maxSessions);
-  const canHostCaptureNext = canStartAnotherSession && withinSessionLimit;
+  const canHostCaptureNext = canStartAnotherSession && withinSessionLimit && !roomEndedByHost;
   const requiresUnsavedConfirm = stripDecision === "pending";
 
   const requestFinish = (destination: "gallery" | "studio") => {
@@ -109,6 +111,7 @@ export function StripResultStep({
   return (
     <section
       data-slot="room-step-result"
+      data-room-ended-by-host={roomEndedByHost ? "true" : "false"}
       data-strip-decision={stripDecision}
       data-unsaved-warning-required={requiresUnsavedConfirm ? "true" : "false"}
       className="grid grid-cols-1 items-start gap-6 lg:grid-cols-12"
@@ -221,6 +224,17 @@ export function StripResultStep({
           </CardHeader>
 
           <CardContent className="space-y-3">
+            {roomEndedByHost ? (
+              <p
+                role="status"
+                data-slot="result-room-ended-notice"
+                className="rounded-md border border-border bg-secondary px-3 py-2 text-xs text-foreground"
+              >
+                Host đã kết thúc phòng chụp. Bạn vẫn có thể bấm <strong>Lưu để chỉnh sau</strong>{" "}
+                hoặc <strong>Xóa / Bỏ qua</strong> trước khi chuyển sang Thư viện ảnh / Chỉnh ảnh.
+              </p>
+            ) : null}
+
             {canStartAnotherSession ? (
               <div className="space-y-1.5">
                 <Button
@@ -234,12 +248,14 @@ export function StripResultStep({
                 >
                   <Camera className="size-4" aria-hidden="true" />
                   <span>
-                    {withinSessionLimit
-                      ? "Chụp phiên tiếp"
-                      : `Đã đạt giới hạn ${maxSessions} phiên`}
+                    {roomEndedByHost
+                      ? "Phòng đã kết thúc"
+                      : withinSessionLimit
+                        ? "Chụp phiên tiếp"
+                        : `Đã đạt giới hạn ${maxSessions} phiên`}
                   </span>
                 </Button>
-                {!withinSessionLimit ? (
+                {!withinSessionLimit && !roomEndedByHost ? (
                   <p
                     data-slot="result-session-limit-reached-note"
                     className="text-xs text-muted-foreground"
@@ -248,12 +264,12 @@ export function StripResultStep({
                   </p>
                 ) : null}
               </div>
-            ) : (
+            ) : !roomEndedByHost ? (
               <p className="rounded-md border border-border bg-secondary px-3 py-2 text-xs text-muted-foreground">
                 Host điều phối chụp phiên tiếp theo. Bạn có thể bấm <strong>Kết thúc</strong> bất cứ
                 lúc nào để mở khóa và tự chỉnh ảnh của mình.
               </p>
-            )}
+            ) : null}
 
             <div className="flex flex-col gap-2.5 border-t border-border pt-3">
               {requiresUnsavedConfirm ? (

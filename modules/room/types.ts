@@ -1229,6 +1229,31 @@ export function canEnterResultStep(capturedCount: number, totalSlots: number): b
   return totalSlots > 0 && capturedCount >= totalSlots;
 }
 
+/** Keep member on Step 04 (`result`) after host ends the room until they finish saving/discarding. */
+export function shouldKeepResultOpenAfterRoomEnd(input: {
+  readonly isRoomEnded: boolean;
+  readonly step: RoomFlowStep;
+  readonly stripDecision: "pending" | "saved" | "discarded";
+  readonly shotCount: number;
+  readonly retainedAfterEnd?: boolean;
+}): boolean {
+  return (
+    input.isRoomEnded &&
+    input.step === "result" &&
+    input.shotCount > 0 &&
+    (input.stripDecision === "pending" || Boolean(input.retainedAfterEnd))
+  );
+}
+
+/** Defer remote transition to `result` until local final-round countdown captures its shot. */
+export function shouldDeferRemoteResultStep(input: {
+  readonly currentStep: RoomFlowStep;
+  readonly nextStep: RoomFlowStep;
+  readonly isCountdownActive: boolean;
+}): boolean {
+  return input.currentStep === "capture" && input.nextStep === "result" && input.isCountdownActive;
+}
+
 /** Extract a normalized camera permission reason from direct or wrapped adapter errors. */
 export function resolveCameraErrorReason(error: unknown): CameraPermissionErrorReason {
   const direct = mapMediaErrorToReason(error);

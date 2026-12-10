@@ -17,16 +17,14 @@ export interface CameraPermissionDialogBodyProps {
   isRetrying?: boolean;
   onRetry: () => void;
   onClose: () => void;
-  onUseVirtualCamera?: () => void;
 }
 
-/** Popup body wrapping CameraPermissionGuide with Retry, optional dev Virtual Camera, and Close actions. */
+/** Popup body wrapping CameraPermissionGuide with Retry and Close actions. */
 export function CameraPermissionDialogBody({
   errorReason,
   isRetrying = false,
   onRetry,
   onClose,
-  onUseVirtualCamera,
 }: CameraPermissionDialogBodyProps) {
   return (
     <CameraPermissionGuide
@@ -35,27 +33,14 @@ export function CameraPermissionDialogBody({
       isRetrying={isRetrying}
       retryLabel="Thử lại"
       secondaryAction={
-        <div className="flex flex-wrap items-center gap-2">
-          {onUseVirtualCamera ? (
-            <Button
-              type="button"
-              variant="secondary"
-              disabled={isRetrying}
-              data-slot="camera-permission-virtual-cam"
-              onClick={onUseVirtualCamera}
-            >
-              Dùng Camera giả lập (Test)
-            </Button>
-          ) : null}
-          <Button
-            type="button"
-            variant="outline"
-            data-slot="camera-permission-close"
-            onClick={onClose}
-          >
-            Đóng
-          </Button>
-        </div>
+        <Button
+          type="button"
+          variant="outline"
+          data-slot="camera-permission-close"
+          onClick={onClose}
+        >
+          Đóng
+        </Button>
       }
     />
   );
@@ -66,7 +51,6 @@ export interface CameraPermissionDialogProps {
   isRetrying?: boolean;
   onRetry: () => void;
   onClose: () => void;
-  onUseVirtualCamera?: () => void;
 }
 
 /** Modal Dialog popup showing browser camera/microphone troubleshooting without displacing booth layout. */
@@ -75,7 +59,6 @@ export function CameraPermissionDialog({
   isRetrying = false,
   onRetry,
   onClose,
-  onUseVirtualCamera,
 }: CameraPermissionDialogProps) {
   return (
     <Dialog
@@ -103,7 +86,6 @@ export function CameraPermissionDialog({
             isRetrying={isRetrying}
             onRetry={onRetry}
             onClose={onClose}
-            onUseVirtualCamera={onUseVirtualCamera}
           />
         ) : null}
       </DialogContent>

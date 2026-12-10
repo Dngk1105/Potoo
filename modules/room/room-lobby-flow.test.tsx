@@ -8,13 +8,17 @@ import { ToastProvider } from "@/core/ui";
 import {
   BOOTH_EFFECTS,
   BoothCaptureStep,
+  BoothEffectsDialogBody,
+  BoothMembersDialogBody,
   CameraPermissionDialogBody,
   LobbyFrameStep,
+  LobbyStep,
   ROOM_FLOW_STEPS,
   ROOM_FRAME_PRESETS,
   RoomLobbyFlow,
   StripPreview,
   StripResultStep,
+  WaitingRoomScreen,
   appendCapturedShot,
   applyFrameChangeToShots,
   applyRemoteShotSync,
@@ -22,9 +26,7 @@ import {
   canEnterResultStep,
   canHostStartCapture,
   canKickTargetParticipant,
-  canUseVirtualTestCamera,
   computeBoothCameraGrid,
-  createVirtualCameraStream,
   detectNewlyJoinedParticipantIds,
   filterBoothGridParticipants,
   getMockRoomHostIdentity,
@@ -32,7 +34,6 @@ import {
   getNextRoomStep,
   getPreviousRoomStep,
   getRoomFramePreset,
-  hashIdentityToHue,
   isEffectSelectable,
   kickMockRoomParticipant,
   mergeMonotonicRoomSyncSettings,
@@ -54,6 +55,8 @@ import {
   setMockRoomMode,
   setMockRoomReady,
   setMockRoomShotSync,
+  shouldDeferRemoteResultStep,
+  shouldKeepResultOpenAfterRoomEnd,
   subscribeMockRoomMetadata,
   syncRemoteVideoAttachment,
   undoLastCapturedShot,
@@ -264,18 +267,52 @@ describe("host and member permissions via core/auth can()", () => {
       />,
     );
 
-    expect(hostHtml).toContain('data-slot="booth-participants-column"');
-    expect(hostHtml).toContain('data-slot="room-lock-button"');
-    expect(hostHtml).toContain("Khóa phòng");
-    expect(hostHtml).toContain('data-slot="room-kick-button"');
-    expect(hostHtml).toContain('data-target-identity="member-linh"');
+    // Secondary participant roster & effect bar move into toolbar-triggered Dialogs; main Booth renders toolbar buttons.
+    expect(hostHtml).not.toContain('data-slot="booth-participants-column"');
+    expect(hostHtml).not.toContain('data-slot="booth-effect-bar"');
+    expect(hostHtml).toContain('data-slot="booth-toolbar"');
+    expect(hostHtml).toContain('data-slot="booth-open-members-dialog-button"');
+    expect(hostHtml).toContain("Thành viên (2)");
+    expect(hostHtml).toContain('data-slot="booth-open-effects-dialog-button"');
     expect(hostHtml).toContain('data-slot="booth-countdown-overlay"');
     expect(hostHtml).toContain(">3<");
     expect(hostHtml).not.toContain('data-slot="booth-change-frame"');
-    expect(hostHtml).toContain("Gốc");
-    expect(hostHtml).toContain("Trắng đen");
-    expect(hostHtml).toContain("Merge (từ 2 người)");
     expect(hostHtml).not.toMatch(/#[0-9a-fA-F]{3,8}/);
+
+    const hostMembersDialogHtml = renderToStaticMarkup(
+      <BoothMembersDialogBody
+        currentIdentity="host-quan"
+        hostIdentity="host-quan"
+        participants={SAMPLE_PARTICIPANTS}
+        readyByIdentity={{ "host-quan": true, "member-linh": false }}
+        isTileCameraOn={() => false}
+        localReady
+        onToggleReady={() => {}}
+        isRoomLocked={false}
+        onToggleLockRoom={() => {}}
+        onKickParticipant={() => {}}
+        permissions={resolveRoomPermissions({ userId: "host-quan", hostId: "host-quan" })}
+      />,
+    );
+    expect(hostMembersDialogHtml).toContain('data-slot="booth-participants-list"');
+    expect(hostMembersDialogHtml).toContain('data-slot="room-lock-button"');
+    expect(hostMembersDialogHtml).toContain("Khóa phòng");
+    expect(hostMembersDialogHtml).toContain('data-slot="room-kick-button"');
+    expect(hostMembersDialogHtml).toContain('data-target-identity="member-linh"');
+
+    const hostEffectsDialogHtml = renderToStaticMarkup(
+      <BoothEffectsDialogBody
+        mode="group"
+        participantCount={2}
+        canManageRoom
+        activeEffectId="original"
+        onSelectEffect={() => {}}
+      />,
+    );
+    expect(hostEffectsDialogHtml).toContain('data-slot="booth-effect-bar"');
+    expect(hostEffectsDialogHtml).toContain("Gốc");
+    expect(hostEffectsDialogHtml).toContain("Trắng đen");
+    expect(hostEffectsDialogHtml).toContain("Merge (từ 2 người)");
 
     const memberHtml = renderToStaticMarkup(
       <BoothCaptureStep
@@ -311,15 +348,31 @@ describe("host and member permissions via core/auth can()", () => {
       />,
     );
 
-    // Member must NOT see host-only Lock or Kick buttons.
-    expect(memberHtml).not.toContain('data-slot="room-lock-button"');
-    expect(memberHtml).not.toContain('data-slot="room-kick-button"');
-    // When all 4 slots are filled, CTA switches to "Xem kết quả phiên".
+    // Member must NOT see host-only Lock or Kick buttons (verified inside BoothMembersDialogBody too).
     expect(memberHtml).toContain('data-slot="booth-continue-result"');
     expect(memberHtml).toContain("Xem kết quả phiên");
-    expect(memberHtml).toContain('data-slot="booth-ready-button"');
-    expect(memberHtml).toContain("Đã READY");
+    expect(memberHtml).toContain('data-slot="booth-active-effect-badge"');
     expect(memberHtml).not.toMatch(/#[0-9a-fA-F]{3,8}/);
+
+    const memberMembersDialogHtml = renderToStaticMarkup(
+      <BoothMembersDialogBody
+        currentIdentity="member-linh"
+        hostIdentity="host-quan"
+        participants={SAMPLE_PARTICIPANTS}
+        readyByIdentity={{ "host-quan": true, "member-linh": true }}
+        isTileCameraOn={() => false}
+        localReady
+        onToggleReady={() => {}}
+        isRoomLocked={false}
+        onToggleLockRoom={() => {}}
+        onKickParticipant={() => {}}
+        permissions={resolveRoomPermissions({ userId: "member-linh", hostId: "host-quan" })}
+      />,
+    );
+    expect(memberMembersDialogHtml).not.toContain('data-slot="room-lock-button"');
+    expect(memberMembersDialogHtml).not.toContain('data-slot="room-kick-button"');
+    expect(memberMembersDialogHtml).toContain('data-slot="booth-ready-button"');
+    expect(memberMembersDialogHtml).toContain("Đã READY");
   });
 });
 
@@ -435,7 +488,7 @@ describe("4-step UI rendering, READY state, and CameraPermissionGuide", () => {
     );
     expect(hostLobbyHtml).toContain('data-slot="step-bar-room-code"');
     expect(hostLobbyHtml).toContain("ABCxyz");
-    expect(hostLobbyHtml).toContain('data-slot="lobby-3col-grid"');
+    expect(hostLobbyHtml).toContain('data-slot="lobby-main-grid"');
 
     const soloCaptureHtml = renderToStaticMarkup(
       <ToastProvider>
@@ -767,10 +820,6 @@ describe("Symmetric camera grid (1-4 participants, even/odd) and camera-off memb
   test("renders white tile for camera-off member in BoothCaptureStep and StripPreview while allowing host capture", () => {
     const videoRef = React.createRef<HTMLVideoElement>();
     const threeParticipants = buildParticipants(3, 0);
-    const hostPermissions = resolveRoomPermissions({
-      userId: "host-quan",
-      hostId: "host-quan",
-    });
 
     // Host camera ON, member-2 OFF, member-3 ON -> host can still shoot; member-2 tile is white.
     const hostCamOnHtml = renderToStaticMarkup(
@@ -786,7 +835,7 @@ describe("Symmetric camera grid (1-4 participants, even/odd) and camera-off memb
         isRoomLocked={false}
         onToggleLockRoom={() => {}}
         onKickParticipant={() => {}}
-        permissions={hostPermissions}
+        permissions={resolveRoomPermissions({ userId: "host-quan", hostId: "host-quan" })}
         activeFrame={getRoomFramePreset("vertical-4")}
         shots={[]}
         activeEffectId="original"
@@ -814,10 +863,27 @@ describe("Symmetric camera grid (1-4 participants, even/odd) and camera-off memb
       'data-identity="host-quan" data-role="host" data-featured-host="false"',
     );
     expect(hostCamOnHtml).toContain('data-identity="member-3" data-role="member"');
-    // Camera-off member-2 does NOT occupy a grid tile, but stays in participants list as "Tắt cam".
+    // Camera-off member-2 does NOT occupy a grid tile, and stays in BoothMembersDialogBody with "Tắt cam".
     expect(hostCamOnHtml).not.toContain('data-slot="booth-camera-tile" data-identity="member-2"');
-    expect(hostCamOnHtml).toContain('data-slot="booth-participant-row" data-identity="member-2"');
-    expect(hostCamOnHtml).toContain("Tắt cam");
+    const membersOffDialogHtml = renderToStaticMarkup(
+      <BoothMembersDialogBody
+        currentIdentity="host-quan"
+        hostIdentity="host-quan"
+        participants={threeParticipants}
+        readyByIdentity={{ "host-quan": true, "member-2": true, "member-3": false }}
+        isTileCameraOn={(id) => id !== "member-2"}
+        localReady
+        onToggleReady={() => {}}
+        isRoomLocked={false}
+        onToggleLockRoom={() => {}}
+        onKickParticipant={() => {}}
+        permissions={resolveRoomPermissions({ userId: "host-quan", hostId: "host-quan" })}
+      />,
+    );
+    expect(membersOffDialogHtml).toContain(
+      'data-slot="booth-participant-row" data-identity="member-2"',
+    );
+    expect(membersOffDialogHtml).toContain("Tắt cam");
     // Host camera is ON -> capture buttons are enabled and camera-required hint is absent.
     expect(hostCamOnHtml).not.toContain('data-slot="booth-host-camera-required-hint"');
     const autoOnBtns = findButtonTags(hostCamOnHtml, 'data-slot="booth-auto-capture"');
@@ -982,11 +1048,35 @@ describe("Symmetric camera grid (1-4 participants, even/odd) and camera-off memb
         />,
       );
 
-      expect(html).toContain('data-participant-count="4"');
-      expect(html).toContain("overflow-y-auto");
+      expect(html).toContain('data-slot="booth-open-members-dialog-button"');
+      expect(html).toContain("Thành viên (4)");
       expect(html).toContain('data-grid-pattern="2x2"');
       for (const participant of fourParticipants) {
         expect(html).toContain(`data-identity="${participant.identity}"`);
+      }
+
+      const dialogListHtml = renderToStaticMarkup(
+        <BoothMembersDialogBody
+          currentIdentity={viewerIdentity}
+          hostIdentity="host-quan"
+          participants={fourParticipants}
+          readyByIdentity={{}}
+          isTileCameraOn={() => true}
+          localReady={false}
+          onToggleReady={() => {}}
+          isRoomLocked={false}
+          onToggleLockRoom={() => {}}
+          onKickParticipant={() => {}}
+          permissions={resolveRoomPermissions({
+            userId: viewerIdentity,
+            hostId: "host-quan",
+          })}
+        />,
+      );
+      expect(dialogListHtml).toContain('data-participant-count="4"');
+      expect(dialogListHtml).toContain("overflow-y-auto");
+      for (const participant of fourParticipants) {
+        expect(dialogListHtml).toContain(`data-identity="${participant.identity}"`);
       }
     }
   });
@@ -1040,15 +1130,26 @@ describe("Host-only Booth controls (Merge, delete slot, retake confirm, Đổi F
       />,
     );
 
-    // Member MUST NOT see host-only controls and Merge button MUST be disabled.
-    const memberMergeBtns = findButtonTags(memberHtml, 'data-effect-id="merge"');
-    expect(memberMergeBtns).toHaveLength(1);
-    expect(memberMergeBtns[0]).toContain('disabled=""');
+    // Member MUST NOT see host-only controls and Merge button MUST be disabled inside BoothEffectsDialogBody.
+    expect(memberHtml).not.toContain('data-slot="booth-effect-bar"');
     expect(memberHtml).not.toContain('data-slot="strip-delete-slot-button"');
     expect(memberHtml).not.toContain('data-slot="booth-retake-all-button"');
     expect(memberHtml).not.toContain('data-slot="booth-retake-button"');
     expect(memberHtml).not.toContain('data-slot="booth-change-frame"');
     expect(memberHtml).not.toContain('data-slot="booth-undo-last-shot"');
+
+    const memberEffectsHtml = renderToStaticMarkup(
+      <BoothEffectsDialogBody
+        mode="group"
+        participantCount={3}
+        canManageRoom={false}
+        activeEffectId="original"
+        onSelectEffect={() => {}}
+      />,
+    );
+    const memberMergeBtns = findButtonTags(memberEffectsHtml, 'data-effect-id="merge"');
+    expect(memberMergeBtns).toHaveLength(1);
+    expect(memberMergeBtns[0]).toContain('disabled=""');
 
     const hostHtml = renderToStaticMarkup(
       <BoothCaptureStep
@@ -1086,10 +1187,20 @@ describe("Host-only Booth controls (Merge, delete slot, retake confirm, Đổi F
       />,
     );
 
-    // Host sees enabled Merge, Undo, and dialog-gated Retake All (one-way flow hides Đổi Frame and per-slot delete).
-    const hostMergeBtns = findButtonTags(hostHtml, 'data-effect-id="merge"');
+    // Host sees enabled Merge (inside BoothEffectsDialogBody), Undo, and dialog-gated Retake All.
+    const hostEffectsHtml = renderToStaticMarkup(
+      <BoothEffectsDialogBody
+        mode="group"
+        participantCount={3}
+        canManageRoom
+        activeEffectId="original"
+        onSelectEffect={() => {}}
+      />,
+    );
+    const hostMergeBtns = findButtonTags(hostEffectsHtml, 'data-effect-id="merge"');
     expect(hostMergeBtns).toHaveLength(1);
     expect(hostMergeBtns[0]).not.toContain('disabled=""');
+    expect(hostHtml).not.toContain('data-slot="booth-effect-bar"');
     expect(hostHtml).not.toContain('data-slot="strip-delete-slot-button"');
     expect(hostHtml).not.toContain('data-slot="booth-change-frame"');
     const hostUndoBtns = findButtonTags(hostHtml, 'data-slot="booth-undo-last-shot"');
@@ -1461,8 +1572,25 @@ describe("Host-only Booth controls (Merge, delete slot, retake confirm, Đổi F
       'data-identity="new-host" data-role="host" data-featured-host="false"',
     );
     expect(transferHtml).not.toContain('data-slot="booth-camera-tile" data-identity="old-host"');
-    expect(transferHtml).toContain('data-slot="booth-participant-row" data-identity="old-host"');
-    expect(transferHtml).toContain("Tắt cam");
+    const transferMembersHtml = renderToStaticMarkup(
+      <BoothMembersDialogBody
+        currentIdentity="new-host"
+        hostIdentity="new-host"
+        participants={transferredParticipants}
+        readyByIdentity={{}}
+        isTileCameraOn={(id) => id !== "old-host"}
+        localReady={false}
+        onToggleReady={() => {}}
+        isRoomLocked={false}
+        onToggleLockRoom={() => {}}
+        onKickParticipant={() => {}}
+        permissions={resolveRoomPermissions({ userId: "new-host", hostId: "new-host" })}
+      />,
+    );
+    expect(transferMembersHtml).toContain(
+      'data-slot="booth-participant-row" data-identity="old-host"',
+    );
+    expect(transferMembersHtml).toContain("Tắt cam");
 
     // Monotonic merge never regresses readyResetNonce or shotSync.revision on stale DB reads.
     const currentSync = {
@@ -1594,9 +1722,26 @@ describe("Host-only Booth controls (Merge, delete slot, retake confirm, Đổi F
     );
     expect(html).toContain('data-slot="booth-remote-video" data-identity="member-cam-on"');
     expect(html).not.toContain('data-slot="booth-camera-tile" data-identity="member-cam-off"');
-    expect(html).toContain('data-slot="booth-participant-row" data-identity="member-cam-off"');
-    expect(html).toContain("Tắt cam");
-    expect(html).toContain("Bật cam");
+    const camSyncMembersHtml = renderToStaticMarkup(
+      <BoothMembersDialogBody
+        currentIdentity="host-quan"
+        hostIdentity="host-quan"
+        participants={threePeers}
+        readyByIdentity={{}}
+        isTileCameraOn={(id) => id !== "member-cam-off"}
+        localReady={false}
+        onToggleReady={() => {}}
+        isRoomLocked={false}
+        onToggleLockRoom={() => {}}
+        onKickParticipant={() => {}}
+        permissions={resolveRoomPermissions({ userId: "host-quan", hostId: "host-quan" })}
+      />,
+    );
+    expect(camSyncMembersHtml).toContain(
+      'data-slot="booth-participant-row" data-identity="member-cam-off"',
+    );
+    expect(camSyncMembersHtml).toContain("Tắt cam");
+    expect(camSyncMembersHtml).toContain("Bật cam");
   });
 
   test("persists readyByIdentity for late joiners, syncs roomMode for members, and shows camera error only in popup state", () => {
@@ -1862,21 +2007,106 @@ describe("Host-only Booth controls (Merge, delete slot, retake confirm, Đổi F
     expect(detach2).toHaveBeenCalledExactlyOnceWith(fakeVideo);
   });
 
-  test("gates virtual test camera to non-production, renders UI controls cleanly, and creates a 15fps canvas stream", () => {
-    expect(canUseVirtualTestCamera("development")).toBe(true);
-    expect(canUseVirtualTestCamera("test")).toBe(true);
-    expect(canUseVirtualTestCamera("production")).toBe(false);
-
-    expect(hashIdentityToHue("host-quan")).toBe(hashIdentityToHue("host-quan"));
-    expect(hashIdentityToHue("host-quan")).toBeGreaterThanOrEqual(0);
-    expect(hashIdentityToHue("host-quan")).toBeLessThan(360);
-
-    // Non-production UI renders Virtual Camera buttons when camera is OFF and Test cam badge when ON.
+  test("removes all virtual test camera controls from /room/* UI and preserves member StripResultStep when host ends room", () => {
     const videoRef = React.createRef<HTMLVideoElement>();
-    const boothVirtualOffHtml = renderToStaticMarkup(
+
+    // Helper checks for deferred remote result transition & host-ended result preservation.
+    expect(
+      shouldDeferRemoteResultStep({
+        currentStep: "capture",
+        nextStep: "result",
+        isCountdownActive: true,
+      }),
+    ).toBe(true);
+    expect(
+      shouldDeferRemoteResultStep({
+        currentStep: "capture",
+        nextStep: "result",
+        isCountdownActive: false,
+      }),
+    ).toBe(false);
+
+    expect(
+      shouldKeepResultOpenAfterRoomEnd({
+        isRoomEnded: true,
+        step: "result",
+        stripDecision: "pending",
+        shotCount: 4,
+      }),
+    ).toBe(true);
+    expect(
+      shouldKeepResultOpenAfterRoomEnd({
+        isRoomEnded: true,
+        step: "result",
+        stripDecision: "saved",
+        shotCount: 4,
+        retainedAfterEnd: true,
+      }),
+    ).toBe(true);
+    expect(
+      shouldKeepResultOpenAfterRoomEnd({
+        isRoomEnded: true,
+        step: "result",
+        stripDecision: "saved",
+        shotCount: 4,
+        retainedAfterEnd: false,
+      }),
+    ).toBe(false);
+    expect(
+      shouldKeepResultOpenAfterRoomEnd({
+        isRoomEnded: true,
+        step: "result",
+        stripDecision: "pending",
+        shotCount: 0,
+      }),
+    ).toBe(false);
+
+    // Zero test camera controls or badges anywhere across real /room/* UI screens.
+    const waitingHtml = renderToStaticMarkup(
+      <WaitingRoomScreen
+        roomCode="482 910"
+        currentIdentity="member-linh"
+        hostIdentity="host-quan"
+        onLeaveRoom={() => {}}
+      />,
+    );
+    const lobbyHtml = renderToStaticMarkup(
+      <LobbyStep
+        roomId="12345678-1234-4234-8234-123456789abc"
+        roomCode="482 910"
+        currentIdentity="host-quan"
+        hostIdentity="host-quan"
+        targetParticipantCount={2}
+        activeFrame={getRoomFramePreset("slots-4")}
+        admittedParticipants={SAMPLE_PARTICIPANTS}
+        pendingParticipants={[]}
+        readyByIdentity={{}}
+        camEnabledByIdentity={{}}
+        permissions={resolveRoomPermissions({ userId: "host-quan", hostId: "host-quan" })}
+        isRoomLocked={false}
+        onToggleLockRoom={() => {}}
+        onAcceptPending={() => {}}
+        onRejectPending={() => {}}
+        onKickParticipant={() => {}}
+        maxSessions={null}
+        completedSessions={0}
+        cameraActive={false}
+        cameraLoading={false}
+        cameraErrorReason={null}
+        videoRef={videoRef}
+        onToggleCamera={() => {}}
+        onRetryCamera={() => {}}
+        micEnabled
+        onToggleMic={() => {}}
+        localReady={false}
+        onToggleReady={() => {}}
+        onStartCapture={() => {}}
+      />,
+    );
+    const boothHtml = renderToStaticMarkup(
       <BoothCaptureStep
         mode="group"
-        roomCode="ABCxyz"
+        roomCode="482 910"
         currentIdentity="member-linh"
         hostIdentity="host-quan"
         participants={SAMPLE_PARTICIPANTS}
@@ -1887,7 +2117,7 @@ describe("Host-only Booth controls (Merge, delete slot, retake confirm, Đổi F
         onToggleLockRoom={() => {}}
         onKickParticipant={() => {}}
         permissions={resolveRoomPermissions({ userId: "member-linh", hostId: "host-quan" })}
-        activeFrame={getRoomFramePreset("vertical-4")}
+        activeFrame={getRoomFramePreset("slots-4")}
         shots={[]}
         activeEffectId="original"
         onSelectEffect={() => {}}
@@ -1898,80 +2128,15 @@ describe("Host-only Booth controls (Merge, delete slot, retake confirm, Đổi F
         cameraErrorReason={null}
         videoRef={videoRef}
         onToggleCamera={() => {}}
-        onStartVirtualCamera={() => {}}
         onRetryCamera={() => {}}
         onStartAutoCapture={() => {}}
         onStartSingleCapture={() => {}}
         onContinueToResult={() => {}}
         onRetakeAll={() => {}}
-        onChangeFrame={() => {}}
       />,
     );
-    expect(boothVirtualOffHtml).toContain('data-slot="booth-virtual-camera-button"');
-    expect(boothVirtualOffHtml).toContain("Camera giả lập (Test)");
-    expect(boothVirtualOffHtml).not.toMatch(/#[0-9a-fA-F]{3,8}/);
-
-    const boothVirtualOnHtml = renderToStaticMarkup(
-      <BoothCaptureStep
-        mode="group"
-        roomCode="ABCxyz"
-        currentIdentity="member-linh"
-        hostIdentity="host-quan"
-        participants={SAMPLE_PARTICIPANTS}
-        readyByIdentity={{}}
-        localReady={false}
-        onToggleReady={() => {}}
-        isRoomLocked={false}
-        onToggleLockRoom={() => {}}
-        onKickParticipant={() => {}}
-        permissions={resolveRoomPermissions({ userId: "member-linh", hostId: "host-quan" })}
-        activeFrame={getRoomFramePreset("vertical-4")}
-        shots={[]}
-        activeEffectId="original"
-        onSelectEffect={() => {}}
-        countdown={null}
-        flashActive={false}
-        cameraActive
-        isVirtualCamera
-        cameraLoading={false}
-        cameraErrorReason={null}
-        videoRef={videoRef}
-        onToggleCamera={() => {}}
-        onStartVirtualCamera={() => {}}
-        onRetryCamera={() => {}}
-        onStartAutoCapture={() => {}}
-        onStartSingleCapture={() => {}}
-        onContinueToResult={() => {}}
-        onRetakeAll={() => {}}
-        onChangeFrame={() => {}}
-      />,
-    );
-    expect(boothVirtualOnHtml).not.toContain('data-slot="booth-virtual-camera-button"');
-    expect(boothVirtualOnHtml).toContain('data-slot="booth-virtual-camera-badge"');
-    expect(boothVirtualOnHtml).toContain("Test cam");
-
-    // Production behavior: omitting onStartVirtualCamera hides virtual camera controls completely.
-    const dialogProdHtml = renderToStaticMarkup(
-      <CameraPermissionDialogBody errorReason="in-use" onRetry={() => {}} onClose={() => {}} />,
-    );
-    expect(dialogProdHtml).not.toContain('data-slot="camera-permission-virtual-cam"');
-
-    const dialogDevHtml = renderToStaticMarkup(
-      <CameraPermissionDialogBody
-        errorReason="in-use"
-        onRetry={() => {}}
-        onClose={() => {}}
-        onUseVirtualCamera={() => {}}
-      />,
-    );
-    expect(dialogDevHtml).toContain('data-slot="camera-permission-virtual-cam"');
-    expect(dialogDevHtml).toContain("Dùng Camera giả lập (Test)");
-    expect(dialogDevHtml).not.toMatch(/#[0-9a-fA-F]{3,8}/);
-
-    // Step 02 also exposes the virtual camera button when enabled.
-    const step1VirtualHtml = renderToStaticMarkup(
+    const frameHtml = renderToStaticMarkup(
       <LobbyFrameStep
-        mode="group"
         selectedFrameId="slots-4"
         onSelectFrame={() => {}}
         permissions={resolveRoomPermissions({ userId: "host-quan", hostId: "host-quan" })}
@@ -1979,7 +2144,6 @@ describe("Host-only Booth controls (Merge, delete slot, retake confirm, Đổi F
         cameraLoading={false}
         cameraErrorReason={null}
         onToggleCamera={() => {}}
-        onStartVirtualCamera={() => {}}
         onRetryCamera={() => {}}
         micEnabled
         onToggleMic={() => {}}
@@ -1990,75 +2154,63 @@ describe("Host-only Booth controls (Merge, delete slot, retake confirm, Đổi F
         onProceedToCapture={() => {}}
       />,
     );
-    expect(step1VirtualHtml).toContain('data-slot="lobby-virtual-camera-button"');
-    expect(step1VirtualHtml).toContain("Camera giả lập (Test)");
+    const dialogHtml = renderToStaticMarkup(
+      <CameraPermissionDialogBody errorReason="in-use" onRetry={() => {}} onClose={() => {}} />,
+    );
 
-    // Exercise createVirtualCameraStream with mocked browser canvas.captureStream(15).
-    const fillRect = vi.fn();
-    const fillText = vi.fn();
-    const mockContext = {
-      createLinearGradient: vi.fn(() => ({ addColorStop: vi.fn() })),
-      fillRect,
-      strokeRect: vi.fn(),
-      fillText,
-      save: vi.fn(),
-      restore: vi.fn(),
-      beginPath: vi.fn(),
-      arc: vi.fn(),
-      fill: vi.fn(),
-      stroke: vi.fn(),
-      fillStyle: "",
-      strokeStyle: "",
-      lineWidth: 1,
-      font: "",
-      textAlign: "left",
-      textBaseline: "middle",
-    };
-    let trackState: MediaStreamTrackState = "live";
-    const trackStop = vi.fn(() => {
-      trackState = "ended";
-    });
-    const fakeTrack = {
-      id: "virtual-track-1",
-      kind: "video",
-      get readyState() {
-        return trackState;
-      },
-      stop: trackStop,
-      addEventListener: vi.fn(),
-      removeEventListener: vi.fn(),
-    } as unknown as MediaStreamTrack;
-    const fakeStream = {
-      getVideoTracks: () => [fakeTrack],
-      getTracks: () => [fakeTrack],
-    } as unknown as MediaStream;
-    const captureStream = vi.fn(() => fakeStream);
-    const fakeCanvas = {
-      width: 0,
-      height: 0,
-      getContext: vi.fn(() => mockContext),
-      captureStream,
-    };
-    const clearIntervalSpy = vi.fn();
-    const setIntervalSpy = vi.fn(() => 99);
-
-    vi.stubGlobal("document", { createElement: vi.fn(() => fakeCanvas) });
-    vi.stubGlobal("window", { setInterval: setIntervalSpy, clearInterval: clearIntervalSpy });
-    try {
-      const handle = createVirtualCameraStream({ identity: "member-test", role: "member" });
-      expect(captureStream).toHaveBeenCalledWith(15);
-      expect(handle.stream).toBe(fakeStream);
-      expect(fillRect).toHaveBeenCalled();
-      expect(fillText).toHaveBeenCalledWith("member-test", expect.any(Number), expect.any(Number));
-      expect(setIntervalSpy).toHaveBeenCalledTimes(1);
-
-      handle.stop();
-      expect(clearIntervalSpy).toHaveBeenCalledWith(99);
-      expect(trackStop).toHaveBeenCalledTimes(1);
-      expect(fakeCanvas.width).toBe(0);
-      expect(fakeCanvas.height).toBe(0);
-    } finally {
-      vi.unstubAllGlobals();
+    for (const screenHtml of [waitingHtml, lobbyHtml, boothHtml, frameHtml, dialogHtml]) {
+      expect(screenHtml).not.toContain("Camera giả lập (Test)");
+      expect(screenHtml).not.toContain("Test cam");
+      expect(screenHtml).not.toContain("camera-permission-virtual-cam");
+      expect(screenHtml).not.toContain("virtual-camera-button");
+      expect(screenHtml).not.toContain("virtual-camera-badge");
     }
+
+    // Member arriving on Step 04 with captured shots keeps StripResultStep even when Host ends room.
+    const endedMemberWithShotsHtml = renderToStaticMarkup(
+      <ToastProvider>
+        <RoomLobbyFlow
+          roomId="12345678-1234-4234-8234-123456789abc"
+          roomPin="482910"
+          currentUserId="member-linh"
+          initialRole="member"
+          initialHostId="host-quan"
+          initialRoomStatus="ended"
+          initialStep="result"
+          initialShots={SAMPLE_SHOTS}
+          initialParticipants={SAMPLE_PARTICIPANTS}
+          initialRoomSettings={{
+            configLocked: true,
+            flowStep: "result",
+            admittedIdentities: ["host-quan", "member-linh"],
+            targetParticipantCount: 2,
+          }}
+        />
+      </ToastProvider>,
+    );
+    expect(endedMemberWithShotsHtml).toContain('data-slot="room-step-result"');
+    expect(endedMemberWithShotsHtml).toContain('data-room-ended-by-host="true"');
+    expect(endedMemberWithShotsHtml).toContain('data-slot="result-room-ended-notice"');
+    expect(endedMemberWithShotsHtml).toContain('data-slot="result-save-draft-button"');
+    expect(endedMemberWithShotsHtml).toContain('data-slot="result-discard-button"');
+    expect(endedMemberWithShotsHtml).not.toContain("Phòng chụp này đã đóng");
+
+    // Member in ended room WITHOUT shots sees closed-room EmptyState directly.
+    const endedMemberNoShotsHtml = renderToStaticMarkup(
+      <ToastProvider>
+        <RoomLobbyFlow
+          roomId="12345678-1234-4234-8234-123456789abc"
+          roomPin="482910"
+          currentUserId="member-linh"
+          initialRole="member"
+          initialHostId="host-quan"
+          initialRoomStatus="ended"
+          initialStep="lobby"
+          initialShots={[]}
+        />
+      </ToastProvider>,
+    );
+    expect(endedMemberNoShotsHtml).toContain("Phòng chụp này đã đóng");
+    expect(endedMemberNoShotsHtml).not.toContain('data-slot="room-step-result"');
   });
 });

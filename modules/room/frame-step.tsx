@@ -13,7 +13,6 @@ import {
   FolderOpen,
   Mic,
   MicOff,
-  Monitor,
 } from "lucide-react";
 import {
   Badge,
@@ -51,10 +50,8 @@ export interface LobbyFrameStepProps {
   permissions: RoomPermissions;
   cameraActive: boolean;
   cameraLoading: boolean;
-  isVirtualCamera?: boolean;
   cameraErrorReason: CameraPermissionErrorReason | null;
   onToggleCamera: () => void;
-  onStartVirtualCamera?: () => void;
   onRetryCamera: () => void;
   micEnabled: boolean;
   onToggleMic: () => void;
@@ -170,10 +167,8 @@ export function LobbyFrameStep({
   permissions,
   cameraActive,
   cameraLoading,
-  isVirtualCamera = false,
   cameraErrorReason,
   onToggleCamera,
-  onStartVirtualCamera,
   onRetryCamera,
   micEnabled,
   onToggleMic,
@@ -253,7 +248,6 @@ export function LobbyFrameStep({
         isRetrying={cameraLoading}
         onRetry={onRetryCamera}
         onClose={onDismissCameraError ?? (() => {})}
-        onUseVirtualCamera={onStartVirtualCamera}
       />
 
       <Card data-slot="lobby-readiness-card">
@@ -283,7 +277,7 @@ export function LobbyFrameStep({
               {cameraActive ? (
                 <>
                   <Camera className="size-4" aria-hidden="true" />
-                  {isVirtualCamera ? "Camera giả lập đang bật" : "Camera đang bật"}
+                  Camera đang bật
                 </>
               ) : (
                 <>
@@ -292,19 +286,6 @@ export function LobbyFrameStep({
                 </>
               )}
             </Button>
-
-            {onStartVirtualCamera && !cameraActive ? (
-              <Button
-                type="button"
-                variant="outline"
-                disabled={cameraLoading}
-                data-slot="lobby-virtual-camera-button"
-                onClick={onStartVirtualCamera}
-              >
-                <Monitor className="size-4" aria-hidden="true" />
-                Camera giả lập (Test)
-              </Button>
-            ) : null}
 
             <Button
               type="button"

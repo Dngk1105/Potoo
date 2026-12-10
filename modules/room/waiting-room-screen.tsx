@@ -1,17 +1,7 @@
 "use client";
 
 import * as React from "react";
-import {
-  Camera,
-  CameraOff,
-  Clock,
-  Loader2,
-  LogOut,
-  Mic,
-  MicOff,
-  Monitor,
-  SwitchCamera,
-} from "lucide-react";
+import { Camera, CameraOff, Clock, Loader2, LogOut, Mic, MicOff, SwitchCamera } from "lucide-react";
 import {
   Badge,
   Button,
@@ -35,13 +25,11 @@ export interface WaitingRoomScreenProps {
   isLeaving?: boolean;
   cameraActive?: boolean;
   cameraLoading?: boolean;
-  isVirtualCamera?: boolean;
   cameraFacingMode?: CameraFacingMode;
   cameraErrorReason?: CameraPermissionErrorReason | null;
   videoRef?: React.RefObject<HTMLVideoElement | null>;
   onToggleCamera?: () => void;
   onSwitchCamera?: () => void;
-  onStartVirtualCamera?: () => void;
   onRetryCamera?: () => void;
   onDismissCameraError?: () => void;
   micEnabled?: boolean;
@@ -61,13 +49,11 @@ export function WaitingRoomScreen({
   isLeaving = false,
   cameraActive = false,
   cameraLoading = false,
-  isVirtualCamera = false,
   cameraFacingMode = "user",
   cameraErrorReason = null,
   videoRef,
   onToggleCamera,
   onSwitchCamera,
-  onStartVirtualCamera,
   onRetryCamera,
   onDismissCameraError,
   micEnabled = true,
@@ -87,16 +73,9 @@ export function WaitingRoomScreen({
         <CardHeader className="pb-3">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <CardTitle className="text-lg">Kiểm tra thiết bị trước khi vào Lobby</CardTitle>
-            <div className="flex flex-wrap items-center gap-1.5">
-              <Badge variant="outline" data-slot="waiting-facing-mode-badge">
-                {facingLabel}
-              </Badge>
-              {cameraActive && isVirtualCamera ? (
-                <Badge variant="secondary" data-slot="waiting-virtual-camera-badge">
-                  Test cam
-                </Badge>
-              ) : null}
-            </div>
+            <Badge variant="outline" data-slot="waiting-facing-mode-badge">
+              {facingLabel}
+            </Badge>
           </div>
           <CardDescription>
             Hình ảnh chỉ hiển thị xem trước trên máy bạn cho tới khi host duyệt bạn vào Lobby.
@@ -116,7 +95,7 @@ export function WaitingRoomScreen({
               data-slot="waiting-local-video"
               className={cn(
                 "h-full w-full object-cover",
-                cameraFacingMode === "user" && !isVirtualCamera && "-scale-x-100",
+                cameraFacingMode === "user" && "-scale-x-100",
                 !cameraActive && "hidden",
               )}
             />
@@ -150,7 +129,7 @@ export function WaitingRoomScreen({
               {cameraActive ? (
                 <>
                   <Camera className="size-4" aria-hidden="true" />
-                  <span>{isVirtualCamera ? "Tắt cam giả lập" : "Tắt camera"}</span>
+                  <span>Tắt camera</span>
                 </>
               ) : (
                 <>
@@ -194,19 +173,6 @@ export function WaitingRoomScreen({
               <SwitchCamera className="size-4" aria-hidden="true" />
               <span>{cameraFacingMode === "user" ? "Đổi cam sau" : "Đổi cam trước"}</span>
             </Button>
-
-            {onStartVirtualCamera && !cameraActive ? (
-              <Button
-                type="button"
-                variant="ghost"
-                disabled={cameraLoading}
-                data-slot="waiting-virtual-camera-button"
-                onClick={onStartVirtualCamera}
-              >
-                <Monitor className="size-4" aria-hidden="true" />
-                <span>Camera giả lập (Test)</span>
-              </Button>
-            ) : null}
           </div>
         </CardContent>
       </Card>
@@ -268,7 +234,6 @@ export function WaitingRoomScreen({
         isRetrying={cameraLoading}
         onRetry={onRetryCamera ?? (() => {})}
         onClose={onDismissCameraError ?? (() => {})}
-        onUseVirtualCamera={onStartVirtualCamera}
       />
     </section>
   );
