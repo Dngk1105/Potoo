@@ -28,8 +28,33 @@ Nguồn mã việc: Google Sheet "Checklist khung". Sheet và file này lệch n
 7. [x] K5-06 Lobby và khung luồng chụp 3 bước (`modules/room/`, `app/room/[id]/lobby/page.tsx`)
 8. [ ] K5-08 Kiểm tra responsive mobile, laptop
 9. [x] Tái cấu trúc luồng UI theo bản chốt `docs/ideas/room-3-apps-waiting-lobby.md` (1 form tạo room tối đa 4 người, sửa QR quét được, khóa điều hướng 2 app khi đang chụp, màn chờ duyệt Teams/Zoom cho member, chọn frame `2/3/4/6/8` sau khi mọi người sẵn sàng theo `slot % x === 0`, số round = số slot, lưu nháp phiên về Gallery hoặc xóa luôn, chỉnh ảnh riêng)
+10. [x] Cập nhật luồng 1 chiều theo bản chốt mới của `docs/ideas/room-3-apps-waiting-lobby.md` (sảnh `/room` Tạo phòng trên / "hoặc" / Vào phòng dưới; ẩn header `AppShell` giữ `StepBar` trên cùng + nút `Rời phòng`; không quay lại bước trước; `host`: Tạo phòng → Cấu hình `1–4` người, `frame` `2/3/4/6/8`, số phiên → `Lobby` 3 cột theo `wireframes-photobooth.html` + hiện chia sẻ PIN/QR ở `Lobby`; `member`: Phòng chờ thử cam, bật/tắt cam/mic, đổi cam trước/sau trên điện thoại)
 
 ## 3. Nhật ký phiên
+
+### 2026-12-10 (09:20): Tái cấu trúc luồng chụp 1 chiều, Cấu hình phòng, Phòng chờ thử cam/đổi cam và `Lobby` 3 cột (`feat/redesign-ui`)
+
+**Người / agent:** Quân / Antigravity
+
+| Việc | Trạng thái |
+|---|---|
+| Sảnh `/room` (`modules/room/archive-lobby-hub.tsx`): chuyển sang bố cục dọc 1 cột (`Tạo phòng` trên → chữ `hoặc` giữa → `Vào phòng sẵn` dưới), bỏ chọn giới hạn phiên khỏi `/room` và điều hướng `host` tạo phòng thẳng tới `/room/[id]/lobby?step=config` | [x] |
+| Ẩn toàn bộ header và footer `AppShell` (`core/ui/app-shell.tsx`) khi đang trong luồng chụp (`/room/[id]/lobby`), khôi phục lại 3 app khi `Rời phòng` / `Kết thúc` / trang lỗi; nâng cấp `StepBar` (`core/ui/step-bar.tsx`) hỗ trợ `sticky`, `oneWay` (vô hiệu hóa mọi bước đã qua) và nút `Rời phòng` (`variant="destructive"`) | [x] |
+| Tạo bước Cấu hình phòng cho `host` (`modules/room/config-step.tsx`, chưa hiện chia sẻ PIN/QR): chọn số người bắt buộc `x` (`1–4`), chọn `frame` `2/3/4/6/8` `slot` lọc `slot % x === 0` khi `x > 1`, chọn giới hạn số `session` (`Không giới hạn` hoặc `N` phiên), xác nhận để khóa cấu hình (`configLocked: true`) và mở `lobby` | [x] |
+| Nâng cấp Phòng chờ kiểu Teams/Zoom cho `member` (`modules/room/waiting-room-screen.tsx`, `modules/room/room-lobby-flow.tsx`): xem trước camera cục bộ, bật/tắt camera, bật/tắt micro, đổi camera trước/sau trên điện thoại (`facingMode: "user" \| "environment"`, fallback an toàn trên thiết bị 1 camera), tự publish camera và vào `lobby` khi `host` bấm `Accept`, thông báo rõ kèm nút về `/room` nếu bị `Từ chối` (`POST /api/rooms/[roomId]/kick`) | [x] |
+| Dựng `LobbyStep` 3 cột theo `wireframes-photobooth.html` (`#scr-lobby-d`) + dock media dưới cùng: cột trái danh sách thành viên + hàng chờ duyệt (không accept quá `x` người), cột giữa `StripPreview` + camera preview + khối Chia sẻ phòng (PIN 6 số, Copy link mời, `RoomQrCode` nền trắng/module đen chuẩn ISO), cột phải tóm tắt cấu hình + nút `Sẵn sàng` / `Chờ` và nút `Bắt đầu chụp` chỉ bật khi đủ đúng `x` người và tất cả `Sẵn sàng` | [x] |
+| Tinh gọn `BoothCaptureStep` (bỏ `Đổi Frame`, ẩn mã `room` trên `StepBar`, thêm nút đổi cam trước/sau, giữ cố định `round = slot`) và bổ sung `Dialog` cảnh báo xác nhận khi bấm `Kết thúc` lúc chưa lưu `strip` trong `StripResultStep` (`Lưu & Kết thúc` / `Kết thúc không lưu` / `Hủy`), đồng thời cập nhật `rooms.settings` + `mock-room-store.ts` và `app/room/[id]/lobby/page.tsx` | [x] |
+| Cập nhật và bổ sung unit test Vitest (`core/ui/app-shell.test.tsx`, `core/ui/scrapbook-components.test.tsx`, `modules/room/archive-lobby-hub.test.tsx`, `modules/room/waiting-lobby.test.tsx`, `modules/room/room-lobby-flow.test.tsx`, `app/room/[id]/lobby/page.test.tsx`) và cập nhật docs (`screens.md`, `README.md`, `BUILD-TRACK.md`) | [x] |
+
+**Kiểm chứng:**
+- `npm run format` và `npm run format:check`: pass (exit 0)
+- `npm run lint`: 0 errors (exit 0; 376 warnings chỉ từ file bên ngoài trong `.agent/skills/impeccable/scripts/`)
+- `npm run typecheck`: `next typegen && tsc --noEmit` — `✓ Types generated successfully` (exit 0)
+- `npm test`: `55 passed | 4 skipped (59)` test files, `509 passed | 4 skipped (513)` tests (6.55s; 4 integration test local skip)
+- `npm run build`: `✓ Compiled successfully in 5.9s`, `Finished TypeScript in 17.8s`, `✓ Generating static pages using 15 workers (19/19) in 1705ms` (exit 0)
+- `git diff --stat -- core/contracts/ app/api/ supabase/`: rỗng (không sửa `core/contracts/`, migration hay Route Handler Gói 4)
+
+**Cần follow-up:** test tay trên điện thoại thật (đổi cam trước/sau, quét `RoomQrCode` trong `Lobby` trên Light/Dark mode, bố cục `StepBar` sticky và dock media) và test đa thiết bị với Supabase + LiveKit local để hoàn tất `K5-08`.
 
 ### 2026-12-09 (17:25): Tách 3 app, gộp form tạo phòng (tối đa 4 người), sửa QR ISO, màn chờ duyệt, 5 frame `2/3/4/6/8` và chỉnh ảnh riêng (`feat/redesign-ui`)
 
