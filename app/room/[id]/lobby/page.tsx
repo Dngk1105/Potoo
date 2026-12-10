@@ -24,6 +24,7 @@ import {
   normalizeRoomFlowStep,
   normalizeRoomMode,
   parseRoomSyncSettings,
+  resolveAuthoritativeFlowStep,
   sanitizeRoomSettingsRecord,
   type RoomStatusValue,
 } from "@/modules/room";
@@ -241,16 +242,15 @@ async function RoomLobbyContent({
   const resolvedMode =
     syncedSettings.roomMode ?? (queryModeParam ? normalizeRoomMode(queryModeParam) : "group");
   const defaultStep = serverRole === "host" && !syncedSettings.configLocked ? "config" : "lobby";
-  const candidateStep = stepParam
-    ? normalizeRoomFlowStep(stepParam, defaultStep)
-    : (syncedSettings.flowStep ?? defaultStep);
-  // Enforce one-way flow even on reload: once config is locked, never allow URL ?step=config to go backward.
-  const resolvedStep =
-    syncedSettings.configLocked && candidateStep === "config"
-      ? syncedSettings.flowStep && syncedSettings.flowStep !== "config"
-        ? syncedSettings.flowStep
-        : "lobby"
-      : candidateStep;
+  const requestedStep = stepParam ? normalizeRoomFlowStep(stepParam, defaultStep) : undefined;
+  // Enforce one-way flow even on reload: authoritative synced flowStep overrides stale ?step= query params,
+  // members never enter host config, and locked rooms never regress back to config.
+  const resolvedStep = resolveAuthoritativeFlowStep({
+    role: serverRole,
+    syncedFlowStep: syncedSettings.flowStep,
+    configLocked: Boolean(syncedSettings.configLocked),
+    requestedStep,
+  });
   const resolvedFrameId = frameParam
     ? frameId
     : getRoomFramePreset(syncedSettings.framePresetId).id;

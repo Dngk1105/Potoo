@@ -2,7 +2,7 @@ import * as React from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, test, vi } from "vitest";
 import { ToastProvider } from "@/core/ui";
-import { normalizeRoomFlowStep } from "@/modules/room";
+import { normalizeRoomFlowStep, resolveAuthoritativeFlowStep } from "@/modules/room";
 import RoomLobbyPage from "./page";
 
 // Next.js supplies the server-only marker. Vitest runs these tests in Node.
@@ -27,5 +27,31 @@ describe("app/room/[id]/lobby/page.tsx", () => {
     expect(normalizeRoomFlowStep("result")).toBe("result");
     expect(normalizeRoomFlowStep("frame")).toBe("config");
     expect(normalizeRoomFlowStep("download")).toBe("result");
+
+    // Stale ?step=lobby or ?step=config on reload must never regress past synced flowStep.
+    expect(
+      resolveAuthoritativeFlowStep({
+        role: "host",
+        syncedFlowStep: "capture",
+        configLocked: true,
+        requestedStep: "config",
+      }),
+    ).toBe("capture");
+    expect(
+      resolveAuthoritativeFlowStep({
+        role: "member",
+        syncedFlowStep: "capture",
+        configLocked: true,
+        requestedStep: "lobby",
+      }),
+    ).toBe("capture");
+    expect(
+      resolveAuthoritativeFlowStep({
+        role: "member",
+        syncedFlowStep: "config",
+        configLocked: false,
+        requestedStep: "config",
+      }),
+    ).toBe("lobby");
   });
 });

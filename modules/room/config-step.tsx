@@ -65,14 +65,23 @@ export function RoomConfigStep({
   const effectivePreset = selectedAllowed ? selectedPreset : (allowedPresets[0] ?? selectedPreset);
   const fixedRoundCount = getRoundCountForFrame(effectivePreset);
   const isLimitedMode = maxSessions !== null;
+  const [customSessionDraft, setCustomSessionDraft] = React.useState<string | null>(null);
+  const customSessionInputValue =
+    customSessionDraft ?? (maxSessions !== null ? String(maxSessions) : "");
 
   const handleCustomSessionInput = (event: React.ChangeEvent<HTMLInputElement>) => {
-    const raw = event.target.value.trim();
-    if (!raw) return;
-    const parsed = Number.parseInt(raw, 10);
+    const raw = event.target.value;
+    setCustomSessionDraft(raw);
+    const trimmed = raw.trim();
+    if (!trimmed) return;
+    const parsed = Number.parseInt(trimmed, 10);
     if (Number.isFinite(parsed) && parsed >= 1) {
       onChangeMaxSessions(Math.min(20, parsed));
     }
+  };
+
+  const handleCustomSessionBlur = () => {
+    setCustomSessionDraft(null);
   };
 
   return (
@@ -283,7 +292,10 @@ export function RoomConfigStep({
                   aria-pressed={active}
                   data-slot="config-max-session-option"
                   data-max-sessions={option.value === null ? "unlimited" : String(option.value)}
-                  onClick={() => onChangeMaxSessions(option.value)}
+                  onClick={() => {
+                    setCustomSessionDraft(null);
+                    onChangeMaxSessions(option.value);
+                  }}
                 >
                   {option.label}
                 </Button>
@@ -304,8 +316,9 @@ export function RoomConfigStep({
                 type="number"
                 min={1}
                 max={20}
-                value={maxSessions}
+                value={customSessionInputValue}
                 onChange={handleCustomSessionInput}
+                onBlur={handleCustomSessionBlur}
                 data-slot="config-custom-max-sessions-input"
                 className="w-24"
               />

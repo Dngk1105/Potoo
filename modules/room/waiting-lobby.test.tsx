@@ -20,6 +20,7 @@ import {
   canHostStartFromLobby,
   canStartNextSession,
   canTransitionOneWayStep,
+  encodeQrMatrix,
   getAllowedFramePresets,
   getMockRoomMetadata,
   getOppositeCameraFacingMode,
@@ -37,8 +38,11 @@ import {
   normalizeTargetParticipantCount,
   parseRoomSyncSettings,
   partitionRoomParticipants,
+  qrMatrixToSvgPath,
   resetMockRoomStore,
+  resolveAuthoritativeFlowStep,
   resolveRoomPermissions,
+  resolveStreamTrackFacingMode,
   resolveValidFrameForParticipantCount,
   setMockRoomCompletedSessions,
   setMockRoomConfigLocked,
@@ -103,6 +107,97 @@ describe("One-way flow state machine, Waiting Room camera/mic/flip-cam, and admi
     expect(locked.configLocked).toBe(true);
     expect(locked.flowStep).toBe("lobby");
     expect(locked.targetParticipantCount).toBe(3);
+
+    // Monotonic merge blocks stale snapshots regressing capture/result -> lobby or result -> capture without a newer retake-all.
+    expect(
+      mergeMonotonicRoomSyncSettings(
+        { flowStep: "capture", configLocked: true },
+        { flowStep: "lobby", configLocked: true },
+      ).flowStep,
+    ).toBe("capture");
+    expect(
+      mergeMonotonicRoomSyncSettings(
+        {
+          flowStep: "result",
+          configLocked: true,
+          shotSync: { revision: 1, kind: "undo-last", shotCount: 2 },
+        },
+        { flowStep: "capture", configLocked: true, effectId: "bw" },
+      ).flowStep,
+    ).toBe("result");
+    expect(
+      mergeMonotonicRoomSyncSettings(
+        {
+          flowStep: "result",
+          configLocked: true,
+          shotSync: { revision: 1, kind: "undo-last", shotCount: 2 },
+        },
+        {
+          flowStep: "capture",
+          configLocked: true,
+          shotSync: { revision: 2, kind: "retake-all", shotCount: 0 },
+        },
+      ).flowStep,
+    ).toBe("capture");
+
+    // Authoritative step resolution prevents URL reload regressions and blocks member from host config.
+    expect(
+      resolveAuthoritativeFlowStep({
+        role: "host",
+        syncedFlowStep: "capture",
+        configLocked: true,
+        requestedStep: "lobby",
+      }),
+    ).toBe("capture");
+    expect(
+      resolveAuthoritativeFlowStep({
+        role: "host",
+        syncedFlowStep: "config",
+        configLocked: false,
+        requestedStep: "capture",
+      }),
+    ).toBe("config");
+    expect(
+      resolveAuthoritativeFlowStep({
+        role: "member",
+        syncedFlowStep: "config",
+        configLocked: false,
+        requestedStep: "config",
+      }),
+    ).toBe("lobby");
+    expect(
+      resolveAuthoritativeFlowStep({
+        role: "member",
+        syncedFlowStep: "result",
+        configLocked: true,
+        requestedStep: "lobby",
+      }),
+    ).toBe("result");
+  });
+
+  test("never renders host RoomConfigStep for an admitted member even when URL or settings say config", () => {
+    const memberConfigAttemptHtml = renderToStaticMarkup(
+      <ToastProvider>
+        <RoomLobbyFlow
+          roomId="room-member-no-config"
+          roomPin="482910"
+          currentUserId="member-linh"
+          initialRole="member"
+          initialHostId="host-quan"
+          initialStep="config"
+          initialParticipants={FOUR_PARTICIPANTS.slice(0, 2)}
+          initialRoomSettings={{
+            flowStep: "config",
+            configLocked: false,
+            admittedIdentities: ["host-quan", "member-linh"],
+            targetParticipantCount: 2,
+          }}
+          adapterConfig={{ realtime: "mock", media: "mock" }}
+        />
+      </ToastProvider>,
+    );
+    expect(memberConfigAttemptHtml).not.toContain('data-slot="room-step-config"');
+    expect(memberConfigAttemptHtml).toContain('data-slot="room-step-lobby"');
   });
 
   test("partitions participants up to configured x targetParticipantCount and gates host start strictly on exact x + all Ready", () => {
@@ -206,6 +301,36 @@ describe("One-way flow state machine, Waiting Room camera/mic/flip-cam, and admi
       isFacingModeUnsupportedError(new Error("wrap", { cause: { name: "OverconstrainedError" } })),
     ).toBe(true);
     expect(isFacingModeUnsupportedError({ name: "NotAllowedError" })).toBe(false);
+
+    // Track facingMode reconciliation handles real getSettings(), missing values, and throwing getters.
+    expect(
+      resolveStreamTrackFacingMode(
+        { getSettings: () => ({ facingMode: "user" }) } as unknown as MediaStreamTrack,
+        "environment",
+      ),
+    ).toBe("user");
+    expect(
+      resolveStreamTrackFacingMode(
+        { getSettings: () => ({ facingMode: "environment" }) } as unknown as MediaStreamTrack,
+        "user",
+      ),
+    ).toBe("environment");
+    expect(
+      resolveStreamTrackFacingMode(
+        { getSettings: () => ({}) } as unknown as MediaStreamTrack,
+        "environment",
+      ),
+    ).toBe("environment");
+    expect(
+      resolveStreamTrackFacingMode(
+        {
+          getSettings: () => {
+            throw new Error("unsupported");
+          },
+        } as unknown as MediaStreamTrack,
+        "user",
+      ),
+    ).toBe("user");
   });
 
   test("renders WaitingRoomScreen with top sticky StepBar, video preview, cam/mic toggle, and front/rear camera flip", () => {
@@ -473,6 +598,47 @@ describe("Host Config Step (1-4 people, 2/3/4/6/8 frames, session limit) and 3-c
     expect(memberHtml).not.toContain('data-slot="lobby-start-capture-button"');
     expect(memberHtml).toContain('data-slot="lobby-member-wait-capture-hint"');
     expect(memberHtml).toContain('data-slot="lobby-ready-button"');
+
+    // Verify LobbyStep QR code encodes the active deployment origin rather than hardcoding potoo.app.
+    const customOrigin = "https://staging-potoo.example.com";
+    const expectedInviteUrl = `${customOrigin}/room?roomId=12345678-1234-4234-8234-123456789abc`;
+    const expectedQrPath = qrMatrixToSvgPath(encodeQrMatrix(expectedInviteUrl), 4);
+    const customOriginHtml = renderToStaticMarkup(
+      <LobbyStep
+        roomId="12345678-1234-4234-8234-123456789abc"
+        roomCode="482 910"
+        roomPin="482910"
+        origin={customOrigin}
+        currentIdentity="host-quan"
+        hostIdentity="host-quan"
+        targetParticipantCount={2}
+        activeFrame={frame4}
+        admittedParticipants={FOUR_PARTICIPANTS.slice(0, 2)}
+        pendingParticipants={[]}
+        readyByIdentity={{ "host-quan": true, "member-linh": true }}
+        camEnabledByIdentity={{ "host-quan": true, "member-linh": true }}
+        permissions={resolveRoomPermissions({ userId: "host-quan", hostId: "host-quan" })}
+        isRoomLocked={false}
+        onToggleLockRoom={() => {}}
+        onAcceptPending={() => {}}
+        onRejectPending={() => {}}
+        onKickParticipant={() => {}}
+        maxSessions={null}
+        completedSessions={0}
+        cameraActive={false}
+        cameraLoading={false}
+        cameraErrorReason={null}
+        videoRef={videoRef}
+        onToggleCamera={() => {}}
+        onRetryCamera={() => {}}
+        micEnabled
+        onToggleMic={() => {}}
+        localReady
+        onToggleReady={() => {}}
+        onStartCapture={() => {}}
+      />,
+    );
+    expect(customOriginHtml).toContain(`d="${expectedQrPath}"`);
   });
 
   test("persists targetParticipantCount, configLocked, admittedIdentities, flowStep, and session caps across sync & mock store", () => {

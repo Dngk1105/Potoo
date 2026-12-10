@@ -94,7 +94,43 @@ export interface LobbyStepProps {
   onStartCapture: () => void;
   onCopyPin?: () => void;
   onCopyInviteLink?: () => void;
+  /** Optional origin override (defaults to active client window.location.origin via useSyncExternalStore). */
   origin?: string;
+}
+
+const subscribeNoop = () => () => {};
+const getClientOriginSnapshot = () =>
+  typeof window !== "undefined" && window.location?.origin
+    ? window.location.origin
+    : "https://potoo.app";
+const getServerOriginSnapshot = () => "https://potoo.app";
+
+async function copyTextToClipboard(text: string): Promise<boolean> {
+  if (typeof navigator !== "undefined" && navigator.clipboard?.writeText) {
+    try {
+      await navigator.clipboard.writeText(text);
+      return true;
+    } catch {
+      // Fall back to textarea copy below for HTTP LAN / restricted contexts.
+    }
+  }
+  if (typeof document === "undefined") {
+    return false;
+  }
+  try {
+    const textarea = document.createElement("textarea");
+    textarea.value = text;
+    textarea.setAttribute("readonly", "");
+    textarea.style.position = "fixed";
+    textarea.style.opacity = "0";
+    document.body.appendChild(textarea);
+    textarea.select();
+    const ok = document.execCommand("copy");
+    document.body.removeChild(textarea);
+    return ok;
+  } catch {
+    return false;
+  }
 }
 
 /**
@@ -143,11 +179,27 @@ export function LobbyStep({
   onStartCapture,
   onCopyPin,
   onCopyInviteLink,
-  origin = "https://potoo.app",
+  origin: explicitOrigin,
 }: LobbyStepProps) {
   const [qrOpen, setQrOpen] = React.useState(false);
   const [copiedPin, setCopiedPin] = React.useState(false);
   const [copiedLink, setCopiedLink] = React.useState(false);
+  const pinTimerRef = React.useRef<ReturnType<typeof setTimeout> | null>(null);
+  const linkTimerRef = React.useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  const clientOrigin = React.useSyncExternalStore(
+    subscribeNoop,
+    getClientOriginSnapshot,
+    getServerOriginSnapshot,
+  );
+  const resolvedOrigin = explicitOrigin ?? clientOrigin;
+
+  React.useEffect(() => {
+    return () => {
+      if (pinTimerRef.current) clearTimeout(pinTimerRef.current);
+      if (linkTimerRef.current) clearTimeout(linkTimerRef.current);
+    };
+  }, []);
 
   const requiredCount = normalizeTargetParticipantCount(targetParticipantCount, 2);
   const admittedCount = admittedParticipants.length;
@@ -168,7 +220,7 @@ export function LobbyStep({
   });
 
   const fixedRounds = getRoundCountForFrame(activeFrame);
-  const inviteUrl = buildRoomInviteUrl(origin, { roomId, pin: roomPin ?? undefined });
+  const inviteUrl = buildRoomInviteUrl(resolvedOrigin, { roomId, pin: roomPin ?? undefined });
   const facingLabel = cameraFacingMode === "environment" ? "Cam sau" : "Cam trước";
 
   const startGateReason = React.useMemo(() => {
@@ -186,33 +238,25 @@ export function LobbyStep({
 
   const handleCopyPinClick = async () => {
     const rawCode = roomPin?.trim() || roomCode;
-    try {
-      if (typeof navigator !== "undefined" && navigator.clipboard?.writeText) {
-        await navigator.clipboard.writeText(rawCode);
-      }
-    } catch {
-      // Clipboard errors handled by toast callback.
-    }
+    await copyTextToClipboard(rawCode);
     onCopyPin?.();
     setCopiedPin(true);
-    if (typeof window !== "undefined") {
-      window.setTimeout(() => setCopiedPin(false), 1800);
-    }
+    if (pinTimerRef.current) clearTimeout(pinTimerRef.current);
+    pinTimerRef.current = setTimeout(() => {
+      setCopiedPin(false);
+      pinTimerRef.current = null;
+    }, 1800);
   };
 
   const handleCopyLinkClick = async () => {
-    try {
-      if (typeof navigator !== "undefined" && navigator.clipboard?.writeText) {
-        await navigator.clipboard.writeText(inviteUrl);
-      }
-    } catch {
-      // Clipboard errors handled by toast callback.
-    }
+    await copyTextToClipboard(inviteUrl);
     onCopyInviteLink?.();
     setCopiedLink(true);
-    if (typeof window !== "undefined") {
-      window.setTimeout(() => setCopiedLink(false), 1800);
-    }
+    if (linkTimerRef.current) clearTimeout(linkTimerRef.current);
+    linkTimerRef.current = setTimeout(() => {
+      setCopiedLink(false);
+      linkTimerRef.current = null;
+    }, 1800);
   };
 
   return (

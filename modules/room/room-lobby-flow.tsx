@@ -83,9 +83,11 @@ import {
   parseRoomSyncSettings,
   partitionRoomParticipants,
   resetReadyMapForParticipants,
+  resolveAuthoritativeFlowStep,
   resolveCameraErrorReason,
   resolveRoomPermissions,
   resolveStepAfterRemoteShotSync,
+  resolveStreamTrackFacingMode,
   resolveValidFrameForParticipantCount,
   retakeAllCapturedShots,
   sanitizeRoomSettingsRecord,
@@ -437,12 +439,12 @@ export function RoomLobbyFlow({
   }, [currentIdentity, initialHostId, initialParticipants, initialRole]);
 
   const initialConfigLocked = Boolean(initialRoomSettings?.configLocked);
-  const initialFlowStepFromSettings = initialRoomSettings?.flowStep;
-  const fallbackInitialStep: RoomFlowStep =
-    initialRole === "host" && !initialConfigLocked ? "config" : "lobby";
-  const candidateInitialStep = initialFlowStepFromSettings ?? initialStep ?? fallbackInitialStep;
-  const resolvedInitialStep: RoomFlowStep =
-    initialConfigLocked && candidateInitialStep === "config" ? "lobby" : candidateInitialStep;
+  const resolvedInitialStep: RoomFlowStep = resolveAuthoritativeFlowStep({
+    role: initialRole,
+    syncedFlowStep: initialRoomSettings?.flowStep,
+    configLocked: initialConfigLocked,
+    requestedStep: initialStep,
+  });
 
   const initialTargetCountFromSettings = initialRoomSettings?.targetParticipantCount;
   const resolvedInitialTargetCount =
@@ -479,6 +481,7 @@ export function RoomLobbyFlow({
   const [stripDecision, setStripDecision] = React.useState<SessionStripDecision>("pending");
   const [savedDraftId, setSavedDraftId] = React.useState<string | null>(null);
   const [isLeavingRoom, setIsLeavingRoom] = React.useState(false);
+  const [hasExitedFlow, setHasExitedFlow] = React.useState(false);
   const [selectedFrameId, setSelectedFrameId] = React.useState<FrameLayoutKind>(
     () => resolveValidFrameForParticipantCount(initialFrameId, resolvedInitialTargetCount).id,
   );
@@ -578,6 +581,9 @@ export function RoomLobbyFlow({
   const selectedFrameIdRef = React.useRef<FrameLayoutKind>(selectedFrameId);
   const shotHistoryRef = React.useRef<ShotHistoryState>(shotHistory);
   const countdownRef = React.useRef<ActiveCountdownState | null>(countdown);
+  const stepRef = React.useRef<RoomFlowStep>(step);
+  const mountedRef = React.useRef<boolean>(true);
+  const cameraRequestIdRef = React.useRef<number>(0);
 
   const permissions = React.useMemo(
     () =>
@@ -587,6 +593,8 @@ export function RoomLobbyFlow({
       }),
     [currentIdentity, hostIdentity],
   );
+
+  const permissionsCanManageRoomRef = React.useRef<boolean>(permissions.canManageRoom);
 
   const activeRole: ParticipantRole = permissions.canManageRoom ? "host" : "member";
 
@@ -632,6 +640,22 @@ export function RoomLobbyFlow({
   React.useEffect(() => {
     countdownRef.current = countdown;
   }, [countdown]);
+
+  React.useEffect(() => {
+    stepRef.current = step;
+  }, [step]);
+
+  React.useEffect(() => {
+    permissionsCanManageRoomRef.current = permissions.canManageRoom;
+  }, [permissions.canManageRoom]);
+
+  React.useEffect(() => {
+    mountedRef.current = true;
+    return () => {
+      mountedRef.current = false;
+      cameraRequestIdRef.current += 1;
+    };
+  }, []);
 
   const [cameraActive, setCameraActive] = React.useState(false);
   const [isVirtualCamera, setIsVirtualCamera] = React.useState(false);
@@ -781,7 +805,8 @@ export function RoomLobbyFlow({
 
   const ensureActiveCameraPublished = React.useCallback(
     (adapters: RealtimeAdapters, options?: { force?: boolean }) => {
-      if (!cameraActiveRef.current) return;
+      // Waiting-room members keep camera strictly as local preview until admitted by host.
+      if (!cameraActiveRef.current || !isSelfAdmittedRef.current) return;
       const liveVideoTrack = streamRef.current
         ?.getVideoTracks()
         .find((track) => track.readyState === "live");
@@ -792,6 +817,7 @@ export function RoomLobbyFlow({
   );
 
   const stopLocalMediaResources = React.useCallback(() => {
+    cameraRequestIdRef.current += 1;
     const stopVirtual = virtualCameraStopRef.current;
     virtualCameraStopRef.current = null;
     stopVirtual?.();
@@ -867,16 +893,17 @@ export function RoomLobbyFlow({
         return;
       }
 
-      syncedSettingsRef.current = mergeMonotonicRoomSyncSettings(
-        syncedSettingsRef.current,
-        incoming,
-      );
+      const prevSynced = syncedSettingsRef.current;
+      const nextSynced = mergeMonotonicRoomSyncSettings(prevSynced, incoming);
+      syncedSettingsRef.current = nextSynced;
 
-      if (incoming.targetParticipantCount !== undefined) {
-        setTargetParticipantCount(normalizeTargetParticipantCount(incoming.targetParticipantCount));
+      if (nextSynced.targetParticipantCount !== undefined) {
+        setTargetParticipantCount(
+          normalizeTargetParticipantCount(nextSynced.targetParticipantCount),
+        );
       }
 
-      if (incoming.configLocked) {
+      if (nextSynced.configLocked) {
         setConfigLocked(true);
       }
 
@@ -888,22 +915,35 @@ export function RoomLobbyFlow({
         setMaxSessions(incoming.maxSessions);
       }
 
-      if (typeof incoming.completedSessions === "number") {
-        setCompletedSessions((current) => Math.max(current, incoming.completedSessions ?? 0));
+      if (typeof nextSynced.completedSessions === "number") {
+        setCompletedSessions((current) => Math.max(current, nextSynced.completedSessions ?? 0));
       }
 
-      if (incoming.flowStep) {
-        const effectiveNextStep =
-          (syncedSettingsRef.current.configLocked || incoming.configLocked) &&
-          incoming.flowStep === "config"
-            ? "lobby"
-            : incoming.flowStep;
-        if (effectiveNextStep !== "result") {
-          sessionCountedRef.current = false;
-          setStripDecision("pending");
-          setSavedDraftId(null);
+      const hasNewerRetakeAll = Boolean(
+        incoming.shotSync &&
+        incoming.shotSync.kind === "retake-all" &&
+        incoming.shotSync.revision > shotSyncRevisionRef.current,
+      );
+
+      if (nextSynced.flowStep) {
+        const effectiveNextStep = resolveAuthoritativeFlowStep({
+          role: permissionsCanManageRoomRef.current ? "host" : "member",
+          syncedFlowStep: nextSynced.flowStep,
+          configLocked: Boolean(nextSynced.configLocked),
+        });
+        // Never yank a peer out of result back to capture on unrelated ROOM_CHANGED events
+        // (e.g., host effect/lock toggle before host enters result); only allow on a newer retake/next-session revision.
+        const shouldSkipResultRegression =
+          stepRef.current === "result" && effectiveNextStep === "capture" && !hasNewerRetakeAll;
+        if (!shouldSkipResultRegression && stepRef.current !== effectiveNextStep) {
+          if (effectiveNextStep !== "result") {
+            sessionCountedRef.current = false;
+            setStripDecision("pending");
+            setSavedDraftId(null);
+          }
+          stepRef.current = effectiveNextStep;
+          setStep(effectiveNextStep);
         }
-        setStep(effectiveNextStep);
       }
 
       if (incoming.framePresetId) {
@@ -952,9 +992,11 @@ export function RoomLobbyFlow({
           shotHistoryRef.current = updated;
           return updated;
         });
-        setStep((currentStep) =>
-          resolveStepAfterRemoteShotSync(currentStep, syncAction, activeSlotCount),
-        );
+        setStep((currentStep) => {
+          const next = resolveStepAfterRemoteShotSync(currentStep, syncAction, activeSlotCount);
+          stepRef.current = next;
+          return next;
+        });
         if (syncAction.kind === "retake-all") {
           clearScheduledTimers();
           setCountdown(null);
@@ -1149,7 +1191,7 @@ export function RoomLobbyFlow({
       setRemoteTracksByIdentity((previous) =>
         mergeStableRemoteVideoTracks(previous, adapters.room.remoteTracks(), currentIdentity),
       );
-      if (roomJoinedRef.current) {
+      if (roomJoinedRef.current && isSelfAdmittedRef.current) {
         ensureActiveCameraPublished(adapters);
       }
     };
@@ -1253,6 +1295,7 @@ export function RoomLobbyFlow({
         if (!active) return;
         const queuedAutoRounds = pendingAutoRoundsRef.current.get(payload.requestId) ?? 0;
         pendingAutoRoundsRef.current.delete(payload.requestId);
+        stepRef.current = "capture";
         setStep("capture");
         startCountdown(payload, queuedAutoRounds);
         toast({
@@ -1740,13 +1783,28 @@ export function RoomLobbyFlow({
       const wasActive = cameraActiveRef.current;
 
       stopLocalMediaResources();
+      const requestId = ++cameraRequestIdRef.current;
       setCameraLoading(true);
       setCameraErrorReason(null);
 
+      const stopOrphanedStream = (stream: MediaStream) => {
+        for (const track of stream.getTracks()) {
+          if (track.readyState !== "ended") {
+            track.stop();
+          }
+        }
+      };
+
       const attachAndPublishStream = async (
         stream: MediaStream,
-        resolvedFacing: CameraFacingMode,
+        requestedFacing: CameraFacingMode,
       ) => {
+        if (!mountedRef.current || requestId !== cameraRequestIdRef.current) {
+          stopOrphanedStream(stream);
+          return false;
+        }
+        const [videoTrack] = stream.getVideoTracks();
+        const resolvedFacing = resolveStreamTrackFacingMode(videoTrack, requestedFacing);
         streamRef.current = stream;
         cameraActiveRef.current = true;
         cameraFacingModeRef.current = resolvedFacing;
@@ -1764,7 +1822,6 @@ export function RoomLobbyFlow({
 
         // Only publish video track into LiveKit once admitted to Lobby (Waiting Room stays local preview).
         if (isSelfAdmittedRef.current) {
-          const [videoTrack] = stream.getVideoTracks();
           if (videoTrack && realtimeRef.current && roomJoinedRef.current) {
             await publishLiveLocalVideoTrack(realtimeRef.current, videoTrack, {
               force: true,
@@ -1776,6 +1833,7 @@ export function RoomLobbyFlow({
             void realtimeRef.current?.bus.send({ type: "ROOM_CHANGED" }).catch(() => {});
           }
         }
+        return true;
       };
 
       try {
@@ -1783,9 +1841,11 @@ export function RoomLobbyFlow({
           exact: options?.exactFacingMode,
         });
         const stream = await media.getStream(constraints);
-        await attachAndPublishStream(stream, targetFacingMode);
-        return true;
+        return await attachAndPublishStream(stream, targetFacingMode);
       } catch (error) {
+        if (!mountedRef.current || requestId !== cameraRequestIdRef.current) {
+          return false;
+        }
         // Safe single-camera fallback when user attempts to switch front/rear camera.
         if (options?.fallbackOnOverconstrained && isFacingModeUnsupportedError(error)) {
           if (wasActive) {
@@ -1793,9 +1853,20 @@ export function RoomLobbyFlow({
               const fallbackStream = await media.getStream(
                 buildCameraStreamConstraints(previousFacingMode, { fallback: true }),
               );
-              await attachAndPublishStream(fallbackStream, previousFacingMode);
-            } catch {
+              const attached = await attachAndPublishStream(fallbackStream, previousFacingMode);
+              if (!attached) {
+                return false;
+              }
+            } catch (fallbackError) {
               stopCamera();
+              const fallbackReason = resolveCameraErrorReason(fallbackError);
+              setCameraErrorReason(fallbackReason);
+              toast({
+                title: "Chưa mở lại được camera",
+                description: "Mở hộp thoại hướng dẫn cấp quyền camera và bấm thử lại.",
+                variant: "destructive",
+              });
+              return false;
             }
           }
           toast({
@@ -1815,7 +1886,9 @@ export function RoomLobbyFlow({
         });
         return false;
       } finally {
-        setCameraLoading(false);
+        if (mountedRef.current && requestId === cameraRequestIdRef.current) {
+          setCameraLoading(false);
+        }
       }
     },
     [
@@ -2111,6 +2184,7 @@ export function RoomLobbyFlow({
 
       setConfigLocked(true);
       setAdmittedIdentities(nextAdmitted);
+      stepRef.current = "lobby";
       setStep("lobby");
       await persistAndBroadcastHostSettings({
         roomMode: nextMode,
@@ -2174,6 +2248,7 @@ export function RoomLobbyFlow({
     sessionCountedRef.current = false;
     setStripDecision("pending");
     setSavedDraftId(null);
+    stepRef.current = "capture";
     setStep("capture");
     void persistAndBroadcastHostSettings({
       flowStep: "capture",
@@ -2455,6 +2530,7 @@ export function RoomLobbyFlow({
         void endSessionAction(previousSessionId);
       }
     }
+    stepRef.current = "capture";
     setStep("capture");
     const nextRevision = computeNextShotSyncRevision();
     void persistAndBroadcastHostSettings({
@@ -2485,6 +2561,7 @@ export function RoomLobbyFlow({
     setCompletedSessions(nextCompleted);
     setStripDecision("pending");
     setSavedDraftId(null);
+    stepRef.current = "result";
     setStep("result");
     if (permissions.canManageRoom) {
       void persistAndBroadcastHostSettings({
@@ -2588,6 +2665,7 @@ export function RoomLobbyFlow({
       }
     }
     // Keep locked config & frame; move directly into fresh capture rounds for the next session.
+    stepRef.current = "capture";
     setStep("capture");
     const nextRevision = computeNextShotSyncRevision();
     void persistAndBroadcastHostSettings({
@@ -2624,6 +2702,7 @@ export function RoomLobbyFlow({
       setCountdown(null);
       stopCamera();
 
+      let exited = false;
       try {
         if (useRealBackend) {
           const leaveResult = await leaveRoomAction(normalizedRoomId);
@@ -2657,10 +2736,14 @@ export function RoomLobbyFlow({
           }
         }
         await realtimeRef.current?.room.leave().catch(() => {});
+        exited = true;
+        setHasExitedFlow(true);
         setLockConfig({ locked: false });
         navigateTo(destinationHref);
       } finally {
-        setIsLeavingRoom(false);
+        if (!exited) {
+          setIsLeavingRoom(false);
+        }
       }
     },
     [
@@ -2677,7 +2760,7 @@ export function RoomLobbyFlow({
   );
 
   // Sync AppShell header navigation lock whenever user is actively inside the room capture flow.
-  const isFlowActive = !isKickedSelf && !isRoomEnded && !connectionError;
+  const isFlowActive = !isKickedSelf && !isRoomEnded && !connectionError && !hasExitedFlow;
   React.useEffect(() => {
     if (!isFlowActive) {
       setLockConfig({ locked: false });

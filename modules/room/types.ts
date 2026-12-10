@@ -377,6 +377,52 @@ export function isStepBackward(currentStep: RoomFlowStep, targetStep: RoomFlowSt
 }
 
 /**
+ * Resolve the authoritative one-way flow step from synced room state, role, and URL query.
+ * - Members can never enter host-only `"config"`.
+ * - Authoritative `syncedFlowStep` always overrides stale URL `?step=` reloads so the flow never regresses.
+ * - Once `configLocked` is true, `"config"` is permanently unreachable.
+ */
+export function resolveAuthoritativeFlowStep(input: {
+  role: ParticipantRole;
+  syncedFlowStep?: RoomFlowStep;
+  configLocked?: boolean;
+  requestedStep?: RoomFlowStep;
+}): RoomFlowStep {
+  const { role, syncedFlowStep, configLocked = false, requestedStep } = input;
+  const nonConfig = (candidate: RoomFlowStep | undefined): RoomFlowStep | undefined =>
+    candidate && candidate !== "config" ? candidate : undefined;
+
+  if (role === "member") {
+    return nonConfig(syncedFlowStep) ?? nonConfig(requestedStep) ?? "lobby";
+  }
+
+  if (configLocked) {
+    return nonConfig(syncedFlowStep) ?? nonConfig(requestedStep) ?? "lobby";
+  }
+
+  return syncedFlowStep ?? requestedStep ?? "config";
+}
+
+/** Read the actual camera facingMode reported by a live MediaStreamTrack when available. */
+export function resolveStreamTrackFacingMode(
+  track: MediaStreamTrack | null | undefined,
+  fallback: CameraFacingMode,
+): CameraFacingMode {
+  if (!track || typeof track.getSettings !== "function") {
+    return fallback;
+  }
+  try {
+    const reported = track.getSettings().facingMode;
+    if (reported === "user" || reported === "environment") {
+      return reported;
+    }
+  } catch {
+    // Ignore browser getSettings errors and retain requested facingMode.
+  }
+  return fallback;
+}
+
+/**
  * Enforce strict one-way step transitions (`config -> lobby -> capture -> result`).
  * Only allows `result -> capture` when host explicitly starts the next capture session.
  */
@@ -1025,10 +1071,27 @@ export function mergeMonotonicRoomSyncSettings(
 ): RoomSyncSettings {
   const roomMode = incoming.roomMode ?? current.roomMode;
   const configLocked = Boolean(current.configLocked || incoming.configLocked);
-  const rawFlowStep = incoming.flowStep ?? current.flowStep;
-  // Once configuration is locked, stale snapshots can never regress flowStep back to "config".
-  const flowStep =
-    configLocked && rawFlowStep === "config" ? (current.flowStep ?? "lobby") : rawFlowStep;
+  const currentRevision = current.shotSync?.revision ?? -1;
+  const hasNewerRetakeAll = Boolean(
+    incoming.shotSync &&
+    incoming.shotSync.kind === "retake-all" &&
+    incoming.shotSync.revision > currentRevision,
+  );
+  const currentFlowStep = current.flowStep;
+  const incomingFlowStep = incoming.flowStep;
+  let flowStep: RoomFlowStep | undefined = incomingFlowStep ?? currentFlowStep;
+  if (configLocked && flowStep === "config") {
+    flowStep = currentFlowStep && currentFlowStep !== "config" ? currentFlowStep : "lobby";
+  }
+  // Enforce monotonic one-way flow against stale out-of-order snapshots:
+  // allow result -> capture ONLY when accompanied by a strictly newer retake-all/next-session revision.
+  if (currentFlowStep && incomingFlowStep && isStepBackward(currentFlowStep, incomingFlowStep)) {
+    const isNextSessionTransition =
+      currentFlowStep === "result" && incomingFlowStep === "capture" && hasNewerRetakeAll;
+    if (!isNextSessionTransition) {
+      flowStep = currentFlowStep;
+    }
+  }
   const targetParticipantCount = incoming.targetParticipantCount ?? current.targetParticipantCount;
   const admittedIdentities =
     incoming.admittedIdentities !== undefined
@@ -1048,7 +1111,6 @@ export function mergeMonotonicRoomSyncSettings(
 
   let shotSync = current.shotSync;
   if (incoming.shotSync) {
-    const currentRevision = current.shotSync?.revision ?? -1;
     if (incoming.shotSync.revision >= currentRevision) {
       shotSync = incoming.shotSync;
     }
