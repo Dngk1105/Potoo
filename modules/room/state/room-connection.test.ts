@@ -402,3 +402,33 @@ describe("devices", () => {
     expect(t.get().devices.camera).toBe("off");
   });
 });
+
+describe("START_SHOT", () => {
+  const shot = { sessionId: "s", requestId: "r", round: 1, attempt: 1, delayMs: 6000 };
+
+  test("reaches a booth that opens just after it came, with the time that is left", () => {
+    vi.useFakeTimers();
+    try {
+      t.receive("START_SHOT", shot);
+      vi.advanceTimersByTime(4000);
+      const listener = vi.fn();
+      t.connection.onStartShot(listener);
+      expect(listener).toHaveBeenCalledExactlyOnceWith({ ...shot, delayMs: 2000 });
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  test("is forgotten when it is too late to take the photo", () => {
+    vi.useFakeTimers();
+    try {
+      t.receive("START_SHOT", shot);
+      vi.advanceTimersByTime(17_000);
+      const listener = vi.fn();
+      t.connection.onStartShot(listener);
+      expect(listener).not.toHaveBeenCalled();
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+});

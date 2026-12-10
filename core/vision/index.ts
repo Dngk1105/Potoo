@@ -2,8 +2,8 @@ import type { FaceDetector, ImageSegmenter } from "@mediapipe/tasks-vision";
 
 export type VisionDelegate = "GPU" | "CPU";
 
-// Pinned to the installed package version; models come from Google's public model bucket.
-const WASM_URL = "https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@1.3.0/wasm";
+// Copied from the package by scripts/copy-vision.mjs; models come from Google's public model bucket.
+const WASM_URL = "/vision/1.3.0";
 const SEGMENTER_MODEL =
   "https://storage.googleapis.com/mediapipe-models/image_segmenter/selfie_segmenter/float16/latest/selfie_segmenter.tflite";
 const FACE_MODEL =

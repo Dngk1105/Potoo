@@ -26,6 +26,11 @@ function createRun(connection: RoomConnection, sessionId: string, userId: string
     userId,
     countdownSeconds: room().settings.countdownSeconds,
     isHost: () => room().hostId === userId,
+    isEveryoneHere: () => {
+      const { info, presence } = connection.getSnapshot();
+      const others = info.session?.memberIds.filter((id) => id !== userId) ?? [];
+      return others.every((id) => presence[id]?.place === "booth");
+    },
     fetchSession: () => fetchSession(client, sessionId),
     fetchShotUrls: (paths) => fetchShotUrls(client, paths),
     async capture(isShared) {

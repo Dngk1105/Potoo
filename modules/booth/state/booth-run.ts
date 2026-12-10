@@ -30,6 +30,8 @@ export type BoothRunOptions = {
   userId: string;
   countdownSeconds: number;
   isHost: () => boolean;
+  /** Everybody of the session has the booth open. */
+  isEveryoneHere: () => boolean;
   fetchSession: () => Promise<LoadedSession>;
   fetchShotUrls: (paths: string[]) => Promise<Record<string, string>>;
   capture: (isShared: boolean) => Promise<CapturedShot | null>;
@@ -49,6 +51,8 @@ export type BoothRunOptions = {
 
 const TICK_MS = 100;
 const POLL_MS = 3000;
+/** How long the host's device waits for people who are slow to open the booth. */
+const ARRIVE_MS = 12_000;
 
 export type BoothRun = ReturnType<typeof createBoothRun>;
 
@@ -122,7 +126,8 @@ export function createBoothRun(options: BoothRunOptions) {
       return;
     }
     betweenSince ??= Date.now();
-    const rested = Date.now() - betweenSince >= BETWEEN_MS;
+    const waited = Date.now() - betweenSince;
+    const rested = waited >= (options.isEveryoneHere() ? BETWEEN_MS : ARRIVE_MS);
     if (rested && options.isHost() && !starting) void startNext(stage.round);
   }
 
@@ -227,6 +232,8 @@ export function createBoothRun(options: BoothRunOptions) {
         clearInterval(poll);
         clearTimeout(shotTimer);
         current.abort();
+        // Not taken yet: when started again, the same command counts as new.
+        if (command && command.shootAt > Date.now()) command = null;
         for (const unsubscribe of unsubscribers) unsubscribe();
       };
     },

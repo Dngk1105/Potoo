@@ -6,6 +6,9 @@
     "node": "24.x"
   },
   "scripts": {
+    "postinstall": "node scripts/copy-vision.mjs",
+    "predev": "node scripts/copy-vision.mjs",
+    "prebuild": "node scripts/copy-vision.mjs",
     "dev": "next dev",
     "dev:all": "node scripts/dev-all.mjs",
     "dev:phone": "node scripts/dev-all.mjs --phone",

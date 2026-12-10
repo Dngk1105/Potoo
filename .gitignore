@@ -64,3 +64,6 @@ __pycache__/
 
 # local certificates of `npm run dev:phone`
 /.phone/
+
+# copied from node_modules by scripts/copy-vision.mjs
+/public/vision/

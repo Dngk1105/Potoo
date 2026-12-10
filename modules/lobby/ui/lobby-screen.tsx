@@ -5,7 +5,14 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { Images, LayoutGrid, Pencil } from "lucide-react";
 import { Badge, Button, cn } from "@/core/ui";
-import { findFace, LiveLook, LookPicker, NO_LOOK, ServerProcessing } from "@/modules/effects";
+import {
+  findFace,
+  LiveLook,
+  LookPicker,
+  NO_LOOK,
+  ServerProcessing,
+  warmUpFaces,
+} from "@/modules/effects";
 import {
   CameraPermissionDialog,
   DeviceButtons,
@@ -98,6 +105,9 @@ export function LobbyScreen() {
   // On a phone one column each would push READY off the screen.
   const isPair = info.members.length > 1;
   const connected = status === "connected";
+
+  // Large to download, and everybody needs it at the first photo at the latest.
+  React.useEffect(() => void warmUpFaces(), []);
 
   const router = useRouter();
   const called = info.session?.memberIds.includes(userId) ?? false;

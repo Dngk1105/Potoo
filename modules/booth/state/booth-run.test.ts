@@ -57,6 +57,7 @@ function setup(fetchSession: () => Promise<LoadedSession>) {
     userId: "me",
     countdownSeconds: 3,
     isHost: () => false,
+    isEveryoneHere: () => true,
     fetchSession,
     fetchShotUrls: async () => ({}),
     capture,
@@ -143,6 +144,7 @@ describe("booth-run host retry preserves requestId (G21)", () => {
       userId: "me",
       countdownSeconds: 3,
       isHost: () => true,
+      isEveryoneHere: () => true,
       fetchSession: async () => makeSession("shared", "me"),
       fetchShotUrls: async () => ({}),
       capture: vi.fn(async () => null),
@@ -175,6 +177,45 @@ describe("booth-run host retry preserves requestId (G21)", () => {
     expect(issued).toHaveLength(2);
     expect(issued[1]?.requestId).toBe(issued[0]?.requestId);
     expect(issued[1]?.retry).toBeUndefined();
+    stop();
+  });
+});
+
+describe("booth-run first round", () => {
+  test("waits for someone still opening the booth, but not forever", async () => {
+    let isEveryoneHere = false;
+    const startShot = vi.fn(async () => {});
+    const run = () =>
+      createBoothRun({
+        sessionId: "ses-1",
+        userId: "me",
+        countdownSeconds: 3,
+        isHost: () => true,
+        isEveryoneHere: () => isEveryoneHere,
+        fetchSession: async () => makeSession("shared", "me"),
+        fetchShotUrls: async () => ({}),
+        capture: async () => null,
+        send: async () => true,
+        startShot,
+        onStartShot: () => () => {},
+        onNews: () => () => {},
+        announceShot: () => {},
+        onOver: () => {},
+      }).start();
+
+    let stop = run();
+    await vi.advanceTimersByTimeAsync(5000);
+    expect(startShot).not.toHaveBeenCalled();
+    isEveryoneHere = true;
+    await vi.advanceTimersByTimeAsync(200);
+    expect(startShot).toHaveBeenCalled();
+    stop();
+
+    startShot.mockClear();
+    isEveryoneHere = false;
+    stop = run();
+    await vi.advanceTimersByTimeAsync(12_500);
+    expect(startShot).toHaveBeenCalled();
     stop();
   });
 });

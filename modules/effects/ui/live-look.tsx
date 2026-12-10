@@ -33,7 +33,12 @@ function Worn({ video, names, mirrored }: WornProps) {
     };
   }, [video]);
 
-  if (!face) return null;
+  if (!face)
+    return (
+      <p className="pointer-events-none absolute inset-x-2 top-2 rounded-md bg-background/80 px-2 py-1 text-center text-xs text-foreground">
+        Đang tìm khuôn mặt…
+      </p>
+    );
   const rect = placeShot(TILE, face.aspect, null);
   return (
     <svg

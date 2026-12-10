@@ -2,6 +2,7 @@
 // Usage: npm run dev:all | npm run dev:phone (also for phones on the same Wi-Fi) | npm run infra:stop
 import { spawn, spawnSync } from "node:child_process";
 import { createRequire } from "node:module";
+import "./copy-vision.mjs";
 import {
   findLanAddress,
   GATEWAY_PORT,
@@ -127,6 +128,7 @@ async function openForPhones(address) {
   return {
     NEXT_PUBLIC_SUPABASE_URL: `https://${address}:${GATEWAY_PORT}`,
     NEXT_PUBLIC_LIVEKIT_URL: `wss://${address}:${GATEWAY_PORT}`,
+    NEXT_PUBLIC_SAMPLE_LOGIN: "1",
     // The Next.js server calls the same addresses.
     NODE_EXTRA_CA_CERTS: certificate.ca,
   };
@@ -149,7 +151,18 @@ try {
 
 console.log("[dev:all] Starting Next.js (Ctrl+C to stop web, LiveKit, and Supabase)...");
 const nextBin = require.resolve("next/dist/bin/next");
-const nextChild = spawn(process.execPath, [nextBin, "dev"], {
+if (FOR_PHONE) {
+  // A phone is too slow for the development version.
+  const built = spawnSync(process.execPath, [nextBin, "build"], {
+    stdio: "inherit",
+    env: { ...process.env, ...phoneEnv },
+  });
+  if (built.status !== 0) {
+    stopInfra();
+    process.exit(1);
+  }
+}
+const nextChild = spawn(process.execPath, [nextBin, FOR_PHONE ? "start" : "dev"], {
   stdio: "inherit",
   env: { ...process.env, ...phoneEnv },
 });

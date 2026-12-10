@@ -4,7 +4,7 @@
 import { spawnSync } from "node:child_process";
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import http from "node:http";
-import https from "node:https";
+import http2 from "node:http2";
 import { isIPv4 } from "node:net";
 import { networkInterfaces } from "node:os";
 import path from "node:path";
@@ -138,14 +138,20 @@ export function portFor(url) {
   return NEXT_PORT;
 }
 
+const agent = new http.Agent({ keepAlive: true });
+
 /** Next.js only knows itself as localhost, and refuses to be changed by pages of another origin. */
 function headersFor(request, port) {
-  const { origin, host } = request.headers;
-  if (port !== NEXT_PORT) return { ...request.headers, "x-forwarded-proto": "https" };
+  // HTTP/2 has its own headers, with names that HTTP/1 does not allow.
+  const own = Object.entries(request.headers).filter(([name]) => !name.startsWith(":"));
+  const headers = Object.fromEntries(own);
+  const host = request.headers[":authority"] ?? headers.host;
+  if (port !== NEXT_PORT) return { ...headers, host, "x-forwarded-proto": "https" };
+  const isOwnPage = headers.origin === `https://${host}`;
   return {
-    ...request.headers,
+    ...headers,
     host: `localhost:${NEXT_PORT}`,
-    ...(origin === `https://${host}` && { origin: `http://localhost:${NEXT_PORT}` }),
+    ...(isOwnPage && { origin: `http://localhost:${NEXT_PORT}` }),
   };
 }
 
@@ -160,13 +166,18 @@ function proxied(request) {
   };
 }
 
+/** Of one connection, so meaningless on the other. */
+const HOP_BY_HOP = ["connection", "keep-alive", "transfer-encoding", "upgrade", "proxy-connection"];
+
 function forward(request, response) {
-  const upstream = http.request(proxied(request), (answer) => {
-    response.writeHead(answer.statusCode, answer.rawHeaders);
+  const upstream = http.request({ ...proxied(request), agent }, (answer) => {
+    const headers = { ...answer.headers };
+    for (const name of HOP_BY_HOP) delete headers[name];
+    response.writeHead(answer.statusCode, headers);
     answer.pipe(response);
   });
   upstream.on("error", () => {
-    if (!response.headersSent) response.writeHead(502, { "Content-Type": "text/plain" });
+    if (!response.headersSent) response.writeHead(502, { "content-type": "text/plain" });
     response.end("The local server is not ready yet");
   });
   response.on("close", () => upstream.destroy());
@@ -199,15 +210,18 @@ function forwardUpgrade(request, socket, head) {
 }
 
 export function startGateway({ ca, key, cert }) {
-  const server = https.createServer(
-    { key: readFileSync(key), cert: readFileSync(cert) },
+  // HTTP/2: a phone checks an unknown certificate anew for each connection, and needs only one here.
+  const server = http2.createSecureServer(
+    { key: readFileSync(key), cert: readFileSync(cert), allowHTTP1: true },
     (request, response) => {
       if (request.url !== CA_PATH) return forward(request, response);
-      response.writeHead(200, { "Content-Type": "application/x-x509-ca-cert" });
+      response.writeHead(200, { "content-type": "application/x-x509-ca-cert" });
       response.end(readFileSync(ca));
     },
   );
+  server.keepAliveTimeout = 120_000;
   server.on("upgrade", forwardUpgrade);
+  server.on("sessionError", () => {});
   return new Promise((resolve, reject) => {
     server.once("error", reject);
     server.listen(GATEWAY_PORT, "0.0.0.0", () => resolve(server));

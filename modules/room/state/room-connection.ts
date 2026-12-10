@@ -43,8 +43,13 @@ export type RoomSnapshot = {
   camera: Pick<DevicesState, "facing" | "cameras">;
 };
 
+/** How late a START_SHOT is still worth taking: the others wait this long for a shot (booth). */
+const LATE_SHOT_MS = 10_000;
+
 /** How often to look for what nobody announces: see `poll`. */
 const POLL_MS = 4000;
+
+type StartShot = RoomEventPayloads["START_SHOT"];
 
 export type RoomConnectionOptions = {
   userId: string;
@@ -85,6 +90,8 @@ export function createRoomConnection({
   };
   const listeners = new Set<() => void>();
   const arrivalListeners = new Set<(names: string[]) => void>();
+  const shotListeners = new Set<(payload: StartShot) => void>();
+  let lastShot: { payload: StartShot; at: number } | null = null;
   /** Grows on every start and stop, so answers to an earlier run are ignored. */
   let run = 0;
   let reloading: Promise<void> | null = null;
@@ -268,6 +275,10 @@ export function createRoomConnection({
         room.onParticipantsChanged(onParticipants),
         room.onRemoteTracksChanged(onTracks),
         bus.on("ROOM_CHANGED", () => void reload()),
+        bus.on("START_SHOT", (payload) => {
+          lastShot = { payload, at: Date.now() };
+          for (const listener of shotListeners) listener(payload);
+        }),
         bus.on("PRESENCE", ({ ask, ...presence }, sender) => {
           set({ presence: { ...snapshot.presence, [sender.identity]: presence } });
           if (ask) sendPresence();
@@ -322,10 +333,16 @@ export function createRoomConnection({
         if (payload.userId === userId && sender.identity === snapshot.info.hostId) listener();
       }),
     /** Host: everyone takes a photo after `delayMs`. Rejects when the server refuses. */
-    startShot: (payload: RoomEventPayloads["START_SHOT"]) =>
-      bus.send({ type: "START_SHOT", payload }),
-    onStartShot: (listener: (payload: RoomEventPayloads["START_SHOT"]) => void): Unsubscribe =>
-      bus.on("START_SHOT", (payload) => listener(payload)),
+    startShot: (payload: StartShot) => bus.send({ type: "START_SHOT", payload }),
+    /** A command that came just before is told too: a slow phone may still be opening the booth. */
+    onStartShot(listener: (payload: StartShot) => void): Unsubscribe {
+      shotListeners.add(listener);
+      if (lastShot) {
+        const left = lastShot.payload.delayMs - (Date.now() - lastShot.at);
+        if (left > -LATE_SHOT_MS) listener({ ...lastShot.payload, delayMs: Math.max(0, left) });
+      }
+      return () => shotListeners.delete(listener);
+    },
     announceShot: (round: number) =>
       void bus.send({ type: "SHOT_UPLOADED", payload: { round } }).catch(() => {}),
     /** A shot arrived or the room changed: whoever shows either should read again. */
