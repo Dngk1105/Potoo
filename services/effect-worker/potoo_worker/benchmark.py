@@ -7,6 +7,7 @@ import numpy as np
 from .compose import HALF_H, OUT_W
 from .segmenter import Segmenter
 
+MAX_PER_PROCESS = 4  # past this one Python process (GIL) drops frames, see proposals/cluster-test.md
 SAFETY = 0.7  # keep headroom for encode/decode, which this loop does not measure
 
 
@@ -23,9 +24,9 @@ def measure_ms(model_path: str, frames: int = 60) -> float:
 
 
 def capacity_from_ms(ms_per_frame: float, fps: int, cores: int = 1) -> int:
-    """Pure: single-thread segmentation cost -> people. At least 1."""
+    """Pure: single-thread segmentation cost -> people. From 1 to MAX_PER_PROCESS."""
     per_person = ms_per_frame * fps / 1000.0  # fraction of one core
-    return max(1, int(cores * SAFETY / per_person))
+    return min(MAX_PER_PROCESS, max(1, int(cores * SAFETY / per_person)))
 
 
 def measure_capacity(model_path: str, fps: int) -> int:

@@ -38,9 +38,9 @@ def test_lease_renew_and_expire():
     assert not lease.expired(108.9) and lease.expired(109.0)
 
 
-def test_capacity_at_least_one():
+def test_capacity_between_one_and_four():
     assert capacity_from_ms(500, 24) == 1
-    assert capacity_from_ms(5, 15, cores=8) == 74
+    assert capacity_from_ms(5, 15, cores=8) == 4
 
 
 def test_letterbox_portrait_keeps_aspect_and_black_borders():
