@@ -29,8 +29,31 @@ Nguồn mã việc: Google Sheet "Checklist khung". Sheet và file này lệch n
 8. [ ] K5-08 Kiểm tra responsive mobile, laptop
 9. [x] Tái cấu trúc luồng UI theo bản chốt `docs/ideas/room-3-apps-waiting-lobby.md` (1 form tạo room tối đa 4 người, sửa QR quét được, khóa điều hướng 2 app khi đang chụp, màn chờ duyệt Teams/Zoom cho member, chọn frame `2/3/4/6/8` sau khi mọi người sẵn sàng theo `slot % x === 0`, số round = số slot, lưu nháp phiên về Gallery hoặc xóa luôn, chỉnh ảnh riêng)
 10. [x] Cập nhật luồng 1 chiều theo bản chốt mới của `docs/ideas/room-3-apps-waiting-lobby.md` (sảnh `/room` Tạo phòng trên / "hoặc" / Vào phòng dưới; ẩn header `AppShell` giữ `StepBar` trên cùng + nút `Rời phòng`; không quay lại bước trước; `host`: Tạo phòng → Cấu hình `1–4` người, `frame` `2/3/4/6/8`, số phiên → `Lobby` 3 cột theo `wireframes-photobooth.html` + hiện chia sẻ PIN/QR ở `Lobby`; `member`: Phòng chờ thử cam, bật/tắt cam/mic, đổi cam trước/sau trên điện thoại)
+11. [x] Sửa đồng bộ kết quả phiên cho `member`, gom ~50% thẻ phụ ở `Lobby`/`Booth` vào `Dialog` và bỏ toàn bộ nút/badge test hệ thống khỏi `/room/*`
 
 ## 3. Nhật ký phiên
+
+### 2026-12-10 (10:40): Sửa đồng bộ kết quả phiên cho `member`, gom thẻ phụ `Lobby`/`Booth` vào `Dialog` và bỏ nút test khỏi `/room/*` (`feat/redesign-ui`)
+
+**Người / agent:** Quân / Antigravity
+
+| Việc | Trạng thái |
+|---|---|
+| Sửa tự động chuyển bước kết quả phiên (`modules/room/types.ts`, `modules/room/room-lobby-flow.tsx`, `modules/room/result-step.tsx`): tự chuyển `step === "result"` ngay khi hoàn tất `round` cuối (`projectedShotCount >= totalSlots`), `host` cập nhật `completedSessions` + `ROOM_CHANGED` (`flowStep: "result"`); bổ sung `shouldDeferRemoteResultStep()` để `member` hoàn tất countdown cục bộ trước khi sang `result`; bổ sung `shouldKeepResultOpenAfterRoomEnd()`, `retainedResultAfterEnd` và prop `roomEndedByHost` giữ `StripResultStep` cho `member` khi `host` kết thúc `room` trước để kịp bấm `Lưu để chỉnh sau` hoặc `Xóa / Bỏ qua` rồi thoát sang `/gallery` hoặc `/studio` | [x] |
+| Gom ~50% thẻ phụ vào popup `Dialog` (`modules/room/lobby-step.tsx`, `modules/room/booth-step.tsx`, `modules/room/index.ts`): `LobbyStep` giữ 2 thẻ cốt lõi (`lobby-strip-preview-card` + `lobby-readiness-card` gộp badge cấu hình) + `lobby-media-dock`, đưa chia sẻ phòng (`LobbyShareDialogBody`: `Mời bạn (QR/PIN)`) và thành viên/hàng chờ (`LobbyMembersDialogBody`: `Thành viên (x/y)` + badge chờ duyệt) vào `<Dialog>`; `BoothCaptureStep` thay `booth-participants-column` và `booth-effect-bar` bằng `booth-toolbar` mở `<Dialog>` (`BoothMembersDialogBody`, `BoothEffectsDialogBody`) | [x] |
+| Bỏ toàn bộ nút/badge test hệ thống khỏi luồng phòng thật `/room/*` (`waiting-room-screen.tsx`, `frame-step.tsx`, `lobby-step.tsx`, `booth-step.tsx`, `camera-permission-dialog.tsx`, `room-lobby-flow.tsx`): xóa `Camera giả lập (Test)`, badge `Test cam`, `Dùng Camera giả lập (Test)` và callback không còn dùng (giữ `/dev/*` nguyên vẹn) | [x] |
+| Rà soát UX đa người dùng và sửa thêm 2 lỗi biên: `handleAcceptPending` tăng `readyResetNonce` và reset trạng thái `Sẵn sàng` khi `host` accept `member` mới vào `lobby`; `handleLeaveRoom` bỏ qua gọi `POST /api/rooms/[roomId]/leave` khi `isRoomEnded === true` để `member` rời khỏi `StripResultStep` sau khi lưu không gặp lỗi `404`/`409` | [x] |
+| Cập nhật và bổ sung unit test (`modules/room/waiting-lobby.test.tsx`, `modules/room/room-lobby-flow.test.tsx`) cùng docs (`docs/ideas/room-3-apps-waiting-lobby.md`, `docs/modules/ui-shell/screens.md`, `docs/modules/ui-shell/README.md`, `docs/modules/ui-shell/BUILD-TRACK.md`) | [x] |
+
+**Kiểm chứng:**
+- `npm run format` và `npm run format:check`: `All matched files use Prettier code style!` (exit 0)
+- `npm run lint`: 0 errors (exit 0; 376 warnings chỉ từ file bên ngoài trong `.agent/skills/impeccable/scripts/`)
+- `npm run typecheck`: `next typegen && tsc --noEmit` — `✓ Types generated successfully` (exit 0)
+- `npm test`: `55 passed | 4 skipped (59)` test files, `510 passed | 4 skipped (514)` tests (8.27s; gồm `9 passed` trong `waiting-lobby.test.tsx`, `26 passed` trong `room-lobby-flow.test.tsx`, 4 integration test local skip)
+- `npm run build`: `✓ Compiled successfully in 7.8s`, `Finished TypeScript in 12.8s`, `✓ Generating static pages using 15 workers (19/19) in 2.3s` (exit 0)
+- `git diff --stat -- core/contracts/ core/adapters/ app/api/ supabase/ app/dev/`: rỗng (chỉ sửa trong Gói 5 `modules/room/` và `docs/`)
+
+**Cần follow-up:** test tay đa thiết bị với Supabase + LiveKit local (`WaitingRoomScreen` → `Accept` → reset `READY` → chụp đủ `slot` → tự chuyển `StripResultStep` → `host` kết thúc trước khi `member` bấm lưu → kiểm tra popup `Dialog` trên mobile/laptop) để hoàn tất `K5-08`.
 
 ### 2026-12-10 (09:20): Tái cấu trúc luồng chụp 1 chiều, Cấu hình phòng, Phòng chờ thử cam/đổi cam và `Lobby` 3 cột (`feat/redesign-ui`)
 
