@@ -20,7 +20,7 @@ Mỗi việc xong là một commit đã qua `npm run check`, để hết hạn m
 | 3. Studio | Opus 5.5 low | E1, E2, E7, F1 | Xong cả bốn (phần máy) |
 | 4. Hiệu ứng, theme | Opus 5.5 medium | E3, E4, E5 | Xong cả ba (phần máy), chờ Dũng thử |
 | 5. Sửa theo vòng 15 | Sonnet 5.5 medium | Duyệt mặc định bật, gợi ý frame, đổi cam, Chụp tiếp, chụp lần lượt | Chụp lần lượt |
-| 6. Worker Python | Sonnet 5.5 medium | D2, D3, D4 | D2 |
+| 6. Worker Python | Sonnet 5.5 medium | D2, D3, D4 | Xong phần CPU, local; thiếu GPU, Docker, API thật (xem `cluster-test.md`) |
 | 7. Worker phía app, demo | Sonnet 5.5 medium | E6, E9, phần máy của F2, F3, F5, F6 | E6 xong phần app (chưa ghép worker thật); còn E9, F2, F3, F5, F6 |
 
 **Luật hạn mức:** không vượt 90%, cả 5 giờ lẫn tuần. Mốc ngừng mở việc mới: làn 7 65%, làn 6 70%, làn 5 75%.
@@ -46,9 +46,9 @@ Mốc dừng hẳn: làn 7 78%, làn 6 80%, làn 5 84%.
 | Chặng D | | Chặng E | | Chặng F | |
 |---|---|---|---|---|---|
 | D1 Trang thử ảnh | [?] | E1 Studio | [x] | F1 Hàng đợi | [x] |
-| D2 Một worker | [ ] | E2 Strip nháp | [x] | F2 Đo thật | [ ] |
-| D3 Tách nền trên worker | [ ] | E3 Hiệu ứng | [?] | F3 Chuẩn bị main | [ ] |
-| D4 Hai worker | [ ] | E4 Theme | [?] | F4 Theme đẹp | [ ] |
+| D2 Một worker | [?] | E2 Strip nháp | [x] | F2 Đo thật | [ ] |
+| D3 Tách nền trên worker | [?] | E3 Hiệu ứng | [?] | F3 Chuẩn bị main | [ ] |
+| D4 Hai worker | [?] | E4 Theme | [?] | F4 Theme đẹp | [ ] |
 | D5 Quyết | [ ] | E5 Mode chung | [?] | F5 Tập demo | [ ] |
 | | | E6 Worker thật | [?] | F6 Đề xuất nhóm | [ ] |
 | | | E7 Upload frame | [x] | | |
@@ -71,6 +71,7 @@ Việc máy đã xong, cần Dũng thử hoặc quyết.
 | 2026-12-10 | C9: lưu trên laptop, mở thấy trên điện thoại | Chụp một session thật, bấm Lưu ở gallery room, mở `/gallery` trên điện thoại (cùng tài khoản). Chưa thử trên máy thật; chưa chạy e2e có ảnh thật, mới kiểm API bằng test mock và kiểm PostgREST embed trên database local |
 | 2026-12-10 | E8: mở link từ Zalo, Messenger | Mở link mời `/room/{id}` bằng Zalo trên iPhone và Android: phải ra trang "Mở bằng Chrome", bấm nút mở được Chrome. Chưa thử trên máy thật (mới thử bằng curl giả User-Agent Zalo) |
 | 2026-12-10 | D1: trang `/dev/vision` | Mở `http://<địa chỉ máy dev>:3000/dev/vision` (hoặc bản preview Vercel) trên iPhone Safari, Android Chrome, Windows Chrome. Chọn một ảnh của chính mình, bấm "Chạy thử" (mặc định GPU rồi CPU), bấm "Sao chép kết quả" rồi dán về cho nhóm. Cần xem: thời gian, viền trên ô caro có sạch không, iPhone chạy GPU có lỗi hay sai không. Cần mạng (tải model từ Google và wasm từ jsdelivr) |
+| 2026-12-10 | D2–D4: số đo còn thiếu | Lệnh đo ở `services/effect-worker/README.md` và `proposals/cluster-test.md`. (1) LiveKit Cloud: cần khoá, đặt `LK_URL`, `LK_KEY`, `LK_SECRET` rồi chạy `tools/live.sh 1 15` (probe in p50). (2) Máy CPU của bạn: cài Python 3.12, `pip install -r requirements-dev.txt`, tải model, chạy `python tools/bench.py 15 1,2,4,8 7` và `24`. (3) Docker: `docker build -t potoo-worker services/effect-worker` chưa kiểm |
 | 2026-12-10 | C4: bước xoá file trong job hằng ngày đang tự bỏ qua | Thêm secret `NEXT_PUBLIC_SUPABASE_URL` và `SUPABASE_SECRET_KEY` vào environment `staging`, `main` trên GitHub |
 
 ## Tự quyết
@@ -157,6 +158,8 @@ Chi tiết chưa chốt mà AI tự chọn. Dũng thấy sai thì sửa.
 | 2026-12-10 | C1 | "Vẽ strip ra ảnh" làm thành kế hoạch vẽ thuần (`buildRenderPlan`), chưa có canvas; phần canvas viết khi cần ở C8/C9 |
 | 2026-12-10 | B1 | Hook pre-commit chạy eslint trên file staged (pre-push vẫn chạy lint toàn bộ). Plugin tailwind chỉ bật luật đúng/sai, không bật thứ tự class (đã có prettier). Quy tắc import: Màn hình (`lobby`, `booth`, `gallery`, `studio`), Năng lực (`room`, `theme`, `effects`, `group-slot`), `strip` riêng; 3 chỗ vi phạm cũ (`room`→`gallery`, `studio`→`gallery`, test gallery) đưa vào nợ |
 | 2026-12-10 | A3 | Nút tài khoản mẫu hiện khi `NODE_ENV !== "production"` (không cần biến env mới). Xoá luôn `signUp` khỏi `AuthPort` và test tích hợp `supabase-auth-publishable.integration.test.ts` (chỉ test đăng ký). `/register` vẫn nằm trong danh sách route auth của `proxy.ts` (vô hại) |
+| 2026-12-10 | D2–D4: dùng MediaPipe CPU, không GPU | MediaPipe Python trên Windows không có GPU delegate; ONNX+DirectML cần chuyển model, tốn thêm. Đo CPU trước, GPU ghi chưa làm |
+| 2026-12-10 | D4: server giả cho tới khi `app/api/worker/claim` có thật | `tools/fake_server.py` theo `worker-protocol.md`; khi route thật có thì đo lại |
 
 ## Nhật ký
 
@@ -164,6 +167,7 @@ Mới nhất ở trên. Mỗi dòng: ngày giờ, việc, kết quả kiểm tra
 
 | Lúc | Việc | Kết quả |
 |---|---|---|
+| 2026-12-10 | D2, D3, D4 (làn 6): worker Python `services/effect-worker/`, số đo ở `cluster-test.md`: trễ p50 47 ms, 4 người/tiến trình giữ 24 fps, failover 6,1 giây | 5 test Python qua. Chưa chạy `npm run check` đầy đủ, chưa Docker build, chưa GPU, chưa API thật |
 | 2026-12-10 | E6 giao diện: nút "Xử lý ảnh trên server" + popup đồng ý (`modules/effects/ui/server-processing.tsx`, gắn ở `OwnLook` trong lobby), cờ `NEXT_PUBLIC_WORKER_ENABLED`; adapter bỏ worker khỏi `remoteTracks`, thêm `processedTracks()`; sân khấu lobby dùng nửa trên làm hình, nửa dưới làm mặt nạ, đứng im 3 giây thì về đường cũ | test mới: layout 640×720, frozen, media-elements, adapter, webhook, route. Chưa thử với worker thật, chưa thử trên trình duyệt. Booth vẫn dùng cam gốc (không sửa `modules/booth`); "Chỉ lấy mình tôi" chưa áp cho mặt nạ của worker |
 | 2026-12-10 15:15 | E6 server + LiveKit: migration `20261210210000_e6_worker.sql` (máy, việc, claim `skip locked`, hạn 5 giây, trần số việc), `app/api/worker/{claim,jobs/[id]/renew,release}`, `rooms/[roomId]/processing`, `scripts/create-worker-key.mjs`; webhook kiểm `worker:{jobId}` với việc thật, `identities()` bỏ worker, hết người thì xoá việc | `tests/rls/e6-worker.sql` và `e6-worker-race.mjs` qua (hai máy giành một việc: đúng một máy được); 639 test qua, kiểu sạch, eslint sạch trên file đã sửa. `npm run check` đỏ ở lint vì quét `services/effect-worker/.venv314` (của làn 6, cần ignore). Giao thức: `worker-protocol.md` mục "Phía server". Chưa ghép với worker thật |
 | 2026-12-10 | Làn 5, việc 2: frame lệch số người thì dòng báo lỗi có nút "Dùng frame N slot" (frame hợp gần nhất, hơn nhau thì nhiều slot hơn), chỉ host thấy. `nearestValidFrame` ở `modules/strip/logic/frame.ts`, `framesFor` chuyển sang `modules/lobby/logic/frames.ts` | vitest lobby + strip 56 qua; `e2e/lobby.spec.ts` qua (member không thấy nút, host bấm thì strip còn 6 slot) |
