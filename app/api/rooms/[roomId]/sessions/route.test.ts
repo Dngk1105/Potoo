@@ -57,6 +57,7 @@ describe("start a session", () => {
   it.each([
     ["STALE", 409],
     ["INVALID_DRAFT", 409],
+    ["SESSION_LIMIT", 409],
     ["CONFLICT", 409],
     ["FORBIDDEN", 403],
     ["SOMETHING_NEW", 503],

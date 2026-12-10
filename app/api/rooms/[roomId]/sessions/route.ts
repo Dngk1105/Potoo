@@ -16,6 +16,7 @@ const REFUSALS: Record<string, [status: number, message: string]> = {
   CONFLICT: [409, "Room state conflict"],
   STALE: [409, "Frame, mode or people changed"],
   INVALID_DRAFT: [409, "Frame does not suit the people in the room"],
+  SESSION_LIMIT: [409, "Session limit reached"],
 };
 
 /** Codes besides the usual ones: STALE, INVALID_DRAFT, SESSION_LIMIT. */
