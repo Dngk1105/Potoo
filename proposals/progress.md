@@ -4,7 +4,7 @@ Cập nhật sau mỗi việc. Session mới đọc file này để biết làm 
 
 **Commit:** được commit trên `feat/photobooth-core` (Dũng cho phép 2026-12-10). Không push. Không ghi Co-Authored-By.
 
-**Đang ở:** xong chặng A, B. chặng C xong phần máy, C12 chờ Dũng thử điện thoại. Việc tiếp theo: E1.
+**Đang ở:** xong phần máy chặng A, B, C và E1–E5, E7, E8. Chờ Dũng thử máy thật. Việc tiếp theo: D2–D5, rồi E6.
 
 `[ ]` chưa, `[~]` đang làm, `[x]` xong và đã kiểm, `[!]` kẹt, `[?]` xong phần máy, chờ Dũng thử.
 
@@ -18,7 +18,7 @@ Mỗi lúc tối đa 2 làn. Mỗi việc xong là một commit đã qua `npm ru
 | 1. Luồng chính | Opus 5.5 medium | C7, C8, C10, C11, C12 (phần máy) | Xong |
 | 2. Phụ | Sonnet 5.5 medium | C9, E8, D1 (phần máy) | Xong cả ba, chờ Dũng thử máy thật |
 | 3. Studio | Opus 5.5 low | E1, E2, E7, F1 | Xong cả bốn (phần máy) |
-| 4. Hiệu ứng, theme | Opus 5.5 medium | E3, E4, E5 | E3 xong phần máy, dừng vì hạn mức. Tiếp: E4, E5 |
+| 4. Hiệu ứng, theme | Opus 5.5 medium | E3, E4, E5 | Xong cả ba (phần máy), chờ Dũng thử |
 | Chưa mở | | D2–D4 rồi E6 (chờ D5) | |
 
 **Luật hạn mức:** trước mỗi việc và giữa việc dài, xem hạn mức 5 giờ. Làn 3 không mở việc mới từ 65%, làn 4 từ 75%.
@@ -46,8 +46,8 @@ Hạn mức tuần tới 90% thì cả hai làn dừng.
 | D1 Trang thử ảnh | [?] | E1 Studio | [x] | F1 Hàng đợi | [x] |
 | D2 Một worker | [ ] | E2 Strip nháp | [x] | F2 Đo thật | [ ] |
 | D3 Tách nền trên worker | [ ] | E3 Hiệu ứng | [?] | F3 Chuẩn bị main | [ ] |
-| D4 Hai worker | [ ] | E4 Theme | [ ] | F4 Theme đẹp | [ ] |
-| D5 Quyết | [ ] | E5 Mode chung | [ ] | F5 Tập demo | [ ] |
+| D4 Hai worker | [ ] | E4 Theme | [?] | F4 Theme đẹp | [ ] |
+| D5 Quyết | [ ] | E5 Mode chung | [?] | F5 Tập demo | [ ] |
 | | | E6 Worker thật | [ ] | F6 Đề xuất nhóm | [ ] |
 | | | E7 Upload frame | [x] | | |
 | | | E8 Trang chủ | [?] | | |
@@ -59,6 +59,8 @@ Việc máy đã xong, cần Dũng thử hoặc quyết.
 
 | Ngày | Việc | Cần gì |
 |---|---|---|
+| 2026-12-10 | E5: chụp chung một slot bằng người thật, 2–4 máy, có điện thoại | Host bấm Đổi booth, chọn Mùa đông, "Chung một slot". Xem: mép cắt có sạch không, người ngồi gần và xa đầu có bằng nhau không, hình có giật trên điện thoại không (4 người là nặng nhất), iPhone có chạy không, "Chỉ lấy mình tôi" có bỏ được người đi phía sau không. Mới thử trên Windows với hình vẽ người |
+| 2026-12-10 | E4: nghe và nhìn theme | Âm thanh mỗi giây đếm ngược và lúc chụp, số đếm nhảy, màu lobby. Đồ tạm tự vẽ, chờ nhóm thay (F4) |
 | 2026-12-10 | F1: đặt sức chứa | Đặt biến `ROOM_CAPACITY` (số room mở cùng lúc) trên Vercel. Để trống là không giới hạn. Ước tính ban đầu 15 room, tức 60 người; chốt sau khi đo ở F2 |
 | 2026-12-10 | E3: xem accessory và ảnh cắt theo mặt bằng người thật | Vào lobby, bấm Tai mèo, Kính tròn, nghiêng đầu: kính phải đúng mắt và nghiêng theo. Chụp một session ngồi lệch một bên: mặt vẫn nằm giữa slot. Xem cả trên iPhone, và tải PNG có filter trên iPhone (Safari dùng cách vẽ khác). Chưa thử với mặt thật nào: cam giả của test không có mặt |
 | 2026-12-10 | C12: chụp thử bằng 2 điện thoại và 1 laptop thật | Xem: giao diện không vỡ, ảnh đủ nét, iPhone chụp được, tiếng nghe được, mỗi round chờ bao lâu |
@@ -74,6 +76,14 @@ Chi tiết chưa chốt mà AI tự chọn. Dũng thấy sai thì sửa.
 
 | Ngày | Việc | Chọn gì, vì sao |
 |---|---|---|
+| 2026-12-10 | E5 | Mặt nạ lưu cạnh shot (`{user}.mask.png`), strip dùng mặt nạ để cắt. Máy không chạy được bộ cắt nền thì dùng hình bầu dục quanh đầu và vai, thay cho "bóng người" ở bậc 3 |
+| 2026-12-10 | E5 | Cỡ đầu đo lúc bấm READY, gửi theo `PRESENCE` và lưu trong `shots.look.anchor`. Chưa READY thì máy xem tự đo một lần để xem trước |
+| 2026-12-10 | E5 | Host kéo người, chỉnh cỡ, đổi hàng, đưa ra trước, đổi cảnh từng slot ngay trong lobby; không làm mất READY. Số người đổi thì xếp lại theo mặc định, cảnh giữ nguyên |
+| 2026-12-10 | E5 | Chung một slot mà không chọn theme thì không có cảnh, người đứng trên nền trơn |
+| 2026-12-10 | E4 | Chọn theme là tuỳ chọn, có nút "Không theme". Frame của theme chỉ hiện khi chọn theme đó. Nút "Đổi frame" trong lobby thành "Đổi booth" |
+| 2026-12-10 | E4 | Theme là dòng `kind = theme` trong `assets`, 10 phần nằm trong `manifest`, hình ở `public/themes`. Theme mới chỉ thêm bằng migration; user chưa đóng góp được |
+| 2026-12-10 | E3 | Trong studio: bấm một slot rồi đổi filter, accessory, hoặc lật ảnh |
+| 2026-12-10 | e2e | Cam giả của Edge và Chrome trên máy này biến mất sau trang đầu tiên, nên thêm cờ `RunVideoCaptureServiceInBrowserProcess` vào `playwright.config.ts`. `E2E_CAMERA=<file.mjpeg>` để thay hình cam giả |
 | 2026-12-10 | F1 | Sức chứa tính theo room, mỗi room 4 chỗ. Người đợi phải giữ trang mở: im 1 phút là mất chỗ. Khi đầy, room không có trên LiveKit và tạo quá 5 phút thì coi là bỏ hoang, không tính chỗ |
 | 2026-12-10 | E7 | Server chặn: frame upload luôn ở chế độ riêng tư, chỉ host là chủ frame mới chọn được. Trước đó, ai cũng tự đăng được frame công khai cho mọi người. Giao host xong thì room vẫn giữ frame đó tới khi host mới đổi |
 | 2026-12-10 | E7 | Lỗ trong suốt chạm mép ảnh là phần ngoài khung, không tính slot; lỗ nhỏ hơn 1% ảnh cũng bỏ qua. Slot xếp từ trên xuống, trái sang phải. Chưa có nút xoá frame đã tải lên |
@@ -148,6 +158,9 @@ Mới nhất ở trên. Mỗi dòng: ngày giờ, việc, kết quả kiểm tra
 
 | Lúc | Việc | Kết quả |
 |---|---|---|
+| 2026-12-10 14:35 | E5 phần máy: cắt nền, cảnh chung trực tiếp trong lobby và booth, strip ghép. Migration `20261210170000_e5_anchor.sql`, `20261210180000_e4_font.sql` | 18/18 test e2e qua, `npm run check` 610 test qua, 3 bỏ qua. Tự xem ảnh màn hình với cam giả có hình vẽ người, 2 và 4 người: bố cục strip khớp hình trực tiếp, nhưng chưa có test so từng điểm ảnh. Kính trên hình vẽ bị nghiêng 10–30 độ vì bộ dò mặt đọc sai hình hoạt hoạ; chưa biết với mặt thật |
+| 2026-12-10 | E4: theme "Mùa đông" đủ 10 phần. Migration `20261210160000_e4_themes.sql` | `e2e/theme.spec.ts` qua: host đổi theme thì máy kia hiện lại màn giới thiệu, đổi màu lobby, dáng và chữ trên strip theo |
+| 2026-12-10 | E3 xong: đổi accessory, filter trong studio | `e2e/studio.spec.ts` qua; test thuần kiểm kính nằm đúng giữa hai mắt khi nghiêng đầu |
 | 2026-12-10 09:25 | Phiên điều phối kiểm sau E1, E2, E3, E7, F1 | `npm run check` 596 test qua, 3 bỏ qua. RLS 13/15 file qua; `four-users.sql` và `k406-k407-lifecycle.sql` báo sai vì đếm cả dữ liệu e2e để lại trong database local, không phải lỗi code. Cần chạy lại trên database sạch để chắc |
 | 2026-12-10 09:20 | F1: `ROOM_CAPACITY`, bảng `room_queue`, migration `20261210150000_f1_room_queue.sql`; trang tạo room hiện "Bạn đứng thứ N", có chỗ thì vào | Test RLS `f1-room-queue.sql` qua; `e2e/room-queue.spec.ts` qua với câu trả lời giả của server; `npm run check` 596 test qua. Chưa thử đầy thật trên trình duyệt, chưa thử nhiều người cùng giành chỗ |
 | 2026-12-10 09:15 | E7: host tải PNG lên làm frame, tự nhận ra slot; migration `20261210140000_e7_frames.sql` | `e2e/frame-upload.spec.ts` qua: tải lên, chụp ra strip có frame đó, người khác không chọn được; test RLS `e7-frames.sql` qua. Chạy hết test RLS: `four-users.sql` và `k406-k407-lifecycle.sql` báo sai. `four-users` đã biết, do database local có dữ liệu; `k406-k407-lifecycle` (dọn mất event mới) chưa tìm nguyên nhân |
