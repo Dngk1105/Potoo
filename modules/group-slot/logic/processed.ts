@@ -44,14 +44,14 @@ export function processedLayout(videoWidth: number, videoHeight: number): Proces
   };
 }
 
-/** The last playback position seen, and since when it has not moved. */
-export type Pulse = { time: number; movedAt: number };
+/** The number of pictures shown so far, and since when it has not changed. */
+export type Pulse = { pictures: number; movedAt: number };
 
 /** A frozen video (a worker that hangs but does not leave) must not hold on to the picture. */
 export const FROZEN_AFTER_MS = 3000;
 
-export function nextPulse(previous: Pulse | undefined, time: number, now: number): Pulse {
-  if (!previous || previous.time !== time) return { time, movedAt: now };
+export function nextPulse(previous: Pulse | undefined, pictures: number, now: number): Pulse {
+  if (!previous || previous.pictures !== pictures) return { pictures, movedAt: now };
   return previous;
 }
 

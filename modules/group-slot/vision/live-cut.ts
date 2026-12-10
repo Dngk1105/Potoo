@@ -42,7 +42,9 @@ function fromWorker(video: HTMLVideoElement | undefined) {
   const layout = processedLayout(video.videoWidth, video.videoHeight);
   if (!layout) return null;
   const now = performance.now();
-  const pulse = nextPulse(pulses.get(video), video.currentTime, now);
+  // Not currentTime: for a live stream it keeps running when no picture comes anymore.
+  const { totalVideoFrames } = video.getVideoPlaybackQuality();
+  const pulse = nextPulse(pulses.get(video), totalVideoFrames, now);
   pulses.set(video, pulse);
   if (isFrozen(pulse, now)) return null;
   const { picture, mask } = layout;
