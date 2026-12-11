@@ -17,7 +17,7 @@ import {
 } from "@/modules/strip";
 import { RoomHeader } from "@/modules/room";
 import { StripDialog } from "./strip-dialog";
-import { sourceOf, StripThumbnail } from "./strip-thumbnail";
+import { sourceOf, StripOpener, StripThumbnail } from "./strip-thumbnail";
 import { timeLeft } from "./time-left";
 import { byDay, stripAlt } from "./when";
 
@@ -97,15 +97,13 @@ function StripCard({ strip, roomId, onSaved, onDeleted }: CardsProps & { strip: 
     <Card data-slot="gallery-strip-card" data-strip-id={strip.id} className="flex flex-col">
       <CardContent className="flex flex-1 flex-col items-center justify-center gap-3 p-3">
         {strip.mine ? (
-          <button
-            type="button"
-            data-slot="gallery-open"
-            aria-label={`Xem ${stripAlt(strip.createdAt, strip.doc?.members?.length ?? 1)}`}
-            className="w-full cursor-zoom-in rounded-md outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
-            onClick={() => setOpen(true)}
+          <StripOpener
+            dataSlot="gallery-open"
+            label={`Xem ${stripAlt(strip.createdAt, strip.doc?.members?.length ?? 1)}`}
+            onOpen={() => setOpen(true)}
           >
             <StripThumbnail strip={strip} />
-          </button>
+          </StripOpener>
         ) : (
           <div className="flex aspect-3/5 w-full flex-col items-center justify-center gap-2 rounded-md border border-dashed text-sm text-muted-foreground">
             <Lock className="size-5" aria-hidden="true" />

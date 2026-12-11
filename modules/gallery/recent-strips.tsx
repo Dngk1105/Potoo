@@ -7,7 +7,7 @@ import { Images } from "lucide-react";
 import { Button } from "@/core/ui";
 import { fetchOwnStrips, type ListedStrip } from "@/modules/strip";
 import { StripDialog } from "./strip-dialog";
-import { StripThumbnail } from "./strip-thumbnail";
+import { StripOpener, StripThumbnail } from "./strip-thumbnail";
 import { stripAlt } from "./when";
 
 /**
@@ -90,14 +90,12 @@ function Row({
         <ul className="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-6">
           {strips.map((strip) => (
             <li key={strip.id}>
-              <button
-                type="button"
-                className="w-full cursor-zoom-in rounded-md outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
-                aria-label={`Xem ${stripAlt(strip.createdAt, strip.doc?.members?.length ?? 1)}`}
-                onClick={() => setOpen(strip)}
+              <StripOpener
+                label={`Xem ${stripAlt(strip.createdAt, strip.doc?.members?.length ?? 1)}`}
+                onOpen={() => setOpen(strip)}
               >
                 <StripThumbnail strip={strip} />
-              </button>
+              </StripOpener>
             </li>
           ))}
         </ul>

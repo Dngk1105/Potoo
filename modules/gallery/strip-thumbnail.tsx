@@ -14,6 +14,35 @@ export function sourceOf(strip: ListedStrip): StripImageSource {
   };
 }
 
+/**
+ * Opens a strip. The button is laid over the thumbnail instead of wrapping it, because the thumbnail
+ * may hold its own button (retry) and a button cannot sit inside a button.
+ */
+export function StripOpener({
+  label,
+  onOpen,
+  dataSlot,
+  children,
+}: {
+  label: string;
+  onOpen: () => void;
+  dataSlot?: string;
+  children: React.ReactNode;
+}) {
+  return (
+    <div className="relative w-full">
+      {children}
+      <button
+        type="button"
+        data-slot={dataSlot}
+        aria-label={label}
+        className="absolute inset-0 cursor-zoom-in rounded-md outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
+        onClick={onOpen}
+      />
+    </div>
+  );
+}
+
 type Drawn = { src: string; width: number; height: number };
 
 export function StripThumbnail({ strip }: { strip: ListedStrip }) {
@@ -62,6 +91,7 @@ export function StripThumbnail({ strip }: { strip: ListedStrip }) {
           type="button"
           size="sm"
           variant="outline"
+          className="relative z-10"
           onClick={() => {
             setPic(null);
             setTries((count) => count + 1);
