@@ -1,6 +1,7 @@
 "use client";
 
 import * as React from "react";
+import { useTranslations } from "next-intl";
 import { Button, toast } from "@/core/ui";
 import { roomClient } from "../data/room-client";
 import { useRoom } from "../state/room-provider";
@@ -9,6 +10,7 @@ import { useRoom } from "../state/room-provider";
 export function JoinRequests() {
   const { info, isHost, presence, userId: self, connection } = useRoom();
   const [busy, setBusy] = React.useState<string | null>(null);
+  const t = useTranslations("room.joinRequests");
   // Not while photos are being taken: the bar would push the pictures down mid-countdown.
   const shooting = info.session !== null && presence[self]?.place === "booth";
   if (!isHost || shooting || info.requests.length === 0) return null;
@@ -25,7 +27,7 @@ export function JoinRequests() {
 
   return (
     <section
-      aria-label="Người xin vào room"
+      aria-label={t("label")}
       data-slot="join-requests"
       aria-live="polite"
       className="sticky top-0 z-30 border-b border-border bg-sun text-sun-ink"
@@ -34,7 +36,7 @@ export function JoinRequests() {
         {info.requests.map(({ userId, name }) => (
           <li key={userId} className="flex flex-wrap items-center gap-2">
             <span className="flex-1 text-sm">
-              <strong>{name}</strong> muốn vào room
+              {t.rich("wantsIn", { name, b: (chunks) => <strong>{chunks}</strong> })}
             </span>
             <Button
               type="button"
@@ -42,7 +44,7 @@ export function JoinRequests() {
               disabled={busy === userId}
               onClick={() => void answer(userId, true)}
             >
-              Cho vào
+              {t("admit")}
             </Button>
             <Button
               type="button"
@@ -51,7 +53,7 @@ export function JoinRequests() {
               disabled={busy === userId}
               onClick={() => void answer(userId, false)}
             >
-              Từ chối
+              {t("decline")}
             </Button>
           </li>
         ))}

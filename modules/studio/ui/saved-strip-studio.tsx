@@ -3,6 +3,7 @@
 import * as React from "react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
+import { useTranslations } from "next-intl";
 import { Download, Images, SlidersHorizontal } from "lucide-react";
 import { Button, EmptyState, Loading, toast } from "@/core/ui";
 import {
@@ -24,11 +25,12 @@ import { StripEditor } from "./strip-editor";
 type GalleryHref = { galleryHref: string };
 
 function GalleryLink({ galleryHref }: GalleryHref) {
+  const t = useTranslations("studio.studio.galleryLink");
   return (
     <Button asChild size="sm" variant="outline">
       <Link href={galleryHref}>
         <Images aria-hidden="true" />
-        Gallery
+        {t("label")}
       </Link>
     </Button>
   );
@@ -40,6 +42,7 @@ function Notice({
   galleryHref,
   onRetry,
 }: GalleryHref & Record<"title" | "description", string> & { onRetry?: () => void }) {
+  const t = useTranslations("studio.studio.notice");
   return (
     <main className="mx-auto flex w-full max-w-4xl flex-1 items-center justify-center px-4 py-12">
       <EmptyState
@@ -51,7 +54,7 @@ function Notice({
           <div className="flex flex-wrap justify-center gap-2">
             {onRetry ? (
               <Button type="button" size="sm" onClick={onRetry}>
-                Thử lại
+                {t("retry")}
               </Button>
             ) : null}
             <GalleryLink galleryHref={galleryHref} />
@@ -74,6 +77,7 @@ function byShotKey(doc: StripDoc, byId: Record<string, string>): Record<string, 
 }
 
 function Loaded({ strip, galleryHref }: GalleryHref & { strip: OpenedStrip }) {
+  const t = useTranslations("studio.studio.loaded");
   const editor = useStripEditor(strip.doc, (doc) => saveStripDoc(strip.id, doc));
   const [exporting, setExporting] = React.useState(false);
   const { doc } = editor;
@@ -94,7 +98,7 @@ function Loaded({ strip, galleryHref }: GalleryHref & { strip: OpenedStrip }) {
       );
       downloadBlob(await canvasToPng(canvas), `photobooth-${strip.id.slice(0, 8)}.png`);
     } catch {
-      toast({ title: "Chưa tải đủ ảnh của strip. Thử lại sau ít giây.", variant: "destructive" });
+      toast({ title: t("exportFailed"), variant: "destructive" });
     }
     setExporting(false);
   }
@@ -102,7 +106,7 @@ function Loaded({ strip, galleryHref }: GalleryHref & { strip: OpenedStrip }) {
   return (
     <StripEditor
       editor={editor}
-      title="Chỉnh strip"
+      title={t("title")}
       shotUrls={shotUrls}
       maskUrls={maskUrls}
       assetUrl={assetUrl}
@@ -117,19 +121,19 @@ function Loaded({ strip, galleryHref }: GalleryHref & { strip: OpenedStrip }) {
             onClick={() => void download()}
           >
             <Download aria-hidden="true" />
-            {exporting ? "Đang xuất…" : "Tải PNG"}
+            {exporting ? t("exporting") : t("downloadPng")}
           </Button>
         </>
       }
       photoTab={{
         value: "look",
-        label: "Ảnh",
+        label: t("photoTab"),
         content: (pickedSlot) => <LookTools editor={editor} slotIndex={pickedSlot} />,
       }}
       tabs={[
         {
           value: "frame",
-          label: "Frame",
+          label: t("frameTab"),
           content: () => <FrameTools editor={editor} frames={frames} />,
         },
       ]}
@@ -144,6 +148,7 @@ function Loader({
   galleryHref,
   onRetry,
 }: GalleryHref & { stripId: string; onRetry: () => void }) {
+  const t = useTranslations("studio.studio.loader");
   const [state, setState] = React.useState<State>("loading");
   React.useEffect(() => {
     const controller = new AbortController();
@@ -156,12 +161,12 @@ function Loader({
     return () => controller.abort();
   }, [stripId]);
 
-  if (state === "loading") return <Loading label="Đang mở strip…" />;
+  if (state === "loading") return <Loading label={t("loading")} />;
   if (state === "failed")
     return (
       <Notice
-        title="Chưa mở được strip"
-        description="Kiểm tra mạng rồi thử lại."
+        title={t("failedTitle")}
+        description={t("failedDescription")}
         galleryHref={galleryHref}
         onRetry={onRetry}
       />
@@ -169,8 +174,8 @@ function Loader({
   if (state === "missing")
     return (
       <Notice
-        title="Không tìm thấy strip"
-        description="Strip này chưa được lưu hoặc không phải của bạn."
+        title={t("missingTitle")}
+        description={t("missingDescription")}
         galleryHref={galleryHref}
       />
     );
@@ -185,6 +190,7 @@ export function SavedStripStudio({
   galleryHref,
   fallback,
 }: GalleryHref & { fallback?: React.ReactNode }) {
+  const t = useTranslations("studio.studio.savedStripStudio");
   const stripId = useSearchParams().get("stripId");
   const [tries, setTries] = React.useState(0);
   if (stripId)
@@ -199,8 +205,8 @@ export function SavedStripStudio({
   return (
     fallback ?? (
       <Notice
-        title="Chọn một strip để chỉnh"
-        description="Mở gallery, bấm Chỉnh ở strip bạn muốn."
+        title={t("emptyTitle")}
+        description={t("emptyDescription")}
         galleryHref={galleryHref}
       />
     )

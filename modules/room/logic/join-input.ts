@@ -1,3 +1,5 @@
+import { translate } from "@/core/i18n/translate";
+
 export type RoomJoinTarget =
   | { readonly kind: "pin"; readonly pin: string }
   | { readonly kind: "roomId"; readonly roomId: string };
@@ -30,16 +32,13 @@ export function parseRoomJoinInput(
   | { readonly ok: true; readonly payload: RoomJoinTarget }
   | { readonly ok: false; readonly message: string } {
   const typed = rawInput.trim();
-  if (!typed) return { ok: false, message: "Nhập mã PIN gồm 6 chữ số hoặc dán link mời." };
+  if (!typed) return { ok: false, message: translate("room.joinInput.empty") };
   const value = readLink(typed) ?? typed;
   if (isRoomUuid(value))
     return { ok: true, payload: { kind: "roomId", roomId: value.toLowerCase() } };
   const pin = value.replace(/[\s-]+/g, "");
   if (PIN_REGEX.test(pin)) return { ok: true, payload: { kind: "pin", pin } };
-  return {
-    ok: false,
-    message: "Mã PIN cần gồm đúng 6 chữ số (ví dụ 482910) hoặc dán đúng link mời room.",
-  };
+  return { ok: false, message: translate("room.joinInput.invalid") };
 }
 
 /** `482 910`; anything that is not six digits is shown as it is. */

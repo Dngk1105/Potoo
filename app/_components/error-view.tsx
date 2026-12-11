@@ -4,6 +4,7 @@ import * as React from "react";
 import Link from "next/link";
 import { AlertTriangle, Home, RotateCcw } from "lucide-react";
 import { Badge, Button, EmptyState } from "@/core/ui";
+import { useTranslations } from "next-intl";
 
 const SAFE_DIGEST_PATTERN = /^[a-zA-Z0-9_-]{4,64}$/;
 
@@ -26,6 +27,7 @@ export interface ErrorFallbackViewProps {
 }
 
 export function ErrorFallbackView({ digest, onReset }: ErrorFallbackViewProps) {
+  const t = useTranslations("shell.error");
   return (
     <main
       data-slot="error-page"
@@ -36,19 +38,19 @@ export function ErrorFallbackView({ digest, onReset }: ErrorFallbackViewProps) {
         tone="destructive"
         className="w-full shadow-md"
         icon={<AlertTriangle className="size-7" />}
-        badge={<Badge variant="destructive">500 · Lỗi hệ thống</Badge>}
-        title="Đã xảy ra sự cố ngoài ý muốn"
-        description="Hệ thống gặp lỗi khi xử lý trang này. Thử tải lại đoạn vừa rồi hoặc quay về trang chủ để tiếp tục dùng Phô tô bút."
+        badge={<Badge variant="destructive">{t("badge")}</Badge>}
+        title={t("title")}
+        description={t("description")}
         action={
           <>
             <Button data-slot="error-retry-button" variant="pill" onClick={() => onReset()}>
               <RotateCcw className="size-4" aria-hidden="true" />
-              <span>Thử lại</span>
+              <span>{t("retry")}</span>
             </Button>
             <Button asChild variant="outline" data-slot="error-home-link">
               <Link href="/">
                 <Home className="size-4" aria-hidden="true" />
-                <span>Về trang chủ</span>
+                <span>{t("home")}</span>
               </Link>
             </Button>
           </>
@@ -59,7 +61,7 @@ export function ErrorFallbackView({ digest, onReset }: ErrorFallbackViewProps) {
             data-slot="error-digest"
             className="mx-auto w-fit rounded-md border border-border bg-muted/60 px-3 py-1 font-mono text-xs text-muted-foreground"
           >
-            Mã sự cố: {digest}
+            {t("digest", { digest })}
           </p>
         ) : null}
       </EmptyState>

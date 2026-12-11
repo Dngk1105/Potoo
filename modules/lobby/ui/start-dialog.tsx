@@ -1,6 +1,7 @@
 "use client";
 
 import * as React from "react";
+import { useTranslations } from "next-intl";
 import {
   Badge,
   Button,
@@ -17,6 +18,7 @@ import { lobbyWaitingFor } from "../logic/again-invite";
 import type { Draft } from "../state/use-draft";
 
 function NotReady({ member }: { member: RoomMember }) {
+  const t = useTranslations("lobby.notReady");
   const { info, connection, online, userId } = useRoom();
   const { label } = useParticipantLabel(member.userId);
   const [nudged, setNudged] = React.useState(false);
@@ -34,7 +36,7 @@ function NotReady({ member }: { member: RoomMember }) {
     <li data-slot="not-ready" className="flex flex-wrap items-center gap-2 py-1.5">
       <span className="flex-1">
         {member.name}
-        {member.userId === userId ? " (bạn)" : ""}
+        {member.userId === userId ? t("you") : ""}
       </span>
       <Badge variant="secondary">{label}</Badge>
       {member.userId !== userId && online.has(member.userId) ? (
@@ -48,12 +50,12 @@ function NotReady({ member }: { member: RoomMember }) {
             setNudged(true);
           }}
         >
-          {nudged ? "Đã nhắc" : "Nhắc"}
+          {nudged ? t("nudged") : t("nudge")}
         </Button>
       ) : null}
       {online.has(member.userId) ? null : (
         <div className="flex w-full items-center gap-2 text-sm text-muted-foreground">
-          <p className="flex-1">Không vào lại trong 20 giây thì tự ra khỏi room.</p>
+          <p className="flex-1">{t("autoRemove")}</p>
           <Button
             type="button"
             size="sm"
@@ -61,7 +63,7 @@ function NotReady({ member }: { member: RoomMember }) {
             disabled={removing}
             onClick={() => void remove()}
           >
-            Cho ra ngay
+            {t("removeNow")}
           </Button>
         </div>
       )}
@@ -71,6 +73,7 @@ function NotReady({ member }: { member: RoomMember }) {
 
 /** Host: start the session, or see who is holding it up. */
 export function StartDialog({ draft }: { draft: Draft }) {
+  const t = useTranslations("lobby.startDialog");
   const { info, presence, online, connection, userId: self, devices } = useRoom();
   const [open, setOpen] = React.useState(false);
   const [starting, setStarting] = React.useState(false);
@@ -109,18 +112,14 @@ export function StartDialog({ draft }: { draft: Draft }) {
         disabled={!draft.doc || starting || info.session !== null}
         onClick={() => (everyoneReady ? void start() : setOpen(true))}
       >
-        {starting ? "Đang bắt đầu…" : "Bắt đầu chụp"}
+        {starting ? t("starting") : t("startSession")}
       </Button>
       <Dialog open={open} onOpenChange={setOpen}>
         <DialogContent className="sm:max-w-md">
           <DialogHeader>
-            <DialogTitle>
-              {everyoneReady ? "Mọi người đã READY" : "Chưa đủ người READY"}
-            </DialogTitle>
+            <DialogTitle>{everyoneReady ? t("everyoneReadyTitle") : t("waitingTitle")}</DialogTitle>
             <DialogDescription>
-              {everyoneReady
-                ? "Bấm bắt đầu để cả nhóm vào booth."
-                : "Mọi người READY thì mới bắt đầu chụp được."}
+              {everyoneReady ? t("everyoneReadyDescription") : t("waitingDescription")}
             </DialogDescription>
           </DialogHeader>
           <ul>
@@ -133,7 +132,7 @@ export function StartDialog({ draft }: { draft: Draft }) {
             disabled={!everyoneReady || starting || !draft.doc}
             onClick={() => void start()}
           >
-            Bắt đầu
+            {t("startConfirm")}
           </Button>
         </DialogContent>
       </Dialog>

@@ -2,6 +2,7 @@
 
 import * as React from "react";
 import Link from "next/link";
+import { useTranslations } from "next-intl";
 import { Download, Send } from "lucide-react";
 import { Button, EmptyState, toast } from "@/core/ui";
 import { LiveLook } from "@/modules/effects";
@@ -25,12 +26,11 @@ import {
 } from "@/modules/strip";
 import { AgainControls } from "./again-controls";
 
-const SAVE_LABELS = { no: "Lưu strip", busy: "Đang lưu…", saved: "Đã lưu" } as const;
-
-type SaveState = keyof typeof SAVE_LABELS;
+type SaveState = "no" | "busy" | "saved";
 
 /** Keeps a copy in the person's own gallery. */
 function useSave(stripId: string | null) {
+  const t = useTranslations("booth.boothResult");
   const [state, setState] = React.useState<SaveState>("no");
 
   async function save() {
@@ -41,8 +41,8 @@ function useSave(stripId: string | null) {
       () => false,
     );
     setState(ok ? "saved" : "no");
-    if (ok) toast({ title: "Đã lưu vào Gallery" });
-    else toast({ title: "Chưa lưu được. Thử lại sau ít giây.", variant: "destructive" });
+    if (ok) toast({ title: t("savedToast") });
+    else toast({ title: t("saveFailedToast"), variant: "destructive" });
   }
   return { state, save };
 }
@@ -85,6 +85,7 @@ type SendButtonProps = Photos & { doc: StripDoc; name: string; onSent: () => voi
 
 /** Into the group chat, or the phone's photos. */
 function SendButton({ doc, name, onSent, ...photos }: SendButtonProps) {
+  const t = useTranslations("booth.sendButton");
   const picture = usePicture(doc, photos, name);
   const [busy, setBusy] = React.useState(false);
   const canShare = React.useSyncExternalStore(neverChanges, canSharePictures, () => false);
@@ -94,7 +95,7 @@ function SendButton({ doc, name, onSent, ...photos }: SendButtonProps) {
     setBusy(true);
     const outcome = await sharePng(picture);
     setBusy(false);
-    if (outcome === "downloaded") toast({ title: "Đã tải ảnh về máy" });
+    if (outcome === "downloaded") toast({ title: t("downloadedToast") });
     if (outcome !== "cancelled") onSent();
   }
 
@@ -107,16 +108,17 @@ function SendButton({ doc, name, onSent, ...photos }: SendButtonProps) {
       onClick={() => void send()}
     >
       {canShare ? <Send aria-hidden="true" /> : <Download aria-hidden="true" />}
-      {canShare ? "Lưu và gửi ảnh" : "Lưu và tải ảnh"}
+      {canShare ? t("shareLabel") : t("downloadLabel")}
     </Button>
   );
 }
 
 /** Everyone, still there to laugh at the pictures. */
 function Friends() {
+  const t = useTranslations("booth.friends");
   const { info, presence, connection, userId: self, camera, devices, toggleDevice } = useRoom();
   return (
-    <aside aria-label="Cuộc gọi" className="flex w-full flex-col gap-2 lg:w-60">
+    <aside aria-label={t("callLabel")} className="flex w-full flex-col gap-2 lg:w-60">
       <div className="grid grid-cols-4 gap-2 lg:grid-cols-1">
         {info.members.map(({ userId }) => (
           <LiveLook
@@ -139,19 +141,18 @@ function Friends() {
 const neverChanges = () => () => {};
 
 function Cancelled({ leftNames, onLeave }: { leftNames: readonly string[]; onLeave: () => void }) {
+  const t = useTranslations("booth.cancelled");
   const why =
-    leftNames.length > 0
-      ? `${leftNames.join(", ")} đã rời room.`
-      : "Host đã huỷ, hoặc có round chụp hỏng quá nhiều lần.";
+    leftNames.length > 0 ? t("leftNote", { names: leftNames.join(", ") }) : t("cancelledNote");
   return (
     <main className="mx-auto flex w-full max-w-2xl flex-1 items-center justify-center px-4 py-8">
       <EmptyState
         headingAs="h1"
-        title="Session đã huỷ"
-        description={`${why} Không có strip nào được tạo. Về lobby, READY lại rồi chụp session mới.`}
+        title={t("title")}
+        description={t("description", { why })}
         action={
           <Button type="button" data-slot="booth-leave" onClick={onLeave}>
-            Về lobby
+            {t("leaveButton")}
           </Button>
         }
       />
@@ -179,9 +180,15 @@ export function BoothResult({
   maskUrls,
   onLeave,
 }: BoothResultProps) {
+  const t = useTranslations("booth.boothResult");
   const { info } = useRoom();
   const assetUrl = useOverlayUrl();
   const { state, save } = useSave(stripId);
+  const saveLabels: Record<SaveState, string> = {
+    no: t("saveIdle"),
+    busy: t("saveBusy"),
+    saved: t("saveDone"),
+  };
   if (!doc) return <Cancelled leftNames={leftNames} onLeave={onLeave} />;
 
   return (
@@ -190,11 +197,7 @@ export function BoothResult({
       className="mx-auto flex w-full max-w-6xl flex-1 flex-col gap-3 px-4 py-3 sm:gap-4 sm:px-6 sm:py-5"
     >
       <RoomBar
-        title={
-          <h1 className="font-display text-2xl leading-tight sm:text-4xl">
-            Strip của cả nhóm đây!
-          </h1>
-        }
+        title={<h1 className="font-display text-2xl leading-tight sm:text-4xl">{t("title")}</h1>}
       >
         <RejoinButton />
         <LeaveRoomButton />
@@ -208,7 +211,7 @@ export function BoothResult({
               shotUrls={shotUrls}
               maskUrls={maskUrls}
               assetUrl={assetUrl}
-              label={`Strip của ${info.members.map(({ name }) => name).join(", ")}`}
+              label={t("stripLabel", { names: info.members.map(({ name }) => name).join(", ") })}
               className="h-[46dvh] w-auto max-w-full border-0 lg:h-[74dvh]"
             />
           </div>
@@ -230,19 +233,19 @@ export function BoothResult({
               disabled={state !== "no" || !stripId}
               onClick={() => void save()}
             >
-              {SAVE_LABELS[state]}
+              {saveLabels[state]}
             </Button>
             <AgainControls onLeave={onLeave} />
           </div>
           <p className="text-center text-sm text-muted-foreground lg:text-left">
-            Chưa ưng? Chụp lại ra strip mới, strip này vẫn còn.
+            {t("retakeNote")}
           </p>
           <div className="grid grid-cols-2 items-start gap-2 lg:grid-cols-1">
             <Button type="button" variant="ghost" data-slot="booth-leave" onClick={onLeave}>
-              Về lobby
+              {t("leaveButton")}
             </Button>
             <Button asChild variant="ghost">
-              <Link href={`/room/${info.id}/gallery`}>Gallery của room</Link>
+              <Link href={`/room/${info.id}/gallery`}>{t("galleryLink")}</Link>
             </Button>
           </div>
         </div>

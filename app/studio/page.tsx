@@ -1,11 +1,15 @@
 import * as React from "react";
 import type { Metadata } from "next";
+import { getTranslations } from "next-intl/server";
 import { SavedStripStudio } from "@/modules/studio";
 
-export const metadata: Metadata = {
-  title: "Studio · Phô tô bút",
-  description: "Chỉnh chữ, sticker, frame trên strip của bạn và tải ảnh PNG.",
-};
+export async function generateMetadata(): Promise<Metadata> {
+  const t = await getTranslations("shell.metadata.studio");
+  return {
+    title: t("title"),
+    description: t("description"),
+  };
+}
 
 export default function StudioPage() {
   return (

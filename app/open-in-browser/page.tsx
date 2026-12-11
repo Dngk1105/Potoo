@@ -1,21 +1,25 @@
 import * as React from "react";
 import type { Metadata } from "next";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/core/ui";
+import { getTranslations } from "next-intl/server";
 import { OpenInBrowserActions } from "./open-in-browser-actions";
 import { safeNextPath } from "./in-app-browser";
 
-export const metadata: Metadata = {
-  title: "Mở bằng trình duyệt · Phô tô bút",
-  description:
-    "Zalo, Messenger không cho đăng nhập Google và bật camera. Mở link bằng Chrome hoặc Safari.",
-  robots: { index: false },
-};
+export async function generateMetadata(): Promise<Metadata> {
+  const t = await getTranslations("shell.metadata.openInBrowser");
+  return {
+    title: t("title"),
+    description: t("description"),
+    robots: { index: false },
+  };
+}
 
 async function OpenInBrowserContent({
   searchParams,
 }: {
   searchParams: Promise<{ next?: string | string[] }>;
 }) {
+  const t = await getTranslations("shell.openInBrowser");
   const { next } = await searchParams;
   const path = safeNextPath(Array.isArray(next) ? next[0] : next);
   return (
@@ -26,12 +30,9 @@ async function OpenInBrowserContent({
       <Card>
         <CardHeader>
           <CardTitle as="h1" className="text-2xl">
-            Mở bằng Chrome hoặc Safari
+            {t("title")}
           </CardTitle>
-          <CardDescription className="leading-relaxed">
-            Trình duyệt trong Zalo, Messenger hay Facebook không cho đăng nhập Google và hay chặn
-            camera. Mở link này ở trình duyệt chính của máy để vào chụp.
-          </CardDescription>
+          <CardDescription className="leading-relaxed">{t("description")}</CardDescription>
         </CardHeader>
         <CardContent className="flex flex-col gap-5">
           <OpenInBrowserActions next={path} />

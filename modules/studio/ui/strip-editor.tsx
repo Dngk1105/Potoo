@@ -1,19 +1,13 @@
 "use client";
 
 import * as React from "react";
+import { useTranslations } from "next-intl";
 import { ArrowLeftRight, Undo2 } from "lucide-react";
 import { Badge, Button, Tabs, TabsContent, TabsList, TabsTrigger } from "@/core/ui";
 import { StripView, type StripViewProps } from "@/modules/strip";
 import type { SaveStatus } from "../logic/autosave";
 import type { StripEditor as Editor } from "../state/use-strip-editor";
 import { DecorTools } from "./decor-tools";
-
-const STATUS_LABELS: Record<SaveStatus, string> = {
-  saved: "Đã lưu",
-  waiting: "Đang lưu…",
-  saving: "Đang lưu…",
-  failed: "Chưa lưu được",
-};
 
 export type StudioTab = {
   value: string;
@@ -64,17 +58,18 @@ type SwapHintProps = {
 };
 
 function SwapHint({ slot, canSwap, hasPhotos }: SwapHintProps) {
+  const t = useTranslations("studio.studio.swapHint");
   if (slot.picked === null && !hasPhotos && !canSwap) return null;
   if (slot.picked === null)
     return (
       <p className="text-sm text-muted-foreground">
-        {hasPhotos ? "Bấm vào một ảnh để chỉnh." : "Bấm vào một slot để đổi chỗ."}
+        {hasPhotos ? t("tapPhotoToEdit") : t("tapSlotToSwap")}
       </p>
     );
   if (slot.swapping)
     return (
       <p role="status" className="text-sm font-medium">
-        {hasPhotos ? "Bấm ảnh muốn đổi chỗ." : "Bấm slot muốn đổi chỗ."}
+        {hasPhotos ? t("tapPhotoToSwap") : t("tapSlotToSwapWith")}
       </p>
     );
   if (!canSwap) return null;
@@ -87,7 +82,7 @@ function SwapHint({ slot, canSwap, hasPhotos }: SwapHintProps) {
       onClick={slot.startSwap}
     >
       <ArrowLeftRight aria-hidden="true" />
-      {hasPhotos ? "Đổi chỗ với ảnh khác" : "Đổi chỗ với slot khác"}
+      {hasPhotos ? t("swapWithPhoto") : t("swapWithSlot")}
     </Button>
   );
 }
@@ -101,6 +96,13 @@ export function StripEditor({
   tabs = [],
   ...view
 }: StripEditorProps) {
+  const t = useTranslations("studio.studio.stripEditor");
+  const statusLabel: Record<SaveStatus, string> = {
+    saved: t("statusSaved"),
+    waiting: t("statusWaiting"),
+    saving: t("statusSaving"),
+    failed: t("statusFailed"),
+  };
   const { doc, status, edit, undo, retrySave } = editor;
   const [selectedId, setSelectedId] = React.useState<string | null>(null);
   const [tab, setTab] = React.useState(DECOR_TAB);
@@ -113,7 +115,7 @@ export function StripEditor({
     ...(photoTab ? [photoTab] : []),
     {
       value: DECOR_TAB,
-      label: "Chữ, sticker",
+      label: t("decorTab"),
       content: () => <DecorTools editor={editor} selected={selected} onSelect={setSelectedId} />,
     },
     ...tabs,
@@ -130,16 +132,16 @@ export function StripEditor({
           variant={status === "failed" ? "destructive" : "secondary"}
           data-slot="studio-save-status"
         >
-          {STATUS_LABELS[status]}
+          {statusLabel[status]}
         </Badge>
         {status === "failed" ? (
           <Button type="button" size="sm" onClick={retrySave}>
-            Thử lại
+            {t("retry")}
           </Button>
         ) : null}
         <Button type="button" size="sm" variant="outline" disabled={!undo} onClick={() => undo?.()}>
           <Undo2 aria-hidden="true" />
-          Hoàn tác
+          {t("undo")}
         </Button>
         {actions}
       </header>

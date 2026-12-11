@@ -1,6 +1,7 @@
 "use client";
 
 import * as React from "react";
+import { useTranslations } from "next-intl";
 import { Badge, Button, cn } from "@/core/ui";
 import { findFace, LiveLook, lookForStage } from "@/modules/effects";
 import { GroupStage } from "@/modules/group-slot";
@@ -28,17 +29,20 @@ import type { Stage } from "../logic/stage";
 import type { BoothSnapshot } from "../state/booth-run";
 import { StuckRound } from "./stuck-round";
 
-function headline(stage: Stage, poses?: readonly string[]): string {
+/** The translated lines for each stage; the caller looks them up, this file stays free of copy. */
+type HeadlineCopy = { collecting: string; stuck: string; idle: string };
+
+function headline(stage: Stage, copy: HeadlineCopy, poses?: readonly string[]): string {
   switch (stage.kind) {
     case "pose":
     case "countdown":
       return poseOf(stage.round, poses);
     case "collecting":
-      return "Đang gom ảnh của mọi người…";
+      return copy.collecting;
     case "stuck":
-      return "Round này chưa đủ ảnh";
+      return copy.stuck;
     default:
-      return "Chuẩn bị nhé…";
+      return copy.idle;
   }
 }
 
@@ -50,31 +54,32 @@ function CancelSession({
   running: boolean;
   onCancel: () => Promise<boolean>;
 }) {
+  const t = useTranslations("booth.cancelSession");
   const { isHost } = useRoom();
   const [asking, setAsking] = React.useState(false);
   if (!isHost || !running) return null;
   if (!asking)
     return (
       <Button type="button" size="sm" variant="ghost" onClick={() => setAsking(true)}>
-        Huỷ session
+        {t("cancelButton")}
       </Button>
     );
   return (
     <span role="alert" className="flex items-center gap-1">
       <Button type="button" size="sm" variant="destructive" onClick={() => void onCancel()}>
-        Huỷ thật
+        {t("confirmYes")}
       </Button>
       <Button type="button" size="sm" variant="outline" onClick={() => setAsking(false)}>
-        Không
+        {t("confirmNo")}
       </Button>
     </span>
   );
 }
 
 /** For someone who cannot see the numbers. */
-function spoken(stage: Stage): string {
+function spoken(stage: Stage, collected: string): string {
   if (stage.kind === "countdown") return String(stage.seconds);
-  return stage.kind === "collecting" ? "Đã chụp" : "";
+  return stage.kind === "collecting" ? collected : "";
 }
 
 function Countdown({ stage, bounce, place }: { stage: Stage; bounce: boolean; place: string }) {
@@ -109,11 +114,10 @@ function Flash({ stage }: { stage: Stage }) {
 }
 
 function RoundDots({ round, rounds }: { round: number; rounds: number }) {
+  const t = useTranslations("booth.roundDots");
   return (
     <div className="flex items-center gap-1.5">
-      <span className="sr-only">
-        Round {round}/{rounds}
-      </span>
+      <span className="sr-only">{t("roundOf", { round, rounds })}</span>
       {Array.from({ length: rounds }, (_, index) => (
         <span
           key={index}
@@ -155,15 +159,17 @@ function countdownPlace(): string {
 
 /** The strip so far. */
 function HalfStrip({ snapshot }: { snapshot: BoothSnapshot }) {
+  const t = useTranslations("booth.halfStrip");
   const { info } = useRoom();
   const assetUrl = useOverlayUrl();
   const { session, shotUrls, maskUrls } = snapshot;
   if (!session) return null;
   const label = (slot: StripSlot) => {
-    if (slot.layers.length > 1) return ["Cả nhóm", `Round ${slot.round}`] as const;
+    if (slot.layers.length > 1)
+      return [t("everyone"), t("roundLabel", { round: slot.round })] as const;
     const owner = slot.layers[0]?.shot?.userId;
     const name = info.members.find(({ userId }) => userId === owner)?.name ?? "";
-    return [name, `Round ${slot.round}`] as const;
+    return [name, t("roundLabel", { round: slot.round })] as const;
   };
   return (
     <aside className="lg:w-64">
@@ -190,6 +196,7 @@ export type BoothStageProps = {
 };
 
 export function BoothStage({ snapshot, onRetry, onCancel }: BoothStageProps) {
+  const t = useTranslations("booth.boothStage");
   const {
     status,
     info,
@@ -236,7 +243,15 @@ export function BoothStage({ snapshot, onRetry, onCancel }: BoothStageProps) {
       <RoomBar
         title={
           <h1 aria-live="polite" className="font-display text-2xl leading-tight sm:text-4xl">
-            {headline(stage, theme?.manifest.poses)}
+            {headline(
+              stage,
+              {
+                collecting: t("headlineCollecting"),
+                stuck: t("headlineStuck"),
+                idle: t("headlineIdle"),
+              },
+              theme?.manifest.poses,
+            )}
           </h1>
         }
         detail={
@@ -250,8 +265,7 @@ export function BoothStage({ snapshot, onRetry, onCancel }: BoothStageProps) {
       >
         {turnName ? (
           <Badge data-slot="turn-of" variant="default" className="px-3 py-1.5 text-sm">
-            Tới lượt {turnName}
-            {turn === self ? " (bạn)" : ""}
+            {turn === self ? t("turnOfSelf", { name: turnName }) : t("turnOf", { name: turnName })}
           </Badge>
         ) : null}
         <RejoinButton />
@@ -259,7 +273,7 @@ export function BoothStage({ snapshot, onRetry, onCancel }: BoothStageProps) {
         <LeaveRoomButton />
       </RoomBar>
       <p role="status" aria-live="assertive" className="sr-only">
-        {spoken(stage)}
+        {spoken(stage, t("spokenCollected"))}
       </p>
 
       {stage.kind === "stuck" ? (
@@ -275,7 +289,7 @@ export function BoothStage({ snapshot, onRetry, onCancel }: BoothStageProps) {
           role="alert"
           className="rounded-xl bg-destructive px-4 py-3 text-sm font-medium text-destructive-foreground"
         >
-          Cam của bạn đang tắt nên chưa chụp được. Bật cam rồi chờ host chụp lại.
+          {t("cameraMissed")}
         </p>
       ) : null}
 
@@ -337,7 +351,7 @@ export function BoothStage({ snapshot, onRetry, onCancel }: BoothStageProps) {
             data-slot="unlock-sound"
             onClick={() => void unlockSound()}
           >
-            Bật tiếng
+            {t("unlockSound")}
           </Button>
         ) : null}
       </div>

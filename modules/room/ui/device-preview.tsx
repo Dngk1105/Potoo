@@ -2,6 +2,7 @@
 
 import * as React from "react";
 import { CameraOff } from "lucide-react";
+import { useTranslations } from "next-intl";
 import { cn } from "@/core/ui";
 import type { useDevicePreview } from "../state/use-device-preview";
 import { DeviceButtons } from "./device-buttons";
@@ -26,6 +27,7 @@ function CameraPreview({ stream, mirrored }: { stream: MediaStream; mirrored: bo
 
 /** Moves while the person speaks, so they can see that the mic works. */
 function MicLevel({ stream }: { stream: MediaStream }) {
+  const t = useTranslations("room.devicePreview");
   const meter = React.useRef<HTMLDivElement>(null);
   React.useEffect(() => {
     const context = new AudioContext();
@@ -46,7 +48,7 @@ function MicLevel({ stream }: { stream: MediaStream }) {
   return (
     <div
       role="img"
-      aria-label="Âm lượng mic"
+      aria-label={t("micLevel")}
       className="h-2.5 w-full overflow-hidden rounded-full bg-secondary"
     >
       <div ref={meter} className="size-full origin-left scale-x-0 rounded-full bg-ready" />
@@ -57,6 +59,7 @@ function MicLevel({ stream }: { stream: MediaStream }) {
 /** Camera picture, mic level and their switches. */
 export function DevicePreview({ preview }: { preview: ReturnType<typeof useDevicePreview> }) {
   const { status, streams, errors } = preview;
+  const t = useTranslations("room.devicePreview");
   return (
     <div className="flex flex-col gap-3">
       <div className="flex aspect-4/3 items-center justify-center overflow-hidden rounded-2xl border-4 border-sticker bg-muted shadow-md">
@@ -65,7 +68,7 @@ export function DevicePreview({ preview }: { preview: ReturnType<typeof useDevic
         ) : (
           <p className="flex items-center gap-2 text-sm text-muted-foreground">
             <CameraOff className="size-5" aria-hidden="true" />
-            {status.camera === "starting" ? "Đang mở cam…" : "Cam đang tắt"}
+            {status.camera === "starting" ? t("cameraStarting") : t("cameraOff")}
           </p>
         )}
       </div>

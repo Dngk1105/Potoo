@@ -3,6 +3,7 @@
 import * as React from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
+import { useTranslations } from "next-intl";
 import { Camera, Download, Images, Lock, Pencil, Save } from "lucide-react";
 import { Badge, Button, Card, CardContent, CardFooter, EmptyState, useToast } from "@/core/ui";
 import {
@@ -28,6 +29,7 @@ type CardsProps = {
 };
 
 function StripCard({ strip, roomId, onSaved, onDeleted }: CardsProps & { strip: ListedStrip }) {
+  const t = useTranslations("gallery.stripCard");
   const [open, setOpen] = React.useState(false);
   const { toast } = useToast();
   const router = useRouter();
@@ -40,11 +42,11 @@ function StripCard({ strip, roomId, onSaved, onDeleted }: CardsProps & { strip: 
     try {
       await saveStrip(strip.id);
       onSaved(strip.id);
-      toast({ title: "Đã lưu strip", description: "Xem lại ở Gallery của bạn." });
+      toast({ title: t("savedTitle"), description: t("savedDescription") });
     } catch {
       toast({
-        title: "Chưa lưu được",
-        description: "Thử lại sau ít phút.",
+        title: t("saveFailedTitle"),
+        description: t("retryLater"),
         variant: "destructive",
       });
     } finally {
@@ -62,8 +64,8 @@ function StripCard({ strip, roomId, onSaved, onDeleted }: CardsProps & { strip: 
       router.push(`${base}/studio?stripId=${id}`);
     } catch {
       toast({
-        title: "Chưa mở được studio",
-        description: "Thử lại sau ít phút.",
+        title: t("studioFailedTitle"),
+        description: t("retryLater"),
         variant: "destructive",
       });
     } finally {
@@ -84,8 +86,8 @@ function StripCard({ strip, roomId, onSaved, onDeleted }: CardsProps & { strip: 
       downloadBlob(await canvasToPng(canvas), `photobooth-${strip.id.slice(0, 8)}.png`);
     } catch {
       toast({
-        title: "Chưa tải được ảnh",
-        description: "Thử lại sau ít phút.",
+        title: t("downloadFailedTitle"),
+        description: t("retryLater"),
         variant: "destructive",
       });
     } finally {
@@ -99,7 +101,7 @@ function StripCard({ strip, roomId, onSaved, onDeleted }: CardsProps & { strip: 
         {strip.mine ? (
           <StripOpener
             dataSlot="gallery-open"
-            label={`Xem ${stripAlt(strip.createdAt, strip.doc?.members?.length ?? 1)}`}
+            label={t("open", { alt: stripAlt(strip.createdAt, strip.doc?.members?.length ?? 1) })}
             onOpen={() => setOpen(true)}
           >
             <StripThumbnail strip={strip} />
@@ -107,12 +109,12 @@ function StripCard({ strip, roomId, onSaved, onDeleted }: CardsProps & { strip: 
         ) : (
           <div className="flex aspect-3/5 w-full flex-col items-center justify-center gap-2 rounded-md border border-dashed text-sm text-muted-foreground">
             <Lock className="size-5" aria-hidden="true" />
-            <span>Không có mặt bạn trong strip này</span>
+            <span>{t("hidden")}</span>
           </div>
         )}
         <div className="flex flex-wrap justify-center gap-1.5">
-          {strip.saved && roomId ? <Badge variant="secondary">Đã lưu</Badge> : null}
-          {left ? <Badge variant="outline">Sắp mất, {left}</Badge> : null}
+          {strip.saved && roomId ? <Badge variant="secondary">{t("savedBadge")}</Badge> : null}
+          {left ? <Badge variant="outline">{t("expiring", { left })}</Badge> : null}
         </div>
       </CardContent>
       {strip.mine ? (
@@ -127,7 +129,7 @@ function StripCard({ strip, roomId, onSaved, onDeleted }: CardsProps & { strip: 
               data-slot="gallery-save-button"
             >
               <Save className="size-4" aria-hidden="true" />
-              <span>Lưu</span>
+              <span>{t("save")}</span>
             </Button>
           ) : null}
           <Button
@@ -140,7 +142,7 @@ function StripCard({ strip, roomId, onSaved, onDeleted }: CardsProps & { strip: 
             data-slot="gallery-edit-button"
           >
             <Pencil className="hidden size-4 sm:block" aria-hidden="true" />
-            <span>Chỉnh</span>
+            <span>{t("edit")}</span>
           </Button>
           <Button
             type="button"
@@ -152,7 +154,7 @@ function StripCard({ strip, roomId, onSaved, onDeleted }: CardsProps & { strip: 
             data-slot="gallery-download-button"
           >
             <Download className="hidden size-4 sm:block" aria-hidden="true" />
-            <span>Tải</span>
+            <span>{t("download")}</span>
           </Button>
         </CardFooter>
       ) : null}
@@ -256,25 +258,26 @@ function StripCards({
 
 /** The caller's strips. Those not saved yet come first: they go away some time. */
 function OwnStrips({ strips, ...actions }: CardsProps & { strips: readonly ListedStrip[] }) {
+  const t = useTranslations("gallery.ownStrips");
   const unsaved = strips.filter(({ saved }) => !saved);
   return (
     <>
       {unsaved.length > 0 ? (
         <div data-slot="gallery-unsaved" className="flex flex-col gap-3">
           <div>
-            <h2 className="font-display text-xl">Chưa lưu</h2>
+            <h2 className="font-display text-xl">{t("unsavedHeading")}</h2>
             <p className="text-sm text-muted-foreground">
-              {unsaved.length} strip. Room kết thúc quá 24 giờ thì strip chưa lưu bị xoá.
+              {t("unsavedNote", { count: unsaved.length })}
             </p>
           </div>
           {unsaved.length > 1 ? <SaveAll strips={unsaved} onSaved={actions.onSaved} /> : null}
-          <StripCards label="Strip chưa lưu" strips={unsaved} {...actions} />
+          <StripCards label={t("unsavedLabel")} strips={unsaved} {...actions} />
         </div>
       ) : null}
       {byDay(savedOf(strips)).map(({ day, items }) => (
         <div key={day} className="flex flex-col gap-3">
           <h2 className="font-display text-xl">{day}</h2>
-          <StripCards label={`Strip ${day}`} strips={items} {...actions} />
+          <StripCards label={t("dayGroupLabel", { day })} strips={items} {...actions} />
         </div>
       ))}
     </>
@@ -288,6 +291,7 @@ function SaveAll({
   strips: readonly ListedStrip[];
   onSaved: (id: string) => void;
 }) {
+  const t = useTranslations("gallery.saveAll");
   const [busy, setBusy] = React.useState(false);
   const { toast } = useToast();
   async function saveAll() {
@@ -304,10 +308,10 @@ function SaveAll({
     setBusy(false);
     if (failed > 0)
       toast({
-        title: `Chưa lưu được ${failed} strip. Thử lại sau ít giây.`,
+        title: t("failed", { failed }),
         variant: "destructive",
       });
-    else toast({ title: "Đã lưu hết" });
+    else toast({ title: t("done") });
   }
   return (
     <Button
@@ -318,18 +322,18 @@ function SaveAll({
       onClick={() => void saveAll()}
     >
       <Save className="size-4" aria-hidden="true" />
-      {busy ? "Đang lưu…" : "Lưu tất cả"}
+      {busy ? t("saving") : t("saveAll")}
     </Button>
   );
 }
 
 function MoreButton({ onLoad }: { onLoad: () => Promise<boolean> }) {
+  const t = useTranslations("gallery.moreButton");
   const [busy, setBusy] = React.useState(false);
   const { toast } = useToast();
   async function load() {
     setBusy(true);
-    if (!(await onLoad()))
-      toast({ title: "Chưa tải thêm được. Thử lại sau ít giây.", variant: "destructive" });
+    if (!(await onLoad())) toast({ title: t("failed"), variant: "destructive" });
     setBusy(false);
   }
   return (
@@ -341,16 +345,17 @@ function MoreButton({ onLoad }: { onLoad: () => Promise<boolean> }) {
       disabled={busy}
       onClick={() => void load()}
     >
-      {busy ? "Đang tải…" : "Xem strip cũ hơn"}
+      {busy ? t("loading") : t("label")}
     </Button>
   );
 }
 
 function CardsLoading() {
+  const t = useTranslations("gallery.cardsLoading");
   return (
     <div
       role="status"
-      aria-label="Đang tải strip"
+      aria-label={t("label")}
       className="grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-5 lg:grid-cols-4"
     >
       {[0, 1, 2, 3].map((index) => (
@@ -364,23 +369,24 @@ function CardsLoading() {
 }
 
 function Grid({ roomId, empty }: { roomId?: string; empty: React.ReactNode }) {
+  const t = useTranslations("gallery.grid");
   const { state, hasMore, loadMore, markSaved, remove, retry } = useStrips(roomId);
   if (state.status === "loading") return <CardsLoading />;
   if (state.status === "error")
     return (
       <EmptyState
-        title="Không tải được strip"
-        description="Kiểm tra mạng rồi thử lại."
+        title={t("errorTitle")}
+        description={t("errorDescription")}
         action={
           <Button type="button" onClick={retry}>
-            Thử lại
+            {t("retry")}
           </Button>
         }
       />
     );
   if (state.strips.length === 0) return empty;
   const cards = { strips: state.strips, roomId, onSaved: markSaved, onDeleted: remove };
-  if (roomId) return <StripCards label="Danh sách strip" {...cards} />;
+  if (roomId) return <StripCards label={t("listLabel")} {...cards} />;
   return (
     <>
       <OwnStrips {...cards} />
@@ -391,17 +397,18 @@ function Grid({ roomId, empty }: { roomId?: string; empty: React.ReactNode }) {
 
 /** Gallery of one room. `app/room/[id]/(call)/gallery/page.tsx` mounts it with the room id. */
 export function RoomGallery({ roomId }: { roomId: string }) {
+  const t = useTranslations("gallery.roomGallery");
   return (
     <main className="mx-auto flex w-full max-w-6xl flex-1 flex-col gap-5 px-4 pt-3 pb-5 sm:px-6 sm:pt-5">
       <RoomHeader place="gallery" />
-      <h1 className="font-display text-2xl sm:text-4xl">Gallery của room</h1>
+      <h1 className="font-display text-2xl sm:text-4xl">{t("heading")}</h1>
       <Grid
         roomId={roomId}
         empty={
           <EmptyState
             icon={<Images className="size-6" aria-hidden="true" />}
-            title="Chưa có strip nào"
-            description="Chụp xong một session, strip sẽ hiện ở đây."
+            title={t("emptyTitle")}
+            description={t("emptyDescription")}
           />
         }
       />
@@ -411,17 +418,18 @@ export function RoomGallery({ roomId }: { roomId: string }) {
 
 /** The signed-in user's strips. */
 export function PersonalGallery() {
+  const t = useTranslations("gallery.personalGallery");
   return (
     <main
       data-slot="gallery-page"
       className="mx-auto flex w-full max-w-6xl flex-1 flex-col gap-6 px-4 py-8 sm:px-6 sm:py-10"
     >
       <header className="flex flex-wrap items-end justify-between gap-4">
-        <h1 className="font-display text-3xl sm:text-5xl">Gallery</h1>
+        <h1 className="font-display text-3xl sm:text-5xl">{t("heading")}</h1>
         <Button asChild>
           <Link href="/room/new">
             <Camera className="size-4" aria-hidden="true" />
-            <span>Chụp strip mới</span>
+            <span>{t("newStrip")}</span>
           </Link>
         </Button>
       </header>
@@ -429,8 +437,8 @@ export function PersonalGallery() {
         empty={
           <EmptyState
             icon={<Images className="size-6" aria-hidden="true" />}
-            title="Chưa có strip nào được lưu"
-            description="Chụp xong, bấm Lưu ở Gallery của room để strip nằm ở đây."
+            title={t("emptyTitle")}
+            description={t("emptyDescription")}
           />
         }
       />

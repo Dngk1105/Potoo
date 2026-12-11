@@ -1,4 +1,5 @@
 import type { RoomPresence } from "@/core/contracts";
+import { translate } from "@/core/i18n/translate";
 import { isReady, wantsAgain, type RoomMember } from "@/modules/room";
 
 /** Other people still in the booth who already pressed "Chụp lại". */
@@ -15,7 +16,7 @@ export function againRequesters(
 
 /** Popup title shown to someone in the lobby when the booth wants another session. */
 export function againInviteText(names: readonly string[]): string {
-  return `${names.join(", ")} muốn chụp lại. Vào cùng?`;
+  return translate("lobby.againInvite.text", { names: names.join(", ") });
 }
 
 /**

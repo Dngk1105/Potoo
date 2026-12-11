@@ -1,6 +1,7 @@
 "use client";
 
 import * as React from "react";
+import { useTranslations } from "next-intl";
 import type { PersonLook } from "@/core/contracts";
 import { canvasFilter, placeAccessory, placeShot, type FaceBox } from "@/modules/strip";
 import { filterOf, wearing } from "../logic/catalog";
@@ -13,6 +14,7 @@ const LOOK_EVERY_MS = 80;
 type WornProps = { video: HTMLVideoElement; names: readonly string[]; mirrored: boolean };
 
 function Worn({ video, names, mirrored }: WornProps) {
+  const t = useTranslations("studio.effects.liveLook");
   const [face, setFace] = React.useState<FaceBox | null>(null);
   React.useEffect(() => {
     let timer: ReturnType<typeof setTimeout>;
@@ -36,7 +38,7 @@ function Worn({ video, names, mirrored }: WornProps) {
   if (!face)
     return (
       <p className="pointer-events-none absolute inset-x-2 top-2 rounded-md bg-background/80 px-2 py-1 text-center text-xs text-foreground">
-        Đang tìm khuôn mặt…
+        {t("findingFace")}
       </p>
     );
   const rect = placeShot(TILE, face.aspect, null);

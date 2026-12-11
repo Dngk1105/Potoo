@@ -1,6 +1,7 @@
 "use client";
 
 import * as React from "react";
+import { useTranslations } from "next-intl";
 import { toast } from "@/core/ui";
 import { saveDeviceChoice } from "./device-choice";
 import { createDevices, DEVICES_OFF, type Device } from "./devices";
@@ -8,6 +9,7 @@ import { createMediaSource } from "./room-provider";
 
 /** Camera and mic before entering the room. Opens both at once; the choice carries into the call. */
 export function useDevicePreview(media: "real" | "mock") {
+  const t = useTranslations("room.roomProvider");
   const [state, setState] = React.useState(DEVICES_OFF);
   const [streams, setStreams] = React.useState<Record<Device, MediaStream | null>>({
     camera: null,
@@ -35,8 +37,8 @@ export function useDevicePreview(media: "real" | "mock") {
       const changed = await devices.switchCamera();
       if (!changed) {
         toast({
-          title: "Không đổi được cam",
-          description: "Máy không mở được cam kia, nên vẫn dùng cam cũ.",
+          title: t("flipFailedTitle"),
+          description: t("flipFailedDescription"),
           variant: "destructive",
         });
       }

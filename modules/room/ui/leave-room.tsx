@@ -3,6 +3,7 @@
 import * as React from "react";
 import { useRouter } from "next/navigation";
 import { LogOut } from "lucide-react";
+import { useTranslations } from "next-intl";
 import {
   Button,
   Dialog,
@@ -51,9 +52,10 @@ function useLeave() {
 
 function MemberChoices() {
   const { busy, leave } = useLeave();
+  const t = useTranslations("room.memberChoices");
   return (
     <Button type="button" data-slot="confirm-leave" disabled={busy} onClick={() => void leave()}>
-      Rời room
+      {t("leave")}
     </Button>
   );
 }
@@ -61,6 +63,7 @@ function MemberChoices() {
 function HostChoices() {
   const { info, userId, online } = useRoom();
   const { busy, handOver, close } = useLeave();
+  const t = useTranslations("room.hostChoices");
   const others = info.members.filter(
     (member) => member.userId !== userId && online.has(member.userId),
   );
@@ -74,7 +77,7 @@ function HostChoices() {
           disabled={busy}
           onClick={() => void handOver(member.userId)}
         >
-          Giao host cho {member.name} rồi rời
+          {t("handOver", { name: member.name })}
         </Button>
       ))}
       <Button
@@ -84,17 +87,16 @@ function HostChoices() {
         disabled={busy}
         onClick={() => void close()}
       >
-        Đóng room
+        {t("close")}
       </Button>
-      <p className="text-sm text-muted-foreground">
-        Đóng room thì mọi người phải ra, strip chưa lưu chỉ còn 24 giờ trong Gallery.
-      </p>
+      <p className="text-sm text-muted-foreground">{t("closeNote")}</p>
     </div>
   );
 }
 
 export function LeaveRoomButton() {
   const { info, isHost, userId } = useRoom();
+  const t = useTranslations("room.leaveRoomButton");
   const inSession = info.session?.memberIds.includes(userId) ?? false;
   return (
     <Dialog>
@@ -107,22 +109,18 @@ export function LeaveRoomButton() {
           className={ROOM_BAR_BUTTON}
         >
           <LogOut aria-hidden="true" />
-          <span className={ROOM_BAR_LABEL}>Rời room</span>
+          <span className={ROOM_BAR_LABEL}>{t("trigger")}</span>
         </Button>
       </DialogTrigger>
       <DialogContent className="sm:max-w-md">
         <DialogHeader>
-          <DialogTitle>Rời room?</DialogTitle>
-          <DialogDescription>
-            {inSession
-              ? "Session đang chụp sẽ bị huỷ, không có strip."
-              : "Strip có mặt bạn vẫn ở Gallery. Room kết thúc quá 24 giờ thì strip chưa lưu bị xoá."}
-          </DialogDescription>
+          <DialogTitle>{t("title")}</DialogTitle>
+          <DialogDescription>{inSession ? t("inSession") : t("outOfSession")}</DialogDescription>
         </DialogHeader>
         {isHost ? <HostChoices /> : <MemberChoices />}
         <DialogClose asChild>
           <Button type="button" variant="ghost">
-            Ở lại
+            {t("stay")}
           </Button>
         </DialogClose>
       </DialogContent>

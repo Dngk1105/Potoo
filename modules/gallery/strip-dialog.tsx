@@ -2,6 +2,7 @@
 
 import * as React from "react";
 import Image from "next/image";
+import { useTranslations } from "next-intl";
 import { Download, Pencil, Save, Send, Trash2 } from "lucide-react";
 import {
   Button,
@@ -67,11 +68,12 @@ function BigPicture({
   state: Picture | "loading" | "failed";
   onRetry: () => void;
 }) {
+  const t = useTranslations("gallery.bigPicture");
   if (state === "loading")
     return (
       <div
         role="status"
-        aria-label="Đang mở strip"
+        aria-label={t("loading")}
         className="h-[60dvh] w-full animate-pulse rounded-md bg-muted motion-reduce:animate-none"
       />
     );
@@ -81,9 +83,9 @@ function BigPicture({
         role="alert"
         className="flex h-40 flex-col items-center justify-center gap-3 text-center"
       >
-        <p>Chưa tải đủ ảnh của strip này.</p>
+        <p>{t("failed")}</p>
         <Button type="button" variant="outline" onClick={onRetry}>
-          Thử lại
+          {t("retry")}
         </Button>
       </div>
     );
@@ -100,17 +102,18 @@ function BigPicture({
 }
 
 function DeleteStrip({ strip, onDeleted }: { strip: ListedStrip; onDeleted: () => void }) {
+  const t = useTranslations("gallery.deleteStrip");
   const [asking, setAsking] = React.useState(false);
   const [busy, setBusy] = React.useState(false);
 
   async function remove() {
     setBusy(true);
     if (await deleteStrip(strip.id)) {
-      toast({ title: "Đã xoá strip" });
+      toast({ title: t("deleted") });
       onDeleted();
       return;
     }
-    toast({ title: "Chưa xoá được. Thử lại sau ít giây.", variant: "destructive" });
+    toast({ title: t("failed"), variant: "destructive" });
     setBusy(false);
   }
 
@@ -124,15 +127,12 @@ function DeleteStrip({ strip, onDeleted }: { strip: ListedStrip; onDeleted: () =
         onClick={() => setAsking(true)}
       >
         <Trash2 aria-hidden="true" />
-        Xoá
+        {t("delete")}
       </Button>
     );
   return (
     <div role="alert" className="flex w-full flex-wrap items-center gap-2">
-      <p className="w-full text-sm">
-        Xoá hẳn strip này khỏi Gallery của bạn? Không lấy lại được. Bản của những người khác vẫn
-        còn.
-      </p>
+      <p className="w-full text-sm">{t("confirm")}</p>
       <Button
         type="button"
         variant="destructive"
@@ -140,10 +140,10 @@ function DeleteStrip({ strip, onDeleted }: { strip: ListedStrip; onDeleted: () =
         disabled={busy}
         onClick={() => void remove()}
       >
-        {busy ? "Đang xoá…" : "Xoá strip"}
+        {busy ? t("deleting") : t("confirmButton")}
       </Button>
       <Button type="button" variant="outline" disabled={busy} onClick={() => setAsking(false)}>
-        Giữ lại
+        {t("keep")}
       </Button>
     </div>
   );
@@ -170,11 +170,12 @@ export function StripDialog({
   onClose,
   onDeleted,
 }: StripDialogProps) {
+  const t = useTranslations("gallery.stripDialog");
   const { state, retry } = usePicture(strip, roomId);
   const canShare = canSharePictures();
 
   async function send(picture: Picture) {
-    if ((await sharePng(picture.file)) === "downloaded") toast({ title: "Đã tải ảnh về máy" });
+    if ((await sharePng(picture.file)) === "downloaded") toast({ title: t("downloaded") });
   }
 
   return (
@@ -186,7 +187,7 @@ export function StripDialog({
         <DialogHeader>
           <DialogTitle>{dayLabel(strip.createdAt)}</DialogTitle>
           <DialogDescription>
-            {strip.doc?.members?.length ?? 1} người trong strip này.
+            {t("members", { count: strip.doc?.members?.length ?? 1 })}
           </DialogDescription>
         </DialogHeader>
         <BigPicture strip={strip} state={state} onRetry={retry} />
@@ -198,17 +199,17 @@ export function StripDialog({
             onClick={() => typeof state !== "string" && void send(state)}
           >
             {canShare ? <Send aria-hidden="true" /> : <Download aria-hidden="true" />}
-            {canShare ? "Gửi ảnh" : "Tải ảnh"}
+            {canShare ? t("share") : t("download")}
           </Button>
           {onSave ? (
             <Button type="button" variant="outline" disabled={busy} onClick={onSave}>
               <Save aria-hidden="true" />
-              Lưu
+              {t("save")}
             </Button>
           ) : null}
           <Button type="button" variant="outline" disabled={busy} onClick={onEdit}>
             <Pencil aria-hidden="true" />
-            Chỉnh
+            {t("edit")}
           </Button>
           {strip.kind === "personal" ? <DeleteStrip strip={strip} onDeleted={onDeleted} /> : null}
         </div>

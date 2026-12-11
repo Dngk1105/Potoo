@@ -1,6 +1,7 @@
 "use client";
 
 import * as React from "react";
+import { useTranslations } from "next-intl";
 import {
   Button,
   Dialog,
@@ -32,6 +33,7 @@ export function ServerProcessing({
   roomId: string;
   connected?: boolean;
 }) {
+  const t = useTranslations("studio.effects.serverProcessing");
   const [on, setOn] = React.useState(false);
   const [asking, setAsking] = React.useState(false);
   const [problem, setProblem] = React.useState(false);
@@ -64,30 +66,27 @@ export function ServerProcessing({
         aria-pressed={on}
         onClick={() => (on ? void change(false) : setAsking(true))}
       >
-        Xử lý ảnh trên server
+        {t("toggle")}
       </Button>
       {problem ? (
         <p role="status" className="text-xs text-muted-foreground">
-          Chưa bật được, máy bạn vẫn tự xử lý.
+          {t("problem")}
         </p>
       ) : null}
       <Dialog open={asking} onOpenChange={setAsking}>
         <DialogContent>
           <DialogHeader>
-            <DialogTitle>Gửi video của bạn lên server?</DialogTitle>
-            <DialogDescription>
-              Video camera của bạn sẽ được gửi tới một máy của nhóm để cắt nền, rồi gửi lại cho cả
-              room. Ảnh chụp vẫn lấy từ camera gốc của bạn. Rời room hoặc bấm tắt là dừng ngay.
-            </DialogDescription>
+            <DialogTitle>{t("askTitle")}</DialogTitle>
+            <DialogDescription>{t("askDescription")}</DialogDescription>
           </DialogHeader>
           <DialogFooter>
             <DialogClose asChild>
               <Button type="button" variant="outline">
-                Không gửi
+                {t("decline")}
               </Button>
             </DialogClose>
             <Button type="button" onClick={() => void change(true)}>
-              Đồng ý
+              {t("accept")}
             </Button>
           </DialogFooter>
         </DialogContent>

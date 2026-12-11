@@ -1,17 +1,20 @@
 "use client";
 
 import Link from "next/link";
+import { useTranslations } from "next-intl";
 import { Button, EmptyState } from "@/core/ui";
-import { draftSlotLabel, draftSlotTone, useDraft } from "@/modules/lobby";
+import { draftSlotTone, useDraft, useDraftSlotLabel } from "@/modules/lobby";
 import { RoomHeader, useRoom } from "@/modules/room";
 import { DraftStudio, SavedStripStudio } from "@/modules/studio";
 
 function RoomDraft() {
+  const t = useTranslations("shell.roomStudio");
   const { info, isHost } = useRoom();
+  const slotLabel = useDraftSlotLabel(info.members);
   const draft = useDraft();
   const back = (
     <Button asChild size="sm" variant="outline">
-      <Link href={`/room/${info.id}/lobby`}>Về lobby</Link>
+      <Link href={`/room/${info.id}/lobby`}>{t("backToLobby")}</Link>
     </Button>
   );
   if (!isHost || !draft.frame || !draft.doc)
@@ -19,12 +22,8 @@ function RoomDraft() {
       <main className="mx-auto flex w-full max-w-6xl flex-1 flex-col px-4 py-5 sm:px-6">
         <EmptyState
           headingAs="h1"
-          title="Studio"
-          description={
-            isHost
-              ? "Chọn frame hợp với số người ở lobby trước đã."
-              : "Chỉ host trang trí được strip sắp chụp. Muốn chỉnh strip đã chụp, mở gallery rồi bấm Chỉnh."
-          }
+          title={t("title")}
+          description={isHost ? t("hostHint") : t("guestHint")}
           action={back}
         />
       </main>
@@ -36,7 +35,7 @@ function RoomDraft() {
       doc={draft.doc}
       save={draft.put}
       assetUrl={draft.assetUrl}
-      slotLabel={draftSlotLabel(info.members)}
+      slotLabel={slotLabel}
       slotTone={draftSlotTone(info.members)}
       actions={back}
     />

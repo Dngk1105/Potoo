@@ -2,6 +2,7 @@
 
 import * as React from "react";
 import { Moon, Sun } from "lucide-react";
+import { useTranslations } from "next-intl";
 import { Button, type ButtonProps } from "./button";
 import { cn } from "./utils";
 
@@ -192,10 +193,11 @@ function ThemeToggle({
   onClick,
   ...props
 }: ThemeToggleProps) {
+  const t = useTranslations("shell.ui.themeToggle");
   const { theme, toggleTheme: handleToggle } = useTheme();
   const isDark = theme === "dark";
-  const label = isDark ? "Chuyển sang chế độ sáng" : "Chuyển sang chế độ tối";
-  const displayLabel = isDark ? "Chế độ sáng" : "Chế độ tối";
+  const label = isDark ? t("toLight") : t("toDark");
+  const displayLabel = isDark ? t("lightLabel") : t("darkLabel");
 
   return (
     <Button

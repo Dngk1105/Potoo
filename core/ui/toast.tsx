@@ -3,6 +3,7 @@
 import * as React from "react";
 import { cva, type VariantProps } from "class-variance-authority";
 import { X } from "lucide-react";
+import { useTranslations } from "next-intl";
 import { cn } from "./utils";
 
 const MAX_VISIBLE_TOASTS = 5;
@@ -211,6 +212,7 @@ function Toast({
   onDismiss,
   ...props
 }: ToastProps) {
+  const t = useTranslations("shell.ui.toast");
   return (
     <div
       data-slot="toast"
@@ -241,7 +243,7 @@ function Toast({
         <button
           type="button"
           data-slot="toast-close"
-          aria-label="Đóng thông báo"
+          aria-label={t("close")}
           onClick={onDismiss}
           className={cn(
             "-my-1 -mr-1 inline-flex size-11 shrink-0 items-center justify-center rounded-lg transition-colors outline-none focus-visible:ring-2 focus-visible:ring-ring sm:size-8",

@@ -1,13 +1,11 @@
 import type { AuthPort, AuthUser } from "@/core/contracts";
+import { translate } from "@/core/i18n/translate";
 import {
   buildAuthCallbackUrl,
   formatAuthError,
   sanitizeAuthNextPath,
   type LoginFormValues,
 } from "./auth-validation";
-
-const AUTH_UNAVAILABLE_MESSAGE =
-  "Chưa cấu hình máy chủ xác thực. Vui lòng kiểm tra biến môi trường Supabase.";
 
 export type EmailSignInOutcome =
   { ok: true; destination: string; user: AuthUser } | { ok: false; message: string };
@@ -18,7 +16,7 @@ export async function submitEmailSignIn(
   nextPath: string,
 ): Promise<EmailSignInOutcome> {
   if (!authPort) {
-    return { ok: false, message: AUTH_UNAVAILABLE_MESSAGE };
+    return { ok: false, message: translate("shell.authErrors.notConfigured") };
   }
 
   try {
@@ -28,7 +26,7 @@ export async function submitEmailSignIn(
       password: values.password,
     });
     if (result.status !== "signed-in") {
-      return { ok: false, message: "Phản hồi đăng nhập không hợp lệ. Vui lòng thử lại." };
+      return { ok: false, message: translate("shell.authErrors.badResponse") };
     }
     return {
       ok: true,
@@ -38,7 +36,7 @@ export async function submitEmailSignIn(
   } catch (error) {
     return {
       ok: false,
-      message: formatAuthError(error, "Đăng nhập không thành công. Vui lòng thử lại."),
+      message: formatAuthError(error, translate("shell.authErrors.signInFailed")),
     };
   }
 }
@@ -54,7 +52,7 @@ export async function startGoogleSignIn(
   nextPath: string,
 ): Promise<GoogleSignInOutcome> {
   if (!authPort) {
-    return { ok: false, message: AUTH_UNAVAILABLE_MESSAGE };
+    return { ok: false, message: translate("shell.authErrors.notConfigured") };
   }
 
   try {
@@ -72,7 +70,7 @@ export async function startGoogleSignIn(
   } catch (error) {
     return {
       ok: false,
-      message: formatAuthError(error, "Không thể kết nối Google lúc này. Vui lòng thử lại."),
+      message: formatAuthError(error, translate("shell.authErrors.googleFailed")),
     };
   }
 }

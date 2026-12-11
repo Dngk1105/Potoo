@@ -3,6 +3,7 @@
 import type * as React from "react";
 import Link from "next/link";
 import { DoorOpen, Images, Pencil } from "lucide-react";
+import { useTranslations } from "next-intl";
 import { Button, cn, toast } from "@/core/ui";
 import { formatRoomPinDisplay } from "../logic/join-input";
 import { isReady } from "../logic/presence";
@@ -12,24 +13,24 @@ import { InviteDialog } from "./invite-dialog";
 import { LeaveRoomButton } from "./leave-room";
 import { ROOM_BAR_BUTTON, ROOM_BAR_LABEL, RoomBar } from "./room-bar";
 
-const STATUS_LABELS = {
-  connecting: "Đang kết nối",
-  connected: "Đã kết nối",
-  lost: "Mất kết nối",
-  replaced: "Đang mở ở máy khác",
-  gone: "Bạn không còn trong room",
-} as const;
-
 /** Other pages of the room. `Link`, because a full page load drops the call. */
 const PAGES = [
-  { place: "lobby", label: "Lobby", Icon: DoorOpen },
-  { place: "gallery", label: "Gallery", Icon: Images },
-  { place: "studio", label: "Studio", Icon: Pencil },
+  { place: "lobby", Icon: DoorOpen },
+  { place: "gallery", Icon: Images },
+  { place: "studio", Icon: Pencil },
 ] as const;
 
 /** How the call is doing, and a way back in when it is lost. */
 export function CallStatus() {
   const { status } = useRoom();
+  const t = useTranslations("room.callStatus");
+  const labels = {
+    connecting: t("connecting"),
+    connected: t("connected"),
+    lost: t("lost"),
+    replaced: t("replaced"),
+    gone: t("gone"),
+  };
   return (
     <span
       data-slot="call-status"
@@ -39,17 +40,18 @@ export function CallStatus() {
         status === "connected" ? "sr-only sm:not-sr-only" : "font-semibold text-destructive",
       )}
     >
-      {STATUS_LABELS[status]}
+      {labels[status]}
     </span>
   );
 }
 
 export function RejoinButton() {
   const { status, connection } = useRoom();
+  const t = useTranslations("room.rejoinButton");
   if (status !== "lost") return null;
   return (
     <Button type="button" size="sm" onClick={connection.rejoin}>
-      Vào lại
+      {t("label")}
     </Button>
   );
 }
@@ -64,6 +66,12 @@ export type RoomHeaderProps = {
 /** On top of the room's pages, in place of the app's own header. */
 export function RoomHeader({ place, children }: RoomHeaderProps) {
   const { info, isHost, presence, userId } = useRoom();
+  const t = useTranslations("room.roomHeader");
+  const pageLabels = {
+    lobby: t("pageLobby"),
+    gallery: t("pageGallery"),
+    studio: t("pageStudio"),
+  };
   const host = info.members.find(({ userId: id }) => id === info.hostId);
   const ready = isReady(presence[userId], info.boothVersion);
   const Title = place === "lobby" ? "h1" : "p";
@@ -71,13 +79,13 @@ export function RoomHeader({ place, children }: RoomHeaderProps) {
     <RoomBar
       title={
         <Title className="truncate font-display text-xl sm:text-2xl">
-          {info.name || `Room của ${host?.name ?? "bạn"}`}
+          {info.name || t("roomOf", { name: host?.name ?? t("fallbackName") })}
         </Title>
       }
       detail={
         <>
           <span className="font-semibold whitespace-nowrap tabular-nums">
-            PIN {formatRoomPinDisplay(info.pin)}
+            {t("pin", { pin: formatRoomPinDisplay(info.pin) })}
           </span>
           <CallStatus />
         </>
@@ -87,17 +95,17 @@ export function RoomHeader({ place, children }: RoomHeaderProps) {
       {PAGES.filter(
         // Only the host decorates the strip to come.
         (page) => page.place !== place && (page.place !== "studio" || isHost),
-      ).map(({ place: to, label, Icon }) => (
+      ).map(({ place: to, Icon }) => (
         <Button key={to} asChild size="sm" variant="ghost" className={ROOM_BAR_BUTTON}>
           <Link
             href={`/room/${info.id}/${to}`}
             onClick={() => {
               if (ready && to !== "lobby")
-                toast({ title: "Bạn chưa READY nữa", description: "Về lobby rồi bấm READY lại." });
+                toast({ title: t("notReadyTitle"), description: t("notReadyDescription") });
             }}
           >
             <Icon aria-hidden="true" />
-            <span className={ROOM_BAR_LABEL}>{label}</span>
+            <span className={ROOM_BAR_LABEL}>{pageLabels[to]}</span>
           </Link>
         </Button>
       ))}

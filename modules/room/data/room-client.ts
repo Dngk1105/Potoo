@@ -1,3 +1,4 @@
+import { translate } from "@/core/i18n/translate";
 import type { StripDoc } from "@/modules/strip";
 import type { RoomSettings } from "../logic/settings";
 
@@ -15,21 +16,28 @@ export type RoomPreview = {
   displayName: string;
 };
 
-const MESSAGES: Record<string, string> = {
-  NOT_FOUND: "Không tìm thấy room này. Kiểm tra lại mã PIN hoặc link.",
-  RATE_LIMITED: "Nhập sai quá nhiều lần. Chờ một phút rồi thử lại.",
-  ROOM_FULL: "Room đã đủ 4 người.",
-  FORBIDDEN: "Bạn không được vào room này.",
-  CONFLICT: "Room đang khoá hoặc đã kết thúc.",
-  STALE: "Vừa có người ra vào hoặc booth vừa đổi. Xem lại rồi bấm bắt đầu lần nữa.",
-  INVALID_DRAFT: "Frame không hợp với số người trong room. Đổi frame khác.",
-  SESSION_LIMIT: "Room đã chụp đủ số session tối đa.",
-  UNAUTHENTICATED: "Bạn cần đăng nhập lại.",
-};
-const FALLBACK = "Máy chủ chưa trả lời. Thử lại sau ít giây.";
+// The server answers with a code; the sentence for it lives in core/i18n/messages/room.json.
+const MESSAGE_KEYS = {
+  NOT_FOUND: "room.apiErrors.notFound",
+  RATE_LIMITED: "room.apiErrors.rateLimited",
+  ROOM_FULL: "room.apiErrors.roomFull",
+  FORBIDDEN: "room.apiErrors.forbidden",
+  CONFLICT: "room.apiErrors.conflict",
+  STALE: "room.apiErrors.stale",
+  INVALID_DRAFT: "room.apiErrors.invalidDraft",
+  SESSION_LIMIT: "room.apiErrors.sessionLimit",
+  UNAUTHENTICATED: "room.apiErrors.unauthenticated",
+} as const;
+
+function messageFor(code: string): string {
+  const key = Object.hasOwn(MESSAGE_KEYS, code)
+    ? MESSAGE_KEYS[code as keyof typeof MESSAGE_KEYS]
+    : "room.apiErrors.fallback";
+  return translate(key);
+}
 
 function failure(code: string): { ok: false; code: string; message: string } {
-  return { ok: false, code, message: MESSAGES[code] ?? FALLBACK };
+  return { ok: false, code, message: messageFor(code) };
 }
 
 async function send<T>(method: "POST" | "PATCH", url: string, body: unknown) {

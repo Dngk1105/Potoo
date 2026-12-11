@@ -75,13 +75,7 @@ export {
   type FolderTabsSurface,
   type FolderTabsTriggerProps,
 } from "./folder-tabs";
-export {
-  DEFAULT_STEP_BAR_ITEMS,
-  resolveActiveStepIndex,
-  StepBar,
-  type StepBarItem,
-  type StepBarProps,
-} from "./step-bar";
+export { resolveActiveStepIndex, StepBar, type StepBarItem, type StepBarProps } from "./step-bar";
 export {
   applyThemeToDocument,
   readStoredTheme,
@@ -100,8 +94,6 @@ export {
 } from "./theme";
 export {
   AppShell,
-  DEFAULT_APP_SHELL_NAV_ITEMS,
-  DEFAULT_CAPTURE_LOCK_NOTICE,
   RoomNavigationLockContext,
   RoomNavigationUnlock,
   getUserInitials,
@@ -126,8 +118,6 @@ export {
   type OfflineBannerProps,
 } from "./offline-banner";
 export {
-  CAMERA_ERROR_COPY,
-  CAMERA_GUIDE_PLATFORMS,
   CameraPermissionGuide,
   detectCameraGuidePlatform,
   mapMediaErrorToReason,

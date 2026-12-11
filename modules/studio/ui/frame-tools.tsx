@@ -1,5 +1,6 @@
 "use client";
 
+import { useTranslations } from "next-intl";
 import { Button } from "@/core/ui";
 import { FrameThumbnail, type Frame } from "@/modules/theme";
 import type { StripEditor } from "../state/use-strip-editor";
@@ -12,12 +13,12 @@ export function FrameTools({
   editor: StripEditor;
   frames: readonly Frame[] | null;
 }) {
+  const t = useTranslations("studio.studio.frameTools");
   const slotCount = editor.doc.frame.slots.length;
   const choices =
     frames?.filter(({ canChoose, manifest }) => canChoose && manifest.slots.length === slotCount) ??
     [];
-  if (!choices.length)
-    return <p className="text-sm text-muted-foreground">Không có frame nào khác cùng số slot.</p>;
+  if (!choices.length) return <p className="text-sm text-muted-foreground">{t("noChoices")}</p>;
   return (
     <div className="grid grid-cols-3 gap-2">
       {choices.map(({ id, name, manifest, overlayUrl }) => (

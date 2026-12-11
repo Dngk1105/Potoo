@@ -1,6 +1,7 @@
 "use client";
 
 import * as React from "react";
+import { useTranslations } from "next-intl";
 import {
   ArrowUpToLine,
   Image as ImageIcon,
@@ -45,12 +46,13 @@ type HandleProps = {
 
 /** The name of a person, below them. For the keyboard, and to see who can be dragged. */
 function Handle({ name, tone, x, selected, onSelect, onStep }: HandleProps) {
+  const t = useTranslations("lobby.handle");
   return (
     <button
       type="button"
       data-slot="stage-handle"
       aria-pressed={selected}
-      aria-label={`Chỗ đứng của ${name}`}
+      aria-label={t("spotLabel", { name })}
       style={{ left: `${x * 100}%` }}
       className={cn(
         "absolute bottom-0 flex min-h-11 max-w-32 -translate-x-1/2 cursor-grab items-center gap-1 rounded-full px-3 text-xs font-semibold outline-none focus-visible:ring-2 focus-visible:ring-ring",
@@ -147,6 +149,7 @@ type PersonToolsProps = {
 };
 
 function PersonTools({ name, placement, onChange, onForward, onDone }: PersonToolsProps) {
+  const t = useTranslations("lobby.personTools");
   const { row, scale } = placement;
   return (
     <div className="flex flex-wrap items-center gap-2">
@@ -155,7 +158,7 @@ function PersonTools({ name, placement, onChange, onForward, onDone }: PersonToo
         type="button"
         size="sm"
         variant="outline"
-        aria-label="Nhỏ hơn"
+        aria-label={t("shrink")}
         onClick={() => onChange({ scale: scale * 0.9 })}
       >
         <Minus aria-hidden="true" />
@@ -164,7 +167,7 @@ function PersonTools({ name, placement, onChange, onForward, onDone }: PersonToo
         type="button"
         size="sm"
         variant="outline"
-        aria-label="To hơn"
+        aria-label={t("grow")}
         onClick={() => onChange({ scale: scale * 1.1 })}
       >
         <Plus aria-hidden="true" />
@@ -176,14 +179,14 @@ function PersonTools({ name, placement, onChange, onForward, onDone }: PersonToo
         onClick={() => onChange({ row: row === "back" ? "front" : "back" })}
       >
         <Rows2 aria-hidden="true" />
-        {row === "back" ? "Ra hàng trước" : "Ra hàng sau"}
+        {row === "back" ? t("toFrontRow") : t("toBackRow")}
       </Button>
       <Button type="button" size="sm" variant="outline" onClick={onForward}>
         <ArrowUpToLine aria-hidden="true" />
-        Che người khác
+        {t("forward")}
       </Button>
       <Button type="button" size="sm" onClick={onDone}>
-        Xong
+        {t("done")}
       </Button>
     </div>
   );
@@ -199,6 +202,7 @@ function SceneButton({
   slotIndex: number;
   onChange: (doc: StripDoc) => void;
 }) {
+  const t = useTranslations("lobby.sceneButton");
   const scenes = useTheme().theme?.manifest.scenes ?? [];
   if (scenes.length < 2) return null;
   const current = doc.slots.find(({ index }) => index === slotIndex)?.scene?.background;
@@ -211,13 +215,14 @@ function SceneButton({
       onClick={() => onChange(setScene(doc, slotIndex, scenes[next]!))}
     >
       <ImageIcon aria-hidden="true" />
-      Đổi cảnh
+      {t("changeScene")}
     </Button>
   );
 }
 
 /** Everyone live in one slot of the strip to come. The host arranges them. */
 export function StageEditor({ draft, doc }: { draft: Draft; doc: StripDoc }) {
+  const t = useTranslations("lobby.stageEditor");
   // `withProcessed` is not read: it makes this redraw when a worker starts or stops.
   const { info, isHost, presence, connection } = useRoom();
   const [slotIndex, setSlotIndex] = React.useState(0);
@@ -265,7 +270,11 @@ export function StageEditor({ draft, doc }: { draft: Draft; doc: StripDoc }) {
     />
   );
   return (
-    <section data-slot="stage-editor" aria-label="Cảnh chung" className="flex flex-col gap-2">
+    <section
+      data-slot="stage-editor"
+      aria-label={t("sectionLabel")}
+      className="flex flex-col gap-2"
+    >
       {isHost ? (
         <DragArea
           spots={spots}
@@ -294,7 +303,7 @@ export function StageEditor({ draft, doc }: { draft: Draft; doc: StripDoc }) {
       )}
       {tooClose.length > 0 ? (
         <p role="status" className="rounded-xl bg-sun px-4 py-2 text-center text-sm text-sun-ink">
-          {tooClose.map(nameOf).join(", ")} ngồi lùi ra một chút để thấy cả vai nhé.
+          {t("tooClose", { names: tooClose.map(nameOf).join(", ") })}
         </p>
       ) : null}
       <div className="flex flex-wrap items-center justify-center gap-2">
@@ -307,7 +316,7 @@ export function StageEditor({ draft, doc }: { draft: Draft; doc: StripDoc }) {
             aria-pressed={index === slot.index}
             onClick={() => setSlotIndex(index)}
           >
-            Round {round}
+            {t("round", { round })}
           </Button>
         ))}
         {isHost ? (
@@ -323,11 +332,7 @@ export function StageEditor({ draft, doc }: { draft: Draft; doc: StripDoc }) {
           onDone={() => setSelected(null)}
         />
       ) : null}
-      {isHost ? (
-        <p className="text-center text-sm text-muted-foreground">
-          Bấm vào một người rồi kéo để dời chỗ, chỉnh to nhỏ.
-        </p>
-      ) : null}
+      {isHost ? <p className="text-center text-sm text-muted-foreground">{t("hint")}</p> : null}
     </section>
   );
 }

@@ -2,6 +2,7 @@
 
 import * as React from "react";
 import Image from "next/image";
+import { useTranslations } from "next-intl";
 import { Button } from "@/core/ui";
 import { stripAlt } from "./when";
 import { drawStrip, type ListedStrip, type StripImageSource } from "@/modules/strip";
@@ -46,6 +47,7 @@ export function StripOpener({
 type Drawn = { src: string; width: number; height: number };
 
 export function StripThumbnail({ strip }: { strip: ListedStrip }) {
+  const t = useTranslations("gallery.stripThumbnail");
   const [pic, setPic] = React.useState<Drawn | "failed" | null>(null);
   const [tries, setTries] = React.useState(0);
   const [near, setNear] = React.useState(false);
@@ -86,7 +88,7 @@ export function StripThumbnail({ strip }: { strip: ListedStrip }) {
         data-slot="strip-thumbnail-failed"
         className="flex aspect-3/5 w-full flex-col items-center justify-center gap-2 rounded-md bg-muted p-2 text-center text-sm text-muted-foreground"
       >
-        <p>Chưa tải đủ ảnh</p>
+        <p>{t("failed")}</p>
         <Button
           type="button"
           size="sm"
@@ -97,7 +99,7 @@ export function StripThumbnail({ strip }: { strip: ListedStrip }) {
             setTries((count) => count + 1);
           }}
         >
-          Thử lại
+          {t("retry")}
         </Button>
       </div>
     );

@@ -1,4 +1,5 @@
 import type { FrameManifest, RoomPresence } from "@/core/contracts";
+import { translate } from "@/core/i18n/translate";
 import { isReady, wantsAgain, type RoomMember } from "@/modules/room";
 import { fitDraft, type StripDoc, type StripMode } from "@/modules/strip";
 
@@ -33,8 +34,12 @@ export function againStatusMessage({
   presence: Readonly<Record<string, RoomPresence>>;
   waiting: readonly RoomMember[];
 }): string | null {
-  if (waiting.length > 0) return `Chờ ${waiting.map(({ name }) => name).join(", ")}`;
-  if (hostId && presence[hostId]?.place !== "booth") return "Chờ host bắt đầu";
+  if (waiting.length > 0)
+    return translate("booth.againStatus.waitingFor", {
+      names: waiting.map(({ name }) => name).join(", "),
+    });
+  if (hostId && presence[hostId]?.place !== "booth")
+    return translate("booth.againStatus.waitingHost");
   return null;
 }
 

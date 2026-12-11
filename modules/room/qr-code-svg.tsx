@@ -1,6 +1,7 @@
 "use client";
 
 import * as React from "react";
+import { useTranslations } from "next-intl";
 import { cn } from "@/core/ui";
 import { encodeQrMatrix, qrMatrixToSvgPath } from "./qr-code";
 
@@ -20,10 +21,11 @@ export type RoomQrCodeProps = {
  */
 export function RoomQrCode({
   value,
-  label = "Mã QR mời vào room",
+  label,
   quietZone = MIN_QR_QUIET_ZONE,
   className,
 }: RoomQrCodeProps) {
+  const t = useTranslations("room.qrCode");
   const safeQuietZone = Math.max(MIN_QR_QUIET_ZONE, Math.floor(quietZone));
 
   const { viewBoxSize, pathData } = React.useMemo(() => {
@@ -46,7 +48,7 @@ export function RoomQrCode({
       <svg
         data-slot="room-qr-svg"
         role="img"
-        aria-label={label}
+        aria-label={label ?? t("label")}
         viewBox={`0 0 ${viewBoxSize} ${viewBoxSize}`}
         className="size-52 max-w-full sm:size-56"
         shapeRendering="crispEdges"

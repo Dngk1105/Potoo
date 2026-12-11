@@ -1,6 +1,7 @@
 "use client";
 
 import Image from "next/image";
+import { useTranslations } from "next-intl";
 import { Minus, Plus, RotateCcw, RotateCw, Trash2, Type } from "lucide-react";
 import { Button, Input } from "@/core/ui";
 import { useTheme } from "@/modules/theme";
@@ -19,17 +20,18 @@ import type { StripEditor } from "../state/use-strip-editor";
 type TextDecor = Extract<StripDecor, { kind: "text" }>;
 
 function TextTools({ editor, item }: { editor: StripEditor; item: TextDecor }) {
+  const t = useTranslations("studio.studio.textTools");
   const change = (next: Partial<Pick<TextDecor, "value" | "font" | "color">>) =>
     editor.edit({ type: "update-decor", id: item.id, change: next });
   return (
     <>
       <Input
-        aria-label="Nội dung chữ"
+        aria-label={t("content")}
         maxLength={MAX_TEXT_LENGTH}
         value={item.value}
         onChange={(event) => change({ value: event.target.value })}
       />
-      <div role="group" aria-label="Kiểu chữ" className="flex flex-wrap gap-2">
+      <div role="group" aria-label={t("fontGroup")} className="flex flex-wrap gap-2">
         {FONTS.map(({ label, value }) => (
           <Button
             key={value}
@@ -44,7 +46,7 @@ function TextTools({ editor, item }: { editor: StripEditor; item: TextDecor }) {
           </Button>
         ))}
       </div>
-      <div role="group" aria-label="Màu chữ" className="flex flex-wrap gap-2">
+      <div role="group" aria-label={t("colorGroup")} className="flex flex-wrap gap-2">
         {TEXT_COLORS.map(({ label, value }) => (
           <Button
             key={value}
@@ -68,6 +70,7 @@ function TextTools({ editor, item }: { editor: StripEditor; item: TextDecor }) {
 }
 
 function SelectedTools({ editor, item }: { editor: StripEditor; item: StripDecor }) {
+  const t = useTranslations("studio.studio.selectedTools");
   const { id } = item;
   const resize = (factor: number) =>
     editor.edit({ type: "update-decor", id, change: resized(item, factor) });
@@ -77,16 +80,36 @@ function SelectedTools({ editor, item }: { editor: StripEditor; item: StripDecor
     <div data-slot="studio-selected" className="flex flex-col gap-3 border-b border-border pb-4">
       {item.kind === "text" ? <TextTools editor={editor} item={item} /> : null}
       <div className="flex flex-wrap gap-2">
-        <Button type="button" variant="outline" aria-label="Nhỏ hơn" onClick={() => resize(0.85)}>
+        <Button
+          type="button"
+          variant="outline"
+          aria-label={t("smaller")}
+          onClick={() => resize(0.85)}
+        >
           <Minus aria-hidden="true" />
         </Button>
-        <Button type="button" variant="outline" aria-label="To hơn" onClick={() => resize(1.15)}>
+        <Button
+          type="button"
+          variant="outline"
+          aria-label={t("bigger")}
+          onClick={() => resize(1.15)}
+        >
           <Plus aria-hidden="true" />
         </Button>
-        <Button type="button" variant="outline" aria-label="Xoay trái" onClick={() => turn(-15)}>
+        <Button
+          type="button"
+          variant="outline"
+          aria-label={t("rotateLeft")}
+          onClick={() => turn(-15)}
+        >
           <RotateCcw aria-hidden="true" />
         </Button>
-        <Button type="button" variant="outline" aria-label="Xoay phải" onClick={() => turn(15)}>
+        <Button
+          type="button"
+          variant="outline"
+          aria-label={t("rotateRight")}
+          onClick={() => turn(15)}
+        >
           <RotateCw aria-hidden="true" />
         </Button>
         <Button
@@ -95,7 +118,7 @@ function SelectedTools({ editor, item }: { editor: StripEditor; item: StripDecor
           onClick={() => editor.edit({ type: "remove-decor", id })}
         >
           <Trash2 aria-hidden="true" />
-          Xoá
+          {t("delete")}
         </Button>
       </div>
     </div>
@@ -110,6 +133,7 @@ export type DecorToolsProps = {
 
 /** Put text and stickers on the strip, change the selected one. */
 export function DecorTools({ editor, selected, onSelect }: DecorToolsProps) {
+  const t = useTranslations("studio.studio.decorTools");
   const { theme } = useTheme();
   const ofTheme = theme?.manifest.stickers.map((asset) => ({ label: theme.name, asset })) ?? [];
   function add(item: StripDecor) {
@@ -119,7 +143,7 @@ export function DecorTools({ editor, selected, onSelect }: DecorToolsProps) {
   return (
     <div className="flex flex-col gap-4">
       {selected ? <SelectedTools key={selected.id} editor={editor} item={selected} /> : null}
-      <p className="text-sm text-muted-foreground">Bấm để thêm, kéo trên strip để dời chỗ.</p>
+      <p className="text-sm text-muted-foreground">{t("hint")}</p>
       <div className="flex flex-wrap gap-2">
         <Button
           type="button"
@@ -128,14 +152,14 @@ export function DecorTools({ editor, selected, onSelect }: DecorToolsProps) {
           onClick={() => add(newText(editor.doc))}
         >
           <Type aria-hidden="true" />
-          Thêm chữ
+          {t("addText")}
         </Button>
         {[...ofTheme, ...STICKERS].map(({ label, asset }) => (
           <Button
             key={asset}
             type="button"
             variant="secondary"
-            aria-label={`Thêm sticker ${label}`}
+            aria-label={t("addSticker", { label })}
             onClick={() => add(newSticker(editor.doc, asset))}
           >
             <Image unoptimized src={asset} alt="" width={32} height={32} />

@@ -4,6 +4,8 @@ import { cookies } from "next/headers";
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import { ShieldAlert } from "lucide-react";
+import { useTranslations } from "next-intl";
+import { getTranslations } from "next-intl/server";
 import { createSupabaseServerAuthClient } from "@/core/adapters";
 import { readAdapterConfig } from "@/core/config";
 import { Button, EmptyState, Loading } from "@/core/ui";
@@ -22,6 +24,7 @@ type CallLayoutProps = { children: React.ReactNode; params: Promise<{ id: string
 type Access = { userId: string; info: RoomInfo };
 
 function AccessError({ title, description }: { title: string; description: string }) {
+  const t = useTranslations("shell.call");
   return (
     <main className="mx-auto flex w-full max-w-2xl flex-1 items-center justify-center px-4 py-12">
       <EmptyState
@@ -33,10 +36,10 @@ function AccessError({ title, description }: { title: string; description: strin
         action={
           <div className="flex flex-wrap justify-center gap-2">
             <Button asChild>
-              <Link href="/gallery">Mở Gallery</Link>
+              <Link href="/gallery">{t("openGallery")}</Link>
             </Button>
             <Button asChild variant="outline">
-              <Link href="/room">Vào room khác</Link>
+              <Link href="/room">{t("otherRoom")}</Link>
             </Button>
           </div>
         }
@@ -68,6 +71,7 @@ async function checkAccess(roomId: string): Promise<Access | null> {
 }
 
 async function Call({ children, params }: CallLayoutProps) {
+  const t = await getTranslations("shell.call");
   const roomId = (await params).id.toLowerCase();
   await io();
   if (!isRoomUuid(roomId)) notFound();
@@ -75,12 +79,7 @@ async function Call({ children, params }: CallLayoutProps) {
   // Not in yet, or kicked: the door says what is possible.
   if (!access) redirect(`/room/${roomId}`);
   if (access.info.status === "ended")
-    return (
-      <AccessError
-        title="Room đã kết thúc"
-        description="Strip chưa lưu còn giữ 24 giờ trong Gallery."
-      />
-    );
+    return <AccessError title={t("endedTitle")} description={t("endedDescription")} />;
 
   return (
     <RoomProvider
@@ -105,8 +104,9 @@ async function Call({ children, params }: CallLayoutProps) {
  * be reached with <Link> or router.push: a full page load drops the call.
  */
 export default function CallLayout({ children, params }: CallLayoutProps) {
+  const t = useTranslations("shell.call");
   return (
-    <React.Suspense fallback={<Loading label="Đang mở room…" />}>
+    <React.Suspense fallback={<Loading label={t("loading")} />}>
       <Call params={params}>{children}</Call>
     </React.Suspense>
   );

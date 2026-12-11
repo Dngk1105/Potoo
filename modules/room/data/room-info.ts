@@ -1,4 +1,5 @@
 import type { Db } from "@/core/db";
+import { translate } from "@/core/i18n/translate";
 import type { StripDoc, StripMode } from "@/modules/strip";
 import { parseSettings, type RoomSettings } from "../logic/settings";
 
@@ -102,11 +103,15 @@ export async function fetchRoomInfo(client: Db, roomId: string): Promise<RoomInf
       : null,
     members: members.data.map(({ user_id, display_name, profiles }) => ({
       userId: user_id,
-      name: display_name || profiles?.display_name || profiles?.username || "Thành viên",
+      name:
+        display_name ||
+        profiles?.display_name ||
+        profiles?.username ||
+        translate("room.defaults.member"),
     })),
     requests: requests.data.map(({ user_id, display_name }) => ({
       userId: user_id,
-      name: display_name || "Một người",
+      name: display_name || translate("room.defaults.someone"),
     })),
   };
 }

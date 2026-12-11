@@ -1,6 +1,7 @@
 "use client";
 
 import * as React from "react";
+import { useTranslations } from "next-intl";
 import type { FrameSlot } from "@/core/contracts";
 import { cn } from "@/core/ui";
 import { DecorLayer, type DecorLayerProps } from "./decor-layer";
@@ -53,9 +54,11 @@ export function StripView({
   selectedSlot = null,
   assetUrl = noAssets,
   decor,
-  label: name = "Strip",
+  label: labelOfStrip,
   className,
 }: StripViewProps) {
+  const t = useTranslations("studio.strip.stripView");
+  const name = labelOfStrip ?? t("defaultLabel");
   const id = React.useId();
   const { width, height, commands } = buildRenderPlan(doc);
   const overlay = doc.frame.overlay && assetUrlOf(doc.frame.overlay, assetUrl);
@@ -125,7 +128,7 @@ export function StripView({
               role: "button",
               tabIndex: 0,
               "aria-pressed": selectedSlot === slot.index,
-              "aria-label": label ? label.join(", ") : `Slot ${slot.index + 1}`,
+              "aria-label": label ? label.join(", ") : t("slotNumber", { n: slot.index + 1 }),
               onClick: () => onSlotClick(slot.index),
               onKeyDown: (event: React.KeyboardEvent) => {
                 if (event.key !== "Enter" && event.key !== " ") return;

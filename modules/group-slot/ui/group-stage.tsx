@@ -1,6 +1,7 @@
 "use client";
 
 import * as React from "react";
+import { useTranslations } from "next-intl";
 import { cn } from "@/core/ui";
 import {
   buildRenderPlan,
@@ -89,6 +90,7 @@ export function GroupStage({
   spots,
   className,
 }: GroupStageProps) {
+  const t = useTranslations("studio.groupSlot.groupStage");
   const canvas = React.useRef<HTMLCanvasElement>(null);
   const box = doc.frame.slots[slotIndex];
   const latest = React.useEffectEvent(() => ({
@@ -193,7 +195,7 @@ export function GroupStage({
       ref={canvas}
       data-slot="group-stage"
       role="img"
-      aria-label="Cả nhóm trong cảnh"
+      aria-label={t("stageLabel")}
       width={Math.round(box.width * scale)}
       height={Math.round(box.height * scale)}
       className={cn("rounded-lg border border-border bg-strip-muted-surface", className)}

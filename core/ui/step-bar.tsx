@@ -3,6 +3,7 @@
 import * as React from "react";
 import Link from "next/link";
 import { ArrowLeft, Check, ChevronRight, Copy, LogOut } from "lucide-react";
+import { useTranslations } from "next-intl";
 import { Button } from "./button";
 import { cn } from "./utils";
 
@@ -11,12 +12,6 @@ export interface StepBarItem {
   number: string;
   label: string;
 }
-
-export const DEFAULT_STEP_BAR_ITEMS: readonly StepBarItem[] = [
-  { id: "frame", number: "01", label: "Chọn khung ảnh" },
-  { id: "capture", number: "02", label: "Chụp ảnh" },
-  { id: "download", number: "03", label: "Tải về máy" },
-];
 
 export function resolveActiveStepIndex(
   steps: readonly StepBarItem[],
@@ -206,6 +201,7 @@ function StepBarRoomCode({
   copiedLabel: string;
   onCopy?: (roomCode: string) => void | Promise<void>;
 }) {
+  const t = useTranslations("shell.ui.stepBar");
   const [copied, setCopied] = React.useState(false);
   const copyTimerRef = React.useRef<ReturnType<typeof setTimeout> | null>(null);
 
@@ -258,7 +254,7 @@ function StepBarRoomCode({
         variant="outline"
         size="sm"
         data-slot="step-bar-copy-button"
-        aria-label={`Sao chép ${label.toLowerCase()} ${roomCode}`}
+        aria-label={t("copyAria", { label: label.toLowerCase(), code: roomCode })}
         onClick={() => {
           void handleCopy();
         }}
@@ -272,25 +268,31 @@ function StepBarRoomCode({
 }
 
 function StepBar({
-  steps = DEFAULT_STEP_BAR_ITEMS,
+  steps: stepsProp,
   currentStep,
   onStepSelect,
   oneWay = false,
   sticky = false,
   backHref = "/",
-  backLabel = "Trang chủ",
+  backLabel,
   backVariant = "ghost",
   backDisabled = false,
   onBack,
   hideBack = false,
   roomCode,
-  roomCodeLabel = "Mã phòng",
-  copyLabel = "Copy",
-  copiedLabel = "Đã copy",
+  roomCodeLabel,
+  copyLabel,
+  copiedLabel,
   onCopyRoomCode,
   rightSlot,
   className,
 }: StepBarProps) {
+  const t = useTranslations("shell.ui.stepBar");
+  const steps: readonly StepBarItem[] = stepsProp ?? [
+    { id: "frame", number: "01", label: t("stepFrame") },
+    { id: "capture", number: "02", label: t("stepCapture") },
+    { id: "download", number: "03", label: t("stepDownload") },
+  ];
   const activeIndex = resolveActiveStepIndex(steps, currentStep);
 
   return (
@@ -307,7 +309,7 @@ function StepBar({
       {hideBack ? null : (
         <StepBarBack
           href={backHref}
-          label={backLabel}
+          label={backLabel ?? t("back")}
           variant={backVariant}
           disabled={backDisabled}
           onBack={onBack}
@@ -315,7 +317,7 @@ function StepBar({
       )}
 
       <nav
-        aria-label="Tiến trình chụp ảnh"
+        aria-label={t("progress")}
         data-slot="step-bar-steps"
         className="order-3 w-full overflow-x-auto md:order-none md:w-auto md:flex-1"
       >
@@ -341,9 +343,9 @@ function StepBar({
           {roomCode ? (
             <StepBarRoomCode
               roomCode={roomCode}
-              label={roomCodeLabel}
-              copyLabel={copyLabel}
-              copiedLabel={copiedLabel}
+              label={roomCodeLabel ?? t("roomCode")}
+              copyLabel={copyLabel ?? t("copy")}
+              copiedLabel={copiedLabel ?? t("copied")}
               onCopy={onCopyRoomCode}
             />
           ) : null}

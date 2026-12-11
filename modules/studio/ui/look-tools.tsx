@@ -1,5 +1,6 @@
 "use client";
 
+import { useTranslations } from "next-intl";
 import { FlipHorizontal2 } from "lucide-react";
 import { Button } from "@/core/ui";
 import { filterOf, LookPicker, wearing } from "@/modules/effects";
@@ -7,6 +8,7 @@ import type { StripLayer } from "@/modules/strip";
 import type { StripEditor } from "../state/use-strip-editor";
 
 function LayerTools({ editor, layer }: { editor: StripEditor; layer: StripLayer }) {
+  const t = useTranslations("studio.studio.layerTools");
   const { id, placement } = layer;
   const look = {
     filter: layer.filter?.name ?? null,
@@ -24,11 +26,7 @@ function LayerTools({ editor, layer }: { editor: StripEditor; layer: StripLayer 
           })
         }
       />
-      {layer.face ? null : (
-        <p className="text-sm text-muted-foreground">
-          Không tìm thấy mặt trong ảnh này nên đồ đeo sẽ không hiện.
-        </p>
-      )}
+      {layer.face ? null : <p className="text-sm text-muted-foreground">{t("noFace")}</p>}
       <Button
         type="button"
         size="sm"
@@ -43,7 +41,7 @@ function LayerTools({ editor, layer }: { editor: StripEditor; layer: StripLayer 
         }
       >
         <FlipHorizontal2 aria-hidden="true" />
-        Lật ảnh
+        {t("flip")}
       </Button>
     </div>
   );
@@ -57,19 +55,17 @@ export type LookToolsProps = {
 
 /** Filter and accessories of the photos in a slot, after they were taken. */
 export function LookTools({ editor, slotIndex }: LookToolsProps) {
+  const t = useTranslations("studio.studio.lookTools");
   const layers = editor.doc.slots.find(({ index }) => index === slotIndex)?.layers ?? [];
   const taken = layers.filter(({ shot }) => shot?.shotId);
-  if (taken.length === 0)
-    return (
-      <p className="text-sm text-muted-foreground">
-        Bấm một ảnh trên strip để chọn filter và accessory.
-      </p>
-    );
+  if (taken.length === 0) return <p className="text-sm text-muted-foreground">{t("pickPhoto")}</p>;
   return (
     <div className="flex flex-col gap-5">
       {taken.map((layer, index) => (
         <section key={layer.id} className="flex flex-col gap-2">
-          {taken.length > 1 ? <h2 className="text-sm font-medium">Người {index + 1}</h2> : null}
+          {taken.length > 1 ? (
+            <h2 className="text-sm font-medium">{t("person", { n: index + 1 })}</h2>
+          ) : null}
           <LayerTools editor={editor} layer={layer} />
         </section>
       ))}

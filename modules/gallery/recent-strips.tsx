@@ -4,6 +4,7 @@ import * as React from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { Images } from "lucide-react";
+import { useTranslations } from "next-intl";
 import { Button } from "@/core/ui";
 import { fetchOwnStrips, type ListedStrip } from "@/modules/strip";
 import { StripDialog } from "./strip-dialog";
@@ -67,31 +68,32 @@ function Row({
   strips: readonly ListedStrip[];
   onOpen: (strip: ListedStrip) => void;
 }) {
+  const t = useTranslations("gallery.recentStripsRow");
   return (
     <section
-      aria-label="Strip gần đây"
+      aria-label={t("sectionLabel")}
       data-slot="home-recent-strips"
       className="flex flex-col gap-4"
     >
       <div className="flex items-center justify-between gap-3">
-        <h2 className="font-display text-xl font-bold">Strip gần đây</h2>
+        <h2 className="font-display text-xl font-bold">{t("heading")}</h2>
         <Button asChild variant="outline" size="sm" data-slot="home-gallery-link">
           <Link href="/gallery">
             <Images className="size-4" aria-hidden="true" />
-            <span>Gallery</span>
+            <span>{t("galleryLink")}</span>
           </Link>
         </Button>
       </div>
       {strips.length === 0 ? (
-        <p className="text-sm text-muted-foreground">
-          Chưa có strip nào. Chụp xong và bấm Lưu, strip sẽ hiện ở đây.
-        </p>
+        <p className="text-sm text-muted-foreground">{t("empty")}</p>
       ) : (
         <ul className="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-6">
           {strips.map((strip) => (
             <li key={strip.id}>
               <StripOpener
-                label={`Xem ${stripAlt(strip.createdAt, strip.doc?.members?.length ?? 1)}`}
+                label={t("open", {
+                  alt: stripAlt(strip.createdAt, strip.doc?.members?.length ?? 1),
+                })}
                 onOpen={() => setOpen(strip)}
               >
                 <StripThumbnail strip={strip} />

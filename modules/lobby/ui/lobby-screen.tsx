@@ -1,6 +1,7 @@
 "use client";
 
 import * as React from "react";
+import { useTranslations } from "next-intl";
 import { useRouter } from "next/navigation";
 import { Check, LayoutGrid } from "lucide-react";
 import { Button, cn } from "@/core/ui";
@@ -35,6 +36,7 @@ import { PeopleDialog } from "./people-dialog";
 import { StartDialog } from "./start-dialog";
 
 function ReadyButton() {
+  const t = useTranslations("lobby.readyButton");
   const { status, info, presence, devices, userId, isHost, connection, changeLook, toggleDevice } =
     useRoom();
   const ready = isReady(presence[userId], info.boothVersion);
@@ -58,7 +60,7 @@ function ReadyButton() {
         disabled={devices.camera === "starting"}
         onClick={() => toggleDevice("camera")}
       >
-        {devices.camera === "starting" ? "Đang mở cam…" : "Bật cam để READY"}
+        {devices.camera === "starting" ? t("cameraStarting") : t("cameraNeeded")}
       </Button>
     );
   return (
@@ -82,13 +84,14 @@ function ReadyButton() {
       }}
     >
       {ready ? <Check aria-hidden="true" /> : null}
-      {ready ? "Đã READY" : "READY"}
+      {ready ? t("readyDone") : t("ready")}
     </Button>
   );
 }
 
 /** Who the group is waiting for; without it READY is a button into silence. */
 function ReadyStatus() {
+  const t = useTranslations("lobby.readyStatus");
   const { info, presence, online, isHost } = useRoom();
   if (info.members.length < 2 || info.session) return null;
   // Pressing start is the host's READY, so nobody waits for it.
@@ -96,8 +99,8 @@ function ReadyStatus() {
     (member) => member.userId !== info.hostId,
   );
   const names = waiting.map(({ name }) => name).join(", ");
-  let text = isHost ? "Mọi người đã READY. Bắt đầu thôi!" : "Mọi người đã READY. Chờ host bắt đầu.";
-  if (waiting.length > 0) text = `Chờ ${names} READY.`;
+  let text = isHost ? t("allReadyHost") : t("allReadyMember");
+  if (waiting.length > 0) text = t("waiting", { names });
   return (
     <p role="status" data-slot="ready-status" className="text-sm text-muted-foreground">
       {text}
@@ -107,6 +110,7 @@ function ReadyStatus() {
 
 /** How the person looks in the photos. */
 function OwnLook() {
+  const t = useTranslations("lobby.ownLook");
   const { status, info, presence, userId, changeLook } = useRoom();
   const { theme } = useTheme();
   const look = presence[userId]?.look;
@@ -123,7 +127,7 @@ function OwnLook() {
           aria-pressed={look?.alone ?? false}
           onClick={() => changeLook({ ...(look ?? NO_LOOK), alone: !look?.alone })}
         >
-          Chỉ lấy mình tôi
+          {t("aloneOnly")}
         </Button>
       ) : null}
     </>
@@ -144,14 +148,14 @@ function EmptySeat() {
 
 /** The host's machine picks a frame to start from; the host need not wait for it. */
 function NoFrame({ failed, onChoose }: { failed: boolean; onChoose: () => void }) {
+  const t = useTranslations("lobby.noFrame");
   const { isHost } = useRoom();
-  if (!isHost)
-    return <p className="text-sm text-muted-foreground">Host đang chọn frame. Chờ một chút nhé.</p>;
+  if (!isHost) return <p className="text-sm text-muted-foreground">{t("hostChoosing")}</p>;
   return (
     <div role="status" className="flex flex-wrap items-center gap-2">
-      <p className="text-sm">{failed ? "Chưa có frame để chụp." : "Đang chuẩn bị booth…"}</p>
+      <p className="text-sm">{failed ? t("noFrame") : t("preparing")}</p>
       <Button type="button" size="sm" variant="outline" onClick={onChoose}>
-        Chọn booth
+        {t("choose")}
       </Button>
     </div>
   );
@@ -165,6 +169,7 @@ function tileColumns(people: number, isShared: boolean): string {
 
 /** The call, the strip to come, READY, and the host's controls. */
 export function LobbyScreen() {
+  const t = useTranslations("lobby.lobbyScreen");
   const room = useRoom();
   const { info, isHost, presence, devices, userId, connection, camera } = room;
   const [choosing, setChoosing] = React.useState(false);
@@ -197,7 +202,7 @@ export function LobbyScreen() {
       {draft.frame && !draft.doc && !draft.loading ? <FrameMismatch frame={draft.frame} /> : null}
       {info.session ? (
         <p className="rounded-xl bg-sun px-4 py-3 text-sm font-medium text-sun-ink">
-          Nhóm đang chụp. Chờ xong session này rồi READY nhé.
+          {t("sessionRunning")}
         </p>
       ) : null}
 
@@ -223,11 +228,11 @@ export function LobbyScreen() {
         </div>
         <aside className="flex flex-col gap-3 rounded-2xl bg-card p-4 lg:w-80">
           <div className="flex items-center gap-2">
-            <h2 className="min-w-0 flex-1 font-display text-lg">Strip sắp chụp</h2>
+            <h2 className="min-w-0 flex-1 font-display text-lg">{t("stripHeading")}</h2>
             {isHost ? (
               <Button type="button" size="sm" variant="outline" onClick={() => setChoosing(true)}>
                 <LayoutGrid aria-hidden="true" />
-                Đổi booth
+                {t("changeBooth")}
               </Button>
             ) : null}
           </div>

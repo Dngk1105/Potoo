@@ -1,6 +1,7 @@
 "use client";
 
 import * as React from "react";
+import { useTranslations } from "next-intl";
 import { Button, toast } from "@/core/ui";
 import { roomClient, useRoom } from "@/modules/room";
 import { useFrames, useTheme, type Frame } from "@/modules/theme";
@@ -8,6 +9,7 @@ import { framesFor, suggestFrame } from "../logic/frames";
 
 /** The frame does not suit the people in the room. The host gets a button for a frame that does. */
 export function FrameMismatch({ frame }: { frame: Frame }) {
+  const t = useTranslations("lobby.frameMismatch");
   const { info, isHost, connection } = useRoom();
   const { frames } = useFrames();
   const { themes } = useTheme();
@@ -29,8 +31,8 @@ export function FrameMismatch({ frame }: { frame: Frame }) {
   return (
     <div className="flex flex-wrap items-center gap-2">
       <p role="alert" data-slot="frame-mismatch" className="text-sm text-destructive">
-        Frame {frame.manifest.slots.length} slot không chia đều cho {info.members.length} người.{" "}
-        {isHost ? "Đổi frame khác để chụp." : "Chờ host đổi frame."}
+        {t("text", { slots: frame.manifest.slots.length, people: info.members.length })}{" "}
+        {isHost ? t("hostHint") : t("memberHint")}
       </p>
       {suggestion ? (
         <Button
@@ -40,7 +42,7 @@ export function FrameMismatch({ frame }: { frame: Frame }) {
           data-slot="suggest-frame"
           onClick={() => void change(suggestion)}
         >
-          Dùng frame {suggestion.manifest.slots.length} slot
+          {t("suggest", { slots: suggestion.manifest.slots.length })}
         </Button>
       ) : null}
     </div>

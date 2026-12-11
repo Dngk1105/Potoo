@@ -1,3 +1,5 @@
+import { useTranslations } from "next-intl";
+
 /** Where each accessory sits on a head. */
 const PROP_Y = { "cat-ears": 0, glasses: 25, "party-hat": -32 } as const;
 
@@ -33,13 +35,9 @@ function Seat({ x, y, tone, prop, mood }: SeatProps) {
 
 /** The home page's picture: a strip with four slots, three taken and one still to come. */
 export function HomeArt({ className }: { className?: string }) {
+  const t = useTranslations("shell.home.art");
   return (
-    <svg
-      viewBox="0 0 400 410"
-      role="img"
-      aria-label="Một strip có bốn người bạn"
-      className={className}
-    >
+    <svg viewBox="0 0 400 410" role="img" aria-label={t("label")} className={className}>
       <rect x="24" y="14" width="360" height="394" rx="14" className="fill-foreground/10" />
       <rect x="20" y="8" width="360" height="394" rx="14" className="fill-strip-light-surface" />
       <text
@@ -49,7 +47,7 @@ export function HomeArt({ className }: { className?: string }) {
         fontSize="30"
         className="fill-strip-light-ink font-display"
       >
-        Hội bạn thân
+        {t("title")}
       </text>
       <Seat x={40} y={32} tone="fill-person-3" prop="cat-ears" mood="smile" />
       <Seat x={210} y={32} tone="fill-person-2" prop="glasses" mood="wow" />
@@ -73,7 +71,7 @@ export function HomeArt({ className }: { className?: string }) {
           fontSize="26"
           className="fill-person-1 font-display"
         >
-          Còn bạn
+          {t("waiting1")}
         </text>
         <text
           x="75"
@@ -82,7 +80,7 @@ export function HomeArt({ className }: { className?: string }) {
           fontSize="26"
           className="fill-person-1 font-display"
         >
-          nữa thôi
+          {t("waiting2")}
         </text>
       </g>
     </svg>

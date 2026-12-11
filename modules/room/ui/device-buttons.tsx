@@ -1,6 +1,7 @@
 "use client";
 
 import { Camera, CameraOff, Mic, MicOff, SwitchCamera } from "lucide-react";
+import { useTranslations } from "next-intl";
 import { Button } from "@/core/ui";
 import type { Device, DeviceStatus } from "../state/devices";
 
@@ -19,6 +20,7 @@ function Label({ children }: { children: string }) {
 export function DeviceButtons({ status, onToggle, flip }: DeviceButtonsProps) {
   const cameraOn = status.camera === "on";
   const micOn = status.mic === "on";
+  const t = useTranslations("room.deviceButtons");
   return (
     <>
       <Button
@@ -30,7 +32,7 @@ export function DeviceButtons({ status, onToggle, flip }: DeviceButtonsProps) {
         onClick={() => onToggle("camera")}
       >
         {cameraOn ? <Camera aria-hidden="true" /> : <CameraOff aria-hidden="true" />}
-        <Label>{cameraOn ? "Tắt cam" : "Bật cam"}</Label>
+        <Label>{cameraOn ? t("turnCameraOff") : t("turnCameraOn")}</Label>
       </Button>
       {flip && flip.cameras > 1 && cameraOn ? (
         <Button
@@ -41,7 +43,7 @@ export function DeviceButtons({ status, onToggle, flip }: DeviceButtonsProps) {
           onClick={flip.onFlip}
         >
           <SwitchCamera aria-hidden="true" />
-          <Label>Đổi cam</Label>
+          <Label>{t("flipCamera")}</Label>
         </Button>
       ) : null}
       <Button
@@ -53,7 +55,7 @@ export function DeviceButtons({ status, onToggle, flip }: DeviceButtonsProps) {
         onClick={() => onToggle("mic")}
       >
         {micOn ? <Mic aria-hidden="true" /> : <MicOff aria-hidden="true" />}
-        <Label>{micOn ? "Tắt mic" : "Bật mic"}</Label>
+        <Label>{micOn ? t("turnMicOff") : t("turnMicOn")}</Label>
       </Button>
     </>
   );

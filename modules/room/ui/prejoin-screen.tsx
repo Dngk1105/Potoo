@@ -4,6 +4,7 @@ import * as React from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { ShieldAlert } from "lucide-react";
+import { useTranslations } from "next-intl";
 import {
   Button,
   Card,
@@ -21,13 +22,26 @@ import { DevicePreview } from "./device-preview";
 
 const POLL_MS = 3000;
 
+type Refusal = "ended" | "blocked" | "full" | "locked";
+
 /** Why someone cannot even try, or null. */
-function refusal(room: RoomPreview): string | null {
-  if (room.status === "ended") return "Room này đã kết thúc.";
-  if (room.membership === "blocked") return "Host đã chặn bạn khỏi room này.";
-  if (room.isFull) return "Room đã đủ 4 người.";
-  if (room.status !== "open") return "Host đang khoá room.";
+function refusalOf(room: RoomPreview): Refusal | null {
+  if (room.status === "ended") return "ended";
+  if (room.membership === "blocked") return "blocked";
+  if (room.isFull) return "full";
+  if (room.status !== "open") return "locked";
   return null;
+}
+
+/** The words for each refusal, read from the translations. */
+function useRefusalText(): Record<Refusal, string> {
+  const t = useTranslations("room.refusal");
+  return {
+    ended: t("ended"),
+    blocked: t("blocked"),
+    full: t("full"),
+    locked: t("locked"),
+  };
 }
 
 function Centered({ children }: { children: React.ReactNode }) {
@@ -39,21 +53,22 @@ function Centered({ children }: { children: React.ReactNode }) {
 }
 
 function Refused({ reason, onRetry }: { reason: string; onRetry: () => void }) {
+  const t = useTranslations("room.refused");
   return (
     <Centered>
       <EmptyState
         headingAs="h1"
         tone="destructive"
         icon={<ShieldAlert className="size-6" aria-hidden="true" />}
-        title="Chưa vào được room"
+        title={t("title")}
         description={reason}
         action={
           <div className="flex flex-wrap justify-center gap-2">
             <Button type="button" variant="outline" onClick={onRetry}>
-              Thử lại
+              {t("retry")}
             </Button>
             <Button asChild>
-              <Link href="/room">Vào room khác</Link>
+              <Link href="/room">{t("enterOther")}</Link>
             </Button>
           </div>
         }
@@ -78,14 +93,16 @@ function WaitingForHost({
   onGiveUp: () => void;
 }) {
   const [offline, setOffline] = React.useState(false);
+  const t = useTranslations("room.waitingForHost");
+  const refusalText = useRefusalText();
   const answer = React.useEffectEvent((result: RoomResult<RoomPreview>) => {
     setOffline(!result.ok);
     if (!result.ok) return;
     const { membership } = result.data;
     if (membership === "member") return onAdmitted();
-    const reason = refusal(result.data);
-    if (reason) onRefused(reason);
-    else if (membership !== "pending") onRefused("Host chưa cho bạn vào. Bạn có thể xin lại.");
+    const reason = refusalOf(result.data);
+    if (reason) onRefused(refusalText[reason]);
+    else if (membership !== "pending") onRefused(t("notAdmitted"));
   });
   React.useEffect(() => {
     let left = false;
@@ -104,16 +121,14 @@ function WaitingForHost({
     <Centered>
       <section data-slot="waiting-for-host" className="flex w-full flex-col gap-4">
         <div role="status">
-          <h1 className="font-display text-2xl">Đang chờ host cho vào</h1>
+          <h1 className="font-display text-2xl">{t("title")}</h1>
           <p className="mt-1 text-muted-foreground">
-            {offline
-              ? "Mất kết nối. Đang thử lại…"
-              : `Đã báo cho ${room.hostName ?? "host"}. Giữ trang này mở, được duyệt là vào thẳng lobby.`}
+            {offline ? t("offline") : t("waiting", { host: room.hostName ?? t("hostFallback") })}
           </p>
         </div>
         <DevicePreview preview={preview} />
         <Button type="button" variant="outline" onClick={onGiveUp}>
-          Thôi chờ
+          {t("giveUp")}
         </Button>
       </section>
     </Centered>
@@ -123,6 +138,7 @@ function WaitingForHost({
 function PrejoinForm({ room, media }: { room: RoomPreview; media: "real" | "mock" }) {
   const router = useRouter();
   const preview = useDevicePreview(media);
+  const t = useTranslations("room.prejoinForm");
   const [name, setName] = React.useState(room.displayName);
   const [step, setStep] = React.useState<"form" | "joining" | "waiting">("form");
   const [error, setError] = React.useState<string | null>(null);
@@ -165,10 +181,11 @@ function PrejoinForm({ room, media }: { room: RoomPreview; media: "real" | "mock
       <Card className="w-full" data-slot="prejoin">
         <CardHeader>
           <CardTitle as="h1" className="text-2xl">
-            {room.name || "Vào room"}
+            {room.name || t("fallbackTitle")}
           </CardTitle>
           <CardDescription>
-            {room.hostName ? `Host: ${room.hostName}. ` : ""}Kiểm tra cam, mic và tên trước khi vào.
+            {room.hostName ? t("hostLine", { name: room.hostName }) : ""}
+            {t("checkDevices")}
           </CardDescription>
         </CardHeader>
         <CardContent>
@@ -176,7 +193,7 @@ function PrejoinForm({ room, media }: { room: RoomPreview; media: "real" | "mock
             <DevicePreview preview={preview} />
             <div className="space-y-1.5">
               <label htmlFor="prejoin-name" className="block text-sm font-medium text-foreground">
-                Tên hiển thị
+                {t("nameLabel")}
               </label>
               <Input
                 id="prejoin-name"
@@ -198,7 +215,7 @@ function PrejoinForm({ room, media }: { room: RoomPreview; media: "real" | "mock
               disabled={step === "joining" || !name.trim()}
               data-slot="prejoin-enter"
             >
-              {step === "joining" ? "Đang vào…" : "Vào lobby"}
+              {step === "joining" ? t("joining") : t("enter")}
             </Button>
           </form>
         </CardContent>
@@ -209,26 +226,31 @@ function PrejoinForm({ room, media }: { room: RoomPreview; media: "real" | "mock
 
 /** The door of a room, and what an invite link opens: name, camera and mic, then in. */
 export function PrejoinScreen({ roomId, media }: { roomId: string; media: "real" | "mock" }) {
+  const t = useTranslations("room.prejoinScreen");
+  const refusalText = useRefusalText();
   const [room, setRoom] = React.useState<RoomPreview | null>(null);
-  const [error, setError] = React.useState<string | null>(null);
+  const [refusal, setRefusal] = React.useState<Refusal | null>(null);
+  const [message, setMessage] = React.useState<string | null>(null);
   // Coming back to this page shows the form afresh, with the room as it is by then.
   const [visit, setVisit] = React.useState(0);
 
   const load = React.useCallback(async () => {
     const result = await roomClient.peek({ roomId });
     setRoom(result.ok ? result.data : null);
-    setError(result.ok ? refusal(result.data) : result.message);
+    setRefusal(result.ok ? refusalOf(result.data) : null);
+    setMessage(result.ok ? null : result.message);
     setVisit((count) => count + 1);
   }, [roomId]);
   React.useEffect(() => {
     void Promise.resolve().then(load);
   }, [load]);
 
+  const error = refusal ? refusalText[refusal] : message;
   if (error) return <Refused reason={error} onRetry={() => void load()} />;
   if (!room)
     return (
       <Centered>
-        <Loading label="Đang mở room…" />
+        <Loading label={t("loading")} />
       </Centered>
     );
   return <PrejoinForm key={visit} room={room} media={media} />;

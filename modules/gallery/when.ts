@@ -1,13 +1,15 @@
+import { translate } from "@/core/i18n/translate";
+
 const dayOf = (date: Date) => new Date(date.getFullYear(), date.getMonth(), date.getDate());
 
 /** "Hôm nay", "Hôm qua", or the date. */
 export function dayLabel(createdAt: string, now = new Date()): string {
   const day = dayOf(new Date(createdAt));
   const daysAgo = Math.round((dayOf(now).getTime() - day.getTime()) / 86_400_000);
-  if (daysAgo === 0) return "Hôm nay";
-  if (daysAgo === 1) return "Hôm qua";
+  if (daysAgo === 0) return translate("gallery.when.today");
+  if (daysAgo === 1) return translate("gallery.when.yesterday");
   const year = day.getFullYear() === now.getFullYear() ? "" : `, ${day.getFullYear()}`;
-  return `${day.getDate()} tháng ${day.getMonth() + 1}${year}`;
+  return translate("gallery.when.date", { day: day.getDate(), month: day.getMonth() + 1, year });
 }
 
 /** Groups in the order they come. */
@@ -27,5 +29,9 @@ export function byDay<T extends { createdAt: string }>(
 export function stripAlt(createdAt: string, people: number): string {
   const when = new Date(createdAt);
   const time = when.toLocaleTimeString("vi-VN", { hour: "2-digit", minute: "2-digit" });
-  return `Strip ${people} người, ${when.toLocaleDateString("vi-VN")} ${time}`;
+  return translate("gallery.when.stripAlt", {
+    people,
+    date: when.toLocaleDateString("vi-VN"),
+    time,
+  });
 }

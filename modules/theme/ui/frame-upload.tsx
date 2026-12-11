@@ -1,6 +1,7 @@
 "use client";
 
 import * as React from "react";
+import { useTranslations } from "next-intl";
 import { Upload } from "lucide-react";
 import { Button } from "@/core/ui";
 import { FrameFileError, uploadFrame } from "../data/upload-frame";
@@ -8,6 +9,7 @@ import { browserClient } from "../state/browser-client";
 
 /** Add a frame of one's own, for one's own rooms. */
 export function FrameUpload({ onUploaded }: { onUploaded: (frameId: string) => void }) {
+  const t = useTranslations("studio.theme.frameUpload");
   const input = React.useRef<HTMLInputElement>(null);
   const [busy, setBusy] = React.useState(false);
   const [error, setError] = React.useState<string | null>(null);
@@ -18,11 +20,7 @@ export function FrameUpload({ onUploaded }: { onUploaded: (frameId: string) => v
     try {
       onUploaded(await uploadFrame(browserClient(), file));
     } catch (reason) {
-      setError(
-        reason instanceof FrameFileError
-          ? reason.message
-          : "Chưa tải lên được. Thử lại sau ít giây.",
-      );
+      setError(reason instanceof FrameFileError ? reason.message : t("uploadFailed"));
     }
     setBusy(false);
   }
@@ -49,11 +47,9 @@ export function FrameUpload({ onUploaded }: { onUploaded: (frameId: string) => v
         onClick={() => input.current?.click()}
       >
         <Upload aria-hidden="true" />
-        {busy ? "Đang tải lên…" : "Tải frame của bạn"}
+        {busy ? t("uploading") : t("upload")}
       </Button>
-      <span className="text-muted-foreground">
-        Ảnh PNG có lỗ trong suốt, mỗi lỗ là một slot. Chỉ dùng trong room của bạn.
-      </span>
+      <span className="text-muted-foreground">{t("hint")}</span>
       {error ? (
         <p role="alert" className="w-full text-destructive">
           {error}

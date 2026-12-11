@@ -1,14 +1,18 @@
 import { z } from "zod";
+import { translate } from "@/core/i18n/translate";
 
 const emailField = z
   .string()
   .trim()
-  .min(1, "Vui lòng nhập email.")
-  .pipe(z.email("Email không đúng định dạng."));
+  .min(1, translate("shell.authErrors.emailRequired"))
+  .pipe(z.email(translate("shell.authErrors.emailInvalid")));
 
 export const loginSchema = z.object({
   email: emailField,
-  password: z.string().min(1, "Vui lòng nhập mật khẩu.").min(6, "Mật khẩu cần tối thiểu 6 ký tự."),
+  password: z
+    .string()
+    .min(1, translate("shell.authErrors.passwordRequired"))
+    .min(6, translate("shell.authErrors.passwordShort")),
 });
 
 export type LoginFormValues = z.infer<typeof loginSchema>;
@@ -54,22 +58,22 @@ export function formatAuthError(error: unknown, fallback: string): string {
   const normalized = rawMessage.toLowerCase();
 
   if (normalized.includes("invalid login credentials")) {
-    return "Email hoặc mật khẩu chưa đúng. Vui lòng kiểm tra lại.";
+    return translate("shell.authErrors.badCredentials");
   }
   if (normalized.includes("email not confirmed")) {
-    return "Email chưa được xác nhận. Kiểm tra hộp thư để kích hoạt tài khoản.";
+    return translate("shell.authErrors.emailUnconfirmed");
   }
   if (
     normalized.includes("user already registered") ||
     normalized.includes("already been registered")
   ) {
-    return "Email này đã được đăng ký. Hãy đăng nhập hoặc dùng email khác.";
+    return translate("shell.authErrors.alreadyRegistered");
   }
   if (normalized.includes("rate limit") || normalized.includes("too many requests")) {
-    return "Bạn thao tác quá nhiều lần. Vui lòng chờ một lát rồi thử lại.";
+    return translate("shell.authErrors.rateLimited");
   }
   if (normalized.includes("failed to fetch") || normalized.includes("network")) {
-    return "Không kết nối được tới máy chủ xác thực. Kiểm tra mạng và thử lại.";
+    return translate("shell.authErrors.network");
   }
 
   return rawMessage.trim().length > 0 ? rawMessage : fallback;

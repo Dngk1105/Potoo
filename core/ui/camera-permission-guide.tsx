@@ -2,6 +2,7 @@
 
 import * as React from "react";
 import { LoaderCircle, RefreshCw } from "lucide-react";
+import { useTranslations } from "next-intl";
 import { Button } from "./button";
 import { cn } from "./utils";
 
@@ -10,65 +11,11 @@ export type CameraPermissionErrorReason = "denied" | "not-found" | "in-use" | "u
 export type CameraGuidePlatform =
   "chrome-desktop" | "chrome-android" | "safari-ios" | "safari-macos";
 
-export const CAMERA_ERROR_COPY: Record<CameraPermissionErrorReason, { tip: string }> = {
-  denied: {
-    tip: "Mở cài đặt quyền của trang theo các bước dưới đây, đổi Camera và Micro sang Cho phép rồi bấm Thử lại.",
-  },
-  "not-found": {
-    tip: "Cắm lại webcam hoặc tai nghe, hoặc bật thiết bị có sẵn trong cài đặt của máy rồi bấm Thử lại.",
-  },
-  "in-use": {
-    tip: "Đóng Zoom, Google Meet, OBS hoặc tab khác đang dùng thiết bị này rồi bấm Thử lại.",
-  },
-  unknown: {
-    tip: "Kiểm tra quyền của trang rồi bấm Thử lại. Nếu mở từ Zalo hay Messenger, hãy mở link bằng Chrome hoặc Safari.",
-  },
-};
-
 export interface CameraGuidePlatformSpec {
   id: CameraGuidePlatform;
   label: string;
   steps: readonly string[];
 }
-
-export const CAMERA_GUIDE_PLATFORMS: readonly CameraGuidePlatformSpec[] = [
-  {
-    id: "chrome-desktop",
-    label: "Chrome (Máy tính)",
-    steps: [
-      "Nhấn vào biểu tượng cài đặt trang (thanh trượt hoặc ổ khóa) ở bên trái thanh địa chỉ Chrome.",
-      "Tìm mục Camera và Micro, gạt công tắc sang Cho phép (Allow) hoặc chọn Đặt lại quyền.",
-      "Đóng bảng cài đặt và bấm Thử lại ở dưới (hoặc tải lại trang).",
-    ],
-  },
-  {
-    id: "chrome-android",
-    label: "Chrome (Android)",
-    steps: [
-      "Nhấn vào biểu tượng cài đặt trang bên trái thanh địa chỉ (hoặc mở menu ⋮ → Cài đặt → Cài đặt trang web).",
-      "Chọn mục Quyền, sau đó chuyển Camera và Micro từ Bị chặn sang Cho phép.",
-      "Nếu vẫn không bật được, mở Cài đặt Android → Ứng dụng → Chrome → Quyền và cấp quyền Camera, Micro.",
-    ],
-  },
-  {
-    id: "safari-ios",
-    label: "Safari (iPhone / iPad)",
-    steps: [
-      "Nhấn vào biểu tượng aA hoặc biểu tượng cài đặt trang trên thanh địa chỉ Safari, chọn Cài đặt trang web.",
-      "Đổi cả Camera và Micro từ Từ chối sang Cho phép (Allow), sau đó nhấn Xong.",
-      "Nếu Safari vẫn không hỏi quyền, mở Cài đặt iOS → Ứng dụng → Safari → Camera & Micro và chọn Hỏi hoặc Cho phép.",
-    ],
-  },
-  {
-    id: "safari-macos",
-    label: "Safari (macOS)",
-    steps: [
-      "Trên thanh menu góc trên bên trái, chọn Safari → Cài đặt cho trang web này… (hoặc Cài đặt → Trang web).",
-      "Tại dòng Camera và Micro, đổi trạng thái của trang Phô tô bút thành Cho phép.",
-      "Mở Cài đặt hệ thống macOS → Quyền riêng tư & Bảo mật → Camera và Micro để kiểm tra Safari đã được cấp quyền.",
-    ],
-  },
-];
 
 // Map common getUserMedia DOMException names into a normalized errorReason.
 export function mapMediaErrorToReason(error: unknown): CameraPermissionErrorReason {
@@ -159,15 +106,45 @@ function CameraPermissionGuide({
   errorReason = "denied",
   onRetry,
   isRetrying = false,
-  retryLabel = "Thử lại",
+  retryLabel,
   secondaryAction,
   platform,
   className,
   ...props
 }: CameraPermissionGuideProps) {
+  const t = useTranslations("shell.ui.cameraPermissionGuide");
   const detected = usePlatform();
   const current = platform ?? detected;
-  const first = CAMERA_GUIDE_PLATFORMS.find(({ id }) => id === current)!;
+  // Copy is built from the translations; the exported constants are kept for tests only.
+  const errorCopy: Record<CameraPermissionErrorReason, { tip: string }> = {
+    denied: { tip: t("tipDenied") },
+    "not-found": { tip: t("tipNotFound") },
+    "in-use": { tip: t("tipInUse") },
+    unknown: { tip: t("tipUnknown") },
+  };
+  const platforms: readonly CameraGuidePlatformSpec[] = [
+    {
+      id: "chrome-desktop",
+      label: t("chromeDesktopLabel"),
+      steps: [t("chromeDesktopStep1"), t("chromeDesktopStep2"), t("chromeDesktopStep3")],
+    },
+    {
+      id: "chrome-android",
+      label: t("chromeAndroidLabel"),
+      steps: [t("chromeAndroidStep1"), t("chromeAndroidStep2"), t("chromeAndroidStep3")],
+    },
+    {
+      id: "safari-ios",
+      label: t("safariIosLabel"),
+      steps: [t("safariIosStep1"), t("safariIosStep2"), t("safariIosStep3")],
+    },
+    {
+      id: "safari-macos",
+      label: t("safariMacosLabel"),
+      steps: [t("safariMacosStep1"), t("safariMacosStep2"), t("safariMacosStep3")],
+    },
+  ];
+  const first = platforms.find(({ id }) => id === current)!;
   return (
     <div
       data-slot="camera-permission-guide"
@@ -176,19 +153,21 @@ function CameraPermissionGuide({
       {...props}
     >
       <p role="note" className="text-sm leading-relaxed">
-        {CAMERA_ERROR_COPY[errorReason].tip}
+        {errorCopy[errorReason].tip}
       </p>
       {errorReason === "denied" ? (
         <>
           <PlatformSteps platform={first} />
           <details className="text-sm">
             <summary className="flex min-h-11 cursor-pointer items-center font-medium text-primary">
-              Máy hoặc trình duyệt khác
+              {t("otherPlatforms")}
             </summary>
             <div className="flex flex-col gap-4 pt-2">
-              {CAMERA_GUIDE_PLATFORMS.filter((one) => one !== first).map((one) => (
-                <PlatformSteps key={one.id} platform={one} />
-              ))}
+              {platforms
+                .filter((one) => one !== first)
+                .map((one) => (
+                  <PlatformSteps key={one.id} platform={one} />
+                ))}
             </div>
           </details>
         </>
@@ -209,7 +188,7 @@ function CameraPermissionGuide({
               ) : (
                 <RefreshCw aria-hidden="true" />
               )}
-              {isRetrying ? "Đang mở…" : retryLabel}
+              {isRetrying ? t("opening") : (retryLabel ?? t("retry"))}
             </Button>
           ) : null}
           {secondaryAction}

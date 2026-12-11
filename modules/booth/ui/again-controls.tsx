@@ -1,6 +1,7 @@
 "use client";
 
 import * as React from "react";
+import { useTranslations } from "next-intl";
 import { Button, toast } from "@/core/ui";
 import { roomClient, useRoom, wantsAgain } from "@/modules/room";
 import { unlockSound } from "@/modules/theme";
@@ -11,15 +12,12 @@ import {
   waitingForAgain,
 } from "../logic/again";
 
-/** For those who have not pressed yet. */
-const askedMessage = (names: readonly string[]) =>
-  names.length > 0 ? `${names.join(", ")} muốn chụp lại. Bấm nếu bạn cũng vậy.` : null;
-
 /**
  * "Chụp lại": everyone presses once, then the host's machine asks the server for a new session with
  * the same frame and mode. The server still decides whether it starts.
  */
 export function AgainControls({ onLeave }: { onLeave: () => void }) {
+  const t = useTranslations("booth.againControls");
   const { status, devices, info, presence, online, userId, isHost, connection, toggleDevice } =
     useRoom();
   const waiting = waitingForAgain(info.members, online, presence, info.boothVersion);
@@ -38,7 +36,7 @@ export function AgainControls({ onLeave }: { onLeave: () => void }) {
 
   const leaveToChangeFrame = React.useEffectEvent(() => {
     toast({
-      title: "Frame hiện tại không hợp số người. Về lobby để đổi frame.",
+      title: t("frameMismatchToast"),
       variant: "destructive",
     });
     connection.setAgain(false);
@@ -81,15 +79,17 @@ export function AgainControls({ onLeave }: { onLeave: () => void }) {
     });
   }, [shouldStart]);
 
-  if (!allowed)
-    return <p className="text-sm text-muted-foreground">Room đã chụp đủ số session cho phép.</p>;
+  if (!allowed) return <p className="text-sm text-muted-foreground">{t("sessionsFull")}</p>;
+  // For those who have not pressed yet.
+  const askedMessage = (names: readonly string[]) =>
+    names.length > 0 ? t("asked", { names: names.join(", ") }) : null;
   const waitMessage = pressed
     ? againStatusMessage({ hostId: info.hostId, presence, waiting })
     : askedMessage(asking.map(({ name }) => name));
   if (status === "connected" && devices.camera === "off")
     return (
       <Button type="button" size="lg" variant="secondary" onClick={() => toggleDevice("camera")}>
-        Bật cam để chụp lại
+        {t("cameraOnButton")}
       </Button>
     );
   return (
@@ -106,7 +106,7 @@ export function AgainControls({ onLeave }: { onLeave: () => void }) {
           connection.setAgain(!pressed);
         }}
       >
-        {pressed ? "Bỏ chụp lại" : "Chụp lại"}
+        {pressed ? t("cancelAgainButton") : t("againButton")}
         {asking.length > 0 || pressed
           ? ` (${info.members.length - waiting.length}/${info.members.length})`
           : ""}

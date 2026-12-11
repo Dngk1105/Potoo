@@ -2,6 +2,7 @@
 
 import * as React from "react";
 import Image from "next/image";
+import { useTranslations } from "next-intl";
 import { Button, cn, toast } from "@/core/ui";
 import { framesFor } from "../logic/frames";
 import { DeviceButtons, RoomHeader, roomClient, useRoom } from "@/modules/room";
@@ -15,20 +16,6 @@ import {
   type Frame,
   type Theme,
 } from "@/modules/theme";
-
-const MODE_CARDS: readonly { mode: StripMode; label: string; about: string }[] = [
-  {
-    mode: "per-person",
-    label: "Mỗi người một slot",
-    about: "Cả nhóm chụp cùng lúc, mỗi người nằm ở slot của mình.",
-  },
-  { mode: "turns", label: "Lần lượt", about: "Từng người chụp, những người khác cổ vũ." },
-  {
-    mode: "shared",
-    label: "Chung một slot",
-    about: "Tách nền từng người rồi cho cả nhóm đứng chung một cảnh.",
-  },
-];
 
 type Person = { x: number; y: number; className: string };
 
@@ -70,7 +57,13 @@ function ModePicture({ mode }: { mode: StripMode }) {
   );
 }
 
-type ModeCardProps = (typeof MODE_CARDS)[number] & { selected: boolean; onSelect: () => void };
+type ModeCardProps = {
+  mode: StripMode;
+  label: string;
+  about: string;
+  selected: boolean;
+  onSelect: () => void;
+};
 
 function ModeCard({ mode, label, about, selected, onSelect }: ModeCardProps) {
   return (
@@ -94,9 +87,9 @@ function ModeCard({ mode, label, about, selected, onSelect }: ModeCardProps) {
 }
 
 /** How many people a frame suits, e.g. "1, 2, 4 người". */
-function suits(slotCount: number, mode: StripMode): string {
+function suitedPeople(slotCount: number, mode: StripMode): string {
   const counts = Array.from({ length: MAX_ROOM_MEMBERS }, (_, i) => i + 1);
-  return `${counts.filter((n) => isFrameValid(slotCount, n, mode)).join(", ")} người`;
+  return counts.filter((n) => isFrameValid(slotCount, n, mode)).join(", ");
 }
 
 function FrameCard({
@@ -110,6 +103,7 @@ function FrameCard({
   selected: boolean;
   onSelect: () => void;
 }) {
+  const t = useTranslations("lobby.frameCard");
   return (
     <Button
       type="button"
@@ -129,7 +123,7 @@ function FrameCard({
       />
       <span className="font-semibold">{frame.name}</span>
       <span className="text-xs text-muted-foreground">
-        {suits(frame.manifest.slots.length, mode)}
+        {t("suits", { people: suitedPeople(frame.manifest.slots.length, mode) })}
       </span>
     </Button>
   );
@@ -144,6 +138,7 @@ type FrameGridProps = {
 };
 
 function FrameGrid({ frames, mode, frameId, onSelect, onDelete }: FrameGridProps) {
+  const t = useTranslations("lobby.frameGrid");
   /** The frame whose deletion takes one more tap. */
   const [asking, setAsking] = React.useState<string | null>(null);
   return (
@@ -161,10 +156,10 @@ function FrameGrid({ frames, mode, frameId, onSelect, onDelete }: FrameGridProps
               type="button"
               size="sm"
               variant="ghost"
-              aria-label={`Xoá frame ${frame.name}`}
+              aria-label={t("deleteLabel", { name: frame.name })}
               onClick={() => (asking === frame.id ? onDelete(frame.id) : setAsking(frame.id))}
             >
-              {asking === frame.id ? "Bấm lần nữa để xoá" : "Xoá"}
+              {asking === frame.id ? t("confirmDelete") : t("delete")}
             </Button>
           )}
         </div>
@@ -209,6 +204,20 @@ function ThemeCard({ theme, selected, onSelect }: ThemeCardProps) {
 
 /** The host picks what the booth is: theme, frame and mode. */
 export function BoothSetup({ onDone }: { onDone: () => void }) {
+  const t = useTranslations("lobby.boothSetup");
+  const modeCards: readonly { mode: StripMode; label: string; about: string }[] = [
+    {
+      mode: "per-person",
+      label: t("modePerPersonLabel"),
+      about: t("modePerPersonAbout"),
+    },
+    { mode: "turns", label: t("modeTurnsLabel"), about: t("modeTurnsAbout") },
+    {
+      mode: "shared",
+      label: t("modeSharedLabel"),
+      about: t("modeSharedAbout"),
+    },
+  ];
   const { info, connection, devices, toggleDevice } = useRoom();
   const { frames, failed, retry } = useFrames();
   const [frameId, setFrameId] = React.useState(info.frameId);
@@ -234,7 +243,7 @@ export function BoothSetup({ onDone }: { onDone: () => void }) {
 
   async function remove(id: string) {
     if (await deleteFrame(id)) retry();
-    else toast({ title: "Chưa xoá được frame. Thử lại sau ít giây.", variant: "destructive" });
+    else toast({ title: t("deleteFailed"), variant: "destructive" });
   }
 
   async function save() {
@@ -253,12 +262,12 @@ export function BoothSetup({ onDone }: { onDone: () => void }) {
       className="mx-auto flex w-full max-w-6xl flex-1 flex-col gap-5 px-4 py-5 sm:px-6"
     >
       <RoomHeader place="lobby" />
-      <h2 className="font-display text-2xl">Chọn booth</h2>
+      <h2 className="font-display text-2xl">{t("title")}</h2>
 
       <section className="flex flex-col gap-2">
-        <h3 className="font-display text-lg">Kiểu chụp</h3>
+        <h3 className="font-display text-lg">{t("modeHeading")}</h3>
         <div className="grid gap-2 sm:grid-cols-3 sm:gap-3">
-          {MODE_CARDS.map((card) => (
+          {modeCards.map((card) => (
             <ModeCard
               key={card.mode}
               {...card}
@@ -271,7 +280,7 @@ export function BoothSetup({ onDone }: { onDone: () => void }) {
 
       {themes?.length ? (
         <section className="flex flex-col gap-2">
-          <h3 className="font-display text-lg">Theme</h3>
+          <h3 className="font-display text-lg">{t("themeHeading")}</h3>
           <div className="scroll-row -mx-4 flex items-stretch gap-3 px-4 py-1.5 sm:mx-0 sm:flex-wrap sm:px-1.5">
             <Button
               type="button"
@@ -283,7 +292,7 @@ export function BoothSetup({ onDone }: { onDone: () => void }) {
               )}
               onClick={() => chooseTheme(null)}
             >
-              Không theme
+              {t("noTheme")}
             </Button>
             {themes.map((one) => (
               <ThemeCard
@@ -298,12 +307,12 @@ export function BoothSetup({ onDone }: { onDone: () => void }) {
       ) : null}
 
       <section className="flex flex-col gap-2">
-        <h3 className="font-display text-lg">Frame</h3>
+        <h3 className="font-display text-lg">{t("frameHeading")}</h3>
         {failed ? (
           <p role="alert" className="flex items-center gap-2 text-sm text-destructive">
-            Chưa tải được frame.
+            {t("framesFailed")}
             <Button type="button" size="sm" variant="outline" onClick={retry}>
-              Thử lại
+              {t("retry")}
             </Button>
           </p>
         ) : null}
@@ -317,7 +326,7 @@ export function BoothSetup({ onDone }: { onDone: () => void }) {
         {others.length > 0 ? (
           <details>
             <summary className="flex min-h-11 cursor-pointer items-center text-sm font-medium text-primary">
-              {others.length} frame không chia đều cho {info.members.length} người
+              {t("otherFrames", { count: others.length, people: info.members.length })}
             </summary>
             <FrameGrid
               frames={others}
@@ -337,7 +346,7 @@ export function BoothSetup({ onDone }: { onDone: () => void }) {
       </section>
 
       {info.members.length > 1 ? (
-        <p className="text-sm text-muted-foreground">Đổi booth thì mọi người phải READY lại.</p>
+        <p className="text-sm text-muted-foreground">{t("readyAgain")}</p>
       ) : null}
       <div className="sticky bottom-0 z-20 -mx-4 flex gap-2 border-t border-border bg-background px-4 pt-3 pb-4 sm:-mx-2 sm:px-2">
         <Button
@@ -347,10 +356,10 @@ export function BoothSetup({ onDone }: { onDone: () => void }) {
           disabled={!frameId || saving}
           onClick={() => void save()}
         >
-          {saving ? "Đang lưu…" : "Xong"}
+          {saving ? t("saving") : t("done")}
         </Button>
         <Button type="button" size="lg" variant="ghost" onClick={onDone}>
-          Huỷ
+          {t("cancel")}
         </Button>
         {/* The call goes on, so the camera and mic are still theirs to turn off. */}
         <DeviceButtons status={devices} onToggle={toggleDevice} />

@@ -2,6 +2,7 @@
 
 import * as React from "react";
 import { RefreshCw, WifiOff } from "lucide-react";
+import { useTranslations } from "next-intl";
 import { Button } from "./button";
 import { cn } from "./utils";
 
@@ -69,13 +70,14 @@ export interface OfflineBannerProps extends React.ComponentProps<"div"> {
 
 function OfflineBanner({
   forceVisible = false,
-  title = "Mất kết nối mạng",
-  description = "Thiết bị đang ngoại tuyến. Room và upload shot sẽ tự đồng bộ lại khi có mạng.",
+  title,
+  description,
   onRetry,
-  retryLabel = "Thử lại",
+  retryLabel,
   className,
   ...props
 }: OfflineBannerProps) {
+  const t = useTranslations("shell.ui.offlineBanner");
   const { isOnline } = useNetworkStatus();
   const visible = forceVisible || !isOnline;
 
@@ -105,9 +107,11 @@ function OfflineBanner({
                 <WifiOff className="size-4" />
               </span>
               <div className="min-w-0 space-y-0.5 text-sm">
-                <p className="font-display leading-snug font-semibold text-foreground">{title}</p>
+                <p className="font-display leading-snug font-semibold text-foreground">
+                  {title ?? t("title")}
+                </p>
                 <p className="text-xs leading-relaxed text-muted-foreground sm:text-sm">
-                  {description}
+                  {description ?? t("description")}
                 </p>
               </div>
             </div>
@@ -121,7 +125,7 @@ function OfflineBanner({
                 className="w-full shrink-0 sm:w-auto"
               >
                 <RefreshCw className="size-4" aria-hidden="true" />
-                <span>{retryLabel}</span>
+                <span>{retryLabel ?? t("retry")}</span>
               </Button>
             ) : null}
           </div>

@@ -1,6 +1,7 @@
 "use client";
 
 import * as React from "react";
+import { useTranslations } from "next-intl";
 import {
   Button,
   Dialog,
@@ -17,6 +18,7 @@ import { againInviteText, againRequesters } from "../logic/again-invite";
 
 /** Popup shown in the lobby when people in the booth pressed "Chụp lại". */
 export function AgainInviteDialog() {
+  const t = useTranslations("lobby.againInviteDialog");
   const { status, info, presence, devices, userId, connection, changeLook } = useRoom();
   const [dismissedKey, setDismissedKey] = React.useState<string | null>(null);
   const requesters = againRequesters(info.members, presence, info.boothVersion, userId);
@@ -40,9 +42,7 @@ export function AgainInviteDialog() {
         <DialogHeader>
           <DialogTitle>{againInviteText(requesters.map(({ name }) => name))}</DialogTitle>
           <DialogDescription>
-            {devices.camera === "on"
-              ? "Bấm READY để vào chụp cùng nhóm, hoặc Để sau nếu bạn chưa sẵn sàng."
-              : "Bật cam ở lobby trước thì mới READY được."}
+            {devices.camera === "on" ? t("descriptionReady") : t("descriptionNoCamera")}
           </DialogDescription>
         </DialogHeader>
         <DialogFooter className="gap-2">
@@ -52,7 +52,7 @@ export function AgainInviteDialog() {
             data-slot="again-invite-later"
             onClick={() => setDismissedKey(key)}
           >
-            Để sau
+            {t("later")}
           </Button>
           <Button
             type="button"
@@ -64,7 +64,7 @@ export function AgainInviteDialog() {
               void measureFace();
             }}
           >
-            READY
+            {t("ready")}
           </Button>
         </DialogFooter>
       </DialogContent>

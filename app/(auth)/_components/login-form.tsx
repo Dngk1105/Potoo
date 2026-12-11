@@ -3,6 +3,7 @@
 import * as React from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { AlertCircle, Loader2 } from "lucide-react";
+import { useTranslations } from "next-intl";
 import type { AuthPort } from "@/core/contracts";
 import {
   Button,
@@ -41,6 +42,7 @@ export function LoginFormView({
   onNavigate,
   onRedirect,
 }: LoginFormViewProps) {
+  const t = useTranslations("shell.login");
   const { toast } = useToast();
   const [isGooglePending, setIsGooglePending] = React.useState(false);
   const [pendingSample, setPendingSample] = React.useState<string | null>(null);
@@ -65,7 +67,7 @@ export function LoginFormView({
       );
       if (!outcome.ok) {
         toast({
-          title: "Đăng nhập thất bại",
+          title: t("sampleFailTitle"),
           description: outcome.message,
           variant: "destructive",
         });
@@ -84,7 +86,7 @@ export function LoginFormView({
       const outcome = await startGoogleSignIn(resolveAuthPort(), origin, safeNext);
       if (!outcome.ok) {
         toast({
-          title: "Đăng nhập Google thất bại",
+          title: t("googleFailTitle"),
           description: outcome.message,
           variant: "destructive",
         });
@@ -110,13 +112,9 @@ export function LoginFormView({
     <Card variant="elevated" className="w-full" data-slot="login-card">
       <CardHeader className="space-y-2 pb-4">
         <CardTitle as="h1" className="text-2xl">
-          {invited ? "Bạn được mời vào một room" : "Đăng nhập"}
+          {invited ? t("invitedTitle") : t("title")}
         </CardTitle>
-        <CardDescription>
-          {invited
-            ? "Đăng nhập để vào chụp cùng bạn bè. Xong là vào thẳng room."
-            : "Vào room cùng nhóm bạn, chụp theo countdown và lưu strip vào Gallery."}
-        </CardDescription>
+        <CardDescription>{invited ? t("invitedDescription") : t("description")}</CardDescription>
       </CardHeader>
 
       <CardContent className="space-y-5">
@@ -126,7 +124,7 @@ export function LoginFormView({
             className="flex items-start gap-2.5 rounded-lg border border-destructive/30 bg-destructive/10 p-3 text-sm text-destructive"
           >
             <AlertCircle className="mt-0.5 size-4 shrink-0" aria-hidden="true" />
-            <span>Chưa đăng nhập được. Bấm đăng nhập thử lại nhé.</span>
+            <span>{t("callbackError")}</span>
           </div>
         ) : null}
 
@@ -146,13 +144,13 @@ export function LoginFormView({
           ) : (
             <GoogleMark />
           )}
-          <span>Đăng nhập với Google</span>
+          <span>{t("googleButton")}</span>
         </Button>
 
         {SAMPLE_LOGIN_ENABLED ? (
           <div className="space-y-2" data-slot="sample-accounts">
             <p className="text-xs font-medium tracking-wide text-muted-foreground uppercase">
-              Tài khoản mẫu (chỉ máy dev)
+              {t("sampleAccounts")}
             </p>
             <div className="grid grid-cols-2 gap-2">
               {SAMPLE_ACCOUNTS.map((account) => (

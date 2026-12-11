@@ -2,7 +2,9 @@
 
 import * as React from "react";
 import { useRouter } from "next/navigation";
+import { useTranslations } from "next-intl";
 import type { AuthUser } from "@/core/contracts";
+import { translate } from "@/core/i18n/translate";
 import { AppShell, type AppShellUser, useToast } from "@/core/ui";
 import { createSupabaseBrowserAuthClient } from "@/core/adapters";
 import { getBrowserAuthPort } from "./auth-port";
@@ -13,7 +15,7 @@ function toAppShellUser(user: AuthUser | null): AppShellUser | null {
   }
   const displayName = user.email?.split("@")[0]?.trim();
   return {
-    name: displayName && displayName.length > 0 ? displayName : "Thành viên",
+    name: displayName && displayName.length > 0 ? displayName : translate("shell.defaults.member"),
     email: user.email,
   };
 }
@@ -32,6 +34,7 @@ async function fetchProfile(): Promise<Partial<AppShellUser>> {
 }
 
 export function AuthShell({ children }: { children: React.ReactNode }) {
+  const t = useTranslations("shell.auth");
   const router = useRouter();
   const { toast } = useToast();
   const [user, setUser] = React.useState<AppShellUser | null>(null);
@@ -87,19 +90,19 @@ export function AuthShell({ children }: { children: React.ReactNode }) {
       await authPort.signOut();
       setUser(null);
       toast({
-        title: "Đã đăng xuất",
-        description: "Phiên đăng nhập của bạn đã kết thúc.",
+        title: t("logoutSuccessTitle"),
+        description: t("logoutSuccessDescription"),
       });
       router.push("/login");
       router.refresh();
     } catch {
       toast({
-        title: "Không thể đăng xuất",
-        description: "Thử lại sau ít phút nhé.",
+        title: t("logoutFailTitle"),
+        description: t("logoutFailDescription"),
         variant: "destructive",
       });
     }
-  }, [router, toast]);
+  }, [router, toast, t]);
 
   return (
     <AppShell user={user} onSignOut={handleSignOut}>

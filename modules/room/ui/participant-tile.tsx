@@ -3,29 +3,48 @@
 import * as React from "react";
 import type { RoomPlace } from "@/core/contracts";
 import { Check, Crown } from "lucide-react";
+import { useTranslations } from "next-intl";
 import { Badge, cn, getUserInitials } from "@/core/ui";
 import { personTone } from "../logic/person-tone";
 import { isReady, UNKNOWN_PRESENCE } from "../logic/presence";
 import { useRoom } from "../state/room-provider";
 
-const PLACE_LABELS: Record<RoomPlace, string> = {
-  lobby: "Chưa READY",
-  booth: "Đang chụp",
-  gallery: "Đang xem gallery",
-  studio: "Đang ở studio",
-};
+/** Stable keys for what someone is doing. The words come from the translations. */
+type ParticipantStatus = "offline" | "ready" | "noCamera" | "viewingStrip" | RoomPlace;
+
+/** Where someone is, or READY, as a key and as its words. */
+export function useParticipantStatus(userId: string): {
+  ready: boolean;
+  status: ParticipantStatus;
+  label: string;
+} {
+  const t = useTranslations("room.participantTile");
+  const { presence, online, info, withVideo } = useRoom();
+  const current = presence[userId] ?? UNKNOWN_PRESENCE;
+  const ready = online.has(userId) && isReady(current, info.boothVersion);
+  const text: Record<ParticipantStatus, string> = {
+    offline: t("offline"),
+    ready: t("ready"),
+    noCamera: t("noCamera"),
+    viewingStrip: t("viewingStrip"),
+    lobby: t("placeLobby"),
+    booth: t("placeBooth"),
+    gallery: t("placeGallery"),
+    studio: t("placeStudio"),
+  };
+  let status: ParticipantStatus = current.place;
+  if (!online.has(userId)) status = "offline";
+  else if (ready) status = "ready";
+  else if (current.place === "lobby" && !withVideo.has(userId)) status = "noCamera";
+  // In the booth, but with no session running any more, they are looking at the strip.
+  else if (current.place === "booth" && !info.session) status = "viewingStrip";
+  return { ready, status, label: text[status] };
+}
 
 /** Where someone is, or READY. */
 export function useParticipantLabel(userId: string): { ready: boolean; label: string } {
-  const { presence, online, info, withVideo } = useRoom();
-  if (!online.has(userId)) return { ready: false, label: "Mất kết nối" };
-  const current = presence[userId] ?? UNKNOWN_PRESENCE;
-  const ready = isReady(current, info.boothVersion);
-  if (ready) return { ready, label: "READY" };
-  if (current.place === "lobby" && !withVideo.has(userId)) return { ready, label: "Chưa bật cam" };
-  // In the booth, but with no session running any more, they are looking at the strip.
-  if (current.place === "booth" && !info.session) return { ready, label: "Đang xem strip" };
-  return { ready, label: PLACE_LABELS[current.place] };
+  const { ready, label } = useParticipantStatus(userId);
+  return { ready, label };
 }
 
 /** Shows the person's video element here. The last tile to mount gets it. */
@@ -48,8 +67,10 @@ export type ParticipantTileProps = { userId: string; compact?: boolean; classNam
 
 export function ParticipantTile({ userId, compact = false, className }: ParticipantTileProps) {
   const room = useRoom();
-  const { ready, label } = useParticipantLabel(userId);
-  const name = room.info.members.find((member) => member.userId === userId)?.name ?? "Thành viên";
+  const t = useTranslations("room.participantTile");
+  const { ready, status, label } = useParticipantStatus(userId);
+  const name =
+    room.info.members.find((member) => member.userId === userId)?.name ?? t("unknownMember");
 
   return (
     <div
@@ -84,12 +105,12 @@ export function ParticipantTile({ userId, compact = false, className }: Particip
           >
             <span className="truncate">
               {name}
-              {userId === room.userId ? " (bạn)" : ""}
+              {userId === room.userId ? t("you") : ""}
             </span>
             {userId === room.info.hostId ? (
               <>
                 <Crown className="size-3 shrink-0" aria-hidden="true" />
-                <span className="sr-only">Host</span>
+                <span className="sr-only">{t("host")}</span>
               </>
             ) : null}
           </span>
@@ -99,7 +120,7 @@ export function ParticipantTile({ userId, compact = false, className }: Particip
             className={cn(
               ready && "bg-ready text-ready-ink",
               // Two chips would cover the face on a phone; what is usual goes without saying.
-              (label === PLACE_LABELS.lobby || label === PLACE_LABELS.booth) && "max-sm:sr-only",
+              (status === "lobby" || status === "booth") && "max-sm:sr-only",
             )}
           >
             {ready ? <Check aria-hidden="true" /> : null}

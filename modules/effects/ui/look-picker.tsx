@@ -2,6 +2,7 @@
 
 import type * as React from "react";
 import Image from "next/image";
+import { useTranslations } from "next-intl";
 import type { PersonLook } from "@/core/contracts";
 import { cn } from "@/core/ui";
 import { canvasFilter } from "@/modules/strip";
@@ -74,6 +75,7 @@ function suggestedFirst<T extends { name: string }>(
 
 /** Filter (one) and accessories (any). */
 export function LookPicker({ look = NO_LOOK, onChange, suggested }: LookPickerProps) {
+  const t = useTranslations("studio.effects.lookPicker");
   const toggle = (name: string) =>
     look.accessories.includes(name)
       ? look.accessories.filter((worn) => worn !== name)
@@ -82,7 +84,7 @@ export function LookPicker({ look = NO_LOOK, onChange, suggested }: LookPickerPr
     <div data-slot="look-picker" className="flex min-w-0 flex-col gap-1">
       <div
         role="group"
-        aria-label="Accessory"
+        aria-label={t("accessoryGroup")}
         className="scroll-row -mx-4 flex gap-2 px-4 py-1.5 sm:flex-wrap"
       >
         {suggestedFirst(ACCESSORIES, suggested?.accessories).map(({ name, label, asset }) => (
@@ -98,11 +100,11 @@ export function LookPicker({ look = NO_LOOK, onChange, suggested }: LookPickerPr
       </div>
       <div
         role="group"
-        aria-label="Filter"
+        aria-label={t("filterGroup")}
         className="scroll-row -mx-4 flex gap-2 px-4 py-1.5 sm:flex-wrap"
       >
         <Choice
-          label="Gốc"
+          label={t("original")}
           on={look.filter === null}
           onClick={() => onChange({ ...look, filter: null })}
         >

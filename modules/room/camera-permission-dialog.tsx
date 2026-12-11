@@ -1,5 +1,6 @@
 "use client";
 
+import { useTranslations } from "next-intl";
 import {
   Button,
   CameraPermissionGuide,
@@ -11,19 +12,6 @@ import {
   type CameraPermissionErrorReason,
 } from "@/core/ui";
 import type { Device } from "./state/devices";
-
-const NAMES: Record<Device, string> = { camera: "cam", mic: "mic" };
-
-function titleOf(device: Device, reason: CameraPermissionErrorReason): string {
-  const name = NAMES[device];
-  const titles: Record<CameraPermissionErrorReason, string> = {
-    denied: `Trình duyệt đang chặn ${name}`,
-    "not-found": `Không tìm thấy ${name}`,
-    "in-use": `Ứng dụng khác đang dùng ${name}`,
-    unknown: `Chưa mở được ${name}`,
-  };
-  return titles[reason];
-}
 
 export interface CameraPermissionDialogProps {
   device: Device;
@@ -41,6 +29,14 @@ export function CameraPermissionDialog({
   onRetry,
   onClose,
 }: CameraPermissionDialogProps) {
+  const t = useTranslations("room.cameraPermissionDialog");
+  const name = device === "camera" ? t("camName") : t("micName");
+  const titles: Record<CameraPermissionErrorReason, string> = {
+    denied: t("titleDenied", { name }),
+    "not-found": t("titleNotFound", { name }),
+    "in-use": t("titleInUse", { name }),
+    unknown: t("titleUnknown", { name }),
+  };
   return (
     <Dialog
       open={errorReason !== null}
@@ -53,11 +49,9 @@ export function CameraPermissionDialog({
         className="max-h-dvh overflow-y-auto pb-0 sm:max-w-lg"
       >
         <DialogHeader>
-          <DialogTitle>{errorReason ? titleOf(device, errorReason) : ""}</DialogTitle>
+          <DialogTitle>{errorReason ? titles[errorReason] : ""}</DialogTitle>
           <DialogDescription>
-            {device === "camera"
-              ? "Không có cam thì chưa chụp được."
-              : "Không có mic thì mọi người không nghe thấy bạn. Vẫn chụp được."}
+            {device === "camera" ? t("descriptionCamera") : t("descriptionMic")}
           </DialogDescription>
         </DialogHeader>
         {errorReason ? (
@@ -73,7 +67,7 @@ export function CameraPermissionDialog({
                 data-slot="camera-permission-close"
                 onClick={onClose}
               >
-                Đóng
+                {t("close")}
               </Button>
             }
           />

@@ -1,6 +1,7 @@
 "use client";
 
 import * as React from "react";
+import { useTranslations } from "next-intl";
 import { assetUrlOf, STICKER_SIZE } from "./draw-strip";
 import type { StripDecor } from "../logic/types";
 
@@ -87,6 +88,7 @@ function DecorItem({
   onMove,
   onRemove,
 }: { item: StripDecor } & Omit<DecorLayerProps, "decor">) {
+  const t = useTranslations("studio.strip.decorLayer");
   // Where the pointer holds the item, then where it has been dragged to.
   const grab = React.useRef<{ dx: number; dy: number } | null>(null);
   const [dragged, setDragged] = React.useState<{ x: number; y: number } | null>(null);
@@ -96,7 +98,8 @@ function DecorItem({
     ? {
         role: "button",
         tabIndex: 0,
-        "aria-label": item.kind === "text" ? `Chữ ${item.value}` : "Sticker",
+        "aria-label":
+          item.kind === "text" ? t("textLabel", { value: item.value }) : t("stickerLabel"),
         "aria-pressed": selected === item.id,
         style: { touchAction: "none" },
         onFocus: () => onSelect?.(item.id),

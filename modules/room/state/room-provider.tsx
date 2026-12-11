@@ -2,6 +2,7 @@
 
 import * as React from "react";
 import { useSelectedLayoutSegment } from "next/navigation";
+import { useTranslations } from "next-intl";
 import {
   createMockMediaSource,
   createRealAdapterFactories,
@@ -69,6 +70,7 @@ export type RoomProviderProps = {
  * with cacheComponents, Next.js hides the page being left and runs its effect cleanups.
  */
 export function RoomProvider({ userId, initialInfo, media, children }: RoomProviderProps) {
+  const t = useTranslations("room.roomProvider");
   const [connection] = React.useState(() => connectTo(userId, initialInfo, media));
   const snapshot = React.useSyncExternalStore(
     connection.subscribe,
@@ -89,16 +91,16 @@ export function RoomProvider({ userId, initialInfo, media, children }: RoomProvi
   React.useEffect(
     () =>
       connection.onArrival((names) => {
-        toast({ title: `${names.join(", ")} đã vào room` });
+        toast({ title: t("arrived", { names: names.join(", ") }) });
       }),
-    [connection],
+    [connection, t],
   );
   React.useEffect(
     () =>
       connection.onNudge(() => {
-        toast({ title: "Host nhắc bạn bấm READY", description: "Về lobby rồi bấm READY nhé." });
+        toast({ title: t("nudgeTitle"), description: t("nudgeDescription") });
       }),
-    [connection],
+    [connection, t],
   );
   React.useEffect(() => connection.goTo(place), [connection, place]);
 
@@ -118,8 +120,8 @@ export function RoomProvider({ userId, initialInfo, media, children }: RoomProvi
         if (snapshot.info.session?.memberIds.includes(userId)) return;
         if (!(await connection.switchCamera())) {
           toast({
-            title: "Không đổi được cam",
-            description: "Máy không mở được cam kia, nên vẫn dùng cam cũ.",
+            title: t("flipFailedTitle"),
+            description: t("flipFailedDescription"),
             variant: "destructive",
           });
         }
@@ -129,7 +131,7 @@ export function RoomProvider({ userId, initialInfo, media, children }: RoomProvi
         connection.setLook(look);
       },
     }),
-    [snapshot, userId, connection],
+    [snapshot, userId, connection, t],
   );
   return <RoomContext.Provider value={value}>{children}</RoomContext.Provider>;
 }

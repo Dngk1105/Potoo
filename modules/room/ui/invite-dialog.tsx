@@ -1,6 +1,7 @@
 "use client";
 
 import { Copy, Share2, UserPlus } from "lucide-react";
+import { useTranslations } from "next-intl";
 import {
   Button,
   Dialog,
@@ -18,10 +19,11 @@ import { useInvite } from "../state/use-invite";
 
 function ShareButton() {
   const { canShare, share } = useInvite();
+  const t = useTranslations("room.shareButton");
   return (
     <Button type="button" size="lg" data-slot="share-link" onClick={() => void share()}>
       {canShare ? <Share2 aria-hidden="true" /> : <Copy aria-hidden="true" />}
-      {canShare ? "Gửi link mời" : "Sao chép link"}
+      {canShare ? t("shareLink") : t("copyLink")}
     </Button>
   );
 }
@@ -30,23 +32,24 @@ function ShareButton() {
 function Invitation() {
   const { info } = useRoom();
   const { link, copyPin } = useInvite();
+  const t = useTranslations("room.invitation");
   return (
     <div className="flex flex-col items-stretch gap-4">
       <ShareButton />
       <div className="flex items-center justify-between gap-2 rounded-xl bg-secondary py-2 pr-2 pl-4">
         <p>
-          <span className="text-sm">Mã PIN</span>{" "}
+          <span className="text-sm">{t("pinLabel")}</span>{" "}
           <span className="font-display text-2xl tracking-widest tabular-nums">
             {formatRoomPinDisplay(info.pin)}
           </span>
         </p>
         <Button type="button" size="sm" variant="outline" onClick={() => void copyPin()}>
-          Sao chép PIN
+          {t("copyPin")}
         </Button>
       </div>
       <details>
         <summary className="flex min-h-11 cursor-pointer items-center font-medium text-primary">
-          Bạn ngồi cạnh? Quét mã QR
+          {t("qrSummary")}
         </summary>
         <div className="flex justify-center pt-2">
           <RoomQrCode value={link()} />
@@ -60,19 +63,20 @@ function Invitation() {
 export function InviteSeat() {
   const { info } = useRoom();
   const { copyPin } = useInvite();
+  const t = useTranslations("room.inviteSeat");
   return (
     <section
       data-slot="invite-seat"
       className="flex flex-col items-center justify-center gap-3 rounded-2xl border-4 border-dashed border-border p-4 text-center sm:aspect-4/3"
     >
-      <h2 className="font-display text-xl">Còn chỗ cho 3 người nữa</h2>
+      <h2 className="font-display text-xl">{t("title")}</h2>
       <ShareButton />
       <p className="text-sm">
-        hoặc gửi mã PIN{" "}
+        {t("orSendPin")}{" "}
         <button
           type="button"
           className="min-h-11 rounded-lg px-1 font-display text-lg tracking-widest tabular-nums underline underline-offset-4 outline-none focus-visible:ring-2 focus-visible:ring-ring"
-          aria-label={`Sao chép mã PIN ${formatRoomPinDisplay(info.pin)}`}
+          aria-label={t("copyPinAria", { pin: formatRoomPinDisplay(info.pin) })}
           onClick={() => void copyPin()}
         >
           {formatRoomPinDisplay(info.pin)}
@@ -83,6 +87,7 @@ export function InviteSeat() {
 }
 
 export function InviteDialog() {
+  const t = useTranslations("room.inviteDialog");
   return (
     <Dialog>
       <DialogTrigger asChild>
@@ -94,13 +99,13 @@ export function InviteDialog() {
           className={ROOM_BAR_BUTTON}
         >
           <UserPlus aria-hidden="true" />
-          <span className={ROOM_BAR_LABEL}>Mời bạn</span>
+          <span className={ROOM_BAR_LABEL}>{t("trigger")}</span>
         </Button>
       </DialogTrigger>
       <DialogContent className="sm:max-w-md">
         <DialogHeader>
-          <DialogTitle>Mời bạn vào room</DialogTitle>
-          <DialogDescription>Gửi link vào nhóm chat, hoặc đọc mã PIN.</DialogDescription>
+          <DialogTitle>{t("title")}</DialogTitle>
+          <DialogDescription>{t("description")}</DialogDescription>
         </DialogHeader>
         <Invitation />
       </DialogContent>

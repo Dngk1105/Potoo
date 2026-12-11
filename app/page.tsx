@@ -1,22 +1,27 @@
 import type { Metadata } from "next";
+import { getTranslations } from "next-intl/server";
 import Link from "next/link";
 import { ArrowRight } from "lucide-react";
+import { useTranslations } from "next-intl";
 import { Button } from "@/core/ui";
 import { RecentStrips } from "@/modules/gallery";
 import { HomeArt } from "./_components/home-art";
 
-export const metadata: Metadata = {
-  title: "Phô tô bút · Photobooth online cho nhóm bạn",
-  description: "Tạo room, bật video call, đếm ngược chụp cùng lúc và giữ chung một strip.",
-};
-
-const STEPS = [
-  { title: "Rủ bạn", text: "Gửi link hoặc mã PIN. Một room có tối đa 4 người." },
-  { title: "Tạo dáng", text: "Chọn frame, đeo tai mèo, đếm ngược rồi chụp cùng lúc." },
-  { title: "Giữ strip", text: "Cả nhóm chung một strip. Mỗi người lưu và chỉnh bản của mình." },
-] as const;
+export async function generateMetadata(): Promise<Metadata> {
+  const t = await getTranslations("shell.metadata.home");
+  return {
+    title: t("title"),
+    description: t("description"),
+  };
+}
 
 export default function HomePage() {
+  const t = useTranslations("shell.home");
+  const steps = [
+    { title: t("step1Title"), text: t("step1Text") },
+    { title: t("step2Title"), text: t("step2Text") },
+    { title: t("step3Title"), text: t("step3Text") },
+  ];
   return (
     <main
       data-slot="home-page"
@@ -24,13 +29,13 @@ export default function HomePage() {
     >
       <section data-slot="home-hero" className="grid items-center gap-8 lg:grid-cols-2 lg:gap-14">
         <div className="flex flex-col items-start gap-5">
-          <h1 className="font-display text-5xl leading-none sm:text-7xl">Phô tô bút</h1>
+          <h1 className="font-display text-5xl leading-none sm:text-7xl">{t("heroTitle")}</h1>
           <p className="max-w-md text-lg leading-relaxed text-pretty text-muted-foreground sm:text-xl">
-            Mỗi đứa một nơi, vẫn chụp chung một strip. Gọi video, đếm ngược, tách!
+            {t("heroDescription")}
           </p>
           <Button asChild size="lg" data-slot="home-enter-room-cta" className="px-10 py-4 text-xl">
             <Link href="/room/new">
-              <span>Vào chụp</span>
+              <span>{t("enterRoom")}</span>
               <ArrowRight className="size-5" aria-hidden="true" />
             </Link>
           </Button>
@@ -41,7 +46,7 @@ export default function HomePage() {
       <RecentStrips />
 
       <ol data-slot="home-steps-summary" className="grid gap-x-10 gap-y-6 sm:grid-cols-3">
-        {STEPS.map(({ title, text }) => (
+        {steps.map(({ title, text }) => (
           <li key={title}>
             <h2 className="font-display text-xl">{title}</h2>
             <p className="mt-1 leading-relaxed text-muted-foreground">{text}</p>

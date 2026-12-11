@@ -1,17 +1,20 @@
 "use client";
 
 import * as React from "react";
+import { useTranslations } from "next-intl";
 import { personFill, useRoom, type RoomMember } from "@/modules/room";
 import { StripView, type StripSlot } from "@/modules/strip";
 import type { Draft } from "../state/use-draft";
 
 /** What an empty slot says: whose photo goes there, in which round. */
-export function draftSlotLabel(members: readonly RoomMember[]) {
+export function useDraftSlotLabel(members: readonly RoomMember[]) {
+  const t = useTranslations("lobby.draftStrip");
   const names = new Map(members.map(({ userId, name }) => [userId, name]));
   return (slot: StripSlot) => {
     const people = slot.layers.map(({ shot }) => (shot && names.get(shot.userId)) ?? "?");
-    if (people.length > 1) return ["Cả nhóm", `Round ${slot.round}`] as const;
-    return [people.join(", "), `Round ${slot.round}`] as const;
+    const round = t("round", { round: slot.round });
+    if (people.length > 1) return [t("team"), round] as const;
+    return [people.join(", "), round] as const;
   };
 }
 
@@ -25,7 +28,9 @@ export function draftSlotTone(members: readonly RoomMember[]) {
 
 /** The strip to come: who goes where, in which round. The host taps two slots to swap them. */
 export function DraftStrip({ draft }: { draft: Draft }) {
+  const t = useTranslations("lobby.draftStrip");
   const { info, isHost } = useRoom();
+  const slotLabel = useDraftSlotLabel(info.members);
   const [picked, setPicked] = React.useState<number | null>(null);
   const { frame, doc, saving } = draft;
   if (!frame || !doc) return null;
@@ -47,15 +52,15 @@ export function DraftStrip({ draft }: { draft: Draft }) {
       <StripView
         doc={doc}
         assetUrl={draft.assetUrl}
-        slotLabel={draftSlotLabel(info.members)}
+        slotLabel={slotLabel}
         slotTone={draftSlotTone(info.members)}
         selectedSlot={picked}
         onSlotClick={canSwap ? pick : undefined}
         className="h-72 w-auto max-w-full rounded-md shadow-md lg:h-96"
       />
       <figcaption className="text-center text-sm text-muted-foreground">
-        {frame.name}, {doc.rounds} round.
-        {canSwap ? " Bấm hai slot để đổi chỗ." : ""}
+        {t("caption", { name: frame.name, rounds: doc.rounds })}
+        {canSwap ? t("swapHint") : ""}
       </figcaption>
     </figure>
   );
