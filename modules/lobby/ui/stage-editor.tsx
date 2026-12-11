@@ -53,7 +53,7 @@ function Handle({ name, tone, x, selected, onSelect, onStep }: HandleProps) {
       aria-label={`Chỗ đứng của ${name}`}
       style={{ left: `${x * 100}%` }}
       className={cn(
-        "absolute bottom-2 flex max-w-32 -translate-x-1/2 cursor-grab items-center gap-1 rounded-full px-2.5 py-1 text-xs font-semibold outline-none focus-visible:ring-2 focus-visible:ring-ring",
+        "absolute bottom-0 flex min-h-11 max-w-32 -translate-x-1/2 cursor-grab items-center gap-1 rounded-full px-3 text-xs font-semibold outline-none focus-visible:ring-2 focus-visible:ring-ring",
         tone,
         selected && "ring-4 ring-sticker",
       )}

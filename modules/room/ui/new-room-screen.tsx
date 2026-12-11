@@ -192,7 +192,7 @@ function CreateRoom({ onOpen }: { onOpen: (roomId: string) => void }) {
                 ]}
               />
               <Choice
-                label="Countdown"
+                label="Đếm ngược"
                 value={settings.countdownSeconds}
                 onChange={(countdownSeconds) => change({ countdownSeconds })}
                 options={COUNTDOWN_OPTIONS.map((value) => ({ value, label: `${value} giây` }))}

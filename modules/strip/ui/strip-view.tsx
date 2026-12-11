@@ -29,6 +29,8 @@ export type StripViewProps = {
   assetUrl?: (path: string) => string | null;
   /** With this, text and stickers can be selected and dragged. */
   decor?: Pick<DecorLayerProps, "selected" | "onSelect" | "onMove" | "onRemove">;
+  /** What a screen reader says of it. */
+  label?: string;
   className?: string;
 };
 
@@ -51,6 +53,7 @@ export function StripView({
   selectedSlot = null,
   assetUrl = noAssets,
   decor,
+  label: name = "Strip",
   className,
 }: StripViewProps) {
   const id = React.useId();
@@ -64,7 +67,7 @@ export function StripView({
       data-slot="strip-view"
       viewBox={`0 0 ${width} ${height}`}
       role={onSlotClick ? "group" : "img"}
-      aria-label="Strip"
+      aria-label={name}
       className={cn("border border-border bg-strip-light-surface", className)}
     >
       <defs>

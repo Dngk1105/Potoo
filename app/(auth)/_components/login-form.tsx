@@ -126,7 +126,7 @@ export function LoginFormView({
             className="flex items-start gap-2.5 rounded-lg border border-destructive/30 bg-destructive/10 p-3 text-sm text-destructive"
           >
             <AlertCircle className="mt-0.5 size-4 shrink-0" aria-hidden="true" />
-            <span>Phiên xác thực không hoàn tất. Vui lòng thử đăng nhập lại.</span>
+            <span>Chưa đăng nhập được. Bấm đăng nhập thử lại nhé.</span>
           </div>
         ) : null}
 

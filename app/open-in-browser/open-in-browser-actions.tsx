@@ -39,7 +39,14 @@ export function OpenInBrowserActions({ next }: { next: string }) {
           </a>
         </Button>
       ) : null}
-      <Button type="button" size="lg" variant="outline" onClick={copy} data-slot="copy-link-button">
+      <Button
+        type="button"
+        size="lg"
+        // Where there is no Chrome link, copying is the way.
+        variant={chrome ? "outline" : "default"}
+        onClick={copy}
+        data-slot="copy-link-button"
+      >
         <Copy className="size-4" aria-hidden="true" />
         <span>Sao chép link</span>
       </Button>

@@ -23,6 +23,8 @@ export function useParticipantLabel(userId: string): { ready: boolean; label: st
   const ready = isReady(current, info.boothVersion);
   if (ready) return { ready, label: "READY" };
   if (current.place === "lobby" && !withVideo.has(userId)) return { ready, label: "Chưa bật cam" };
+  // In the booth, but with no session running any more, they are looking at the strip.
+  if (current.place === "booth" && !info.session) return { ready, label: "Đang xem strip" };
   return { ready, label: PLACE_LABELS[current.place] };
 }
 

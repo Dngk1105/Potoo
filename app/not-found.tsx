@@ -20,7 +20,7 @@ export default function NotFound() {
         icon={<Compass className="size-7" />}
         badge={<Badge variant="secondary">404 · Không tìm thấy</Badge>}
         title="Không tìm thấy trang bạn cần"
-        description="Đường dẫn có thể đã nhập sai, room đã đóng hoặc strip không còn khả dụng. Quay về trang chủ hoặc vào room để bắt đầu session mới."
+        description="Đường dẫn có thể đã nhập sai, room đã đóng hoặc strip không còn nữa. Quay về trang chủ hoặc vào room để bắt đầu session mới."
         action={
           <>
             <Button asChild variant="pill" data-slot="not-found-home-link">

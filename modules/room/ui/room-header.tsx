@@ -3,7 +3,9 @@
 import type * as React from "react";
 import Link from "next/link";
 import { DoorOpen, Images, Pencil } from "lucide-react";
-import { Button, cn } from "@/core/ui";
+import { Button, cn, toast } from "@/core/ui";
+import { formatRoomPinDisplay } from "../logic/join-input";
+import { isReady } from "../logic/presence";
 import type { RoomPlace } from "@/core/contracts";
 import { useRoom } from "../state/room-provider";
 import { InviteDialog } from "./invite-dialog";
@@ -61,16 +63,22 @@ export type RoomHeaderProps = {
 
 /** On top of the room's pages, in place of the app's own header. */
 export function RoomHeader({ place, children }: RoomHeaderProps) {
-  const { info, isHost } = useRoom();
+  const { info, isHost, presence, userId } = useRoom();
+  const host = info.members.find(({ userId: id }) => id === info.hostId);
+  const ready = isReady(presence[userId], info.boothVersion);
   const Title = place === "lobby" ? "h1" : "p";
   return (
     <RoomBar
       title={
-        <Title className="truncate font-display text-xl sm:text-2xl">{info.name || "Room"}</Title>
+        <Title className="truncate font-display text-xl sm:text-2xl">
+          {info.name || `Room của ${host?.name ?? "bạn"}`}
+        </Title>
       }
       detail={
         <>
-          <span className="font-semibold whitespace-nowrap tabular-nums">PIN {info.pin}</span>
+          <span className="font-semibold whitespace-nowrap tabular-nums">
+            PIN {formatRoomPinDisplay(info.pin)}
+          </span>
           <CallStatus />
         </>
       }
@@ -81,7 +89,13 @@ export function RoomHeader({ place, children }: RoomHeaderProps) {
         (page) => page.place !== place && (page.place !== "studio" || isHost),
       ).map(({ place: to, label, Icon }) => (
         <Button key={to} asChild size="sm" variant="ghost" className={ROOM_BAR_BUTTON}>
-          <Link href={`/room/${info.id}/${to}`}>
+          <Link
+            href={`/room/${info.id}/${to}`}
+            onClick={() => {
+              if (ready && to !== "lobby")
+                toast({ title: "Bạn chưa READY nữa", description: "Về lobby rồi bấm READY lại." });
+            }}
+          >
             <Icon aria-hidden="true" />
             <span className={ROOM_BAR_LABEL}>{label}</span>
           </Link>

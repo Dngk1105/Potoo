@@ -322,6 +322,9 @@ function UserProfileMenu({
   user?: AppShellUser | null;
   onSignOut?: () => void | Promise<void>;
 }) {
+  const pathname = usePathname();
+  // That page is where signing in does not work.
+  if (!user && pathname === "/open-in-browser") return null;
   if (!user) {
     return (
       <Button asChild variant="default" size="sm" className="px-3.5 sm:px-4">

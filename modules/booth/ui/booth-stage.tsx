@@ -42,6 +42,35 @@ function headline(stage: Stage, poses?: readonly string[]): string {
   }
 }
 
+/** The host can stop a session that was started by mistake. Asks first. */
+function CancelSession({
+  running,
+  onCancel,
+}: {
+  running: boolean;
+  onCancel: () => Promise<boolean>;
+}) {
+  const { isHost } = useRoom();
+  const [asking, setAsking] = React.useState(false);
+  if (!isHost || !running) return null;
+  if (!asking)
+    return (
+      <Button type="button" size="sm" variant="ghost" onClick={() => setAsking(true)}>
+        Huỷ session
+      </Button>
+    );
+  return (
+    <span role="alert" className="flex items-center gap-1">
+      <Button type="button" size="sm" variant="destructive" onClick={() => void onCancel()}>
+        Huỷ thật
+      </Button>
+      <Button type="button" size="sm" variant="outline" onClick={() => setAsking(false)}>
+        Không
+      </Button>
+    </span>
+  );
+}
+
 /** For someone who cannot see the numbers. */
 function spoken(stage: Stage): string {
   if (stage.kind === "countdown") return String(stage.seconds);
@@ -119,13 +148,9 @@ function boothColumns(people: number, isShared: boolean): string {
   return people > 2 ? `${oneOrFour} grid-cols-2` : oneOrFour;
 }
 
-/** Where the countdown goes: in a gap between the videos, or a corner, never over a face. */
-function countdownPlace(people: number, isShared: boolean): string {
-  if (isShared) return "items-start justify-center p-3";
-  if (people === 1) return "items-end justify-end p-4";
-  return people === 2
-    ? "items-center justify-end p-2 sm:justify-center"
-    : "items-center justify-center";
+/** Where the countdown goes: at the top, where the lens is, so that eyes go up and not sideways. */
+function countdownPlace(): string {
+  return "items-start justify-center p-2";
 }
 
 /** The strip so far. */
@@ -197,7 +222,7 @@ export function BoothStage({ snapshot, onRetry, onCancel }: BoothStageProps) {
     <Countdown
       stage={stage}
       bounce={theme?.manifest.countdown === "bounce"}
-      place={countdownPlace(people.length, slot !== null)}
+      place={countdownPlace()}
     />
   );
 
@@ -230,6 +255,7 @@ export function BoothStage({ snapshot, onRetry, onCancel }: BoothStageProps) {
           </Badge>
         ) : null}
         <RejoinButton />
+        <CancelSession running={session !== null && "round" in stage} onCancel={onCancel} />
         <LeaveRoomButton />
       </RoomBar>
       <p role="status" aria-live="assertive" className="sr-only">

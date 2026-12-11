@@ -48,9 +48,20 @@ export function ThemeProvider({ themeId, children }: ThemeProviderProps) {
     () => ({ themes, theme, loading: themeId !== null && themes === null && !failed }),
     [themes, theme, themeId, failed],
   );
-  const colors = Object.fromEntries(
-    Object.entries(theme?.manifest.colors ?? {}).map(([name, color]) => [`--${name}`, color]),
+  const colors = React.useMemo(
+    () =>
+      Object.fromEntries(
+        Object.entries(theme?.manifest.colors ?? {}).map(([name, color]) => [`--${name}`, color]),
+      ),
+    [theme],
   );
+  // Dialogs and toasts are drawn outside this component, so the colors go on the page too.
+  React.useEffect(() => {
+    const root = document.documentElement;
+    const names = Object.keys(colors);
+    for (const name of names) root.style.setProperty(name, colors[name]!);
+    return () => names.forEach((name) => root.style.removeProperty(name));
+  }, [colors]);
   return (
     <ThemeContext.Provider value={value}>
       <div

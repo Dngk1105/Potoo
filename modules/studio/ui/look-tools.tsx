@@ -26,7 +26,7 @@ function LayerTools({ editor, layer }: { editor: StripEditor; layer: StripLayer 
       />
       {layer.face ? null : (
         <p className="text-sm text-muted-foreground">
-          Không tìm thấy mặt trong ảnh này nên accessory sẽ không hiện.
+          Không tìm thấy mặt trong ảnh này nên đồ đeo sẽ không hiện.
         </p>
       )}
       <Button

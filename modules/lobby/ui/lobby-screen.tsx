@@ -24,6 +24,7 @@ import {
 import { unlockSound, useTheme } from "@/modules/theme";
 import { BoothIntro } from "./booth-intro";
 import { AgainInviteDialog } from "./again-invite-dialog";
+import { lobbyWaitingFor } from "../logic/again-invite";
 import { useDefaultFrame } from "../state/use-default-frame";
 import { useDraft } from "../state/use-draft";
 import { BoothSetup } from "./booth-setup";
@@ -34,7 +35,7 @@ import { PeopleDialog } from "./people-dialog";
 import { StartDialog } from "./start-dialog";
 
 function ReadyButton() {
-  const { status, info, presence, devices, userId, connection, changeLook, toggleDevice } =
+  const { status, info, presence, devices, userId, isHost, connection, changeLook, toggleDevice } =
     useRoom();
   const ready = isReady(presence[userId], info.boothVersion);
 
@@ -66,9 +67,12 @@ function ReadyButton() {
       aria-pressed={ready}
       disabled={status !== "connected" || !info.frameId}
       size="lg"
+      variant={isHost && !ready ? "outline" : "default"}
       className={cn(
         "flex-1 px-3 sm:flex-none sm:px-8",
-        ready ? "bg-ready text-ready-ink hover:bg-ready/90" : "bg-sun text-sun-ink hover:bg-sun/90",
+        ready && "bg-ready text-ready-ink hover:bg-ready/90",
+        // The host starts the session, which is their own READY: one loud button is enough.
+        !ready && !isHost && "bg-sun text-sun-ink hover:bg-sun/90",
       )}
       data-slot="ready-toggle"
       onClick={() => {
@@ -80,6 +84,23 @@ function ReadyButton() {
       {ready ? <Check aria-hidden="true" /> : null}
       {ready ? "Đã READY" : "READY"}
     </Button>
+  );
+}
+
+/** Who the group is waiting for; without it READY is a button into silence. */
+function ReadyStatus() {
+  const { info, presence, online, userId, isHost } = useRoom();
+  if (info.members.length < 2 || info.session) return null;
+  const waiting = lobbyWaitingFor(info.members, online, presence, info.boothVersion).filter(
+    (member) => !(isHost && member.userId === userId),
+  );
+  const names = waiting.map(({ name }) => name).join(", ");
+  let text = isHost ? "Mọi người đã READY. Bắt đầu thôi!" : "Mọi người đã READY. Chờ host bắt đầu.";
+  if (waiting.length > 0) text = `Chờ ${names} READY.`;
+  return (
+    <p role="status" data-slot="ready-status" className="text-sm text-muted-foreground">
+      {text}
+    </p>
   );
 }
 
@@ -171,6 +192,7 @@ export function LobbyScreen() {
 
       {info.frameId ? null : <NoFrame failed={noDefault} onChoose={() => setChoosing(true)} />}
 
+      <ReadyStatus />
       {draft.frame && !draft.doc && !draft.loading ? <FrameMismatch frame={draft.frame} /> : null}
       {info.session ? (
         <p className="rounded-xl bg-sun px-4 py-3 text-sm font-medium text-sun-ink">

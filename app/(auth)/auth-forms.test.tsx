@@ -155,7 +155,7 @@ describe("LoginFormView rendering", () => {
     expect(html).not.toContain('id="login-email"');
     expect(html).not.toContain("/register");
     expect(html).toContain('data-slot="sample-signin-button"');
-    expect(html).toContain("Phiên xác thực không hoàn tất");
+    expect(html).toContain("Chưa đăng nhập được");
     // Enforce design system rule: no hardcoded hex colors in UI markup.
     expect(html).not.toMatch(/#[0-9a-fA-F]{3,8}/);
   });

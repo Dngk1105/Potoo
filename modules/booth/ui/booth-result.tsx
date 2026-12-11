@@ -208,6 +208,7 @@ export function BoothResult({
               shotUrls={shotUrls}
               maskUrls={maskUrls}
               assetUrl={assetUrl}
+              label={`Strip của ${info.members.map(({ name }) => name).join(", ")}`}
               className="h-[46dvh] w-auto max-w-full border-0 lg:h-[74dvh]"
             />
           </div>

@@ -42,7 +42,11 @@ function StripCard({ strip, roomId, onSaved, onDeleted }: CardsProps & { strip: 
       onSaved(strip.id);
       toast({ title: "Đã lưu strip", description: "Xem lại ở Gallery của bạn." });
     } catch {
-      toast({ title: "Chưa lưu được", description: "Thử lại sau ít phút." });
+      toast({
+        title: "Chưa lưu được",
+        description: "Thử lại sau ít phút.",
+        variant: "destructive",
+      });
     } finally {
       setBusy(null);
     }
@@ -57,7 +61,11 @@ function StripCard({ strip, roomId, onSaved, onDeleted }: CardsProps & { strip: 
       const base = roomId ? `/room/${roomId}` : "";
       router.push(`${base}/studio?stripId=${id}`);
     } catch {
-      toast({ title: "Chưa mở được studio", description: "Thử lại sau ít phút." });
+      toast({
+        title: "Chưa mở được studio",
+        description: "Thử lại sau ít phút.",
+        variant: "destructive",
+      });
     } finally {
       setBusy(null);
     }
@@ -75,7 +83,11 @@ function StripCard({ strip, roomId, onSaved, onDeleted }: CardsProps & { strip: 
       });
       downloadBlob(await canvasToPng(canvas), `photobooth-${strip.id.slice(0, 8)}.png`);
     } catch {
-      toast({ title: "Chưa tải được ảnh", description: "Thử lại sau ít phút." });
+      toast({
+        title: "Chưa tải được ảnh",
+        description: "Thử lại sau ít phút.",
+        variant: "destructive",
+      });
     } finally {
       setBusy(null);
     }
@@ -254,9 +266,10 @@ function OwnStrips({ strips, ...actions }: CardsProps & { strips: readonly Liste
           <div>
             <h2 className="font-display text-xl">Chưa lưu</h2>
             <p className="text-sm text-muted-foreground">
-              Room kết thúc quá 24 giờ thì strip chưa lưu bị xoá.
+              {unsaved.length} strip. Room kết thúc quá 24 giờ thì strip chưa lưu bị xoá.
             </p>
           </div>
+          {unsaved.length > 1 ? <SaveAll strips={unsaved} onSaved={actions.onSaved} /> : null}
           <StripCards label="Strip chưa lưu" strips={unsaved} {...actions} />
         </div>
       ) : null}
@@ -267,6 +280,48 @@ function OwnStrips({ strips, ...actions }: CardsProps & { strips: readonly Liste
         </div>
       ))}
     </>
+  );
+}
+
+function SaveAll({
+  strips,
+  onSaved,
+}: {
+  strips: readonly ListedStrip[];
+  onSaved: (id: string) => void;
+}) {
+  const [busy, setBusy] = React.useState(false);
+  const { toast } = useToast();
+  async function saveAll() {
+    setBusy(true);
+    let failed = 0;
+    for (const { id } of strips) {
+      try {
+        await saveStrip(id);
+        onSaved(id);
+      } catch {
+        failed++;
+      }
+    }
+    setBusy(false);
+    if (failed > 0)
+      toast({
+        title: `Chưa lưu được ${failed} strip. Thử lại sau ít giây.`,
+        variant: "destructive",
+      });
+    else toast({ title: "Đã lưu hết" });
+  }
+  return (
+    <Button
+      type="button"
+      className="self-start"
+      data-slot="gallery-save-all"
+      disabled={busy}
+      onClick={() => void saveAll()}
+    >
+      <Save className="size-4" aria-hidden="true" />
+      {busy ? "Đang lưu…" : "Lưu tất cả"}
+    </Button>
   );
 }
 

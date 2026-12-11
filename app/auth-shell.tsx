@@ -95,7 +95,7 @@ export function AuthShell({ children }: { children: React.ReactNode }) {
     } catch {
       toast({
         title: "Không thể đăng xuất",
-        description: "Vui lòng thử lại sau ít phút.",
+        description: "Thử lại sau ít phút nhé.",
         variant: "destructive",
       });
     }
