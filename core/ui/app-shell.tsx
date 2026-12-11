@@ -198,15 +198,6 @@ function NavLinkList({
   );
 }
 
-// Isolated pathname reader so Suspense protects layouts under Next.js cacheComponents.
-function RouterPathnameSync({ onPathChange }: { onPathChange: (pathname: string | null) => void }) {
-  const pathname = usePathname();
-  React.useEffect(() => {
-    onPathChange(pathname);
-  }, [onPathChange, pathname]);
-  return null;
-}
-
 function RouterChromeGate({
   captureLocked,
   lockOverridden,
@@ -243,6 +234,29 @@ function RouterNavLinks({
       variant={variant}
       onNavigate={onNavigate}
     />
+  );
+}
+
+type UserMenuProps = {
+  user?: AppShellUser | null;
+  onSignOut?: () => void | Promise<void>;
+};
+
+// Isolated pathname readers (RouterNavLinks, RouterUserMenu, RouterChromeGate) so Suspense protects
+// layouts under Next.js cacheComponents.
+function RouterUserMenu(props: UserMenuProps) {
+  const pathname = usePathname();
+  return <UserProfileMenu {...props} hideSignIn={pathname === "/open-in-browser"} />;
+}
+
+function ShellUserMenu({ activePath, ...props }: UserMenuProps & { activePath?: string | null }) {
+  if (activePath !== undefined) {
+    return <UserProfileMenu {...props} hideSignIn={activePath === "/open-in-browser"} />;
+  }
+  return (
+    <React.Suspense fallback={<UserProfileMenu {...props} />}>
+      <RouterUserMenu {...props} />
+    </React.Suspense>
   );
 }
 
@@ -398,7 +412,6 @@ function AppShell({
     { href: "/studio", label: t("studio"), icon: "studio" },
   ];
   const [mobileMenuOpen, setMobileMenuOpen] = React.useState(false);
-  const [routerPathname, setRouterPathname] = React.useState<string | null>(null);
   const [lockConfig, setLockConfig] = React.useState<RoomNavigationLockConfig | null>(null);
 
   const resetLockConfig = React.useCallback(() => {
@@ -418,8 +431,8 @@ function AppShell({
     setMobileMenuOpen(false);
   }, []);
 
-  const resolvedPath = activePath !== undefined ? activePath : routerPathname;
-  const pathIsCaptureFlow = isActiveRoomCapturePath(resolvedPath);
+  // Without activePath the router decides, and RouterChromeGate leaves the chrome out of the page.
+  const pathIsCaptureFlow = isActiveRoomCapturePath(activePath);
   const isLockOverridden = captureLocked !== undefined || lockConfig !== null;
   const isCaptureLocked = captureLocked ?? lockConfig?.locked ?? pathIsCaptureFlow;
 
@@ -567,11 +580,7 @@ function AppShell({
 
         <div className="flex shrink-0 items-center gap-1.5 sm:gap-2">
           <ThemeToggle />
-          <UserProfileMenu
-            user={user}
-            onSignOut={onSignOut}
-            hideSignIn={resolvedPath === "/open-in-browser"}
-          />
+          <ShellUserMenu user={user} onSignOut={onSignOut} activePath={activePath} />
         </div>
       </div>
     </header>
@@ -629,12 +638,6 @@ function AppShell({
 
   return (
     <RoomNavigationLockContext.Provider value={contextValue}>
-      {activePath === undefined ? (
-        <React.Suspense fallback={null}>
-          <RouterPathnameSync onPathChange={setRouterPathname} />
-        </React.Suspense>
-      ) : null}
-
       <div
         data-slot="app-shell"
         data-capture-locked={isCaptureLocked ? "true" : "false"}

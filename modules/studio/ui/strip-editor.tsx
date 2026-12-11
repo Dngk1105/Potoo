@@ -148,7 +148,7 @@ export function StripEditor({
 
       <div className="grid grid-cols-1 items-start gap-3 lg:grid-cols-2 lg:gap-6">
         {/* On a phone it stays in view while the tools below it scroll. */}
-        <figure className="sticky top-0 z-10 -mx-4 flex flex-col items-center gap-2 bg-background px-4 py-2 in-data-[shell-chrome=visible]:top-16 sm:mx-0">
+        <figure className="sticky top-0 z-10 -mx-4 flex flex-col items-center gap-2 bg-background px-4 py-2 in-[:has([data-slot=app-shell-header])]:top-16 sm:mx-0">
           <StripView
             doc={doc}
             {...view}
