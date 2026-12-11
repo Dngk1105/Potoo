@@ -33,7 +33,7 @@ Mọi câu tiếng Việt trong `core/ui/`, `app/` và `modules/` nằm trong `c
 - Component dùng `useTranslations`. Hàm thuần (`room-client`, `when`, `upload-frame`, `loginSchema`…) dùng `translate` từ `core/i18n/translate.ts`.
 - Gỡ 5 hằng cũ khỏi `core/ui`: `DEFAULT_APP_SHELL_NAV_ITEMS`, `DEFAULT_CAPTURE_LOCK_NOTICE`, `CAMERA_ERROR_COPY`, `CAMERA_GUIDE_PLATFORMS`, `DEFAULT_STEP_BAR_ITEMS`. Test lấy chữ qua `tr()`.
 - `metadata` của các trang thành `generateMetadata`.
-- `AppShell` không còn đồng bộ đường dẫn bằng `useEffect` (hết cảnh báo `no-pass-data-to-parent`): menu người dùng đọc đường dẫn trong `Suspense` riêng (`RouterUserMenu`); `strip-editor.tsx` nhận biết header bằng CSS `:has([data-slot=app-shell-header])` thay cho `data-shell-chrome`. Khi dùng router, hai thuộc tính `data-capture-locked` và `data-shell-chrome` ở thẻ gốc không còn theo đường dẫn.
+- `AppShell` không còn đồng bộ đường dẫn bằng `useEffect` (hết cảnh báo `no-pass-data-to-parent`): menu người dùng đọc đường dẫn trong `Suspense` riêng (`RouterUserMenu`); `strip-editor.tsx` nhận biết header bằng CSS `:has([data-slot=app-shell-header])` thay cho `data-shell-chrome`. Khi `AppShell` tự hỏi router (không có `activePath`, `captureLocked`, `lockConfig`), thẻ gốc không có `data-capture-locked` và `data-shell-chrome`; muốn biết header có hiện không, dùng `:has([data-slot=app-shell-header])`.
 - Thêm chữ mới: viết vào JSON, không viết thẳng vào code. Lint báo lỗi nếu chuỗi có dấu tiếng Việt nằm trong code.
 
 ### 2026-12-11: Sửa 77 lỗi của hai báo cáo UX (`feat/ux-fixes`)

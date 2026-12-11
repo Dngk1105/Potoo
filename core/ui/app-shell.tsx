@@ -435,6 +435,9 @@ function AppShell({
   const pathIsCaptureFlow = isActiveRoomCapturePath(activePath);
   const isLockOverridden = captureLocked !== undefined || lockConfig !== null;
   const isCaptureLocked = captureLocked ?? lockConfig?.locked ?? pathIsCaptureFlow;
+  // Asked of the router alone, the lock is only known to RouterChromeGate: say nothing then.
+  const lockKnown = activePath !== undefined || isLockOverridden;
+  const chromeState = isCaptureLocked ? "hidden" : "visible";
 
   const headerNode = (
     <header
@@ -640,8 +643,8 @@ function AppShell({
     <RoomNavigationLockContext.Provider value={contextValue}>
       <div
         data-slot="app-shell"
-        data-capture-locked={isCaptureLocked ? "true" : "false"}
-        data-shell-chrome={isCaptureLocked ? "hidden" : "visible"}
+        data-capture-locked={lockKnown ? String(isCaptureLocked) : undefined}
+        data-shell-chrome={lockKnown ? chromeState : undefined}
         className={cn(
           "flex min-h-screen flex-col overflow-x-clip bg-background text-foreground",
           className,
