@@ -7,6 +7,7 @@ import {
   type Page,
 } from "@playwright/test";
 import { problemsOfOpenPages, watchErrors } from "./page-health";
+import { t } from "./vi";
 
 /**
  * Around every test. Fails it on an error in the console, an uncaught error, or an accessibility
@@ -64,11 +65,11 @@ export async function signInAs(
 
 /** Host, on /room. Ends in the prejoin of the new room. */
 export async function createRoom(page: Page, options: { name?: string; approve?: boolean } = {}) {
-  if (options.name) await page.getByLabel("Tên room").fill(options.name);
+  if (options.name) await page.getByLabel(t("room.createRoom.nameLabel")).fill(options.name);
   // Approval is on by default; every helper user skips it except the tests about approval.
   if (!options.approve) {
-    await page.getByText("Tuỳ chọn").click();
-    await page.getByRole("button", { name: "Vào thẳng" }).click();
+    await page.getByText(t("room.createRoom.options")).click();
+    await page.getByRole("button", { name: t("room.createRoom.joinsDirect") }).click();
   }
   await page.locator('[data-slot="create-room"]').click();
   await page.waitForURL(/\/room\/[0-9a-f-]{36}$/);
@@ -78,17 +79,17 @@ export async function createRoom(page: Page, options: { name?: string; approve?:
 /** From prejoin to the lobby, waiting until the camera is on so that it is on there too. */
 export async function enterFromPrejoin(page: Page, name?: string) {
   await expect(page.locator('[data-slot="preview-video"]')).toBeVisible({ timeout: 20_000 });
-  if (name) await page.getByLabel("Tên hiển thị").fill(name);
+  if (name) await page.getByLabel(t("room.prejoinForm.nameLabel")).fill(name);
   await page.locator('[data-slot="prejoin-enter"]').click();
 }
 
 export async function chooseFrame(page: Page, name: string) {
   const setup = page.locator('[data-slot="booth-setup"]');
-  const change = page.getByRole("button", { name: "Đổi booth" });
+  const change = page.getByRole("button", { name: t("lobby.lobbyScreen.changeBooth") });
   await expect(setup.or(change).first()).toBeVisible({ timeout: 20_000 });
   if (!(await setup.isVisible())) await change.click();
   await page.locator('[data-slot="frame-option"]', { hasText: name }).click();
-  await page.getByRole("button", { name: "Xong" }).click();
+  await page.getByRole("button", { name: t("lobby.boothSetup.done") }).click();
   await expectInLobby(page);
 }
 
@@ -96,20 +97,22 @@ export async function expectInLobby(page: Page) {
   await page.waitForURL(/\/lobby$/);
   // While a page streams in, React keeps a hidden copy of it for a moment.
   const status = page.locator('[data-slot="call-status"]').filter({ visible: true });
-  await expect(status).toHaveText("Đã kết nối", { timeout: 20_000 });
+  await expect(status).toHaveText(t("room.callStatus.connected"), { timeout: 20_000 });
 }
 
 /** A member arriving in the lobby first reads what the booth is. */
 export async function dismissIntro(page: Page) {
-  await expect(page.getByRole("dialog", { name: "Booth của room" })).toBeVisible();
-  await page.getByRole("button", { name: "Đã hiểu" }).click();
+  await expect(page.getByRole("dialog", { name: t("lobby.boothIntro.title") })).toBeVisible();
+  await page.getByRole("button", { name: t("lobby.boothIntro.understood") }).click();
 }
 
 /** Later changes of the booth are announced to members. */
 export async function expectBoothChanged(page: Page) {
-  const notice = page.locator('[data-slot="toast"]', { hasText: "Host vừa đổi booth" });
+  const notice = page.locator('[data-slot="toast"]', {
+    hasText: t("lobby.boothIntro.changedTitle"),
+  });
   await expect(notice).toBeVisible();
-  await notice.getByRole("button", { name: "Đóng thông báo" }).click();
+  await notice.getByRole("button", { name: t("shell.ui.toast.close") }).click();
 }
 
 /** The PIN shown in the lobby. */

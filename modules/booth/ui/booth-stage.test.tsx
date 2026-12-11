@@ -1,6 +1,6 @@
 import * as React from "react";
-import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, test, vi } from "vitest";
+import { renderWithIntl, tr } from "@/core/i18n/test-utils";
 import { createDraft } from "@/modules/strip";
 
 const mocks = vi.hoisted(() => ({
@@ -68,7 +68,7 @@ describe("BoothStage worker track (G16)", () => {
       camera: { facing: "user", cameras: 1 },
     };
 
-    renderToStaticMarkup(
+    renderWithIntl(
       <BoothStage
         snapshot={{
           stage: { kind: "countdown", round: 1, seconds: 3 },
@@ -138,16 +138,16 @@ describe("BoothStage worker track (G16)", () => {
     };
 
     mocks.soundBlocked = false;
-    const htmlOff = renderToStaticMarkup(
+    const htmlOff = renderWithIntl(
       <BoothStage snapshot={snapshot} onRetry={async () => true} onCancel={async () => true} />,
     );
-    expect(htmlOff).not.toContain("Bật tiếng");
+    expect(htmlOff).not.toContain(tr("booth.boothStage.unlockSound"));
 
     mocks.soundBlocked = true;
-    const htmlOn = renderToStaticMarkup(
+    const htmlOn = renderWithIntl(
       <BoothStage snapshot={snapshot} onRetry={async () => true} onCancel={async () => true} />,
     );
-    expect(htmlOn).toContain("Bật tiếng");
+    expect(htmlOn).toContain(tr("booth.boothStage.unlockSound"));
     mocks.soundBlocked = false;
   });
 });

@@ -1,12 +1,10 @@
 import * as React from "react";
-import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, test, vi } from "vitest";
+import { renderWithIntl, tr } from "@/core/i18n/test-utils";
 import {
   AppShell,
   Badge,
   Button,
-  CAMERA_ERROR_COPY,
-  CAMERA_GUIDE_PLATFORMS,
   CameraPermissionGuide,
   detectCameraGuidePlatform,
   EmptyState,
@@ -20,7 +18,7 @@ import {
 
 describe("EmptyState", () => {
   test("renders icon, badge, display title, description, and action slot", () => {
-    const html = renderToStaticMarkup(
+    const html = renderWithIntl(
       <EmptyState
         icon={<span data-testid="empty-icon">I</span>}
         badge={<Badge variant="outline">Gallery trống</Badge>}
@@ -44,7 +42,7 @@ describe("EmptyState", () => {
   });
 
   test("supports destructive tone, compact density, and h1 heading level", () => {
-    const html = renderToStaticMarkup(
+    const html = renderWithIntl(
       <EmptyState
         headingAs="h1"
         tone="destructive"
@@ -98,18 +96,18 @@ describe("OfflineBanner and network status helpers", () => {
   });
 
   test("hides banner when online and renders aria-live polite banner when forced visible", () => {
-    const onlineHtml = renderToStaticMarkup(<OfflineBanner />);
+    const onlineHtml = renderWithIntl(<OfflineBanner />);
     expect(onlineHtml).toContain('data-slot="offline-banner-region"');
     expect(onlineHtml).toContain('aria-live="polite"');
     expect(onlineHtml).not.toContain('data-slot="offline-banner"');
 
-    const offlineHtml = renderToStaticMarkup(
+    const offlineHtml = renderWithIntl(
       <OfflineBanner forceVisible onRetry={() => {}} retryLabel="Thử kết nối lại" />,
     );
     expect(offlineHtml).toContain('aria-live="polite"');
     expect(offlineHtml).toContain('data-slot="offline-banner"');
     expect(offlineHtml).toContain('role="status"');
-    expect(offlineHtml).toContain("Mất kết nối mạng");
+    expect(offlineHtml).toContain(tr("shell.ui.offlineBanner.title"));
     expect(offlineHtml).toContain('data-slot="offline-banner-retry"');
     expect(offlineHtml).toContain("Thử kết nối lại");
     expect(offlineHtml).toContain("min-h-11");
@@ -117,7 +115,7 @@ describe("OfflineBanner and network status helpers", () => {
   });
 
   test("integrates OfflineBanner live region inside AppShell unless hidden", () => {
-    const defaultShellHtml = renderToStaticMarkup(
+    const defaultShellHtml = renderWithIntl(
       <ThemeProvider>
         <AppShell activePath="/">
           <main>Nội dung</main>
@@ -127,7 +125,7 @@ describe("OfflineBanner and network status helpers", () => {
     expect(defaultShellHtml).toContain('data-slot="offline-banner-region"');
     expect(defaultShellHtml).toContain('aria-live="polite"');
 
-    const hiddenShellHtml = renderToStaticMarkup(
+    const hiddenShellHtml = renderWithIntl(
       <ThemeProvider>
         <AppShell activePath="/" hideOfflineBanner>
           <main>Nội dung</main>
@@ -137,6 +135,15 @@ describe("OfflineBanner and network status helpers", () => {
     expect(hiddenShellHtml).not.toContain('data-slot="offline-banner-region"');
   });
 });
+
+// Translation key of the tip shown for each camera error reason.
+type MessageKey = Parameters<typeof tr>[0];
+const TIP_KEYS: Record<CameraPermissionErrorReason, MessageKey> = {
+  denied: "shell.ui.cameraPermissionGuide.tipDenied",
+  "not-found": "shell.ui.cameraPermissionGuide.tipNotFound",
+  "in-use": "shell.ui.cameraPermissionGuide.tipInUse",
+  unknown: "shell.ui.cameraPermissionGuide.tipUnknown",
+};
 
 describe("CameraPermissionGuide and helpers", () => {
   test("maps standard getUserMedia DOMException names into error reasons", () => {
@@ -177,15 +184,8 @@ describe("CameraPermissionGuide and helpers", () => {
   test("renders guidance for all error reasons, Chrome/Safari tabs, and retry CTA", () => {
     const reasons: CameraPermissionErrorReason[] = ["denied", "not-found", "in-use", "unknown"];
 
-    expect(CAMERA_GUIDE_PLATFORMS.map((platform) => platform.id)).toEqual([
-      "chrome-desktop",
-      "chrome-android",
-      "safari-ios",
-      "safari-macos",
-    ]);
-
     for (const reason of reasons) {
-      const html = renderToStaticMarkup(
+      const html = renderWithIntl(
         <CameraPermissionGuide
           errorReason={reason}
           onRetry={() => {}}
@@ -195,16 +195,27 @@ describe("CameraPermissionGuide and helpers", () => {
 
       expect(html).toContain('data-slot="camera-permission-guide"');
       expect(html).toContain(`data-error-reason="${reason}"`);
-      expect(html).toContain(CAMERA_ERROR_COPY[reason].tip);
+      expect(html).toContain(tr(TIP_KEYS[reason]));
+      // The platform steps only show when the permission was denied.
+      for (const label of [
+        "chromeDesktopLabel",
+        "chromeAndroidLabel",
+        "safariIosLabel",
+        "safariMacosLabel",
+      ] as const) {
+        expect(html.includes(tr(`shell.ui.cameraPermissionGuide.${label}`))).toBe(
+          reason === "denied",
+        );
+      }
       expect(html).toContain('data-slot="camera-permission-retry"');
-      expect(html).toContain("Thử lại");
+      expect(html).toContain(tr("shell.ui.cameraPermissionGuide.retry"));
       expect(html).toContain("min-h-11");
       expect(html).not.toMatch(/#[0-9a-fA-F]{3,8}/);
     }
   });
 
   test("renders retrying disabled state and supports Safari iOS default tab", () => {
-    const html = renderToStaticMarkup(
+    const html = renderWithIntl(
       <CameraPermissionGuide
         errorReason="denied"
         platform="safari-ios"
@@ -213,9 +224,9 @@ describe("CameraPermissionGuide and helpers", () => {
       />,
     );
 
-    expect(html).toContain("Đang mở…");
+    expect(html).toContain(tr("shell.ui.cameraPermissionGuide.opening"));
     expect(html).toContain("disabled");
-    expect(html).toContain("Safari (iPhone / iPad)");
-    expect(html).toContain("Cài đặt trang web");
+    expect(html).toContain(tr("shell.ui.cameraPermissionGuide.safariIosLabel"));
+    expect(html).toContain(tr("shell.ui.cameraPermissionGuide.safariIosStep1"));
   });
 });

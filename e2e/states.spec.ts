@@ -1,6 +1,7 @@
 import { expect, type Page, type Route } from "@playwright/test";
 import { newPage, signInAs, test } from "./helpers";
 import { expectAccessible } from "./page-health";
+import { t } from "./vi";
 
 // The states of a screen that a good day never shows: loading, empty, failed. The strips are made
 // up here, so no session has to be taken.
@@ -54,7 +55,11 @@ async function showPictures(page: Page) {
   );
 }
 
-const openButton = (page: Page) => page.getByRole("button", { name: /^Xem Strip/i });
+// The alt text of a strip starts with "Strip", so the label starts with the same words.
+const openButton = (page: Page) =>
+  page.getByRole("button", {
+    name: new RegExp(`^${t("gallery.stripCard.open", { alt: "Strip" })}`, "i"),
+  });
 
 test("gallery: loading, then failed, then empty", async ({ browser }) => {
   const page = await signInAs(browser, "an");
@@ -66,17 +71,17 @@ test("gallery: loading, then failed, then empty", async ({ browser }) => {
   });
 
   await page.goto("/gallery");
-  await expect(page.getByRole("status", { name: "Đang tải strip" })).toBeVisible();
+  await expect(page.getByRole("status", { name: t("gallery.cardsLoading.label") })).toBeVisible();
   await expectAccessible(page);
 
   await expect.poll(() => held !== null).toBe(true);
   await held!.fulfill({ status: 500, json: {} });
-  await expect(page.getByText("Không tải được strip")).toBeVisible();
+  await expect(page.getByText(t("gallery.grid.errorTitle"))).toBeVisible();
   await expectAccessible(page);
 
   answer = answerWith([]);
-  await page.getByRole("button", { name: "Thử lại" }).click();
-  await expect(page.getByText("Chưa có strip nào được lưu")).toBeVisible();
+  await page.getByRole("button", { name: t("gallery.grid.retry") }).click();
+  await expect(page.getByText(t("gallery.personalGallery.emptyTitle"))).toBeVisible();
 });
 
 for (const { name, path, signedIn } of [
@@ -97,7 +102,7 @@ for (const { name, path, signedIn } of [
 
     await page.unroute(`**${PICTURE}`);
     await showPictures(page);
-    await failed.getByRole("button", { name: "Thử lại" }).click();
+    await failed.getByRole("button", { name: t("gallery.stripThumbnail.retry") }).click();
     // Trying again is not opening.
     await expect(page.getByRole("dialog")).toHaveCount(0);
     await expect(page.locator('img[alt^="Strip"]')).toBeVisible();
@@ -112,7 +117,7 @@ test("home: no strip yet", async ({ browser }) => {
   const page = await newPage(browser);
   await page.route(isStripList, answerWith([]));
   await page.goto("/");
-  await expect(page.getByText("Chưa có strip nào.")).toBeVisible();
+  await expect(page.getByText(t("gallery.recentStripsRow.empty"))).toBeVisible();
 });
 
 test("studio: a strip that is not there, then one that does not load", async ({ browser }) => {
@@ -125,7 +130,7 @@ test("studio: a strip that is not there, then one that does not load", async ({ 
   await page.unroute(isStripList);
   await page.route(isStripList, (route) => route.fulfill({ status: 500, json: {} }));
   await page.reload();
-  await expect(page.getByRole("button", { name: "Thử lại" })).toBeVisible();
+  await expect(page.getByRole("button", { name: t("studio.studio.notice.retry") })).toBeVisible();
 });
 
 test("pages outside a room", async ({ browser }) => {

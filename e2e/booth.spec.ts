@@ -1,5 +1,6 @@
 import { expect, type Page } from "@playwright/test";
 import { expectInLobby, gather, startSession, test } from "./helpers";
+import { t } from "./vi";
 
 const result = (page: Page) => page.locator('[data-slot="booth-result"]');
 
@@ -37,7 +38,9 @@ test("four people take an 8-slot strip, twice", async ({ browser }) => {
 
     for (const page of everyone) {
       await page.locator('[data-slot="save-strip"]').click();
-      await expect(page.locator('[data-slot="save-strip"]')).toHaveText("Đã lưu");
+      await expect(page.locator('[data-slot="save-strip"]')).toHaveText(
+        t("booth.boothResult.saveDone"),
+      );
       await page.locator('[data-slot="booth-leave"]').click();
       await expectInLobby(page);
     }
@@ -54,12 +57,14 @@ test("a camera that is off: the host sees who is missing and takes the round aga
   await startSession(everyone);
   const toggle = binh.locator('[data-slot="camera-toggle"]').filter({ visible: true });
   await toggle.click();
-  await expect(binh.getByText("Cam của bạn đang tắt")).toBeVisible({ timeout: 20_000 });
+  await expect(binh.getByText(t("booth.boothStage.cameraMissed"))).toBeVisible({ timeout: 20_000 });
 
   const stuck = host.locator('[data-slot="round-stuck"]');
-  await expect(stuck).toContainText("Thiếu ảnh của Binh", { timeout: 30_000 });
+  // The name is followed by a role suffix, so check the sentence up to the name only.
+  const missing = t("booth.stuckRound.missing", { names: "@" }).split("@")[0] + "Binh";
+  await expect(stuck).toContainText(missing, { timeout: 30_000 });
   await toggle.click();
-  await expect(toggle).toHaveText("Tắt cam");
+  await expect(toggle).toHaveText(t("room.deviceButtons.turnCameraOff"));
   await host.locator('[data-slot="retry-round"]').click();
   await expect(stuck).toHaveCount(0);
   for (const page of everyone) await expect(result(page)).toBeVisible({ timeout: 40_000 });
@@ -74,7 +79,7 @@ test("someone leaves during a session: no strip, back to the lobby", async ({ br
     const headers = { "content-type": "application/json" };
     await fetch(`/api/rooms/${id}/leave`, { method: "POST", headers, body: "{}" });
   }, roomId);
-  await expect(host.getByRole("heading", { name: "Session đã huỷ" })).toBeVisible();
+  await expect(host.getByRole("heading", { name: t("booth.cancelled.title") })).toBeVisible();
   await host.locator('[data-slot="booth-leave"]').click();
   await expectInLobby(host);
 });

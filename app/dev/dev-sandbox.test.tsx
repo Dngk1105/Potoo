@@ -1,6 +1,7 @@
 import * as React from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { afterEach, describe, expect, test, vi } from "vitest";
+import { renderWithIntl } from "@/core/i18n/test-utils";
 import { ThemeProvider, ToastProvider } from "@/core/ui";
 
 const mockNotFound = vi.hoisted(() =>
@@ -85,7 +86,7 @@ describe("dev sandbox environment guard", () => {
       children: <div data-slot="probe-child">ok</div>,
       params: Promise.resolve({}),
     });
-    const html = renderToStaticMarkup(<ThemeProvider>{element}</ThemeProvider>);
+    const html = renderWithIntl(<ThemeProvider>{element}</ThemeProvider>);
     expect(html).toContain('data-slot="dev-sandbox-nav"');
     expect(html).toContain('data-slot="probe-child"');
     expect(mockNotFound).not.toHaveBeenCalled();
@@ -122,7 +123,7 @@ describe("dev module routing and index page", () => {
 
 describe("sandbox component rendering and design system compliance", () => {
   test("renders /dev/ui with all core/ui primitives and zero hardcoded hex colors", () => {
-    const html = renderToStaticMarkup(
+    const html = renderWithIntl(
       <ThemeProvider>
         <ToastProvider>
           <UiSandbox />

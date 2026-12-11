@@ -1,19 +1,20 @@
 import * as React from "react";
-import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, test } from "vitest";
+import { renderWithIntl, tr } from "@/core/i18n/test-utils";
 import HomePage from "./page";
 
 describe("app/page.tsx (Minimal Monochrome HomePage)", () => {
   test("renders intro copy, 3-step summary, and exactly one CTA link to /room/new without ArchiveLobbyHub", () => {
-    const html = renderToStaticMarkup(<HomePage />);
+    const html = renderWithIntl(<HomePage />);
 
     expect(html).toContain('data-slot="home-page"');
     expect(html).not.toContain('data-slot="archive-lobby-hub"');
-    expect(html).toContain("Phô tô bút");
-    expect(html).toContain("tối đa 4 người");
-    expect(html).toContain("Vào chụp");
-    expect(html).toContain("Rủ bạn");
-    expect(html).toContain("chỉnh bản của mình");
+    expect(html).toContain(tr("shell.home.heroTitle"));
+    // The full step text contains the "max 4 people" rule.
+    expect(html).toContain(tr("shell.home.step1Text"));
+    expect(html).toContain(tr("shell.home.enterRoom"));
+    expect(html).toContain(tr("shell.home.step1Title"));
+    expect(html).toContain(tr("shell.home.step3Text"));
     expect(html).toContain('data-slot="home-enter-room-cta"');
     expect(html).toContain('href="/room/new"');
 

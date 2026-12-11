@@ -1,5 +1,5 @@
 import * as React from "react";
-import { renderToStaticMarkup } from "react-dom/server";
+import { renderWithIntl, tr } from "@/core/i18n/test-utils";
 import { describe, expect, test, vi } from "vitest";
 import AppError from "./error";
 import NotFound from "./not-found";
@@ -39,7 +39,7 @@ function findReactElementByDataSlot(
 
 describe("app/not-found.tsx", () => {
   test("renders friendly 404 page with links to home and /room using semantic tokens", () => {
-    const html = renderToStaticMarkup(<NotFound />);
+    const html = renderWithIntl(<NotFound />);
 
     expect(html).toContain('data-slot="not-found-page"');
     expect(html).toContain("404 · Không tìm thấy");
@@ -65,15 +65,15 @@ describe("app/error.tsx", () => {
       },
     );
 
-    const html = renderToStaticMarkup(<AppError error={secretError} reset={() => {}} />);
+    const html = renderWithIntl(<AppError error={secretError} reset={() => {}} />);
 
     expect(html).toContain('data-slot="error-page"');
-    expect(html).toContain("500 · Lỗi hệ thống");
-    expect(html).toContain("Đã xảy ra sự cố ngoài ý muốn");
+    expect(html).toContain(tr("shell.error.badge"));
+    expect(html).toContain(tr("shell.error.title"));
     expect(html).toContain('data-slot="error-retry-button"');
-    expect(html).toContain("Thử lại");
+    expect(html).toContain(tr("shell.error.retry"));
     expect(html).toContain('href="/"');
-    expect(html).toContain("Về trang chủ");
+    expect(html).toContain(tr("shell.error.home"));
     expect(html).toContain('data-slot="error-digest"');
     expect(html).toContain("NEXT_DIGEST_98765");
     expect(html).toContain("min-h-11");
@@ -96,7 +96,13 @@ describe("app/error.tsx", () => {
 
   test("invokes reset callback when retry button is clicked", () => {
     const reset = vi.fn();
-    const element = ErrorFallbackView({ digest: null, onReset: reset });
+    // The view calls useTranslations, so it has to run inside a render; keep the element it returns.
+    let element: React.ReactNode = null;
+    function Probe() {
+      element = ErrorFallbackView({ digest: null, onReset: reset });
+      return null;
+    }
+    renderWithIntl(<Probe />);
     const retryButton = findReactElementByDataSlot(element, "error-retry-button");
 
     expect(retryButton).not.toBeNull();

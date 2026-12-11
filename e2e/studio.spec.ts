@@ -1,5 +1,6 @@
 import { expect, type Locator, type Page } from "@playwright/test";
 import { expectInLobby, gather, startSession, test } from "./helpers";
+import { t } from "./vi";
 
 const studio = (page: Page) => page.locator('[data-slot="studio-page"]').filter({ visible: true });
 const decor = (scope: Locator) => scope.locator('[data-slot="strip-decor"]');
@@ -16,10 +17,10 @@ const photos = (strip: Locator) =>
 
 async function addText(page: Page, value: string) {
   // A draft has only these tools, so no tabs.
-  const tab = studio(page).getByRole("tab", { name: "Chữ, sticker" });
+  const tab = studio(page).getByRole("tab", { name: t("studio.studio.stripEditor.decorTab") });
   if (await tab.isVisible()) await tab.click();
   await studio(page).locator('[data-slot="studio-add-text"]').click();
-  await studio(page).getByLabel("Nội dung chữ").fill(value);
+  await studio(page).getByLabel(t("studio.studio.textTools.content")).fill(value);
 }
 
 test("the host decorates the draft, the member sees it; a saved strip keeps its edits", async ({
@@ -32,12 +33,20 @@ test("the host decorates the draft, the member sees it; a saved strip keeps its 
   await test.step("draft", async () => {
     await host.locator('a[href$="/studio"][href^="/room/"]').filter({ visible: true }).click();
     await addText(host, "Hè 2026");
-    await studio(host).getByRole("button", { name: "Thêm sticker Tim" }).click();
+    await studio(host)
+      .getByRole("button", {
+        name: t("studio.studio.decorTools.addSticker", {
+          label: t("studio.catalog.stickers.heart"),
+        }),
+      })
+      .click();
     // With the day at the foot of the strip.
     await expect(decor(draftStrip(binh))).toHaveCount(3);
     await expect(draftStrip(binh)).toContainText("Hè 2026");
-    await expect(saved(host)).toHaveText("Đã lưu");
-    await studio(host).getByRole("link", { name: "Về lobby" }).click();
+    await expect(saved(host)).toHaveText(t("studio.studio.stripEditor.statusSaved"));
+    await studio(host)
+      .getByRole("link", { name: t("shell.roomStudio.backToLobby") })
+      .click();
     await expectInLobby(host);
     await expect(decor(draftStrip(host))).toHaveCount(3);
     expect(await places(draftStrip(host))).toEqual(await places(draftStrip(binh)));
@@ -50,7 +59,7 @@ test("the host decorates the draft, the member sees it; a saved strip keeps its 
   });
 
   await test.step("edit a copy, close, open again", async () => {
-    await binh.getByRole("link", { name: "Gallery của room" }).click();
+    await binh.getByRole("link", { name: t("booth.boothResult.galleryLink") }).click();
     await binh.locator('[data-slot="gallery-edit-button"]').click();
     const page = studio(binh);
     await expect(page.locator('[data-slot="strip-shot"]')).toHaveCount(2);
@@ -65,7 +74,7 @@ test("the host decorates the draft, the member sees it; a saved strip keeps its 
       .nth(1)
       .click({ position: { x: 5, y: 5 } });
     await addText(binh, "Của Binh");
-    await expect(saved(binh)).toHaveText("Đã lưu");
+    await expect(saved(binh)).toHaveText(t("studio.studio.stripEditor.statusSaved"));
 
     await binh.goto(binh.url().replace(/\/room\/[^/]+/, ""));
     await expect(decor(page)).toHaveCount(4);
@@ -76,7 +85,7 @@ test("the host decorates the draft, the member sees it; a saved strip keeps its 
       .locator('[data-slot="strip-slot"]')
       .first()
       .click({ position: { x: 5, y: 5 } });
-    await page.getByRole("button", { name: "Đen trắng" }).click();
+    await page.getByRole("button", { name: t("studio.catalog.filters.bw") }).click();
     await expect(page.locator('[data-slot="strip-shot"][style*="grayscale"]')).toHaveCount(1);
 
     const download = binh.waitForEvent("download");

@@ -12,6 +12,7 @@ import {
   signInAs,
   test,
 } from "./helpers";
+import { t } from "./vi";
 
 test("an invite link opened while signed out leads into that room", async ({ browser }) => {
   const an = await signInAs(browser, "an");
@@ -25,13 +26,15 @@ test("an invite link opened while signed out leads into that room", async ({ bro
   await pickUser(binh, "binh");
   await binh.waitForURL((url) => url.pathname === `/room/${roomId}`);
   await expect(binh.getByText("Tiệc An")).toBeVisible();
-  await expect(binh.getByText("Host: An chủ tiệc.")).toBeVisible();
+  await expect(
+    binh.getByText(t("room.prejoinForm.hostLine", { name: "An chủ tiệc" }).trim()),
+  ).toBeVisible();
   await enterFromPrejoin(binh, "Bình");
   await expectInLobby(binh);
   expect(binh.url()).toContain(roomId);
 
   // Everyone is told, and the name chosen in prejoin is the one shown.
-  await expect(an.getByText("Bình đã vào room")).toBeVisible();
+  await expect(an.getByText(t("room.roomProvider.arrived", { names: "Bình" }))).toBeVisible();
   await dismissIntro(binh);
   // The camera tested in prejoin is on.
   await expect(an.locator('[data-slot="participant-tile"] video')).toHaveCount(2);
@@ -41,11 +44,11 @@ test("an invite link opened while signed out leads into that room", async ({ bro
   const status = an
     .locator('[data-slot="participant-tile"]', { hasText: "Bình" })
     .locator('[data-slot="participant-status"]');
-  await expect(status).toHaveText("READY");
-  await an.getByRole("button", { name: "Đổi booth" }).click();
+  await expect(status).toHaveText(t("room.participantTile.ready"));
+  await an.getByRole("button", { name: t("lobby.lobbyScreen.changeBooth") }).click();
   await chooseFrame(an, "6 ảnh");
   await expectBoothChanged(binh);
-  await expect(status).toHaveText("Chưa READY");
+  await expect(status).toHaveText(t("room.participantTile.placeLobby"));
 
   // F5 stays in the room with the camera on.
   await binh.reload();
@@ -61,11 +64,11 @@ test("a room with approval lets nobody in by themselves", async ({ browser }) =>
   const pin = await readPin(an);
 
   const chi = await signInAs(browser, "chi");
-  await chi.getByLabel("Mã PIN hoặc link").fill(pin);
+  await chi.getByLabel(t("room.findRoom.label")).fill(pin);
   await chi.locator('[data-slot="find-room"]').click();
   await chi.waitForURL(`**/room/${roomId}`);
   await enterFromPrejoin(chi, "Chi xin vào");
-  await expect(chi.getByRole("heading", { name: "Đang chờ host cho vào" })).toBeVisible();
+  await expect(chi.getByRole("heading", { name: t("room.waitingForHost.title") })).toBeVisible();
 
   // Not just hidden: the server gives no call token, and the lobby sends back to the door.
   const tokenStatus = await chi.evaluate(async (id) => {
@@ -77,12 +80,14 @@ test("a room with approval lets nobody in by themselves", async ({ browser }) =>
 
   const requests = an.locator('[data-slot="join-requests"]');
   await expect(requests).toContainText("Chi xin vào");
-  await requests.getByRole("button", { name: "Từ chối" }).click();
-  await expect(chi.getByText("Host chưa cho bạn vào")).toBeVisible({ timeout: 10_000 });
+  await requests.getByRole("button", { name: t("room.joinRequests.decline") }).click();
+  await expect(chi.getByText(t("room.waitingForHost.notAdmitted"))).toBeVisible({
+    timeout: 10_000,
+  });
 
   await enterFromPrejoin(chi);
   await expect(requests).toContainText("Chi xin vào", { timeout: 10_000 });
-  await requests.getByRole("button", { name: "Cho vào" }).click();
+  await requests.getByRole("button", { name: t("room.joinRequests.admit") }).click();
   await expectInLobby(chi);
   await expect(requests).toHaveCount(0);
 
@@ -90,7 +95,7 @@ test("a room with approval lets nobody in by themselves", async ({ browser }) =>
   await duy.goto(`/room/${roomId}/lobby`);
   await duy.waitForURL((url) => url.pathname === `/room/${roomId}`);
   await duy.goto("/room");
-  await duy.getByLabel("Mã PIN hoặc link").fill("abc");
+  await duy.getByLabel(t("room.findRoom.label")).fill("abc");
   await duy.locator('[data-slot="find-room"]').click();
   await expect(duy.getByRole("alert").filter({ hasText: "Mã PIN" })).toBeVisible();
 });

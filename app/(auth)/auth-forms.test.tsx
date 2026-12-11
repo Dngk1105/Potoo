@@ -1,7 +1,7 @@
 import * as React from "react";
-import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, test, vi } from "vitest";
 import type { AuthPort } from "@/core/contracts";
+import { renderWithIntl, tr } from "@/core/i18n/test-utils";
 import { ToastProvider } from "@/core/ui";
 import { LoginFormView } from "./_components/login-form";
 import { startGoogleSignIn, submitEmailSignIn } from "./_lib/auth-actions";
@@ -143,7 +143,7 @@ describe("auth actions via AuthPort", () => {
 
 describe("LoginFormView rendering", () => {
   test("renders login form with Google button and dev sample accounts, no email form or register link", () => {
-    const html = renderToStaticMarkup(
+    const html = renderWithIntl(
       <ToastProvider>
         <LoginFormView nextPath="/room/abc" authCallbackError />
       </ToastProvider>,
@@ -151,11 +151,11 @@ describe("LoginFormView rendering", () => {
 
     expect(html).toContain('data-slot="login-card"');
     expect(html).toContain('data-slot="google-signin-button"');
-    expect(html).toContain("Đăng nhập với Google");
+    expect(html).toContain(tr("shell.login.googleButton"));
     expect(html).not.toContain('id="login-email"');
     expect(html).not.toContain("/register");
     expect(html).toContain('data-slot="sample-signin-button"');
-    expect(html).toContain("Chưa đăng nhập được");
+    expect(html).toContain(tr("shell.login.callbackError"));
     // Enforce design system rule: no hardcoded hex colors in UI markup.
     expect(html).not.toMatch(/#[0-9a-fA-F]{3,8}/);
   });

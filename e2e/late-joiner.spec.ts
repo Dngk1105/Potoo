@@ -8,6 +8,7 @@ import {
   startSession,
   test,
 } from "./helpers";
+import { t } from "./vi";
 
 test("three people shoot; a fourth joins meanwhile and waits", async ({ browser }) => {
   test.setTimeout(180_000);
@@ -18,7 +19,7 @@ test("three people shoot; a fourth joins meanwhile and waits", async ({ browser 
   await enterFromPrejoin(duy);
   await expectInLobby(duy);
   await dismissIntro(duy);
-  await expect(duy.getByText("Nhóm đang chụp.")).toBeVisible();
+  await expect(duy.getByText(t("lobby.lobbyScreen.sessionRunning"))).toBeVisible();
 
   // The running rounds are not disturbed: two rounds of three.
   for (const page of everyone) {
@@ -29,19 +30,21 @@ test("three people shoot; a fourth joins meanwhile and waits", async ({ browser 
     await expectInLobby(page);
   }
   // Six slots do not suit four people any more.
-  await expect(duy.getByText("Nhóm đang chụp.")).toHaveCount(0);
-  await expect(duy.locator('[data-slot="frame-mismatch"]')).toContainText("cho 4 người");
+  await expect(duy.getByText(t("lobby.lobbyScreen.sessionRunning"))).toHaveCount(0);
+  await expect(duy.locator('[data-slot="frame-mismatch"]')).toContainText(
+    t("lobby.frameMismatch.text", { slots: 6, people: 4 }),
+  );
 
   // The newcomer learns that there is a strip, but gets none of its pictures.
   const [an] = everyone;
   for (const page of [an!, duy])
     await page
-      .getByRole("link", { name: "Gallery", exact: true })
+      .getByRole("link", { name: t("room.roomHeader.pageGallery"), exact: true })
       .filter({ visible: true })
       .click();
   const gallery = (page: typeof duy) => page.locator("main").filter({ visible: true });
   await expect(gallery(an!).locator('[data-slot="gallery-strip-card"]')).toHaveCount(1);
-  await expect(gallery(duy)).toContainText("Không có mặt bạn");
+  await expect(gallery(duy)).toContainText(t("gallery.stripCard.hidden"));
   const strips = await duy.evaluate(async (id) => {
     const response = await fetch(`/api/strips?roomId=${id}&size=full`);
     return (await response.json()).strips;

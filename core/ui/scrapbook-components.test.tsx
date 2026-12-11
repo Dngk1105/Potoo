@@ -1,8 +1,7 @@
 import * as React from "react";
-import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, test } from "vitest";
+import { renderWithIntl, tr } from "@/core/i18n/test-utils";
 import {
-  DEFAULT_STEP_BAR_ITEMS,
   FolderTabs,
   FolderTabsContent,
   FolderTabsList,
@@ -13,7 +12,7 @@ import {
 
 describe("FolderTabs", () => {
   test("renders flat minimal monochrome tabs with >=44px targets and semantic tokens", () => {
-    const html = renderToStaticMarkup(
+    const html = renderWithIntl(
       <FolderTabs defaultValue="strips">
         <FolderTabsList aria-label="Danh mục lưu trữ">
           <FolderTabsTrigger value="strips" icon={<span>S</span>}>
@@ -49,7 +48,7 @@ describe("FolderTabs", () => {
   });
 
   test("supports paper surface variant using background semantic tokens", () => {
-    const html = renderToStaticMarkup(
+    const html = renderWithIntl(
       <FolderTabs defaultValue="overview" surface="paper">
         <FolderTabsList>
           <FolderTabsTrigger value="overview">Tổng quan</FolderTabsTrigger>
@@ -66,32 +65,38 @@ describe("FolderTabs", () => {
   });
 });
 
+const STEPS = [
+  { id: "frame", number: "01", label: "Frame" },
+  { id: "capture", number: "02", label: "Capture" },
+  { id: "download", number: "03", label: "Download" },
+];
+
 describe("StepBar", () => {
   test("resolveActiveStepIndex handles 1-based numbers, step ids, numbers, and clamping", () => {
-    expect(DEFAULT_STEP_BAR_ITEMS).toHaveLength(3);
-    expect(resolveActiveStepIndex(DEFAULT_STEP_BAR_ITEMS, 1)).toBe(0);
-    expect(resolveActiveStepIndex(DEFAULT_STEP_BAR_ITEMS, 2)).toBe(1);
-    expect(resolveActiveStepIndex(DEFAULT_STEP_BAR_ITEMS, 3)).toBe(2);
-    expect(resolveActiveStepIndex(DEFAULT_STEP_BAR_ITEMS, 99)).toBe(2);
-    expect(resolveActiveStepIndex(DEFAULT_STEP_BAR_ITEMS, 0)).toBe(0);
-    expect(resolveActiveStepIndex(DEFAULT_STEP_BAR_ITEMS, "capture")).toBe(1);
-    expect(resolveActiveStepIndex(DEFAULT_STEP_BAR_ITEMS, "03")).toBe(2);
-    expect(resolveActiveStepIndex(DEFAULT_STEP_BAR_ITEMS, "unknown")).toBe(0);
+    expect(STEPS).toHaveLength(3);
+    expect(resolveActiveStepIndex(STEPS, 1)).toBe(0);
+    expect(resolveActiveStepIndex(STEPS, 2)).toBe(1);
+    expect(resolveActiveStepIndex(STEPS, 3)).toBe(2);
+    expect(resolveActiveStepIndex(STEPS, 99)).toBe(2);
+    expect(resolveActiveStepIndex(STEPS, 0)).toBe(0);
+    expect(resolveActiveStepIndex(STEPS, "capture")).toBe(1);
+    expect(resolveActiveStepIndex(STEPS, "03")).toBe(2);
+    expect(resolveActiveStepIndex(STEPS, "unknown")).toBe(0);
     expect(resolveActiveStepIndex([], 1)).toBe(-1);
   });
 
   test("renders 3 default steps, active highlight, back link, and room code copy slot", () => {
-    const html = renderToStaticMarkup(<StepBar currentStep={2} roomCode="POTOO-88" />);
+    const html = renderWithIntl(<StepBar currentStep={2} roomCode="POTOO-88" />);
 
     expect(html).toContain('data-slot="step-bar"');
     expect(html).toContain('href="/"');
-    expect(html).toContain("Trang chủ");
+    expect(html).toContain(tr("shell.ui.stepBar.back"));
     expect(html).toContain("01");
-    expect(html).toContain("Chọn khung ảnh");
+    expect(html).toContain(tr("shell.ui.stepBar.stepFrame"));
     expect(html).toContain("02");
-    expect(html).toContain("Chụp ảnh");
+    expect(html).toContain(tr("shell.ui.stepBar.stepCapture"));
     expect(html).toContain("03");
-    expect(html).toContain("Tải về máy");
+    expect(html).toContain(tr("shell.ui.stepBar.stepDownload"));
     expect(html).toContain("bg-primary");
     expect(html).toContain("text-primary-foreground");
     expect(html).toContain('data-step-id="frame" data-state="completed" data-locked="false"');
@@ -100,16 +105,16 @@ describe("StepBar", () => {
     );
     expect(html).toContain('data-step-id="download" data-state="upcoming" data-locked="false"');
     expect(html).toContain('data-slot="step-bar-room-code"');
-    expect(html).toContain("Mã phòng");
+    expect(html).toContain(tr("shell.ui.stepBar.roomCode"));
     expect(html).toContain("POTOO-88");
     expect(html).toContain('data-slot="step-bar-copy-button"');
-    expect(html).toContain("Copy");
+    expect(html).toContain(tr("shell.ui.stepBar.copy"));
     expect(html).toContain("min-h-11");
     expect(html).not.toMatch(/#[0-9a-fA-F]{3,8}/);
   });
 
   test("supports interactive steps, hidden back button, and custom rightSlot", () => {
-    const html = renderToStaticMarkup(
+    const html = renderWithIntl(
       <StepBar
         currentStep="download"
         hideBack
@@ -128,7 +133,7 @@ describe("StepBar", () => {
   });
 
   test("disables completed steps in oneWay mode and supports sticky destructive Rời phòng button", () => {
-    const html = renderToStaticMarkup(
+    const html = renderWithIntl(
       <StepBar
         oneWay
         sticky

@@ -1,6 +1,6 @@
 import { createHash } from "node:crypto";
-import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, test } from "vitest";
+import { renderWithIntl } from "@/core/i18n/test-utils";
 import { computeQrFormatBits, encodeQrMatrix, qrMatrixToSvgPath } from "./qr-code";
 import { MIN_QR_QUIET_ZONE, RoomQrCode } from "./qr-code-svg";
 
@@ -78,7 +78,7 @@ describe("QR code generator", () => {
   });
 
   test("renders RoomQrCode SVG on fixed white surface with pure black ink and >=4-module quiet zone", () => {
-    const html = renderToStaticMarkup(
+    const html = renderWithIntl(
       <RoomQrCode
         value="https://potoo.app/room?pin=482910"
         label="QR phòng 482 910"

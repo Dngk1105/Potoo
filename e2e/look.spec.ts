@@ -1,5 +1,6 @@
 import { expect } from "@playwright/test";
 import { gather, startSession, test } from "./helpers";
+import { t } from "./vi";
 
 test("a filter and an accessory chosen in the lobby reach everyone and the strip", async ({
   browser,
@@ -8,8 +9,8 @@ test("a filter and an accessory chosen in the lobby reach everyone and the strip
   const { host, members, everyone } = await gather(browser, ["an", "binh"], "2 ảnh");
   const binh = members[0]!;
   const picker = host.locator('[data-slot="look-picker"]').filter({ visible: true });
-  await picker.getByRole("button", { name: "Đen trắng" }).click();
-  await picker.getByRole("button", { name: "Kính tròn" }).click();
+  await picker.getByRole("button", { name: t("studio.catalog.filters.bw") }).click();
+  await picker.getByRole("button", { name: t("studio.catalog.accessories.glasses") }).click();
 
   const filtered = '[data-slot="live-look"][data-filter="bw"]';
   await expect(binh.locator(filtered).filter({ visible: true })).toHaveCount(1);

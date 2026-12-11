@@ -9,6 +9,7 @@ import {
   startSession,
   test,
 } from "./helpers";
+import { t } from "./vi";
 
 /** A dark PNG with two see-through holes, one above the other. */
 async function makeFrame(page: Page): Promise<Buffer> {
@@ -34,7 +35,7 @@ test("the host uploads a frame, the room takes a strip with it, others cannot ch
   const binh = members[0]!;
   const name = `Khung ${Date.now()}`;
 
-  await host.getByRole("button", { name: "Đổi booth" }).click();
+  await host.getByRole("button", { name: t("lobby.lobbyScreen.changeBooth") }).click();
   const file = host.locator('[data-slot="frame-file"]');
   await file.setInputFiles({
     name: "khung.png",
@@ -66,7 +67,7 @@ test("the host uploads a frame, the room takes a strip with it, others cannot ch
   const other = await signInAs(browser, "binh");
   await createRoom(other);
   await enterFromPrejoin(other);
-  await other.getByRole("button", { name: "Đổi booth" }).click();
+  await other.getByRole("button", { name: t("lobby.lobbyScreen.changeBooth") }).click();
   await expect(other.locator('[data-slot="frame-option"]').first()).toBeVisible();
   await expect(other.locator('[data-slot="frame-option"]', { hasText: name })).toHaveCount(0);
 });

@@ -9,6 +9,7 @@ import {
   test,
   type User,
 } from "./helpers";
+import { t } from "./vi";
 
 // Needs NEXT_PUBLIC_WORKER_ENABLED=1 on the server, and the worker's Python environment:
 //   E2E_WORKER_PYTHON  python.exe with services/effect-worker/requirements.txt installed
@@ -52,9 +53,10 @@ async function expectFromWorker(page: Page, on: boolean, timeout = 30_000) {
 }
 
 async function switchProcessing(page: Page, on: boolean) {
-  const button = page.getByRole("button", { name: "Xử lý ảnh trên server" });
+  const button = page.getByRole("button", { name: t("studio.effects.serverProcessing.toggle") });
   await button.click();
-  if (on) await page.getByRole("button", { name: "Đồng ý" }).click();
+  if (on)
+    await page.getByRole("button", { name: t("studio.effects.serverProcessing.accept") }).click();
   await expect(button).toHaveAttribute("aria-pressed", String(on));
 }
 
@@ -68,10 +70,10 @@ const leaveRoom = (page: Page, roomId: string) =>
 async function gatherShared(browser: Parameters<typeof gather>[0], users: readonly User[]) {
   const group = await gather(browser, users, "2 ảnh");
   const { host, members } = group;
-  await host.getByRole("button", { name: "Đổi booth" }).click();
+  await host.getByRole("button", { name: t("lobby.lobbyScreen.changeBooth") }).click();
   await host.locator('[data-slot="theme-option"]', { hasText: "Mùa đông" }).click();
-  await host.getByRole("button", { name: "Chung một slot" }).click();
-  await host.getByRole("button", { name: "Xong" }).click();
+  await host.getByRole("button", { name: t("lobby.boothSetup.modeSharedLabel") }).click();
+  await host.getByRole("button", { name: t("lobby.boothSetup.done") }).click();
   await expectInLobby(host);
   for (const page of members) await expectBoothChanged(page);
   return group;
@@ -228,7 +230,9 @@ test("off, kicked, gone: the worker goes too, and it never counts as a person", 
     await expect(
       page.locator('[data-slot="participant-tile"]').filter({ visible: true }),
     ).toHaveCount(4);
-    await expect(page.getByRole("button", { name: "4 người" })).toBeVisible();
+    await expect(
+      page.getByRole("button", { name: t("lobby.peopleDialog.count", { count: 4 }) }),
+    ).toBeVisible();
   }
   await readyUp(everyone);
   await host.locator('[data-slot="start-session"]').click();
@@ -243,10 +247,10 @@ test("off, kicked, gone: the worker goes too, and it never counts as a person", 
 
   await switchProcessing(binh, true);
   await expect(pictures(duy)).toHaveCount(1, { timeout: 30_000 });
-  await host.getByRole("button", { name: "4 người" }).click();
+  await host.getByRole("button", { name: t("lobby.peopleDialog.count", { count: 4 }) }).click();
   const person = host.locator('[data-slot="person"]', { hasText: "Binh" });
-  await person.getByRole("button", { name: "Cho ra khỏi room" }).click();
-  await person.getByRole("button", { name: "Đồng ý" }).click();
+  await person.getByRole("button", { name: t("lobby.person.commandKick") }).click();
+  await person.getByRole("button", { name: t("lobby.person.confirm") }).click();
   await gone("kicked");
   await host.keyboard.press("Escape");
 
@@ -258,8 +262,12 @@ test("off, kicked, gone: the worker goes too, and it never counts as a person", 
   await switchProcessing(host, true);
   await expect(pictures(duy)).toHaveCount(1, { timeout: 30_000 });
   await host.locator('[data-slot="leave-room"]').click();
-  await host.getByRole("button", { name: /^Giao host cho/ }).click();
+  // The button also names the new host; the words before the name are enough here.
+  const handOverStart = t("room.hostChoices.handOver", { name: "@" }).split("@")[0];
+  await host.getByRole("button", { name: new RegExp(`^${handOverStart}`) }).click();
   await gone("host left");
-  await expect(duy.getByRole("button", { name: "1 người" })).toBeVisible();
-  await expect(duy.getByRole("button", { name: "Đổi booth" })).toBeVisible();
+  await expect(
+    duy.getByRole("button", { name: t("lobby.peopleDialog.count", { count: 1 }) }),
+  ).toBeVisible();
+  await expect(duy.getByRole("button", { name: t("lobby.lobbyScreen.changeBooth") })).toBeVisible();
 });

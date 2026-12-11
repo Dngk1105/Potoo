@@ -1,11 +1,15 @@
 import { expect, type Page } from "@playwright/test";
 import { expectInLobby, gather, test } from "./helpers";
+import { t } from "./vi";
+
+// The app appends this after the name on the viewer's own tile; trimmed to match the text in the DOM.
+const youLabel = t("room.participantTile.you").trim();
 
 const hostTile = (page: Page) =>
   page
     .locator('[data-slot="participant-tile"]')
     .filter({ visible: true })
-    .filter({ has: page.getByText("Host", { exact: true }) });
+    .filter({ has: page.getByText(t("room.participantTile.host"), { exact: true }) });
 
 test("a reload keeps the host; closing the tab hands the room over after 20 seconds", async ({
   browser,
@@ -18,13 +22,17 @@ test("a reload keeps the host; closing the tab hands the room over after 20 seco
   await expectInLobby(host);
   // Longer than the grace period.
   await host.waitForTimeout(25_000);
-  await expect(hostTile(host)).toContainText("(bạn)");
-  await expect(host.getByRole("button", { name: "Đổi booth" })).toBeVisible();
+  await expect(hostTile(host)).toContainText(youLabel);
+  await expect(
+    host.getByRole("button", { name: t("lobby.lobbyScreen.changeBooth") }),
+  ).toBeVisible();
 
   await host.context().close();
-  await expect(hostTile(binh)).not.toContainText("(bạn)");
-  await expect(hostTile(binh)).toContainText("(bạn)", { timeout: 35_000 });
-  await expect(binh.getByRole("button", { name: "2 người" })).toBeVisible({ timeout: 15_000 });
+  await expect(hostTile(binh)).not.toContainText(youLabel);
+  await expect(hostTile(binh)).toContainText(youLabel, { timeout: 35_000 });
+  await expect(
+    binh.getByRole("button", { name: t("lobby.peopleDialog.count", { count: 2 }) }),
+  ).toBeVisible({ timeout: 15_000 });
   await expect(hostTile(chi)).toContainText("Binh");
 });
 
@@ -34,10 +42,14 @@ test("leaving by the button: hand over, then close the room", async ({ browser }
   const binh = members[0]!;
 
   await host.locator('[data-slot="leave-room"]').click();
-  await host.getByRole("button", { name: /^Giao host cho Binh/ }).click();
+  // The button also carries a role suffix after the name, so match up to the name only.
+  const handOver = t("room.hostChoices.handOver", { name: "@" }).split("@")[0] + "Binh";
+  await host.getByRole("button", { name: new RegExp(`^${handOver}`) }).click();
   await host.waitForURL(/\/room$/);
-  await expect(hostTile(binh)).toContainText("(bạn)");
-  await expect(binh.getByRole("button", { name: "1 người" })).toBeVisible();
+  await expect(hostTile(binh)).toContainText(youLabel);
+  await expect(
+    binh.getByRole("button", { name: t("lobby.peopleDialog.count", { count: 1 }) }),
+  ).toBeVisible();
 
   await binh.locator('[data-slot="leave-room"]').click();
   await binh.locator('[data-slot="close-room"]').click();
@@ -55,12 +67,10 @@ test("the same account on a second device takes over from the first", async ({ b
   const second = await context.newPage();
   await second.goto(`/room/${roomId}/lobby`);
   await expectInLobby(second);
-  await expect(
-    host.getByRole("heading", { name: "Bạn đang mở room này ở máy khác" }),
-  ).toBeVisible();
+  await expect(host.getByRole("heading", { name: t("room.callGate.replacedTitle") })).toBeVisible();
   // It does not fight back.
   await second.waitForTimeout(8000);
   await expectInLobby(second);
-  await host.getByRole("button", { name: "Dùng máy này" }).click();
+  await host.getByRole("button", { name: t("room.callGate.replacedAction") }).click();
   await expectInLobby(host);
 });

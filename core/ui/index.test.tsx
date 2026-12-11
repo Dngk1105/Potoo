@@ -1,6 +1,6 @@
 import * as React from "react";
-import { renderToStaticMarkup } from "react-dom/server";
 import { afterEach, describe, expect, test, vi } from "vitest";
+import { renderWithIntl, tr } from "@/core/i18n/test-utils";
 import {
   Badge,
   Button,
@@ -49,7 +49,7 @@ describe("cn", () => {
 
 describe("Button", () => {
   test("renders default button with 44px minimum mobile touch target", () => {
-    const html = renderToStaticMarkup(<Button>Chụp ảnh</Button>);
+    const html = renderWithIntl(<Button>Chụp ảnh</Button>);
     expect(html).toContain('data-slot="button"');
     expect(html).toContain('type="button"');
     expect(html).toContain("min-h-11");
@@ -57,7 +57,7 @@ describe("Button", () => {
   });
 
   test("renders editorial pill variant with leading icon badge", () => {
-    const html = renderToStaticMarkup(
+    const html = renderWithIntl(
       <Button variant="pill" iconBadge={<span data-testid="cam">C</span>}>
         Tạo room
       </Button>,
@@ -69,7 +69,7 @@ describe("Button", () => {
   });
 
   test("supports asChild and icon size", () => {
-    const html = renderToStaticMarkup(
+    const html = renderWithIntl(
       <Button asChild size="icon">
         <a href="#room">Vào room</a>
       </Button>,
@@ -82,14 +82,14 @@ describe("Button", () => {
 
 describe("Input, Card, and Badge", () => {
   test("renders Input with semantic tokens and error state", () => {
-    const html = renderToStaticMarkup(<Input placeholder="Nhập mã PIN" aria-invalid={true} />);
+    const html = renderWithIntl(<Input placeholder="Nhập mã PIN" aria-invalid={true} />);
     expect(html).toContain('data-slot="input"');
     expect(html).toContain("min-h-11");
     expect(html).toContain('aria-invalid="true"');
   });
 
   test("renders Card photoFrame variant and subcomponents", () => {
-    const html = renderToStaticMarkup(
+    const html = renderWithIntl(
       <Card variant="photoFrame">
         <CardHeader>
           <CardTitle>Strip nhóm</CardTitle>
@@ -106,7 +106,7 @@ describe("Input, Card, and Badge", () => {
   });
 
   test("renders Badge variants", () => {
-    const html = renderToStaticMarkup(<Badge variant="accent">Host</Badge>);
+    const html = renderWithIntl(<Badge variant="accent">Host</Badge>);
     expect(html).toContain('data-slot="badge"');
     expect(html).toContain('data-variant="accent"');
     expect(html).toContain("bg-accent");
@@ -115,7 +115,7 @@ describe("Input, Card, and Badge", () => {
 
 describe("Dialog, DropdownMenu, and Tabs", () => {
   test("renders Dialog trigger markup", () => {
-    const html = renderToStaticMarkup(
+    const html = renderWithIntl(
       <Dialog>
         <DialogTrigger asChild>
           <Button>Mở cài đặt</Button>
@@ -133,7 +133,7 @@ describe("Dialog, DropdownMenu, and Tabs", () => {
   });
 
   test("renders DropdownMenu trigger markup", () => {
-    const html = renderToStaticMarkup(
+    const html = renderWithIntl(
       <DropdownMenu>
         <DropdownMenuTrigger asChild>
           <Button variant="outline">Tùy chọn</Button>
@@ -149,7 +149,7 @@ describe("Dialog, DropdownMenu, and Tabs", () => {
   });
 
   test("renders Tabs with active panel", () => {
-    const html = renderToStaticMarkup(
+    const html = renderWithIntl(
       <Tabs defaultValue="booth">
         <TabsList>
           <TabsTrigger value="booth">Booth</TabsTrigger>
@@ -167,16 +167,14 @@ describe("Dialog, DropdownMenu, and Tabs", () => {
 
 describe("Toast", () => {
   test("renders status and alert roles according to variant", () => {
-    const infoHtml = renderToStaticMarkup(
+    const infoHtml = renderWithIntl(
       <Toast title="Đã lưu strip" description="Sẵn sàng chia sẻ." onDismiss={() => {}} />,
     );
     expect(infoHtml).toContain('role="status"');
     expect(infoHtml).toContain("Đã lưu strip");
-    expect(infoHtml).toContain('aria-label="Đóng thông báo"');
+    expect(infoHtml).toContain(`aria-label="${tr("shell.ui.toast.close")}"`);
 
-    const errorHtml = renderToStaticMarkup(
-      <Toast variant="destructive" title="Upload shot thất bại" />,
-    );
+    const errorHtml = renderWithIntl(<Toast variant="destructive" title="Upload shot thất bại" />);
     expect(errorHtml).toContain('role="alert"');
     expect(errorHtml).toContain("bg-destructive");
   });
@@ -190,7 +188,7 @@ describe("Toast", () => {
     });
     expect(id).toBeTruthy();
 
-    const ssrHtml = renderToStaticMarkup(
+    const ssrHtml = renderWithIntl(
       <ToastProvider>
         <Toaster />
       </ToastProvider>,

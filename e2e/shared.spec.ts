@@ -1,5 +1,6 @@
 import { expect } from "@playwright/test";
 import { expectBoothChanged, expectInLobby, gather, startSession, test } from "./helpers";
+import { t } from "./vi";
 
 test("the whole group in each slot: arranged live, cut out on the strip", async ({
   browser,
@@ -8,17 +9,19 @@ test("the whole group in each slot: arranged live, cut out on the strip", async 
   const { host, members, everyone } = await gather(browser, ["an", "binh"], "2 ảnh");
   const binh = members[0]!;
 
-  await host.getByRole("button", { name: "Đổi booth" }).click();
+  await host.getByRole("button", { name: t("lobby.lobbyScreen.changeBooth") }).click();
   await host.locator('[data-slot="theme-option"]', { hasText: "Mùa đông" }).click();
-  await host.getByRole("button", { name: "Chung một slot" }).click();
-  await host.getByRole("button", { name: "Xong" }).click();
+  await host.getByRole("button", { name: t("lobby.boothSetup.modeSharedLabel") }).click();
+  await host.getByRole("button", { name: t("lobby.boothSetup.done") }).click();
   await expectInLobby(host);
   await expectBoothChanged(binh);
   for (const page of everyone)
     await expect(page.locator('[data-slot="group-stage"]').filter({ visible: true })).toBeVisible();
   await expect(binh.locator('[data-slot="stage-handle"]')).toHaveCount(0);
 
-  const handle = host.getByRole("button", { name: "Chỗ đứng của An" });
+  const handle = host.getByRole("button", {
+    name: t("lobby.handle.spotLabel", { name: "An" }),
+  });
   await handle.focus();
   const before = await handle.getAttribute("style");
   await handle.press("ArrowRight");
@@ -34,7 +37,7 @@ test("the whole group in each slot: arranged live, cut out on the strip", async 
   await host.mouse.move(stage.x + stage.width * 0.2, stage.y + stage.height * 0.4, { steps: 5 });
   await host.mouse.up();
   await expect(handle).not.toHaveAttribute("style", dragged!);
-  await host.getByRole("button", { name: "Đổi cảnh" }).click();
+  await host.getByRole("button", { name: t("lobby.sceneButton.changeScene") }).click();
 
   // The models are downloaded first.
   const isDrawn = () =>

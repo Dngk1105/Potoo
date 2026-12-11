@@ -1,6 +1,6 @@
 import * as React from "react";
-import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, test, vi } from "vitest";
+import { renderWithIntl, tr } from "@/core/i18n/test-utils";
 import { createDraft } from "@/modules/strip";
 
 const mocks = vi.hoisted(() => ({ room: null as unknown }));
@@ -53,11 +53,11 @@ function makeRoom(overrides: Record<string, unknown> = {}) {
 describe("AgainControls rendering", () => {
   test("no Chụp lại with the camera off or the call lost, and it says why (G15)", () => {
     mocks.room = makeRoom({ devices: { camera: "off", mic: "on" } });
-    const htmlOff = renderToStaticMarkup(<AgainControls onLeave={vi.fn()} />);
-    expect(htmlOff).toContain("Bật cam để chụp lại");
+    const htmlOff = renderWithIntl(<AgainControls onLeave={vi.fn()} />);
+    expect(htmlOff).toContain(tr("booth.againControls.cameraOnButton"));
 
     mocks.room = makeRoom({ status: "lost" });
-    const htmlLost = renderToStaticMarkup(<AgainControls onLeave={vi.fn()} />);
+    const htmlLost = renderWithIntl(<AgainControls onLeave={vi.fn()} />);
     expect(htmlLost).toContain('disabled=""');
   });
 
@@ -70,7 +70,8 @@ describe("AgainControls rendering", () => {
         b: { place: "booth", readyVersion: 1 },
       },
     });
-    const html = renderToStaticMarkup(<AgainControls onLeave={vi.fn()} />);
+    const html = renderWithIntl(<AgainControls onLeave={vi.fn()} />);
+    // Kept as a literal: this text is hardcoded in modules/booth/logic/again.ts, not in core/i18n/messages.
     expect(html).toContain("Chờ host bắt đầu");
   });
 });

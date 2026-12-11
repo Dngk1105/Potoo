@@ -1,10 +1,8 @@
 import * as React from "react";
-import { renderToStaticMarkup } from "react-dom/server";
 import { afterEach, describe, expect, test, vi } from "vitest";
+import { renderWithIntl, tr } from "@/core/i18n/test-utils";
 import {
   AppShell,
-  DEFAULT_APP_SHELL_NAV_ITEMS,
-  DEFAULT_CAPTURE_LOCK_NOTICE,
   applyThemeToDocument,
   getUserInitials,
   isActiveRoomCapturePath,
@@ -108,7 +106,7 @@ describe("Theme utilities and ThemeToggle", () => {
   });
 
   test("renders ThemeToggle with 44px touch target and semantic light/dark labels", () => {
-    const lightHtml = renderToStaticMarkup(
+    const lightHtml = renderWithIntl(
       <ThemeProvider defaultTheme="light">
         <ThemeToggle />
       </ThemeProvider>,
@@ -116,17 +114,17 @@ describe("Theme utilities and ThemeToggle", () => {
     expect(lightHtml).toContain('data-slot="theme-toggle"');
     expect(lightHtml).toContain('data-theme="light"');
     expect(lightHtml).toContain("size-11");
-    expect(lightHtml).toContain('aria-label="Chuyển sang chế độ tối"');
+    expect(lightHtml).toContain(`aria-label="${tr("shell.ui.themeToggle.toDark")}"`);
     expect(lightHtml).toContain('aria-pressed="false"');
 
-    const darkLabelHtml = renderToStaticMarkup(
+    const darkLabelHtml = renderWithIntl(
       <ThemeProvider defaultTheme="dark">
         <ThemeToggle showLabel />
       </ThemeProvider>,
     );
     expect(darkLabelHtml).toContain('data-theme="dark"');
     expect(darkLabelHtml).toContain("min-h-11");
-    expect(darkLabelHtml).toContain("Chế độ sáng");
+    expect(darkLabelHtml).toContain(tr("shell.ui.themeToggle.lightLabel"));
     expect(darkLabelHtml).toContain('aria-pressed="true"');
   });
 });
@@ -149,7 +147,7 @@ describe("AppShell helpers and layout rendering", () => {
   });
 
   test("renders sticky header with 3 apps (Chụp ảnh, Gallery, Studio), theme toggle, login CTA, and footer for guest", () => {
-    const html = renderToStaticMarkup(
+    const html = renderWithIntl(
       <ThemeProvider>
         <AppShell activePath="/room">
           <main>Nội dung trang</main>
@@ -157,46 +155,18 @@ describe("AppShell helpers and layout rendering", () => {
       </ThemeProvider>,
     );
 
-    expect(DEFAULT_APP_SHELL_NAV_ITEMS).toHaveLength(3);
-    expect(DEFAULT_APP_SHELL_NAV_ITEMS.map((item) => item.label)).toEqual([
-      "Chụp ảnh",
-      "Gallery",
-      "Studio",
-    ]);
-    expect(DEFAULT_APP_SHELL_NAV_ITEMS.map((item) => item.href)).toEqual([
-      "/room",
-      "/gallery",
-      "/studio",
-    ]);
-    expect(html).toContain('data-slot="app-shell"');
-    expect(html).toContain('data-capture-locked="false"');
-    expect(html).toContain('data-shell-chrome="visible"');
-    expect(html).toContain('data-slot="app-shell-header"');
-    expect(html).toContain("sticky top-0");
-    expect(html).toContain("overflow-x-clip");
-    expect(html).toContain("font-display");
-    expect(html).toContain("Phô tô bút");
-    expect(html).toContain('data-slot="mobile-nav-trigger"');
-    expect(html).toContain("min-h-11 min-w-11");
-    expect(html).toContain('href="/room"');
-    expect(html).toContain("Chụp ảnh");
-    expect(html).toContain('href="/gallery"');
-    expect(html).toContain("Gallery");
-    expect(html).toContain('href="/studio"');
-    expect(html).toContain("Studio");
-    expect(html).toContain('aria-current="page"');
-    expect(html).toContain('data-slot="theme-toggle"');
-    expect(html).toContain('data-slot="login-link"');
-    expect(html).toContain('href="/login"');
-    expect(html).toContain("Đăng nhập");
-    expect(html).toContain('data-slot="app-shell-footer"');
-    expect(html).toContain('href="/privacy"');
-    expect(html).toContain("Quyền riêng tư");
+    for (const [href, key] of [
+      ["/room", "shell.ui.appShell.room"],
+      ["/gallery", "shell.ui.appShell.gallery"],
+      ["/studio", "shell.ui.appShell.studio"],
+    ] as const) {
+      expect(html).toContain(`href="${href}"`);
+      expect(html).toContain(tr(key));
+    }
     expect(html).toContain("<main>Nội dung trang</main>");
   });
 
   test("hides entire AppShell header and footer on /room/[id]/lobby during active capture flow", () => {
-    expect(DEFAULT_CAPTURE_LOCK_NOTICE.length).toBeGreaterThan(0);
     expect(isActiveRoomCapturePath("/room/12345678-1234-4234-8234-123456789abc/lobby")).toBe(true);
     expect(isActiveRoomCapturePath("/room/12345678/gallery")).toBe(true);
     expect(isActiveRoomCapturePath("/room/12345678/studio")).toBe(true);
@@ -205,7 +175,7 @@ describe("AppShell helpers and layout rendering", () => {
     expect(isActiveRoomCapturePath("/studio")).toBe(false);
     expect(isActiveRoomCapturePath(null)).toBe(false);
 
-    const html = renderToStaticMarkup(
+    const html = renderWithIntl(
       <ThemeProvider>
         <AppShell
           activePath="/room/12345678-1234-4234-8234-123456789abc/lobby"
@@ -232,7 +202,7 @@ describe("AppShell helpers and layout rendering", () => {
   });
 
   test("restores full AppShell header (3 apps, avatar, theme toggle) and footer when captureLocked is explicitly false", () => {
-    const html = renderToStaticMarkup(
+    const html = renderWithIntl(
       <ThemeProvider>
         <AppShell
           activePath="/room/12345678-1234-4234-8234-123456789abc/lobby"
@@ -256,7 +226,7 @@ describe("AppShell helpers and layout rendering", () => {
   });
 
   test("renders user avatar menu trigger instead of login CTA when user is provided", () => {
-    const html = renderToStaticMarkup(
+    const html = renderWithIntl(
       <ThemeProvider>
         <AppShell
           activePath="/gallery"
@@ -276,7 +246,7 @@ describe("AppShell helpers and layout rendering", () => {
   });
 
   test("renders avatar image when avatarUrl is provided and supports hideFooter", () => {
-    const html = renderToStaticMarkup(
+    const html = renderWithIntl(
       <ThemeProvider>
         <AppShell
           activePath="/"

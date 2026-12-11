@@ -8,12 +8,16 @@ import {
   signInAs,
   test,
 } from "./helpers";
+import { t } from "./vi";
+
+// The app appends this after the name on the viewer's own tile; trimmed to match the text in the DOM.
+const youLabel = t("room.participantTile.you").trim();
 
 // Pages left behind stay in the DOM, hidden (cacheComponents), so look at visible tiles only.
 const tiles = (page: Page): Locator =>
   page.locator('[data-slot="participant-tile"]').filter({ visible: true });
-const friend = (page: Page) => tiles(page).filter({ hasNotText: "(bạn)" });
-const self = (page: Page) => tiles(page).filter({ hasText: "(bạn)" });
+const friend = (page: Page) => tiles(page).filter({ hasNotText: youLabel });
+const self = (page: Page) => tiles(page).filter({ hasText: youLabel });
 
 /** Record every frame the friend's video shows, so a freeze or a replaced element can be seen. */
 async function watchFrames(page: Page) {
@@ -54,24 +58,27 @@ test("the call keeps running through lobby, gallery, studio, lobby", async ({ br
   await expect.poll(heard).toEqual([true]);
 
   const status = friend(binh).locator('[data-slot="participant-status"]');
-  await expect(status).toHaveText("Chưa READY");
+  await expect(status).toHaveText(t("room.participantTile.placeLobby"));
   await an.locator('[data-slot="ready-toggle"]').click();
-  await expect(status).toHaveText("READY");
+  await expect(status).toHaveText(t("room.participantTile.ready"));
 
   // Visit every page once first: the dev server compiles pages on their first visit.
   await watchFrames(an);
   for (const [link, seenByFriend] of [
-    ["Gallery", "Đang xem gallery"],
-    ["Studio", "Đang ở studio"],
+    [t("room.roomHeader.pageGallery"), t("room.participantTile.placeGallery")],
+    [t("room.roomHeader.pageStudio"), t("room.participantTile.placeStudio")],
   ] as const) {
     await an.getByRole("link", { name: link, exact: true }).filter({ visible: true }).click();
     await expect(an.locator('[data-slot="call-dock"] video')).toHaveCount(2);
     await expect(status).toHaveText(seenByFriend);
     await an.waitForTimeout(1500);
-    await an.locator('[data-slot="call-dock"]').getByRole("link", { name: "Về lobby" }).click();
+    await an
+      .locator('[data-slot="call-dock"]')
+      .getByRole("link", { name: t("room.callDock.lobby") })
+      .click();
     await expect(an.locator('[data-slot="call-dock"]')).toHaveCount(0);
     await expect(friend(an).locator("video")).toBeVisible();
-    await expect(status).toHaveText("Chưa READY"); // READY was lost on the way
+    await expect(status).toHaveText(t("room.participantTile.placeLobby")); // READY was lost on the way
     await an.waitForTimeout(1500);
   }
 

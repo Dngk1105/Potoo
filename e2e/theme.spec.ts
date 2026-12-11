@@ -1,5 +1,6 @@
 import { expect, type Page } from "@playwright/test";
 import { expectBoothChanged, expectInLobby, gather, startSession, test } from "./helpers";
+import { t } from "./vi";
 
 const colorOf = (page: Page) =>
   page
@@ -13,9 +14,9 @@ test("the host chooses a theme: everyone's lobby, poses and strip change", async
   const binh = members[0]!;
   const plain = await colorOf(binh);
 
-  await host.getByRole("button", { name: "Đổi booth" }).click();
+  await host.getByRole("button", { name: t("lobby.lobbyScreen.changeBooth") }).click();
   await host.locator('[data-slot="theme-option"]', { hasText: "Mùa đông" }).click();
-  await host.getByRole("button", { name: "Xong" }).click();
+  await host.getByRole("button", { name: t("lobby.boothSetup.done") }).click();
   await expectInLobby(host);
 
   await expectBoothChanged(binh);
