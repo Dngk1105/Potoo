@@ -30,6 +30,7 @@
     "db:reset": "supabase db reset",
     "db:new": "supabase migration new",
     "db:check": "node scripts/check-migrations.mjs",
+    "docs:check": "node scripts/check-docs.mjs",
     "gen:types": "node scripts/generate-types.mjs",
     "test:rls": "node scripts/run-rls-tests.mjs"
   },

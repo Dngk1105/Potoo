@@ -173,6 +173,11 @@
       "count": 1
     }
   },
+  "scripts/check-docs.mjs": {
+    "sonarjs/no-os-command-from-path": {
+      "count": 1
+    }
+  },
   "scripts/check-migrations.mjs": {
     "sonarjs/no-os-command-from-path": {
       "count": 1

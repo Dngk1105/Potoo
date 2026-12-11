@@ -32,6 +32,21 @@ jobs:
       - run: npm test
       - run: npm run build
 
+  # Docs must name real paths; on a pull request, code changes need their docs (or "Docs: none").
+  docs:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+      - run: npm run docs:check
+      - if: github.event_name == 'pull_request'
+        run: node scripts/check-docs.mjs --range origin/${{ github.base_ref }}
+
   # Apply every migration and the seed on a fresh local Supabase, then run the RLS tests (K2-05).
   database:
     runs-on: ubuntu-latest

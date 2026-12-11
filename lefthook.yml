@@ -11,6 +11,11 @@ pre-commit:
       glob: "*.{js,mjs,cjs,ts,tsx}"
       run: npx eslint --max-warnings=100000 {staged_files}
 
+commit-msg:
+  jobs:
+    - name: docs
+      run: node scripts/check-docs.mjs --staged {1}
+
 pre-push:
   parallel: true
   jobs:

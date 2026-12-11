@@ -45,7 +45,7 @@ Nguồn mã việc: Google Sheet "Checklist khung". Sheet và file này lệch n
 
 | Mã | Việc | Trạng thái | File | Ghi chú |
 |---|---|---|---|---|
-| K6-01 | Hai tab `/dev/room` qua mock bus | [x] | `app/dev/_components/room-sandbox.tsx` | 2026-11-29: participants, `READY`, `START_SHOT`, countdown 3 s và `SHOT_UPLOADED` đồng bộ hai tab |
+| K6-01 | Hai tab `/dev/room` qua mock bus | [x] | Đã xoá 2026-12-10 cùng `/dev/room` | 2026-11-29: participants, `READY`, `START_SHOT`, countdown 3 s và `SHOT_UPLOADED` đồng bộ hai tab |
 | K6-02 | Đổi `REALTIME_ADAPTER`, `MEDIA_ADAPTER` không sửa UI | [ ] | `core/adapters/index.ts` | Chờ K3-06 |
 | K6-03 | Clone mới chạy một lệnh | [ ] | `README.md` | |
 | K6-04 | Migration tự chạy lên `staging` | [x] | `.github/workflows/migrate.yml` | PR #13 đưa 9 migration mới lên staging; Migrate #6 xanh, gồm `db push` và kiểm tra lệch schema |
