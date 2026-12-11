@@ -24,6 +24,17 @@ Nguồn mã việc: Google Sheet "Checklist khung". Sheet và file này lệch n
 
 ## 3. Nhật ký phiên
 
+### 2026-12-11: Chữ giao diện chuyển sang `next-intl` (`feat/photobooth-core`)
+
+**Người / agent:** Dũng / Claude
+
+Mọi câu tiếng Việt trong `core/ui/`, `app/` và `modules/` nằm trong `core/i18n/messages/*.json`; chi tiết ở `docs/modules/infra/BUILD-TRACK.md`. Việc dành cho gói này:
+
+- Component dùng `useTranslations`. Hàm thuần (`room-client`, `when`, `upload-frame`, `loginSchema`…) dùng `translate` từ `core/i18n/translate.ts`.
+- Gỡ 5 hằng cũ khỏi `core/ui`: `DEFAULT_APP_SHELL_NAV_ITEMS`, `DEFAULT_CAPTURE_LOCK_NOTICE`, `CAMERA_ERROR_COPY`, `CAMERA_GUIDE_PLATFORMS`, `DEFAULT_STEP_BAR_ITEMS`. Test lấy chữ qua `tr()`.
+- `metadata` của các trang thành `generateMetadata`.
+- Thêm chữ mới: viết vào JSON, không viết thẳng vào code. Lint báo lỗi nếu chuỗi có dấu tiếng Việt nằm trong code.
+
 ### 2026-12-11: Sửa 77 lỗi của hai báo cáo UX (`feat/ux-fixes`)
 
 **Người / agent:** Dũng / Claude

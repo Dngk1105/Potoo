@@ -7,6 +7,7 @@ import jsxA11y from "eslint-plugin-jsx-a11y";
 import sonarjs from "eslint-plugin-sonarjs";
 import betterTailwind from "eslint-plugin-better-tailwindcss";
 import youMightNotNeedAnEffect from "eslint-plugin-react-you-might-not-need-an-effect";
+import i18next from "eslint-plugin-i18next";
 
 // Folder boundaries: see the "Thư mục" table in docs/architecture.md.
 // Another element may be imported only through its index.ts.
@@ -15,6 +16,9 @@ const CORE_SHARED = ["core-ui", "core-auth", "core-config", "core-db"];
 const CORE_ALL = ["core-contracts", "core-adapters", "core-vision", ...CORE_SHARED];
 
 const viaEntry = (types) => ({ to: { element: { types, fileInternalPath: ENTRY } } });
+
+// Letters only Vietnamese uses, so that English text and symbols never match.
+const VIETNAMESE_LETTER = "[ăâđêôơưàáảãạằắẳẵặầấẩẫậèéẻẽẹềếểễệìíỉĩịòóỏõọồốổỗộờớởỡợùúủũụừứửữựỳýỷỹỵ]";
 
 const eslintConfig = defineConfig([
   ...nextVitals,
@@ -29,6 +33,33 @@ const eslintConfig = defineConfig([
       "jsx-a11y": { components: { Button: "button", Link: "a", Image: "img", Input: "input" } },
     },
     rules: jsxA11y.flatConfigs.recommended.rules,
+  },
+  {
+    // Text a person reads belongs in core/i18n/messages, not in the component. Tests, the dev sandbox and
+    // the privacy page (legal text that rarely changes) are left out.
+    files: ["app/**/*.tsx", "core/**/*.tsx", "modules/**/*.tsx"],
+    ignores: ["**/*.test.tsx", "app/dev/**", "app/privacy/**"],
+    plugins: { i18next },
+    rules: { "i18next/no-literal-string": ["error", { mode: "jsx-text-only" }] },
+  },
+  {
+    // The same rule for text in props, toast() and plain functions: any string with Vietnamese letters
+    // is a sentence that should be a message. Words without accents are not caught; review those.
+    files: ["app/**/*.{ts,tsx}", "core/**/*.{ts,tsx}", "modules/**/*.{ts,tsx}"],
+    ignores: ["**/*.test.{ts,tsx}", "app/dev/**", "app/privacy/**", "core/i18n/**"],
+    rules: {
+      "no-restricted-syntax": [
+        "error",
+        {
+          selector: `Literal[value=/${VIETNAMESE_LETTER}/i]`,
+          message: "Put Vietnamese text in core/i18n/messages and read it with t() or translate().",
+        },
+        {
+          selector: `TemplateElement[value.cooked=/${VIETNAMESE_LETTER}/i]`,
+          message: "Put Vietnamese text in core/i18n/messages and read it with t() or translate().",
+        },
+      ],
+    },
   },
   {
     // Prettier owns formatting, so only correctness rules here (unknown classes, conflicts).

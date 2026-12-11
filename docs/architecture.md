@@ -58,6 +58,7 @@ Lobby, booth, gallery, studio của room dùng chung một layout giữ kết n�
 | `core/contracts/` | Port, FrameManifest, event realtime | Không import gì trong repo |
 | `core/adapters/` | Adapter của từng port: `real/`, `mock/` | `core/contracts/`, `core/db/`, `core/config/` |
 | `core/ui/` | Token, component dùng chung | `core/contracts/` |
+| `core/i18n/` | Toàn bộ chữ UI tiếng Việt: một file `messages/<màn hình>.json` cho mỗi module, gộp trong `messages.ts`; `request.ts` chọn locale. ESLint chặn chữ cứng: `i18next/no-literal-string` cho chữ giữa thẻ, `no-restricted-syntax` cho chuỗi có dấu tiếng Việt trong prop, `toast` và hàm. Code không phải component dùng `translate.ts` | Không import gì trong repo |
 | `core/auth/` | Hàm `can()`, chưa màn nào gọi | `core/contracts/` |
 | `core/config/` | Đọc biến môi trường trên server | `core/contracts/` |
 | `core/db/` | Type sinh từ DB, type `Db` của Supabase client | `core/contracts/` |
@@ -118,6 +119,7 @@ Mỗi file tự đứng được; chỉ mở file khớp với vấn đề.
 | Cụm worker tách nền, giao thức worker, trang `/cluster` | [design/effect-worker.md](design/effect-worker.md) |
 | Bảng, cột, kiểu dữ liệu, asset do user upload, đường dẫn Storage, dọn shot, Storage sắp đầy, viết hoặc đổi migration | [design/database.md](design/database.md) |
 | Cái gì đi qua port, viết adapter, FrameManifest, sửa `core/contracts/` | [design/contracts.md](design/contracts.md) |
+| Sửa chữ hiển thị, thêm chữ mới, test lấy chữ từ đâu | `core/i18n/messages/<màn hình>.json`; component gọi `useTranslations("<màn hình>.<khu vực>")`; test e2e dùng `t()` từ `e2e/vi.ts`, test Vitest dùng `renderWithIntl` từ `core/i18n/test-utils.tsx` |
 | Thư viện component `shadcn/ui`, token màu light/dark, font chữ, ánh xạ Figma → `core/ui/`, luật viết UI | [design/ui.md](design/ui.md) |
 | Việc và tiến độ của từng gói | [modules/](modules/) |
 | Thuật ngữ | [glossary.yaml](glossary.yaml) |

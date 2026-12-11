@@ -23,6 +23,8 @@ pre-push:
       run: npm run lint
     - name: typecheck
       run: npm run typecheck
+    - name: e2e selectors
+      run: npm run check:selectors
     - name: format
       run: npm run format:check
     - name: test

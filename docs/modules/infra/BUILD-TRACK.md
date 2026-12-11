@@ -66,6 +66,37 @@ Việc thiếu so với sheet: Google OAuth, báo CI đỏ, giữ project Supaba
 
 ## 3. Nhật ký phiên
 
+### 2026-12-11: Nới luật sửa chéo gói
+
+**Người / agent:** Dũng / Claude
+
+| Việc | Trạng thái |
+|---|---|
+| `AGENTS.md`, `docs/modules/README.md`, `docs/writing-docs.md`: ai cũng được sửa gói của người khác, không cần xin phép; mỗi gói có người chịu trách nhiệm chính | [x] |
+
+**Kiểm chứng:** `npm run docs:check` qua.
+
+**Cần follow-up:** không có.
+
+### 2026-12-11: Chữ UI chuyển sang `next-intl`
+
+**Người / agent:** Dũng / Claude (Haiku làm song song phần chuyển chữ và sửa test, Claude rà từng diff)
+
+| Việc | Trạng thái |
+|---|---|
+| `core/i18n/`: `request.ts`, `messages.ts`, `global.d.ts` (key sai là lỗi `tsc`), `test-utils.tsx`, 6 file `messages/*.json` (526 chuỗi) | [x] |
+| `app/**`, `core/ui/**`, `modules/**` (`.tsx`): chữ trong JSX và prop chuyển sang `useTranslations`; `e2e/**` và test Vitest lấy chữ từ `t()` / `tr()` | [x] |
+| `eslint.config.mjs`: `i18next/no-literal-string` (`jsx-text-only`), bỏ qua test, `app/dev`, `app/privacy` | [x] |
+| `scripts/check-e2e-selectors.mjs`: `data-slot` trong `e2e/` phải còn trong code; nằm trong `npm run check`, pre-push, CI | [x] |
+| Chữ trong file `.ts` (catalog, poses, lỗi từ mã lỗi, `when`, `time-left`, `again`, `upload-frame`, auth) | [x] chuyển sang messages, gọi bằng `translate` trong `core/i18n/translate.ts` (cố định locale `vi`) |
+| `metadata` của các trang, tên mặc định ở `room-info.ts` và `auth-shell.tsx`, 5 hằng cũ trong `core/ui` | [x] chuyển hoặc gỡ |
+| Lint `no-restricted-syntax` chặn chuỗi có dấu tiếng Việt trong code (prop, `toast`, hàm), ngoài test, `app/dev`, `app/privacy`, `core/i18n` | [x] |
+| `app/privacy` (văn bản pháp lý) | [ ] để ngoài lint; khi có ngôn ngữ thứ hai thì tách một file mỗi locale |
+
+**Kiểm chứng:** `npm run check` qua (728 test, 0 lỗi lint, 1 cảnh báo cũ ở `core/ui/app-shell.tsx`), `format:check`, `docs:check` qua. `next build` qua trên bản copy. Playwright cả bộ trên bản build, cổng 3100: 24 qua, 3 bỏ qua, 2 đỏ (`booth.spec.ts`, `leave.spec.ts`) vì agent siết assertion từ chuỗi con thành cả câu trong khi tên người trong test có hậu tố `(member)`; sửa lại, chạy lại 2 test: 2/2 qua. Cổng 3100 vì cổng 3000 do server khác giữ, nên webhook LiveKit không trỏ tới bản này.
+
+**Cần follow-up:** chữ còn cứng trong `.ts` (bảng trên). Skill `photobooth-code` chưa có luật "đổi chữ, `data-slot`, `aria-label` thì sửa `e2e/` cùng lúc".
+
 ### 2026-12-11: Ba lớp chặn lỗi giao diện
 
 **Người / agent:** Dũng / Claude
