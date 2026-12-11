@@ -99,7 +99,7 @@ export async function expectBoothChanged(page: Page) {
 
 /** The PIN shown in the lobby. */
 export async function readPin(page: Page) {
-  const badge = page.getByText(/^PIN \d{6}$/).filter({ visible: true });
+  const badge = page.getByText(/^PIN \d{3} ?\d{3}$/).filter({ visible: true });
   return (await badge.innerText()).replace(/\D/g, "");
 }
 
