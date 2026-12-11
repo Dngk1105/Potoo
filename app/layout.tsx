@@ -1,7 +1,8 @@
 import type { Metadata } from "next";
 import { Be_Vietnam_Pro, Paytone_One } from "next/font/google";
-import { THEME_INIT_SCRIPT, ThemeProvider, Toaster, ToastProvider } from "@/core/ui";
+import { ThemeProvider, Toaster, ToastProvider } from "@/core/ui";
 import { AuthShell } from "./auth-shell";
+import { ThemeInitScript } from "./theme-init-script";
 import "./globals.css";
 
 const body = Be_Vietnam_Pro({
@@ -29,7 +30,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html lang="vi" suppressHydrationWarning className={`${body.variable} ${heading.variable}`}>
       <head>
-        <script dangerouslySetInnerHTML={{ __html: THEME_INIT_SCRIPT }} />
+        <ThemeInitScript />
       </head>
       <body className="min-h-screen bg-background font-sans text-foreground antialiased">
         <ThemeProvider>
