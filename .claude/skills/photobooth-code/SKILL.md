@@ -2,7 +2,7 @@
 name: photobooth-code
 description: >
   Cách viết code qua lint ngay lần đầu cho repo Phô tô bút: ternary, độ phức tạp, effect React, màu Tailwind,
-  tầng import, test. Nạp TRƯỚC khi viết hoặc sửa bất kỳ file .ts, .tsx, .mjs, .css hay migration SQL nào trong
+  tầng import, viết giao diện, test. Nạp TRƯỚC khi viết hoặc sửa bất kỳ file .ts, .tsx, .mjs, .css hay migration SQL nào trong
   repo này. Không dùng cho việc chỉ sửa docs.
 ---
 
@@ -81,6 +81,38 @@ bị dọn rồi chạy lại.
 Bảng màu mặc định đã xoá: `bg-red-500`, `text-white` đều sai. Chỉ dùng token ở `app/globals.css` (`bg-primary`,
 `text-muted-foreground`, `border-border`...). Tìm class đã có trong màn gần giống trước khi viết class mới.
 
+## Viết giao diện
+
+Luật lấy từ chuẩn HTML, WCAG và Vercel Web Interface Guidelines. Dấu (máy): ESLint hoặc e2e tự bắt.
+
+**Ghép component**
+
+1. Không đặt `<button>`, `<Link>`, `<a>`, `<input>` trong một `<button>` hoặc `<Link>`. (máy)
+2. Trước khi bọc component bằng nút hoặc link: mở file của nó, xem mọi trạng thái (đang tải, lỗi, rỗng). Trạng thái lỗi hay có
+   nút "Thử lại". Bên trong có nút thì phủ nút lên trên như `StripOpener` trong `modules/gallery/strip-thumbnail.tsx`.
+3. Thêm nút hoặc link vào component dùng chung: grep mọi nơi đang dùng nó, xem có nơi nào đã bọc bằng nút.
+4. Một `Button` trông như link: `<Button asChild><Link/></Button>`, không lồng hai cái.
+5. Bấm để làm việc thì `<button>`, để sang trang thì `<Link>`. Không `onClick` trên `<div>`, `<span>`. (máy)
+
+**Trạng thái**
+
+6. Màn có tải dữ liệu phải vẽ đủ bốn trạng thái: đang tải, lỗi (có nút thử lại), rỗng (`EmptyState`), có dữ liệu.
+7. Thêm hoặc sửa một trạng thái: thêm test vào `e2e/states.spec.ts`, giả API bằng `page.route`.
+8. Nút đang gửi thì `disabled`, để bấm hai lần không gửi hai lần.
+
+**Hydration**
+
+9. Lần vẽ đầu ở trình duyệt phải giống server: lúc render không đọc `window`, `localStorage`, `navigator`, `Date.now()`,
+   `Math.random()`. Cần thì `useSyncExternalStore` với giá trị riêng cho server.
+10. `suppressHydrationWarning` chỉ có ở `<html>` trong `app/layout.tsx`, không thêm chỗ khác.
+
+**Ai cũng dùng được**
+
+11. Nút chỉ có hình: `aria-label` cho nút, `aria-hidden="true"` cho hình. Ô nhập: có `<label>` hoặc `aria-label`. (máy)
+12. Không `outline-none` nếu không có `focus-visible:ring-*` thay thế.
+13. Chữ báo tự đổi (đang tải, lỗi, đã lưu): đặt trong vùng `role="status"` hoặc `aria-live="polite"`.
+14. Chuyển động lặp mãi: thêm `motion-reduce:animate-none`.
+
 ## Trước khi viết
 
 - Next.js bản này khác bản quen: đọc phần liên quan trong `node_modules/next/dist/docs/`.
@@ -93,3 +125,5 @@ Bảng màu mặc định đã xoá: `bg-red-500`, `text-white` đều sai. Ch�
 
 - Hàm trong `logic/` và mỗi lỗi vừa sửa đều có test.
 - Test kiểm kết quả, không kiểm cách làm bên trong. Không chờ bằng thời gian cố định: dùng fake timer, hoặc `expect.poll` trong Playwright.
+- Test e2e lấy `test` từ `e2e/helpers.ts`: test tự đỏ khi trang có lỗi console, lỗi JS hoặc lỗi axe. Đỏ thì sửa trang, không thêm vào
+  danh sách bỏ qua trong `e2e/page-health.ts`. Muốn kiểm một trạng thái giữa chừng: `expectAccessible(page)`.
