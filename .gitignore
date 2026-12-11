@@ -67,3 +67,17 @@ __pycache__/
 
 # copied from node_modules by scripts/copy-vision.mjs
 /public/vision/
+
+# agent tooling that is installed per machine (see skills-lock.json), not versioned
+.claude/settings.local.json
+.agents/skills/archify/
+.claude/skills/archify/
+.claude/skills/impeccable/
+.claude/agents/
+.agent/
+.gemini/
+.agents/hooks.json
+.github/skills/
+.github/agents/
+.github/hooks/
+.impeccable/

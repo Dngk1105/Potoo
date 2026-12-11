@@ -111,15 +111,12 @@ const eslintConfig = defineConfig([
     "next-env.d.ts",
     ".archify/**",
     "public/vision/**",
-    ".agents/skills/archify/**",
-    ".claude/skills/archify/**",
     // Agent skill folders are third-party tooling, not our code.
     ".agent/**",
     ".agents/**",
     ".claude/**",
     ".codex/**",
     ".gemini/**",
-    ".github/skills/**",
     ".impeccable/**",
   ]),
 ]);
