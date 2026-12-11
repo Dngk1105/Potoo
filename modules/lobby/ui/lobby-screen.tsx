@@ -89,10 +89,11 @@ function ReadyButton() {
 
 /** Who the group is waiting for; without it READY is a button into silence. */
 function ReadyStatus() {
-  const { info, presence, online, userId, isHost } = useRoom();
+  const { info, presence, online, isHost } = useRoom();
   if (info.members.length < 2 || info.session) return null;
+  // Pressing start is the host's READY, so nobody waits for it.
   const waiting = lobbyWaitingFor(info.members, online, presence, info.boothVersion).filter(
-    (member) => !(isHost && member.userId === userId),
+    (member) => member.userId !== info.hostId,
   );
   const names = waiting.map(({ name }) => name).join(", ");
   let text = isHost ? "Mọi người đã READY. Bắt đầu thôi!" : "Mọi người đã READY. Chờ host bắt đầu.";
