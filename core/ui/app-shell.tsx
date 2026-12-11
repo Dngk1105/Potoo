@@ -318,13 +318,14 @@ function UserAvatarBadge({ user }: { user: AppShellUser }) {
 function UserProfileMenu({
   user,
   onSignOut,
+  hideSignIn = false,
 }: {
   user?: AppShellUser | null;
   onSignOut?: () => void | Promise<void>;
+  /** On the page about opening the link in a real browser, signing in cannot work. */
+  hideSignIn?: boolean;
 }) {
-  const pathname = usePathname();
-  // That page is where signing in does not work.
-  if (!user && pathname === "/open-in-browser") return null;
+  if (!user && hideSignIn) return null;
   if (!user) {
     return (
       <Button asChild variant="default" size="sm" className="px-3.5 sm:px-4">
@@ -567,7 +568,11 @@ function AppShell({
 
         <div className="flex shrink-0 items-center gap-1.5 sm:gap-2">
           <ThemeToggle />
-          <UserProfileMenu user={user} onSignOut={onSignOut} />
+          <UserProfileMenu
+            user={user}
+            onSignOut={onSignOut}
+            hideSignIn={resolvedPath === "/open-in-browser"}
+          />
         </div>
       </div>
     </header>
