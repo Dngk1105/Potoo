@@ -74,7 +74,8 @@ jobs:
       - name: RLS tests
         run: npm run test:rls
 
-  # The main flow in real browsers: enter a room, get ready, take a strip. The other e2e/ files run
+  # The main flow in real browsers: enter a room, get ready, take a strip;
+  # and the loading, empty and failed states of the screens. The other e2e/ files run
   # on a developer's machine. The web app is the production build, with the sample users to sign in.
   e2e:
     runs-on: ubuntu-latest
@@ -113,7 +114,7 @@ jobs:
           npm start > web.log 2>&1 &
           curl --silent --fail --output /dev/null --retry 30 --retry-delay 1 --retry-all-errors http://localhost:3000/login
       - name: Playwright
-        run: npx playwright test e2e/entry.spec.ts e2e/lobby.spec.ts e2e/booth.spec.ts --retries=1
+        run: npx playwright test e2e/entry.spec.ts e2e/lobby.spec.ts e2e/booth.spec.ts e2e/states.spec.ts --retries=1
         env:
           # Already on the runner, so no browser download.
           E2E_CHANNEL: chrome

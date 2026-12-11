@@ -66,6 +66,23 @@ Việc thiếu so với sheet: Google OAuth, báo CI đỏ, giữ project Supaba
 
 ## 3. Nhật ký phiên
 
+### 2026-12-11: Ba lớp chặn lỗi giao diện
+
+**Người / agent:** Dũng / Claude
+
+| Việc | Trạng thái |
+|---|---|
+| `e2e/page-health.ts`: mọi test e2e đỏ khi có lỗi console, lỗi JS, vi phạm WCAG A, AA | [x] |
+| `e2e/states.spec.ts`: trạng thái đang tải, lỗi, rỗng của trang chủ, gallery, studio; thêm vào job `e2e` | [~] chưa chạy trên GitHub Actions |
+| `eslint.config.mjs`: bật bộ luật `jsx-a11y` đề xuất | [x] |
+| Skill `photobooth-code`: mục "Viết giao diện"; hook `.claude/hooks/require-skill.mjs` chặn Claude sửa code khi chưa nạp skill | [x] |
+
+**Kiểm chứng:** `npm run check` qua (728 test, 0 lỗi lint), `format:check`, `docs:check` qua. Playwright cả bộ trên bản build: 25 qua, 3 test worker bỏ qua, `booth.spec.ts` đỏ một test vì có lần chạy e2e khác chồng lên; chạy lại 4 spec của CI: 13/13 qua (3,0 phút). Trả tạm lỗi nút lồng nút cũ: `states.spec.ts` đỏ với `nested-interactive`.
+
+**Sửa theo:** lỗi hydration (React 418) ở `/open-in-browser` do layout gốc lấy script theme từ file `"use client"`; tách ra `app/theme-init-script.tsx`. 0/60 lượt lỗi, `states.spec.ts` 6/6 qua (phiên riêng chạy).
+
+**Cần follow-up:** push nhánh để xem job `e2e` chạy với `states` lần đầu.
+
 ### 2026-12-11: Job `e2e` trong CI, gộp API strip, sửa docs
 
 **Người / agent:** Dũng / Claude

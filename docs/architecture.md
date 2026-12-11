@@ -91,6 +91,7 @@ Lobby, booth, gallery, studio của room dùng chung một layout giữ kết n�
 - Mỗi module export ra ngoài qua `index.ts`. `eslint-plugin-boundaries` chặn import sâu và import ngược tầng. Luật nằm trong `eslint.config.mjs`; đổi bảng này thì đổi luật cùng commit.
 - Trong module: `logic/` là hàm thuần có test, `data/` gọi API, `state/` là hook và store, `ui/` là component.
 - Lỗi ESLint cũ nằm trong `eslint-suppressions.json`; code mới phải sạch. `npm run check` chạy lint, kiểu và test.
+- Lỗi giao diện chặn ở 3 lớp: skill `photobooth-code` (luật viết), ESLint `jsx-a11y` (từng file), Playwright (trang thật). Mọi test trong `e2e/` đỏ khi trang có lỗi console, lỗi JS hoặc vi phạm WCAG A, AA; luật nằm trong `e2e/page-health.ts`.
 - Prettier format code (`npm run format`). File `.md`, `.yaml` không qua Prettier: Prettier dàn lại bảng làm lệch cột chữ tiếng Việt.
 - LiveKit, webcam, Auth, Storage: gọi qua port. Đọc bảng: hàm truy vấn trong module.
 

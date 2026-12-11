@@ -21,16 +21,16 @@ const SMOKE = ["e2e/entry.spec.ts", "e2e/lobby.spec.ts", "e2e/booth.spec.ts"];
 
 /** First match decides which specs cover a changed file. */
 const COVERS = [
-  [/^e2e\/helpers\.ts$/, "all"],
+  [/^e2e\/(helpers|page-health)\.ts$/, "all"],
   [/^e2e\/.+\.spec\.ts$/, "self"],
   [/^modules\/booth\//, ["booth", "turns", "phone", "shared", "late-joiner"]],
   [/^modules\/lobby\//, ["lobby", "turns", "shared", "theme", "frame-upload", "phone"]],
   [/^modules\/(room|effects)\//, ["entry", "call", "leave", "lobby", "look", "room-queue"]],
-  [/^modules\/(gallery|studio|strip)\//, ["studio", "booth", "phone"]],
+  [/^modules\/(gallery|studio|strip)\//, ["studio", "booth", "phone", "states"]],
   [/^modules\/(group-slot)\//, ["shared", "worker"]],
   [/^modules\/theme\//, ["theme", "frame-upload", "shared"]],
   [/^(app\/api|server|supabase)\//, ["entry", "lobby", "booth", "leave", "room-queue"]],
-  [/^(core\/ui|app\/)/, ["entry", "lobby", "booth", "call", "phone"]],
+  [/^(core\/ui|app\/)/, ["entry", "lobby", "booth", "call", "phone", "states"]],
 ];
 
 const argv = process.argv.slice(2);

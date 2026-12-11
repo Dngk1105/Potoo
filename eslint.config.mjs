@@ -3,6 +3,7 @@ import nextVitals from "eslint-config-next/core-web-vitals";
 import nextTs from "eslint-config-next/typescript";
 import boundaries from "eslint-plugin-boundaries";
 import prettier from "eslint-config-prettier/flat";
+import jsxA11y from "eslint-plugin-jsx-a11y";
 import sonarjs from "eslint-plugin-sonarjs";
 import betterTailwind from "eslint-plugin-better-tailwindcss";
 import youMightNotNeedAnEffect from "eslint-plugin-react-you-might-not-need-an-effect";
@@ -20,6 +21,15 @@ const eslintConfig = defineConfig([
   ...nextTs,
   sonarjs.configs.recommended,
   youMightNotNeedAnEffect.configs.recommended,
+  {
+    // All the recommended accessibility rules; eslint-config-next registers the plugin with only six.
+    files: ["**/*.tsx"],
+    settings: {
+      // What our components render, so that the rules see through them.
+      "jsx-a11y": { components: { Button: "button", Link: "a", Image: "img", Input: "input" } },
+    },
+    rules: jsxA11y.flatConfigs.recommended.rules,
+  },
   {
     // Prettier owns formatting, so only correctness rules here (unknown classes, conflicts).
     files: ["**/*.{ts,tsx}"],

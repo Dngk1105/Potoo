@@ -2,16 +2,31 @@ import {
   test as base,
   expect,
   type Browser,
+  type BrowserContext,
   type BrowserContextOptions,
   type Page,
 } from "@playwright/test";
+import { problemsOfOpenPages, watchErrors } from "./page-health";
 
-/** Closes what a test opened: rooms left running slow down the tests after it. */
-export const test = base.extend<{ closeContexts: void }>({
-  closeContexts: [
-    async ({ browser }, use) => {
+/**
+ * Around every test. Fails it on an error in the console, an uncaught error, or an accessibility
+ * problem of a page that is open at the end. Then closes what it opened: rooms left running slow
+ * down the tests after it.
+ */
+export const test = base.extend<{ healthyPages: void }>({
+  healthyPages: [
+    async ({ browser }, use, testInfo) => {
+      const problems: string[] = [];
+      const watch = (context: BrowserContext) => watchErrors(context, problems);
+      browser.on("context", watch);
       await use();
-      await Promise.all(browser.contexts().map((context) => context.close()));
+      browser.off("context", watch);
+      const contexts = browser.contexts();
+      // A test that failed stopped anywhere, so its pages say nothing.
+      const passed = testInfo.status === testInfo.expectedStatus;
+      if (passed) problems.push(...(await problemsOfOpenPages(contexts)));
+      await Promise.all(contexts.map((context) => context.close()));
+      if (passed) expect(problems, "Errors on the pages of this test").toEqual([]);
     },
     { auto: true },
   ],
