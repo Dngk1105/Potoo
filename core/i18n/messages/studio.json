@@ -1,0 +1,174 @@
+{
+  "studio": {
+    "draftStudio": {
+      "title": "Trang trí strip sắp chụp"
+    },
+    "savedStripStudio": {
+      "emptyTitle": "Chọn một strip để chỉnh",
+      "emptyDescription": "Mở gallery, bấm Chỉnh ở strip bạn muốn."
+    },
+    "galleryLink": {
+      "label": "Gallery"
+    },
+    "notice": {
+      "retry": "Thử lại"
+    },
+    "loaded": {
+      "title": "Chỉnh strip",
+      "photoTab": "Ảnh",
+      "frameTab": "Frame",
+      "exporting": "Đang xuất…",
+      "downloadPng": "Tải PNG",
+      "exportFailed": "Chưa tải đủ ảnh của strip. Thử lại sau ít giây."
+    },
+    "loader": {
+      "loading": "Đang mở strip…",
+      "failedTitle": "Chưa mở được strip",
+      "failedDescription": "Kiểm tra mạng rồi thử lại.",
+      "missingTitle": "Không tìm thấy strip",
+      "missingDescription": "Strip này chưa được lưu hoặc không phải của bạn."
+    },
+    "stripEditor": {
+      "decorTab": "Chữ, sticker",
+      "retry": "Thử lại",
+      "undo": "Hoàn tác",
+      "statusSaved": "Đã lưu",
+      "statusWaiting": "Đang lưu…",
+      "statusSaving": "Đang lưu…",
+      "statusFailed": "Chưa lưu được"
+    },
+    "swapHint": {
+      "tapPhotoToEdit": "Bấm vào một ảnh để chỉnh.",
+      "tapSlotToSwap": "Bấm vào một slot để đổi chỗ.",
+      "tapPhotoToSwap": "Bấm ảnh muốn đổi chỗ.",
+      "tapSlotToSwapWith": "Bấm slot muốn đổi chỗ.",
+      "swapWithPhoto": "Đổi chỗ với ảnh khác",
+      "swapWithSlot": "Đổi chỗ với slot khác"
+    },
+    "decorTools": {
+      "hint": "Bấm để thêm, kéo trên strip để dời chỗ.",
+      "addText": "Thêm chữ",
+      "addSticker": "Thêm sticker {label}"
+    },
+    "textTools": {
+      "content": "Nội dung chữ",
+      "fontGroup": "Kiểu chữ",
+      "colorGroup": "Màu chữ"
+    },
+    "selectedTools": {
+      "smaller": "Nhỏ hơn",
+      "bigger": "To hơn",
+      "rotateLeft": "Xoay trái",
+      "rotateRight": "Xoay phải",
+      "delete": "Xoá"
+    },
+    "frameTools": {
+      "noChoices": "Không có frame nào khác cùng số slot."
+    },
+    "lookTools": {
+      "pickPhoto": "Bấm một ảnh trên strip để chọn filter và accessory.",
+      "person": "Người {n}"
+    },
+    "layerTools": {
+      "noFace": "Không tìm thấy mặt trong ảnh này nên đồ đeo sẽ không hiện.",
+      "flip": "Lật ảnh"
+    }
+  },
+  "effects": {
+    "liveLook": {
+      "findingFace": "Đang tìm khuôn mặt…"
+    },
+    "lookPicker": {
+      "accessoryGroup": "Accessory",
+      "filterGroup": "Filter",
+      "original": "Gốc"
+    },
+    "serverProcessing": {
+      "toggle": "Xử lý ảnh trên server",
+      "problem": "Chưa bật được, máy bạn vẫn tự xử lý.",
+      "askTitle": "Gửi video của bạn lên server?",
+      "askDescription": "Video camera của bạn sẽ được gửi tới một máy của nhóm để cắt nền, rồi gửi lại cho cả room. Ảnh chụp vẫn lấy từ camera gốc của bạn. Rời room hoặc bấm tắt là dừng ngay.",
+      "decline": "Không gửi",
+      "accept": "Đồng ý"
+    }
+  },
+  "theme": {
+    "frameUpload": {
+      "uploading": "Đang tải lên…",
+      "upload": "Tải frame của bạn",
+      "hint": "Ảnh PNG có lỗ trong suốt, mỗi lỗ là một slot. Chỉ dùng trong room của bạn.",
+      "uploadFailed": "Chưa tải lên được. Thử lại sau ít giây."
+    }
+  },
+  "groupSlot": {
+    "groupStage": {
+      "stageLabel": "Cả nhóm trong cảnh"
+    }
+  },
+  "strip": {
+    "decorLayer": {
+      "textLabel": "Chữ {value}",
+      "stickerLabel": "Sticker"
+    },
+    "stripView": {
+      "defaultLabel": "Strip",
+      "slotNumber": "Slot {n}"
+    }
+  },
+  "catalog": {
+    "stickers": {
+      "heart": "Tim",
+      "star": "Ngôi sao",
+      "sparkle": "Lấp lánh",
+      "smile": "Mặt cười",
+      "crown": "Vương miện",
+      "bubble": "Bong bóng thoại",
+      "flower": "Hoa",
+      "cloud": "Mây",
+      "bolt": "Tia chớp",
+      "cat": "Mèo",
+      "bow": "Nơ",
+      "camera": "Máy ảnh"
+    },
+    "fonts": {
+      "round": "Tròn",
+      "plain": "Thường",
+      "serif": "Có chân",
+      "handwriting": "Viết tay"
+    },
+    "colors": {
+      "black": "Đen",
+      "white": "Trắng",
+      "red": "Đỏ",
+      "blue": "Xanh"
+    },
+    "defaultText": "Hôm nay vui ghê",
+    "filters": {
+      "bw": "Đen trắng",
+      "warm": "Ấm",
+      "cool": "Dịu",
+      "pop": "Rực rỡ",
+      "bright": "Sáng"
+    },
+    "accessories": {
+      "catEars": "Tai mèo",
+      "bunnyEars": "Tai thỏ",
+      "winterHat": "Mũ len",
+      "partyHat": "Mũ tiệc",
+      "glasses": "Kính tròn",
+      "sunglasses": "Kính râm",
+      "blush": "Má hồng"
+    },
+    "uploadErrors": {
+      "notPng": "Chỉ nhận ảnh PNG.",
+      "tooHeavy": "Ảnh quá nặng, tối đa 10 MB.",
+      "unreadable": "Không đọc được ảnh này.",
+      "noCanvas": "Trình duyệt không xử lý được ảnh.",
+      "tooSmall": "Ảnh quá nhỏ, mỗi cạnh ít nhất {min} điểm ảnh.",
+      "noHoles": "Ảnh không có lỗ trong suốt nào. Mỗi lỗ là chỗ của một ảnh chụp.",
+      "tooManyHoles": "Ảnh có {count} lỗ, tối đa là {max}.",
+      "signedOut": "Bạn cần đăng nhập lại.",
+      "defaultName": "Frame của tôi"
+    }
+  }
+}

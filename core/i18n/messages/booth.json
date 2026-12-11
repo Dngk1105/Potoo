@@ -1,0 +1,85 @@
+{
+  "againControls": {
+    "frameMismatchToast": "Frame hiện tại không hợp số người. Về lobby để đổi frame.",
+    "sessionsFull": "Room đã chụp đủ số session cho phép.",
+    "cameraOnButton": "Bật cam để chụp lại",
+    "againButton": "Chụp lại",
+    "cancelAgainButton": "Bỏ chụp lại",
+    "asked": "{names} muốn chụp lại. Bấm nếu bạn cũng vậy."
+  },
+  "boothResult": {
+    "saveIdle": "Lưu strip",
+    "saveBusy": "Đang lưu…",
+    "saveDone": "Đã lưu",
+    "savedToast": "Đã lưu vào Gallery",
+    "saveFailedToast": "Chưa lưu được. Thử lại sau ít giây.",
+    "title": "Strip của cả nhóm đây!",
+    "stripLabel": "Strip của {names}",
+    "retakeNote": "Chưa ưng? Chụp lại ra strip mới, strip này vẫn còn.",
+    "leaveButton": "Về lobby",
+    "galleryLink": "Gallery của room"
+  },
+  "sendButton": {
+    "downloadedToast": "Đã tải ảnh về máy",
+    "shareLabel": "Lưu và gửi ảnh",
+    "downloadLabel": "Lưu và tải ảnh"
+  },
+  "friends": {
+    "callLabel": "Cuộc gọi"
+  },
+  "cancelled": {
+    "leftNote": "{names} đã rời room.",
+    "cancelledNote": "Host đã huỷ, hoặc có round chụp hỏng quá nhiều lần.",
+    "title": "Session đã huỷ",
+    "description": "{why} Không có strip nào được tạo. Về lobby, READY lại rồi chụp session mới.",
+    "leaveButton": "Về lobby"
+  },
+  "cancelSession": {
+    "cancelButton": "Huỷ session",
+    "confirmYes": "Huỷ thật",
+    "confirmNo": "Không"
+  },
+  "roundDots": {
+    "roundOf": "Round {round}/{rounds}"
+  },
+  "halfStrip": {
+    "everyone": "Cả nhóm",
+    "roundLabel": "Round {round}"
+  },
+  "boothStage": {
+    "turnOf": "Tới lượt {name}",
+    "turnOfSelf": "Tới lượt {name} (bạn)",
+    "cameraMissed": "Cam của bạn đang tắt nên chưa chụp được. Bật cam rồi chờ host chụp lại.",
+    "unlockSound": "Bật tiếng",
+    "headlineCollecting": "Đang gom ảnh của mọi người…",
+    "headlineStuck": "Round này chưa đủ ảnh",
+    "headlineIdle": "Chuẩn bị nhé…",
+    "spokenCollected": "Đã chụp"
+  },
+  "stuckRound": {
+    "someone": "Một người",
+    "actionFailed": "Chưa làm được. Thử lại sau ít giây.",
+    "missing": "Thiếu ảnh của {names}.",
+    "away": "{names} đang mất kết nối. Chờ tối đa 20 giây.",
+    "retryRound": "Chụp lại round này",
+    "cancelButton": "Huỷ session",
+    "cancelQuestion": "Huỷ thì mất mọi ảnh của session này. Huỷ thật không?",
+    "confirmCancel": "Huỷ session",
+    "keepButton": "Không huỷ",
+    "waitHost": "Chờ host chụp lại round này."
+  },
+  "poses": {
+    "p1": "Cười thật tươi nào!",
+    "p2": "Giơ tay chữ V",
+    "p3": "Làm mặt xấu nhất có thể",
+    "p4": "Chống cằm, nhìn mơ màng",
+    "p5": "Bắn tim cho cả nhóm",
+    "p6": "Há hốc mồm ngạc nhiên",
+    "p7": "Nháy một mắt",
+    "p8": "Tạo dáng thật ngầu"
+  },
+  "againStatus": {
+    "waitingFor": "Chờ {names}",
+    "waitingHost": "Chờ host bắt đầu"
+  }
+}

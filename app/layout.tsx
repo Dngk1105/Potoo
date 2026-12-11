@@ -1,5 +1,7 @@
 import type { Metadata } from "next";
 import { Be_Vietnam_Pro, Paytone_One } from "next/font/google";
+import { NextIntlClientProvider } from "next-intl";
+import { getTranslations } from "next-intl/server";
 import { ThemeProvider, Toaster, ToastProvider } from "@/core/ui";
 import { AuthShell } from "./auth-shell";
 import { ThemeInitScript } from "./theme-init-script";
@@ -19,12 +21,14 @@ const heading = Paytone_One({
   display: "swap",
 });
 
-export const metadata: Metadata = {
-  title: "Phô tô bút",
-  description:
-    "Photobooth online cho nhóm bạn: tạo room, chụp cùng countdown, chỉnh strip và gửi nhau.",
-  openGraph: { siteName: "Phô tô bút", locale: "vi_VN", type: "website" },
-};
+export async function generateMetadata(): Promise<Metadata> {
+  const t = await getTranslations("shell.metadata.layout");
+  return {
+    title: t("title"),
+    description: t("description"),
+    openGraph: { siteName: t("title"), locale: "vi_VN", type: "website" },
+  };
+}
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
@@ -33,12 +37,14 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
         <ThemeInitScript />
       </head>
       <body className="min-h-screen bg-background font-sans text-foreground antialiased">
-        <ThemeProvider>
-          <ToastProvider>
-            <AuthShell>{children}</AuthShell>
-            <Toaster />
-          </ToastProvider>
-        </ThemeProvider>
+        <NextIntlClientProvider>
+          <ThemeProvider>
+            <ToastProvider>
+              <AuthShell>{children}</AuthShell>
+              <Toaster />
+            </ToastProvider>
+          </ThemeProvider>
+        </NextIntlClientProvider>
       </body>
     </html>
   );

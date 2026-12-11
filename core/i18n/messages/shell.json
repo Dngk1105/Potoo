@@ -1,0 +1,243 @@
+{
+  "notFound": {
+    "badge": "404 · Không tìm thấy",
+    "title": "Không tìm thấy trang bạn cần",
+    "description": "Đường dẫn có thể đã nhập sai, room đã đóng hoặc strip không còn nữa. Quay về trang chủ hoặc vào room để bắt đầu session mới.",
+    "home": "Về trang chủ",
+    "room": "Vào chụp"
+  },
+  "home": {
+    "heroTitle": "Phô tô bút",
+    "heroDescription": "Mỗi đứa một nơi, vẫn chụp chung một strip. Gọi video, đếm ngược, tách!",
+    "enterRoom": "Vào chụp",
+    "step1Title": "Rủ bạn",
+    "step1Text": "Gửi link hoặc mã PIN. Một room có tối đa 4 người.",
+    "step2Title": "Tạo dáng",
+    "step2Text": "Chọn frame, đeo tai mèo, đếm ngược rồi chụp cùng lúc.",
+    "step3Title": "Giữ strip",
+    "step3Text": "Cả nhóm chung một strip. Mỗi người lưu và chỉnh bản của mình.",
+    "art": {
+      "label": "Một strip có bốn người bạn",
+      "title": "Hội bạn thân",
+      "waiting1": "Còn bạn",
+      "waiting2": "nữa thôi"
+    }
+  },
+  "roomDoor": {
+    "loading": "Đang mở room…"
+  },
+  "error": {
+    "badge": "500 · Lỗi hệ thống",
+    "title": "Đã xảy ra sự cố ngoài ý muốn",
+    "description": "Hệ thống gặp lỗi khi xử lý trang này. Thử tải lại đoạn vừa rồi hoặc quay về trang chủ để tiếp tục dùng Phô tô bút.",
+    "retry": "Thử lại",
+    "home": "Về trang chủ",
+    "digest": "Mã sự cố: {digest}"
+  },
+  "auth": {
+    "logoutSuccessTitle": "Đã đăng xuất",
+    "logoutSuccessDescription": "Phiên đăng nhập của bạn đã kết thúc.",
+    "logoutFailTitle": "Không thể đăng xuất",
+    "logoutFailDescription": "Thử lại sau ít phút nhé."
+  },
+  "login": {
+    "title": "Đăng nhập",
+    "invitedTitle": "Bạn được mời vào một room",
+    "description": "Vào room cùng nhóm bạn, chụp theo countdown và lưu strip vào Gallery.",
+    "invitedDescription": "Đăng nhập để vào chụp cùng bạn bè. Xong là vào thẳng room.",
+    "sampleFailTitle": "Đăng nhập thất bại",
+    "googleFailTitle": "Đăng nhập Google thất bại",
+    "callbackError": "Chưa đăng nhập được. Bấm đăng nhập thử lại nhé.",
+    "googleButton": "Đăng nhập với Google",
+    "sampleAccounts": "Tài khoản mẫu (chỉ máy dev)"
+  },
+  "cluster": {
+    "title": "Cụm máy xử lý",
+    "noJobs": "Chưa có việc",
+    "online": "Đang bật",
+    "offline": "Tắt",
+    "machineJobs": "{jobCount}/{capacity} việc",
+    "authTitle": "Cần đăng nhập",
+    "authDescription": "Đăng nhập để xem cụm máy.",
+    "loadFailed": "Không tải được, đang thử lại.",
+    "emptyTitle": "Chưa có máy nào",
+    "emptyDescription": "Máy đăng ký sẽ hiện ở đây.",
+    "waiting": "Việc đang chờ máy (chuyển máy)"
+  },
+  "openInBrowser": {
+    "title": "Mở bằng Chrome hoặc Safari",
+    "description": "Trình duyệt trong Zalo, Messenger hay Facebook không cho đăng nhập Google và hay chặn camera. Mở link này ở trình duyệt chính của máy để vào chụp.",
+    "openChrome": "Mở bằng Chrome",
+    "copyLink": "Sao chép link",
+    "copiedTitle": "Đã sao chép link",
+    "copiedDescription": "Dán vào Chrome hoặc Safari để mở.",
+    "copyFailedTitle": "Chưa sao chép được",
+    "copyFailedDescription": "Bấm giữ link bên dưới để chép tay.",
+    "openChromeStep": "Bấm “Mở bằng Chrome”.",
+    "menuStepFallbackWithChrome": "Không được thì bấm",
+    "menuStepFallback": "Bấm",
+    "menuStepRest": "dấu ⋯ ở góc màn hình, chọn “Mở bằng trình duyệt”.",
+    "copyFallbackStep": "Vẫn không được thì bấm “Sao chép link”, dán vào Chrome hoặc Safari."
+  },
+  "call": {
+    "loading": "Đang mở room…",
+    "openGallery": "Mở Gallery",
+    "otherRoom": "Vào room khác",
+    "endedTitle": "Room đã kết thúc",
+    "endedDescription": "Strip chưa lưu còn giữ 24 giờ trong Gallery."
+  },
+  "roomGallery": {
+    "loading": "Đang mở…"
+  },
+  "roomStudio": {
+    "loading": "Đang mở…",
+    "backToLobby": "Về lobby",
+    "title": "Studio",
+    "hostHint": "Chọn frame hợp với số người ở lobby trước đã.",
+    "guestHint": "Chỉ host trang trí được strip sắp chụp. Muốn chỉnh strip đã chụp, mở gallery rồi bấm Chỉnh."
+  },
+  "ui": {
+    "appShell": {
+      "brand": "Phô tô bút",
+      "drawerDescription": "Menu điều hướng chính của Phô tô bút.",
+      "openMenu": "Mở menu điều hướng",
+      "closeMenu": "Đóng menu điều hướng",
+      "mobileNav": "Điều hướng di động",
+      "mainNav": "Điều hướng chính",
+      "footerNav": "Liên kết cuối trang",
+      "login": "Đăng nhập",
+      "logout": "Đăng xuất",
+      "accountMenu": "Menu tài khoản {name}",
+      "gallery": "Gallery",
+      "studio": "Studio",
+      "room": "Chụp ảnh",
+      "privacy": "Quyền riêng tư",
+      "tagline": "Photobooth online cho nhóm bạn."
+    },
+    "offlineBanner": {
+      "title": "Mất kết nối mạng",
+      "description": "Thiết bị đang ngoại tuyến. Room và upload shot sẽ tự đồng bộ lại khi có mạng.",
+      "retry": "Thử lại"
+    },
+    "cameraPermissionGuide": {
+      "retry": "Thử lại",
+      "opening": "Đang mở…",
+      "otherPlatforms": "Máy hoặc trình duyệt khác",
+      "tipDenied": "Mở cài đặt quyền của trang theo các bước dưới đây, đổi Camera và Micro sang Cho phép rồi bấm Thử lại.",
+      "tipNotFound": "Cắm lại webcam hoặc tai nghe, hoặc bật thiết bị có sẵn trong cài đặt của máy rồi bấm Thử lại.",
+      "tipInUse": "Đóng Zoom, Google Meet, OBS hoặc tab khác đang dùng thiết bị này rồi bấm Thử lại.",
+      "tipUnknown": "Kiểm tra quyền của trang rồi bấm Thử lại. Nếu mở từ Zalo hay Messenger, hãy mở link bằng Chrome hoặc Safari.",
+      "chromeDesktopLabel": "Chrome (Máy tính)",
+      "chromeDesktopStep1": "Nhấn vào biểu tượng cài đặt trang (thanh trượt hoặc ổ khóa) ở bên trái thanh địa chỉ Chrome.",
+      "chromeDesktopStep2": "Tìm mục Camera và Micro, gạt công tắc sang Cho phép (Allow) hoặc chọn Đặt lại quyền.",
+      "chromeDesktopStep3": "Đóng bảng cài đặt và bấm Thử lại ở dưới (hoặc tải lại trang).",
+      "chromeAndroidLabel": "Chrome (Android)",
+      "chromeAndroidStep1": "Nhấn vào biểu tượng cài đặt trang bên trái thanh địa chỉ (hoặc mở menu ⋮ → Cài đặt → Cài đặt trang web).",
+      "chromeAndroidStep2": "Chọn mục Quyền, sau đó chuyển Camera và Micro từ Bị chặn sang Cho phép.",
+      "chromeAndroidStep3": "Nếu vẫn không bật được, mở Cài đặt Android → Ứng dụng → Chrome → Quyền và cấp quyền Camera, Micro.",
+      "safariIosLabel": "Safari (iPhone / iPad)",
+      "safariIosStep1": "Nhấn vào biểu tượng aA hoặc biểu tượng cài đặt trang trên thanh địa chỉ Safari, chọn Cài đặt trang web.",
+      "safariIosStep2": "Đổi cả Camera và Micro từ Từ chối sang Cho phép (Allow), sau đó nhấn Xong.",
+      "safariIosStep3": "Nếu Safari vẫn không hỏi quyền, mở Cài đặt iOS → Ứng dụng → Safari → Camera & Micro và chọn Hỏi hoặc Cho phép.",
+      "safariMacosLabel": "Safari (macOS)",
+      "safariMacosStep1": "Trên thanh menu góc trên bên trái, chọn Safari → Cài đặt cho trang web này… (hoặc Cài đặt → Trang web).",
+      "safariMacosStep2": "Tại dòng Camera và Micro, đổi trạng thái của trang Phô tô bút thành Cho phép.",
+      "safariMacosStep3": "Mở Cài đặt hệ thống macOS → Quyền riêng tư & Bảo mật → Camera và Micro để kiểm tra Safari đã được cấp quyền."
+    },
+    "dialog": {
+      "close": "Đóng"
+    },
+    "stepBar": {
+      "back": "Trang chủ",
+      "roomCode": "Mã phòng",
+      "copy": "Copy",
+      "copied": "Đã copy",
+      "progress": "Tiến trình chụp ảnh",
+      "copyAria": "Sao chép {label} {code}",
+      "stepFrame": "Chọn khung ảnh",
+      "stepCapture": "Chụp ảnh",
+      "stepDownload": "Tải về máy"
+    },
+    "themeToggle": {
+      "toLight": "Chuyển sang chế độ sáng",
+      "toDark": "Chuyển sang chế độ tối",
+      "lightLabel": "Chế độ sáng",
+      "darkLabel": "Chế độ tối"
+    },
+    "toast": {
+      "close": "Đóng thông báo"
+    }
+  },
+  "authErrors": {
+    "emailRequired": "Vui lòng nhập email.",
+    "emailInvalid": "Email không đúng định dạng.",
+    "passwordRequired": "Vui lòng nhập mật khẩu.",
+    "passwordShort": "Mật khẩu cần tối thiểu 6 ký tự.",
+    "badCredentials": "Email hoặc mật khẩu chưa đúng. Vui lòng kiểm tra lại.",
+    "emailUnconfirmed": "Email chưa được xác nhận. Kiểm tra hộp thư để kích hoạt tài khoản.",
+    "alreadyRegistered": "Email này đã được đăng ký. Hãy đăng nhập hoặc dùng email khác.",
+    "rateLimited": "Bạn thao tác quá nhiều lần. Vui lòng chờ một lát rồi thử lại.",
+    "network": "Không kết nối được tới máy chủ xác thực. Kiểm tra mạng và thử lại.",
+    "notConfigured": "Chưa cấu hình máy chủ xác thực. Vui lòng kiểm tra biến môi trường Supabase.",
+    "badResponse": "Phản hồi đăng nhập không hợp lệ. Vui lòng thử lại.",
+    "signInFailed": "Đăng nhập không thành công. Vui lòng thử lại.",
+    "googleFailed": "Không thể kết nối Google lúc này. Vui lòng thử lại."
+  },
+  "metadata": {
+    "layout": {
+      "title": "Phô tô bút",
+      "description": "Photobooth online cho nhóm bạn: tạo room, chụp cùng countdown, chỉnh strip và gửi nhau."
+    },
+    "home": {
+      "title": "Phô tô bút · Photobooth online cho nhóm bạn",
+      "description": "Tạo room, bật video call, đếm ngược chụp cùng lúc và giữ chung một strip."
+    },
+    "login": {
+      "title": "Đăng nhập · Phô tô bút",
+      "description": "Đăng nhập vào Phô tô bút bằng Google.",
+      "shareTitle": "Vào chụp photobooth cùng nhau · Phô tô bút",
+      "shareDescription": "Gọi video, đếm ngược rồi chụp chung một strip. Bấm để vào room."
+    },
+    "cluster": {
+      "title": "Cụm máy xử lý · Phô tô bút",
+      "description": "Máy nào đang bật và đang lo mấy việc."
+    },
+    "gallery": {
+      "title": "Gallery · Phô tô bút",
+      "description": "Các strip bạn đã lưu."
+    },
+    "notFound": {
+      "title": "Không tìm thấy trang · Phô tô bút",
+      "description": "Đường dẫn bạn truy cập không tồn tại hoặc room đã kết thúc trên Phô tô bút."
+    },
+    "openInBrowser": {
+      "title": "Mở bằng trình duyệt · Phô tô bút",
+      "description": "Zalo, Messenger không cho đăng nhập Google và bật camera. Mở link bằng Chrome hoặc Safari."
+    },
+    "studio": {
+      "title": "Studio · Phô tô bút",
+      "description": "Chỉnh chữ, sticker, frame trên strip của bạn và tải ảnh PNG."
+    },
+    "room": {
+      "title": "Vào chụp · Phô tô bút"
+    },
+    "roomJoin": {
+      "title": "Vào room · Phô tô bút"
+    },
+    "booth": {
+      "title": "Booth · Phô tô bút"
+    },
+    "lobby": {
+      "title": "Lobby · Phô tô bút"
+    },
+    "roomGallery": {
+      "title": "Gallery của room · Phô tô bút"
+    },
+    "roomStudio": {
+      "title": "Studio của room · Phô tô bút"
+    }
+  },
+  "defaults": {
+    "member": "Thành viên"
+  }
+}

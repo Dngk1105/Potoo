@@ -1,0 +1,143 @@
+{
+  "frameMismatch": {
+    "text": "Frame {slots} slot không chia đều cho {people} người.",
+    "hostHint": "Đổi frame khác để chụp.",
+    "memberHint": "Chờ host đổi frame.",
+    "suggest": "Dùng frame {slots} slot"
+  },
+  "againInviteDialog": {
+    "descriptionReady": "Bấm READY để vào chụp cùng nhóm, hoặc Để sau nếu bạn chưa sẵn sàng.",
+    "descriptionNoCamera": "Bật cam ở lobby trước thì mới READY được.",
+    "later": "Để sau",
+    "ready": "READY"
+  },
+  "boothIntro": {
+    "changedTitle": "Host vừa đổi booth",
+    "changedDescription": "{names}. Bấm READY lại nhé.",
+    "title": "Booth của room",
+    "description": "{mode}. Mọi người cùng READY thì host bắt đầu chụp.",
+    "understood": "Đã hiểu",
+    "modePerPerson": "Mỗi người một slot",
+    "modeTurns": "Mỗi người một slot, chụp lần lượt",
+    "modeShared": "Chung một slot"
+  },
+  "introFrame": {
+    "caption": "Frame {name}, {slots} slot"
+  },
+  "boothSetup": {
+    "title": "Chọn booth",
+    "modeHeading": "Kiểu chụp",
+    "themeHeading": "Theme",
+    "noTheme": "Không theme",
+    "frameHeading": "Frame",
+    "framesFailed": "Chưa tải được frame.",
+    "retry": "Thử lại",
+    "otherFrames": "{count} frame không chia đều cho {people} người",
+    "deleteFailed": "Chưa xoá được frame. Thử lại sau ít giây.",
+    "readyAgain": "Đổi booth thì mọi người phải READY lại.",
+    "saving": "Đang lưu…",
+    "done": "Xong",
+    "cancel": "Huỷ",
+    "modePerPersonLabel": "Mỗi người một slot",
+    "modePerPersonAbout": "Cả nhóm chụp cùng lúc, mỗi người nằm ở slot của mình.",
+    "modeTurnsLabel": "Lần lượt",
+    "modeTurnsAbout": "Từng người chụp, những người khác cổ vũ.",
+    "modeSharedLabel": "Chung một slot",
+    "modeSharedAbout": "Tách nền từng người rồi cho cả nhóm đứng chung một cảnh."
+  },
+  "frameCard": {
+    "suits": "{people} người"
+  },
+  "frameGrid": {
+    "deleteLabel": "Xoá frame {name}",
+    "confirmDelete": "Bấm lần nữa để xoá",
+    "delete": "Xoá"
+  },
+  "draftStrip": {
+    "caption": "{name}, {rounds} round.",
+    "swapHint": " Bấm hai slot để đổi chỗ.",
+    "team": "Cả nhóm",
+    "round": "Round {round}"
+  },
+  "lobbyScreen": {
+    "sessionRunning": "Nhóm đang chụp. Chờ xong session này rồi READY nhé.",
+    "stripHeading": "Strip sắp chụp",
+    "changeBooth": "Đổi booth"
+  },
+  "readyButton": {
+    "cameraStarting": "Đang mở cam…",
+    "cameraNeeded": "Bật cam để READY",
+    "readyDone": "Đã READY",
+    "ready": "READY"
+  },
+  "readyStatus": {
+    "allReadyHost": "Mọi người đã READY. Bắt đầu thôi!",
+    "allReadyMember": "Mọi người đã READY. Chờ host bắt đầu.",
+    "waiting": "Chờ {names} READY."
+  },
+  "ownLook": {
+    "aloneOnly": "Chỉ lấy mình tôi"
+  },
+  "noFrame": {
+    "hostChoosing": "Host đang chọn frame. Chờ một chút nhé.",
+    "noFrame": "Chưa có frame để chụp.",
+    "preparing": "Đang chuẩn bị booth…",
+    "choose": "Chọn booth"
+  },
+  "person": {
+    "you": " (bạn)",
+    "host": "Host",
+    "confirm": "Đồng ý",
+    "cancel": "Thôi",
+    "commandHost": "Giao host",
+    "questionHost": "Giao host cho {name}?",
+    "commandKick": "Cho ra khỏi room",
+    "questionKick": "Cho {name} ra khỏi room? Người này vẫn vào lại được.",
+    "commandBlock": "Chặn",
+    "questionBlock": "Chặn {name}? Người này không vào lại được nữa."
+  },
+  "peopleDialog": {
+    "title": "Người trong room",
+    "maxPeople": "Tối đa 4 người.",
+    "count": "{count} người"
+  },
+  "handle": {
+    "spotLabel": "Chỗ đứng của {name}"
+  },
+  "personTools": {
+    "shrink": "Nhỏ hơn",
+    "grow": "To hơn",
+    "toFrontRow": "Ra hàng trước",
+    "toBackRow": "Ra hàng sau",
+    "forward": "Che người khác",
+    "done": "Xong"
+  },
+  "sceneButton": {
+    "changeScene": "Đổi cảnh"
+  },
+  "stageEditor": {
+    "sectionLabel": "Cảnh chung",
+    "tooClose": "{names} ngồi lùi ra một chút để thấy cả vai nhé.",
+    "round": "Round {round}",
+    "hint": "Bấm vào một người rồi kéo để dời chỗ, chỉnh to nhỏ."
+  },
+  "notReady": {
+    "you": " (bạn)",
+    "autoRemove": "Không vào lại trong 20 giây thì tự ra khỏi room.",
+    "nudged": "Đã nhắc",
+    "nudge": "Nhắc",
+    "removeNow": "Cho ra ngay"
+  },
+  "startDialog": {
+    "everyoneReadyTitle": "Mọi người đã READY",
+    "waitingTitle": "Chưa đủ người READY",
+    "everyoneReadyDescription": "Bấm bắt đầu để cả nhóm vào booth.",
+    "waitingDescription": "Mọi người READY thì mới bắt đầu chụp được.",
+    "startSession": "Bắt đầu chụp",
+    "starting": "Đang bắt đầu…",
+    "startConfirm": "Bắt đầu"
+  },
+  "againInvite": {
+    "text": "{names} muốn chụp lại. Vào cùng?"
+  }
+}
