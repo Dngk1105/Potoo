@@ -29,8 +29,19 @@ Không đọc hết `docs/`. Bắt đầu từ `docs/architecture.md`: toàn c�
 - Việc đang làm trái một quyết định: không để lại thay đổi, dừng, trích lời gốc, hỏi người làm giữ hay thay.
 - Người làm chốt hoặc đổi ý trong chat: soạn lớp `de-xuat` bằng `npm run memory -- add` hoặc `supersede`, báo người chốt duyệt.
 
+## Chia việc cho agent con
+
+Khuyến nghị, không bắt buộc. Chi tiết: `.agents/skills/photobooth-orchestrate/SKILL.md`. Chỉ gọi agent con cùng họ model với công cụ đang dùng.
+
+- Tự làm khi vài tool call là xong, hoặc chưa rõ đường đi (debug tìm gốc lỗi, kiến trúc, bảo mật).
+- Việc đọc nhiều file: giao scout, chạy ngay. Việc sửa: xếp hàng, mỗi lúc một worker, hỏi người làm chọn model trước khi chạy.
+- Giao việc bằng đặc tả: file, ràng buộc, lệnh kiểm, điều kiện xong. Commit trước khi giao để revert được.
+- Worker lặp cùng lỗi 3 lần hoặc quá 50 lượt: dừng, trả về `bo-cuoc`.
+- Việc đụng `core/contracts/`, `server/`, migration hoặc luật `cung` trong kho: phải có reviewer rà.
+
 ## Luật
 
+- Không lách lint, test, hook: không `eslint-disable`, `.skip`, `--no-verify`, không sửa test cho xanh. Test sai thì báo, chỉ model cấp cao sửa test.
 - Kiến trúc chốt cùng cả nhóm từng phần. Chưa chốt thì bàn trong chat hoặc nhóm, không ghi vào docs.
 - Code tuân thủ docs. Thấy code lệch docs: cảnh báo người làm, không tự chọn bên nào đúng.
 - Ai cũng được sửa phần của người khác, gồm cả `core/contracts/`, không cần xin phép. Người phụ trách trong `docs/modules/README.md` chịu trách nhiệm chính cho phần đó.

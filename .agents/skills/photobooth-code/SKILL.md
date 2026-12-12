@@ -22,6 +22,17 @@ File cũ còn cảnh báo từ trước thì không cần dọn, chỉ không th
 `any`, không `@ts-ignore`, không `.skip` test, không `--no-verify`. Lỗi cũ sửa xong thì chạy `npx eslint --prune-suppressions`.
 Luật sai thật thì ghi lý do cho người làm quyết.
 
+## Theo loại code
+
+Đọc đúng một file trước khi viết loại code đó. Mỗi file có hợp đồng bắt buộc, file mẫu thật và mục "đừng làm".
+
+| Viết | Đọc |
+|---|---|
+| Route API | `references/api.md` |
+| Hàm trong `logic/` | `references/logic.md` |
+| Component, màn hình | `references/ui.md` |
+| Migration, RLS | `references/migration.md` |
+
 ## Lỗi hay gặp, viết thế này
 
 ### Ternary lồng nhau (`sonarjs/no-nested-conditional`)

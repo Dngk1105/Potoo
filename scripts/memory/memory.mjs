@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // `npm run memory -- <command>`: read and write the decision store in docs/memory/.
 // Output stays short on purpose: an agent reads it, and every character costs context.
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { appendFileSync, existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { homedir } from "node:os";
 import path from "node:path";
 import { glossaryHints, movedPath, rewritePath, scanSecrets } from "./scan.mjs";
@@ -35,6 +35,7 @@ const HELP = `npm run memory -- <lệnh>
   supersede <id> --nhan doi-y|bo-sung|loi-thoi|bo|nhan-nham --slug y
   revert <id-bị-bỏ> --to <id-khôi-phục> --slug y
   mistake --slug y --mo-ta "..."
+  event --vai v --model m --muc-ra 0|1|2 --trang-thai xong|bo-cuoc|test-sai [--co a,b]
   reindex | report [--csv] | doctor`;
 
 const FLAGS = new Set(["--fix", "--staged", "--all", "--full", "--csv", "--journal"]);
@@ -410,6 +411,19 @@ function readEvents() {
     .map((l) => JSON.parse(l));
 }
 
+function delegationRows(events) {
+  const tasks = events.filter((e) => e.kind === "delegation");
+  const by = (key, value) => tasks.filter((e) => e[key] === value).length;
+  return [
+    ["việc giao", tasks.length],
+    ["việc giao xong", by("trangThai", "xong")],
+    ["việc giao bỏ cuộc", by("trangThai", "bo-cuoc")],
+    ["việc giao báo test sai", by("trangThai", "test-sai")],
+    ["việc rà mức 1", by("mucRa", "1")],
+    ["việc rà mức 2", by("mucRa", "2")],
+  ];
+}
+
 async function cmdReport(opt) {
   const records = await loadRecords();
   const g = buildGraph(records);
@@ -427,11 +441,36 @@ async function cmdReport(opt) {
     ["hook nhắc (mem, đề xuất)", count("context")],
     ["hook lỗi", count("error")],
     ["lỗi đã ghi", walkMd(MISTAKES).length],
+    ...delegationRows(events),
   ];
   if (opt.csv) return console.log(["muc,so", ...rows.map(([k, v]) => `${k},${v}`)].join("\n"));
   console.log(rows.map(([k, v]) => `${k}: ${v}`).join("\n"));
   for (const [topic, layers] of unstable)
     console.log(`! chưa ổn định: ${topic} (${layers.length} lớp)`);
+}
+
+const DELEGATION_STATES = new Set(["xong", "bo-cuoc", "test-sai"]);
+
+// One delegated task, logged by the orchestrator (see photobooth-orchestrate skill).
+function cmdEvent(opt) {
+  const missing = ["vai", "model", "muc-ra", "trang-thai"].filter(
+    (k) => typeof opt[k] !== "string",
+  );
+  if (missing.length > 0) throw new Error(`event: thiếu --${missing.join(", --")}`);
+  if (!DELEGATION_STATES.has(opt["trang-thai"]))
+    throw new Error("event: --trang-thai phải là xong, bo-cuoc hoặc test-sai");
+  const event = {
+    t: new Date().toISOString(),
+    kind: "delegation",
+    vai: opt.vai,
+    model: opt.model,
+    mucRa: opt["muc-ra"],
+    trangThai: opt["trang-thai"],
+    co: typeof opt.co === "string" ? opt.co.split(",").filter(Boolean) : [],
+  };
+  mkdirSync(path.dirname(EVENTS_FILE), { recursive: true });
+  appendFileSync(EVENTS_FILE, `${JSON.stringify(event)}\n`);
+  console.log(`Ghi việc giao: ${event.vai} / ${event.model} -> ${event.trangThai}`);
 }
 
 function cmdDoctor() {
@@ -470,6 +509,7 @@ const COMMANDS = {
   reindex: async () => console.log(`Index: ${(await loadRecords()).length} bản ghi.`),
   report: (p, o) => cmdReport(o),
   doctor: () => cmdDoctor(),
+  event: (p, o) => cmdEvent(o),
   "commit-msg": (p) => cmdCommitMsg(p[0]),
 };
 

@@ -5,6 +5,8 @@
 //   PostToolUse on a read: notes which decisions the agent has read (Read of the file, or `memory` output).
 //   SessionStart after a compaction: forgets what was shown, so the rules are shown again.
 //   Stop: once per session, reminds the agent to record a decision it may have missed.
+//   PreToolUse on a shell command: refuses commands that skip git hooks (--no-verify, LEFTHOOK=0).
+//   A worker subagent (agent_type worker*) may not edit test files: a higher model fixes tests.
 // A broken hook lets the edit through with a warning: it must not stop the work.
 import { appendFileSync, existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -83,11 +85,44 @@ function onRead(e, state) {
   state.read = [...new Set([...state.read, ...fromFiles, ...fromOutput])];
 }
 
+// Skipping git hooks hides lint, test and decision checks; CI would only catch it after push.
+// `-n` skips hooks only for commit; for push it is a dry run.
+const SKIP_HOOKS =
+  /(?:^|\s)--no-verify(?=\s|$)|\bgit\s+commit\b.*\s-n(?=\s|$)|\bLEFTHOOK=0\b|\bHUSKY=0\b/;
+const GIT_WRITE = /\bgit\s+(?:commit|push|merge|rebase|am)\b/;
+const TEST_FILE = /(?:\.test\.tsx?|\.spec\.ts)$|^tests\/rls\//;
+
+function onShell(e) {
+  const raw = String(e.tool_input?.command ?? e.tool_input?.CommandLine ?? "");
+  // Heredoc bodies and quoted text (commit messages) are not flags: keep each heredoc's first line only.
+  const command = raw
+    .split("\n")
+    .filter((_line, i, lines) => i === 0 || !lines.slice(0, i).some((l) => l.includes("<<")))
+    .join("\n")
+    .replace(/"[^"]*"|'[^']*'/g, '""');
+  if (!GIT_WRITE.test(command) || !SKIP_HOOKS.test(command)) return {};
+  log("deny", { tool: e.tool_name, kind: "skip-hooks" });
+  return {
+    deny: "Không được bỏ qua git hook (--no-verify, -n, LEFTHOOK=0). Sửa lỗi hook báo, hoặc dừng và báo người làm.",
+  };
+}
+
+function workerEditsTest(e, files) {
+  if (!/^worker/.test(String(e.agent_type ?? ""))) return false;
+  return files.some((f) => TEST_FILE.test(f));
+}
+
 async function onEdit(e, state) {
   const files = targets(e.tool_input)
     .map((f) => repoRelative(f, e.cwd))
     .filter(Boolean);
   if (files.some((f) => f.startsWith("docs/memory/decisions/"))) state.wrote = true;
+  if (workerEditsTest(e, files)) {
+    log("deny", { tool: e.tool_name, files, kind: "worker-test" });
+    return {
+      deny: "Worker không được sửa file test. Test có vẻ sai thì dừng và báo `test-sai` kèm lý do cho điều phối.",
+    };
+  }
   const g = buildGraph(await loadRecords());
   const hit = g.active.filter((r) => files.some((f) => matches(f, r.ap_dung)));
   const now = Date.now();
@@ -148,6 +183,7 @@ async function handle(e, state) {
     return {};
   }
   if (event === "PreToolUse" && EDIT_TOOLS.test(e.tool_name ?? "")) return onEdit(e, state);
+  if (event === "PreToolUse" && SHELL_TOOLS.test(e.tool_name ?? "")) return onShell(e);
   return {};
 }
 

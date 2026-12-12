@@ -22,6 +22,17 @@ File cũ còn cảnh báo từ trước thì không cần dọn, chỉ không th
 `any`, không `@ts-ignore`, không `.skip` test, không `--no-verify`. Lỗi cũ sửa xong thì chạy `npx eslint --prune-suppressions`.
 Luật sai thật thì ghi lý do cho người làm quyết.
 
+## Theo loại code
+
+Đọc đúng một file trước khi viết loại code đó. Mỗi file có hợp đồng bắt buộc, file mẫu thật và mục "đừng làm".
+
+| Viết | Đọc |
+|---|---|
+| Route API | `references/api.md` |
+| Hàm trong `logic/` | `references/logic.md` |
+| Component, màn hình | `references/ui.md` |
+| Migration, RLS | `references/migration.md` |
+
 ## Lỗi hay gặp, viết thế này
 
 ### Ternary lồng nhau (`sonarjs/no-nested-conditional`)
@@ -113,6 +124,14 @@ Luật lấy từ chuẩn HTML, WCAG và Vercel Web Interface Guidelines. Dấu 
 13. Chữ báo tự đổi (đang tải, lỗi, đã lưu): đặt trong vùng `role="status"` hoặc `aria-live="polite"`.
 14. Chuyển động lặp mãi: thêm `motion-reduce:animate-none`.
 
+## Chữ trong giao diện
+
+1. Mọi câu người dùng đọc nằm trong `core/i18n/messages/<namespace>.json`. Component dùng `useTranslations`; server component async dùng `getTranslations`; hàm thuần, zod schema, server action dùng `translate` từ `core/i18n/translate.ts`. (máy: lint bắt chuỗi có dấu tiếng Việt trong code)
+2. Key đặt theo màn hình (`lobby.frameMismatch.hostHint`), không đặt theo nội dung câu. Biến dùng `{name}`, không ghép chuỗi.
+3. Đổi chữ: chỉ sửa file JSON. Test Vitest (`renderWithIntl`, `tr()`) và Playwright (`t()` từ `e2e/vi.ts`) đọc cùng file nên không phải sửa.
+4. Đổi tên `data-slot`, `aria-label` hoặc vai trò (role) của một phần tử: tìm trong `e2e/` rồi sửa cùng lúc. `npm run check:selectors` bắt `data-slot` bị mất. (máy)
+5. Chữ không dấu như "Gallery", "Studio" lint không bắt được; tự để ý.
+
 ## Trước khi viết
 
 - Next.js bản này khác bản quen: đọc phần liên quan trong `node_modules/next/dist/docs/`.
@@ -125,5 +144,6 @@ Luật lấy từ chuẩn HTML, WCAG và Vercel Web Interface Guidelines. Dấu 
 
 - Hàm trong `logic/` và mỗi lỗi vừa sửa đều có test.
 - Test kiểm kết quả, không kiểm cách làm bên trong. Không chờ bằng thời gian cố định: dùng fake timer, hoặc `expect.poll` trong Playwright.
+- Test không viết câu tiếng Việt trực tiếp: lấy từ messages (xem "Chữ trong giao diện"). Đổi chữ, `data-slot` hay `aria-label` thì sửa `e2e/` trong cùng thay đổi.
 - Test e2e lấy `test` từ `e2e/helpers.ts`: test tự đỏ khi trang có lỗi console, lỗi JS hoặc lỗi axe. Đỏ thì sửa trang, không thêm vào
   danh sách bỏ qua trong `e2e/page-health.ts`. Muốn kiểm một trạng thái giữa chừng: `expectAccessible(page)`.

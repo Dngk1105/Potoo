@@ -73,7 +73,11 @@ __pycache__/
 .agents/skills/archify/
 .claude/skills/archify/
 .claude/skills/impeccable/
-.claude/agents/
+.claude/agents/*
+!.claude/agents/scout.md
+!.claude/agents/worker-ui.md
+!.claude/agents/worker-logic.md
+!.claude/agents/reviewer.md
 .agent/
 .gemini/
 .github/skills/

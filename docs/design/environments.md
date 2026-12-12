@@ -83,7 +83,7 @@ Lệnh local:
 |---|---|---|
 | Trước khi commit | Máy dev, Lefthook | Prettier format và ESLint trên file đã stage |
 | Trước khi push | Máy dev, Lefthook | lint, typecheck, format, test; `db:check` khi có file migration |
-| PR vào `dev`, `staging` | GitHub Actions | Job `check`: lint, typecheck, format, Vitest, build. Job `database`: `db:check`, `supabase db reset`, test RLS. Job `e2e`: Playwright chạy `entry`, `lobby`, `booth`, `states` trên bản build, với Supabase và LiveKit trong runner; test đỏ cả khi trang có lỗi console, lỗi JS hoặc vi phạm WCAG A, AA |
+| PR vào `dev`, `staging`, `main` | GitHub Actions | Job `check`: lint, typecheck, format, Vitest, build. Job `database`: `db:check`, `supabase db reset`, test RLS. Job `e2e`: Playwright chạy `entry`, `lobby`, `booth`, `states` trên bản build, với Supabase và LiveKit trong runner; test đỏ cả khi trang có lỗi console, lỗi JS hoặc vi phạm WCAG A, AA |
 | Push thẳng lên `dev` | GitHub Actions | Như PR; `db:check` so với commit trước lần push |
 | Merge vào `staging` | GitHub Actions, Vercel | Chạy migration lên project staging, kiểm drift; Vercel deploy preview |
 | Merge vào `main` | GitHub Actions, Vercel | Chạy migration lên project main, kiểm drift; Vercel deploy production |

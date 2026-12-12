@@ -75,12 +75,33 @@ function checkLinks() {
     "docs/writing-docs.md",
     ...walkDocs("docs/design"),
     ...walkDocs("docs/modules"),
+    ...projectSkills().flatMap((name) => walkDocs(`.agents/skills/${name}`)),
   ];
   const problems = [];
   for (const file of files) {
     const text = readFileSync(join(REPO, file), "utf8");
     for (const path of new Set([...codeSpans(text), ...mdLinks(text, file)])) {
       if (!existsSync(join(REPO, path))) problems.push(`${file}: path does not exist: ${path}`);
+    }
+  }
+  return problems;
+}
+
+// Team-written skills live in .agents/skills and are copied to .claude/skills.
+// Skills installed per machine (see .gitignore) are left out.
+function projectSkills() {
+  return readdirSync(join(REPO, ".agents/skills")).filter((name) => name.startsWith("photobooth-"));
+}
+
+function checkSkillCopies() {
+  const problems = [];
+  for (const name of projectSkills()) {
+    for (const file of walkDocs(`.agents/skills/${name}`)) {
+      const copy = file.replace(".agents/", ".claude/");
+      const same =
+        existsSync(join(REPO, copy)) &&
+        readFileSync(join(REPO, copy), "utf8") === readFileSync(join(REPO, file), "utf8");
+      if (!same) problems.push(`${copy}: differs from ${file} (copy .agents over .claude)`);
     }
   }
   return problems;
@@ -157,7 +178,7 @@ function run(args) {
     const changes = parseChanges(git(["diff", "--name-status", "-M", `${value}...HEAD`]));
     return checkChanges(changes, git(["log", `${value}..HEAD`, "--format=%B"]));
   }
-  return checkLinks();
+  return [...checkLinks(), ...checkSkillCopies()];
 }
 
 if (process.env.SKIP_DOCS_CHECK === "1") process.exit(0);
