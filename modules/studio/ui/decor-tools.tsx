@@ -17,6 +17,8 @@ import {
 } from "../logic/catalog";
 import type { StripEditor } from "../state/use-strip-editor";
 
+const CHIP = "min-h-11 rounded-full border-2 border-border-control";
+
 type TextDecor = Extract<StripDecor, { kind: "text" }>;
 
 function TextTools({ editor, item }: { editor: StripEditor; item: TextDecor }) {
@@ -148,6 +150,8 @@ export function DecorTools({ editor, selected, onSelect }: DecorToolsProps) {
         <Button
           type="button"
           variant="secondary"
+          data-burst="pop"
+          className={CHIP}
           data-slot="studio-add-text"
           onClick={() => add(newText(editor.doc))}
         >
@@ -159,6 +163,8 @@ export function DecorTools({ editor, selected, onSelect }: DecorToolsProps) {
             key={asset}
             type="button"
             variant="secondary"
+            data-burst="pop"
+            className={CHIP}
             aria-label={t("addSticker", { label })}
             onClick={() => add(newSticker(editor.doc, asset))}
           >

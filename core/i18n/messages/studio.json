@@ -30,6 +30,7 @@
     },
     "stripEditor": {
       "decorTab": "Chữ, sticker",
+      "tabsLabel": "Công cụ chỉnh strip",
       "retry": "Thử lại",
       "undo": "Hoàn tác",
       "statusSaved": "Đã lưu",

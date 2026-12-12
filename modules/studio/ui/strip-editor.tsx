@@ -176,7 +176,7 @@ export function StripEditor({
         </figure>
         <Tabs value={tab} onValueChange={setTab} className="min-w-0">
           {all.length > 1 ? (
-            <TabsList className="w-full">
+            <TabsList aria-label={t("tabsLabel")} className="w-full">
               {all.map(({ value, label }) => (
                 <TabsTrigger key={value} value={value} className="flex-1">
                   {label}

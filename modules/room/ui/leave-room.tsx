@@ -119,7 +119,7 @@ export function LeaveRoomButton() {
         </DialogHeader>
         {isHost ? <HostChoices /> : <MemberChoices />}
         <DialogClose asChild>
-          <Button type="button" variant="ghost">
+          <Button type="button" variant="mint">
             {t("stay")}
           </Button>
         </DialogClose>

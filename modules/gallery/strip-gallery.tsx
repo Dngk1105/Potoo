@@ -114,7 +114,7 @@ function StripCard({ strip, roomId, onSaved, onDeleted }: CardsProps & { strip: 
         )}
         <div className="flex flex-wrap justify-center gap-1.5">
           {strip.saved && roomId ? <Badge variant="secondary">{t("savedBadge")}</Badge> : null}
-          {left ? <Badge variant="outline">{t("expiring", { left })}</Badge> : null}
+          {left ? <Badge variant="stamp">{t("expiring", { left })}</Badge> : null}
         </div>
       </CardContent>
       {strip.mine ? (
@@ -123,6 +123,7 @@ function StripCard({ strip, roomId, onSaved, onDeleted }: CardsProps & { strip: 
             <Button
               type="button"
               size="sm"
+              variant="mint"
               className="w-full px-2"
               disabled={busy !== null}
               onClick={save}
@@ -316,6 +317,7 @@ function SaveAll({
   return (
     <Button
       type="button"
+      variant="mint"
       className="self-start"
       data-slot="gallery-save-all"
       disabled={busy}
