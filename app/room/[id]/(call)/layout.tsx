@@ -91,8 +91,11 @@ async function Call({ children, params }: CallLayoutProps) {
     >
       <CallGate>
         <RoomTheme>
-          <RoomSteps />
-          <JoinRequests />
+          {/* One sticky block, so that the steps never cover the join requests. */}
+          <div className="sticky top-0 z-40">
+            <RoomSteps />
+            <JoinRequests />
+          </div>
           {children}
           <CallDock lobbyHref={`/room/${access.info.id}/lobby`} />
         </RoomTheme>
