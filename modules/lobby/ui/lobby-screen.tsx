@@ -56,7 +56,7 @@ function ReadyButton() {
         type="button"
         size="lg"
         data-slot="camera-for-ready"
-        className="flex-1 bg-sun px-3 text-sun-ink hover:bg-sun/90 sm:flex-none sm:px-8"
+        className="min-w-0 flex-1 bg-sun px-3 leading-tight whitespace-normal text-sun-ink hover:bg-sun/90 sm:flex-none sm:px-8"
         disabled={devices.camera === "starting"}
         onClick={() => toggleDevice("camera")}
       >
@@ -71,7 +71,8 @@ function ReadyButton() {
       size="lg"
       variant={isHost && !ready ? "outline" : "default"}
       className={cn(
-        "flex-1 px-3 sm:flex-none sm:px-8",
+        // The wider Montserrat face: on a phone the words wrap rather than push "Start" off screen.
+        "min-w-0 flex-1 px-3 leading-tight whitespace-normal sm:flex-none sm:px-8",
         ready && "bg-ready text-ready-ink hover:bg-ready/90",
         // The host starts the session, which is their own READY: one loud button is enough.
         !ready && !isHost && "bg-sun text-sun-ink hover:bg-sun/90",
@@ -236,7 +237,7 @@ export function LobbyScreen() {
           <h2 className="font-display text-sm font-semibold">{tPeople("title")}</h2>
           <PeopleList dataSlot="person-inline" />
         </aside>
-        <div className="-mt-1 flex min-w-0 flex-col gap-3 lg:col-span-3 lg:col-start-10 lg:row-start-1 lg:mt-0 lg:rounded-xl lg:border lg:border-border lg:bg-card lg:p-4">
+        <div className="-mt-1 flex min-w-0 flex-col gap-3 lg:col-span-3 lg:col-start-10 lg:row-span-2 lg:row-start-1 lg:mt-0 lg:rounded-xl lg:border lg:border-border lg:bg-card lg:p-4">
           <OwnLook />
         </div>
         <aside className="flex flex-col gap-3 rounded-2xl bg-card p-4 lg:col-span-6 lg:col-start-4 lg:row-start-2 lg:rounded-xl lg:border lg:border-border">
