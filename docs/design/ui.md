@@ -33,7 +33,7 @@ trong `app/globals.css`; component không viết mã màu.
 | `border`, `ring` | Viền, focus bàn phím |
 | `sticker` | Viền trắng quanh video, ảnh, nút có hình. Trắng ở cả light và dark |
 | `ready`, `ready-ink` | Người đã READY, round đã xong. Đen ở light, trắng ở dark |
-| `sun`, `sun-ink` | Nút READY, số countdown, thông báo cần chú ý. Xám nhạt ở light, xám đậm ở dark |
+| `sun`, `sun-ink` | Nút READY, số countdown, thông báo cần chú ý. Xám đậm ở light, xám nhạt ở dark: khác `secondary` để nút READY vẫn nổi |
 | `person-1` … `person-4` và cặp `-ink` | Màu của từng người, theo thứ tự vào room. Bốn mức xám từ đậm tới nhạt (dark: từ sáng tới tối) |
 
 - Màu của một người giống nhau ở thẻ tên và ở slot trống trên strip. Lấy qua `personTone()`, `personFill()` của `modules/room`.

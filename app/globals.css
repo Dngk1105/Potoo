@@ -16,7 +16,7 @@
   --secondary: #f4f4f5;
   --secondary-foreground: #111111;
   --muted: #f4f4f5;
-  --muted-foreground: #71717a;
+  --muted-foreground: #63636b;
   --accent: #e4e4e7;
   --accent-foreground: #111111;
   --destructive: #dc2626;
@@ -26,8 +26,8 @@
   --sticker: #ffffff;
   --ready: #111111;
   --ready-ink: #ffffff;
-  --sun: #e4e4e7;
-  --sun-ink: #111111;
+  --sun: #3f3f46;
+  --sun-ink: #ffffff;
   --person-1: #111111;
   --person-1-ink: #ffffff;
   --person-2: #52525b;
@@ -66,8 +66,8 @@
   --ring: #d4d4d8;
   --ready: #fafafa;
   --ready-ink: #09090b;
-  --sun: #3f3f46;
-  --sun-ink: #fafafa;
+  --sun: #d4d4d8;
+  --sun-ink: #09090b;
   --person-1: #fafafa;
   --person-1-ink: #09090b;
   --person-2: #a1a1aa;

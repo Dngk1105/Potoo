@@ -210,13 +210,6 @@ export function LobbyScreen() {
       {isShared && draft.doc ? <StageEditor draft={draft} doc={draft.doc} /> : null}
 
       <div className="flex min-w-0 flex-col gap-4 lg:grid lg:grid-cols-12 lg:items-start">
-        <aside
-          data-slot="people-column"
-          className="hidden flex-col gap-1 rounded-xl border border-border bg-card p-4 lg:col-span-3 lg:col-start-1 lg:row-span-2 lg:row-start-1 lg:flex"
-        >
-          <h2 className="font-display text-sm font-semibold">{tPeople("title")}</h2>
-          <PeopleList dataSlot="person-inline" />
-        </aside>
         <div
           className={cn(
             "grid min-w-0 gap-2 sm:gap-4 lg:col-span-6 lg:col-start-4 lg:row-start-1",
@@ -236,6 +229,13 @@ export function LobbyScreen() {
           {info.members.length === 1 ? <InviteSeat /> : null}
           {info.members.length === 3 ? <EmptySeat /> : null}
         </div>
+        <aside
+          data-slot="people-column"
+          className="hidden flex-col gap-1 rounded-xl border border-border bg-card p-4 lg:col-span-3 lg:col-start-1 lg:row-span-2 lg:row-start-1 lg:flex"
+        >
+          <h2 className="font-display text-sm font-semibold">{tPeople("title")}</h2>
+          <PeopleList dataSlot="person-inline" />
+        </aside>
         <div className="-mt-1 flex min-w-0 flex-col gap-3 lg:col-span-3 lg:col-start-10 lg:row-start-1 lg:mt-0 lg:rounded-xl lg:border lg:border-border lg:bg-card lg:p-4">
           <OwnLook />
         </div>
