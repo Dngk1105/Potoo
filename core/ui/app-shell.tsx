@@ -564,12 +564,12 @@ function AppShell({
           <Link
             href="/"
             data-slot="app-shell-brand"
-            className="inline-flex min-h-11 shrink-0 items-center gap-2 rounded-lg px-1 text-foreground transition-opacity hover:opacity-85 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
+            className="group inline-flex min-h-11 shrink-0 items-center gap-2 rounded-lg px-1 text-foreground transition-opacity hover:opacity-85 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
           >
-            <span className="hidden size-8 items-center justify-center rounded-md bg-primary text-primary-foreground sm:inline-flex">
+            <span className="hidden size-8 animate-brand-idle items-center justify-center rounded-md bg-primary text-primary-foreground transition-transform group-hover:scale-114 group-hover:-rotate-10 motion-reduce:animate-none motion-reduce:group-hover:scale-100 motion-reduce:group-hover:rotate-0 sm:inline-flex">
               <Camera className="size-4" aria-hidden="true" />
             </span>
-            <span className="font-display text-lg font-bold">{t("brand")}</span>
+            <span className="font-display text-lg font-black">{t("brand")}</span>
           </Link>
         </div>
 

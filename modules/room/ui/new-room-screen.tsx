@@ -48,6 +48,7 @@ function Choice<T>({
               option.value === value && "border-primary bg-accent text-accent-foreground",
             )}
             aria-pressed={option.value === value}
+            data-burst="pop"
             onClick={() => onChange(option.value)}
           >
             {option.label}
