@@ -4,7 +4,8 @@ import * as React from "react";
 import { useTranslations } from "next-intl";
 import { useRouter } from "next/navigation";
 import { Check, LayoutGrid } from "lucide-react";
-import { Button, cn } from "@/core/ui";
+import type { FxShape } from "@/core/fx";
+import { Button, cn, Viewfinder } from "@/core/ui";
 import {
   findFace,
   LiveLook,
@@ -192,6 +193,8 @@ export function LobbyScreen() {
   const draft = useDraft();
   const noDefault = useDefaultFrame();
   const isShared = info.mode === "shared";
+  const { theme } = useTheme();
+  const shape: FxShape = theme?.manifest.fx?.look.shapes[0] ?? "star";
 
   // Large to download, and everybody needs it at the first photo at the latest.
   React.useEffect(() => void warmUpFaces(), []);
@@ -228,14 +231,16 @@ export function LobbyScreen() {
         <div className="flex min-w-0 flex-1 flex-col gap-3">
           <div className={cn("grid gap-2 sm:gap-4", tileColumns(info.members.length, isShared))}>
             {info.members.map((member) => (
-              <LiveLook
-                key={member.userId}
-                look={presence[member.userId]?.look}
-                video={connection.video(member.userId)}
-                mirrored={member.userId === userId && camera.facing === "user"}
-              >
-                <ParticipantTile userId={member.userId} />
-              </LiveLook>
+              <div key={member.userId} className="relative">
+                <LiveLook
+                  look={presence[member.userId]?.look}
+                  video={connection.video(member.userId)}
+                  mirrored={member.userId === userId && camera.facing === "user"}
+                >
+                  <ParticipantTile userId={member.userId} />
+                </LiveLook>
+                <Viewfinder shape={shape} />
+              </div>
             ))}
             {info.members.length === 1 ? <InviteSeat /> : null}
             {info.members.length === 3 ? <EmptySeat /> : null}

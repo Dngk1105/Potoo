@@ -31,16 +31,20 @@ export type ThemeProviderProps = { themeId: string | null; children: React.React
 function ThemeRipple({ themeId }: { themeId: string | null }) {
   const [seen, setSeen] = React.useState(themeId);
   const [wave, setWave] = React.useState(0);
+  const [playing, setPlaying] = React.useState(false);
   if (seen !== themeId) {
     setSeen(themeId);
     setWave(wave + 1);
+    setPlaying(true);
   }
-  if (wave === 0) return null;
+  if (!playing) return null;
   return (
     <div
       key={wave}
       aria-hidden="true"
       data-slot="theme-ripple"
+      // Gone once played, so that no full-screen layer stays behind.
+      onAnimationEnd={() => setPlaying(false)}
       className="pointer-events-none fixed left-1/2 top-1/2 z-30 size-[250vmax] -translate-x-1/2 -translate-y-1/2 animate-theme-ripple rounded-full bg-primary opacity-0 motion-reduce:hidden"
     />
   );
