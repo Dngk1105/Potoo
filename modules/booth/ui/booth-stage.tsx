@@ -199,7 +199,7 @@ function boothColumns(people: number, isShared: boolean): string {
 
 /** Where the countdown goes: at the top, where the lens is, so that eyes go up and not sideways. */
 function countdownPlace(): string {
-  return "items-start justify-center p-2";
+  return "items-start justify-center px-2 pt-12";
 }
 
 /** The strip so far. */
@@ -228,7 +228,7 @@ function HalfStrip({ snapshot }: { snapshot: BoothSnapshot }) {
           const owner = layers.length === 1 ? layers[0]?.shot?.userId : undefined;
           return owner === undefined ? undefined : personFill(info.members, owner);
         }}
-        className="mx-auto h-28 w-auto max-w-full rounded-md shadow-md lg:h-auto lg:max-h-[70dvh] lg:w-full"
+        className="mx-auto h-40 w-auto max-w-full rounded-md shadow-md lg:h-auto lg:max-h-[70dvh] lg:w-full"
       />
     </aside>
   );
@@ -288,7 +288,7 @@ export function BoothStage({ snapshot, onRetry, onCancel }: BoothStageProps) {
       <Flash stage={stage} />
       <RoomBar
         title={
-          <h1 aria-live="polite" className="font-display text-2xl leading-tight sm:text-4xl">
+          <h1 aria-live="polite" className="font-display text-xl leading-tight sm:text-4xl">
             {headline(
               stage,
               {

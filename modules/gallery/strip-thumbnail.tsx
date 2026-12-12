@@ -92,7 +92,7 @@ export function StripThumbnail({ strip }: { strip: ListedStrip }) {
         <Button
           type="button"
           size="sm"
-          variant="outline"
+          variant="mint"
           className="relative z-10"
           onClick={() => {
             setPic(null);

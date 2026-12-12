@@ -5,7 +5,7 @@ import { useTranslations } from "next-intl";
 import { useRouter } from "next/navigation";
 import { Check, LayoutGrid } from "lucide-react";
 import type { FxShape } from "@/core/fx";
-import { Button, cn, Viewfinder } from "@/core/ui";
+import { Button, cn, SeatDots, Viewfinder } from "@/core/ui";
 import {
   findFace,
   LiveLook,
@@ -149,16 +149,8 @@ function EmptySeat() {
       aria-hidden="true"
       className="relative flex aspect-4/3 flex-col items-center justify-center gap-2 rounded-xl border-2 border-dashed border-border-control font-display text-4xl text-border-control"
     >
-      4{/* Breathing dots: the seat is ready for someone. */}
-      <span className="flex gap-1.5">
-        {[0, 1, 2].map((dot) => (
-          <span
-            key={dot}
-            style={{ animationDelay: `${dot * 240}ms` }}
-            className="size-2 animate-seat-pulse rounded-full bg-border-control motion-reduce:animate-none"
-          />
-        ))}
-      </span>
+      4
+      <SeatDots />
     </div>
   );
 }

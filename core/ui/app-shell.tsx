@@ -584,7 +584,8 @@ function AppShell({
         </nav>
 
         <div className="flex shrink-0 items-center gap-1.5 sm:gap-2">
-          <FxToggle />
+          {/* On a phone it sits in the menu drawer, so that it is not read as part of the brand. */}
+          <FxToggle className="hidden sm:inline-flex" />
           <ThemeToggle />
           <ShellUserMenu user={user} onSignOut={onSignOut} activePath={activePath} />
         </div>
