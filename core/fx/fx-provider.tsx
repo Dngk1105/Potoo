@@ -83,7 +83,15 @@ function startSky(canvas: HTMLCanvasElement): Sky | null {
   worker.postMessage({ type: "start", canvas: offscreen, ...size() } satisfies SkyMessage, [
     offscreen,
   ]);
-  const onResize = () => worker.postMessage({ type: "size", ...size() } satisfies SkyMessage);
+  // Dragging a window edge fires many resizes; each one would reallocate the canvas.
+  let resizing: ReturnType<typeof setTimeout> | undefined;
+  const onResize = () => {
+    clearTimeout(resizing);
+    resizing = setTimeout(
+      () => worker.postMessage({ type: "size", ...size() } satisfies SkyMessage),
+      150,
+    );
+  };
   const onVisible = () =>
     worker.postMessage({ type: "pause", paused: document.hidden } satisfies SkyMessage);
   window.addEventListener("resize", onResize);
@@ -94,6 +102,7 @@ function startSky(canvas: HTMLCanvasElement): Sky | null {
     stop: () => {
       window.removeEventListener("resize", onResize);
       document.removeEventListener("visibilitychange", onVisible);
+      clearTimeout(resizing);
       worker.terminate();
     },
   };

@@ -472,4 +472,12 @@ describe("FX", () => {
     t.receive("FX", { name: "party-hat" }, "bo");
     expect(listener).toHaveBeenCalledExactlyOnceWith("party-hat");
   });
+
+  test("shows at most two a second from one person, whatever they send", () => {
+    const listener = vi.fn();
+    t.connection.onFx(listener);
+    for (let i = 0; i < 5; i++) t.receive("FX", { name: "party-hat" }, "bo");
+    t.receive("FX", { name: "blush" }, "cu");
+    expect(listener.mock.calls).toEqual([["party-hat"], ["party-hat"], ["blush"]]);
+  });
 });
