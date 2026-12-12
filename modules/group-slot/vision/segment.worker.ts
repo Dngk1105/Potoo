@@ -14,5 +14,7 @@ addEventListener("message", (event: MessageEvent<SegmentRequest>) => {
     .then((found) => {
       const reply: SegmentReply = { id, found };
       postMessage(reply, { transfer: found ? [found.values.buffer] : [] });
-    });
+    })
+    // Never leave the page waiting.
+    .catch(() => postMessage({ id, found: null } satisfies SegmentReply));
 });

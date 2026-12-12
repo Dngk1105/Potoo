@@ -7,13 +7,15 @@ import { segmenterIn, type Found } from "./segmenter";
 const findOnPage = segmenterIn("page");
 
 const LOST = Symbol("worker lost");
+// The first GPU picture on a slow phone takes seconds; past this the worker is taken as dead.
+const REPLY_TIMEOUT_MS = 30_000;
 type Waiting = (found: Found | null | typeof LOST) => void;
 
 let worker: Worker | null | undefined;
 const waiting = new Map<number, Waiting>();
 let nextId = 0;
 
-/** A worker that broke hands its open requests back to the page. */
+/** A worker that broke, or cannot run the model, hands its open requests back to the page for good. */
 function dropWorker() {
   worker?.terminate();
   worker = null;
@@ -30,6 +32,7 @@ function startWorker(): Worker | null {
       waiting.delete(event.data.id);
     });
     started.addEventListener("error", dropWorker);
+    started.addEventListener("messageerror", dropWorker);
     return started;
   } catch {
     return null;
@@ -43,14 +46,27 @@ function askWorker(picture: HTMLCanvasElement): Promise<Found | null | typeof LO
   const id = nextId;
   nextId += 1;
   const request: SegmentRequest = { id, image };
-  const answer = new Promise<Found | null | typeof LOST>((resolve) => waiting.set(id, resolve));
-  worker.postMessage(request, { transfer: [image.data.buffer] });
+  const answer = new Promise<Found | null | typeof LOST>((resolve) => {
+    const timer = setTimeout(dropWorker, REPLY_TIMEOUT_MS);
+    waiting.set(id, (found) => {
+      clearTimeout(timer);
+      resolve(found);
+    });
+  });
+  try {
+    worker.postMessage(request, { transfer: [image.data.buffer] });
+  } catch {
+    dropWorker();
+  }
   return answer;
 }
 
 async function findPerson(picture: HTMLCanvasElement): Promise<Found | null> {
   const found = await askWorker(picture);
-  return found === LOST ? findOnPage(picture) : found;
+  if (found !== LOST && found !== null) return found;
+  // The worker could not start the model (no WebGL there, say); the page may still manage.
+  if (found === null) dropWorker();
+  return findOnPage(picture);
 }
 
 export type PersonMaskOptions = {
@@ -68,7 +84,10 @@ export async function personMask(
   { width, face, alone }: PersonMaskOptions,
 ): Promise<ImageData> {
   const small = canvasOf(width, Math.round((width * picture.height) / picture.width));
-  small.getContext("2d")?.drawImage(picture, 0, 0, small.width, small.height);
+  // Read back on every frame, so keep it on the CPU.
+  small
+    .getContext("2d", { willReadFrequently: true })
+    ?.drawImage(picture, 0, 0, small.width, small.height);
   const found = await findPerson(small);
   if (!found) return new ImageData(maskToRgba(ovalMask(small, face)), small.width, small.height);
   const seed = face
