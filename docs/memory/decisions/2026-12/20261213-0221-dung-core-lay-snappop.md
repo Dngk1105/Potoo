@@ -1,6 +1,6 @@
 ---
 id: 20261213-0221-dung-core-lay-snappop
-trang_thai: de-xuat
+trang_thai: hieu-luc
 nguoi_chot: Dũng
 de_len: 20261212-2212-dung-hai-nhanh-ui
 nhan: doi-y
