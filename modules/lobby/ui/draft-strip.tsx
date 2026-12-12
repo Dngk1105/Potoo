@@ -56,7 +56,7 @@ export function DraftStrip({ draft }: { draft: Draft }) {
         slotTone={draftSlotTone(info.members)}
         selectedSlot={picked}
         onSlotClick={canSwap ? pick : undefined}
-        className="h-72 w-auto max-w-full rounded-md shadow-md lg:h-96"
+        className="h-72 w-auto max-w-full rounded-md border-2 border-border-control lg:h-96"
       />
       <figcaption className="text-center text-sm text-muted-foreground">
         {t("caption", { name: frame.name, rounds: doc.rounds })}

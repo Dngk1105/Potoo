@@ -2,7 +2,7 @@
 
 import * as React from "react";
 import type { RoomPlace } from "@/core/contracts";
-import { Check, Crown } from "lucide-react";
+import { Check, CameraOff, Crown } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { Badge, cn, getUserInitials } from "@/core/ui";
 import { personTone } from "../logic/person-tone";
@@ -69,6 +69,7 @@ export function ParticipantTile({ userId, compact = false, className }: Particip
   const room = useRoom();
   const t = useTranslations("room.participantTile");
   const { ready, status, label } = useParticipantStatus(userId);
+  const hasVideo = room.withVideo.has(userId);
   const name =
     room.info.members.find((member) => member.userId === userId)?.name ?? t("unknownMember");
 
@@ -78,7 +79,10 @@ export function ParticipantTile({ userId, compact = false, className }: Particip
       data-user-id={userId}
       data-ready={ready}
       className={cn(
-        "relative aspect-4/3 overflow-hidden rounded-2xl border-4 border-sticker bg-muted shadow-md",
+        "relative aspect-4/3 overflow-hidden rounded-xl",
+        hasVideo
+          ? "border-4 border-sticker bg-muted shadow-md"
+          : "border-2 border-dashed border-border-control bg-secondary",
         ready && !compact && "ring-4 ring-ready",
         className,
       )}
@@ -94,6 +98,12 @@ export function ParticipantTile({ userId, compact = false, className }: Particip
           {getUserInitials(name)}
         </span>
       </div>
+      {hasVideo ? null : (
+        <CameraOff
+          aria-hidden="true"
+          className="absolute top-2 right-2 size-5 text-muted-foreground"
+        />
+      )}
       <VideoSlot userId={userId} />
       {compact ? null : (
         <div className="absolute inset-x-1.5 bottom-1.5 flex flex-wrap items-center gap-1">

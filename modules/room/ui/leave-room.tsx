@@ -82,7 +82,7 @@ function HostChoices() {
       ))}
       <Button
         type="button"
-        variant="destructive"
+        variant="danger-soft"
         data-slot="close-room"
         disabled={busy}
         onClick={() => void close()}

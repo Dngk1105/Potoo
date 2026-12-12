@@ -58,18 +58,18 @@ function Person({ member }: { member: RoomMember }) {
   }
 
   return (
-    <li data-slot="person" className="flex flex-col gap-2 border-t border-border py-3">
+    <li data-slot="person" className="flex flex-col gap-2 border-t-2 border-border py-3">
       <div className="flex flex-wrap items-center gap-2">
         <span className="font-medium">
           {member.name}
           {member.userId === userId ? t("you") : ""}
         </span>
         {member.userId === info.hostId ? (
-          <Badge variant="outline">
+          <Badge variant="stamp">
             <Crown aria-hidden="true" className="size-3" /> {t("host")}
           </Badge>
         ) : null}
-        <Badge variant={ready ? "default" : "secondary"}>{label}</Badge>
+        <Badge variant={ready ? "ready" : "status"}>{label}</Badge>
       </div>
       {manageable && !asking ? (
         <div className="flex flex-wrap gap-2">

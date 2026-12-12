@@ -70,6 +70,9 @@
     "readyDone": "Đã READY",
     "ready": "READY"
   },
+  "burst": {
+    "ready": "READY! ★"
+  },
   "readyStatus": {
     "allReadyHost": "Mọi người đã READY. Bắt đầu thôi!",
     "allReadyMember": "Mọi người đã READY. Chờ host bắt đầu.",

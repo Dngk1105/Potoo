@@ -35,8 +35,14 @@ import { StageEditor } from "./stage-editor";
 import { PeopleDialog } from "./people-dialog";
 import { StartDialog } from "./start-dialog";
 
+function readyVariant(ready: boolean, isHost: boolean): "mint" | "outline" | "default" {
+  if (ready) return "mint";
+  return isHost ? "outline" : "default";
+}
+
 function ReadyButton() {
   const t = useTranslations("lobby.readyButton");
+  const tBurst = useTranslations("lobby.burst");
   const { status, info, presence, devices, userId, isHost, connection, changeLook, toggleDevice } =
     useRoom();
   const ready = isReady(presence[userId], info.boothVersion);
@@ -55,8 +61,9 @@ function ReadyButton() {
       <Button
         type="button"
         size="lg"
+        variant="outline"
         data-slot="camera-for-ready"
-        className="flex-1 bg-sun px-3 text-sun-ink hover:bg-sun/90 sm:flex-none sm:px-8"
+        className="flex-1 border-mango-deep bg-mango-soft px-3 text-mango-ink hover:bg-mango-soft sm:flex-none sm:px-8"
         disabled={devices.camera === "starting"}
         onClick={() => toggleDevice("camera")}
       >
@@ -69,14 +76,11 @@ function ReadyButton() {
       aria-pressed={ready}
       disabled={status !== "connected" || !info.frameId}
       size="lg"
-      variant={isHost && !ready ? "outline" : "default"}
-      className={cn(
-        "flex-1 px-3 sm:flex-none sm:px-8",
-        ready && "bg-ready text-ready-ink hover:bg-ready/90",
-        // The host starts the session, which is their own READY: one loud button is enough.
-        !ready && !isHost && "bg-sun text-sun-ink hover:bg-sun/90",
-      )}
+      // The host starts the session, which is their own READY: one loud button is enough.
+      variant={readyVariant(ready, isHost)}
+      className="flex-1 px-3 sm:flex-none sm:px-8"
       data-slot="ready-toggle"
+      data-burst-label={ready ? undefined : tBurst("ready")}
       onClick={() => {
         void unlockSound();
         connection.setReady(!ready);
@@ -122,8 +126,9 @@ function OwnLook() {
         <Button
           type="button"
           size="sm"
-          className="self-start"
+          className="min-h-11 self-start rounded-full"
           variant={look?.alone ? "default" : "outline"}
+          data-burst="pop"
           aria-pressed={look?.alone ?? false}
           onClick={() => changeLook({ ...(look ?? NO_LOOK), alone: !look?.alone })}
         >
@@ -139,7 +144,7 @@ function EmptySeat() {
   return (
     <div
       aria-hidden="true"
-      className="flex aspect-4/3 items-center justify-center rounded-2xl border-4 border-dashed border-border font-display text-4xl text-border"
+      className="flex aspect-4/3 items-center justify-center rounded-xl border-2 border-dashed border-border-control font-display text-4xl text-border-control"
     >
       4
     </div>
@@ -201,7 +206,7 @@ export function LobbyScreen() {
       <ReadyStatus />
       {draft.frame && !draft.doc && !draft.loading ? <FrameMismatch frame={draft.frame} /> : null}
       {info.session ? (
-        <p className="rounded-xl bg-sun px-4 py-3 text-sm font-medium text-sun-ink">
+        <p className="rounded-xl border-2 border-mango-deep bg-mango-soft px-4 py-3 text-sm font-medium text-mango-ink">
           {t("sessionRunning")}
         </p>
       ) : null}
@@ -226,7 +231,7 @@ export function LobbyScreen() {
           </div>
           <OwnLook />
         </div>
-        <aside className="flex flex-col gap-3 rounded-2xl bg-card p-4 lg:w-80">
+        <aside className="flex flex-col gap-3 rounded-xl border-2 border-border bg-card p-4 ledge lg:w-80">
           <div className="flex items-center gap-2">
             <h2 className="min-w-0 flex-1 font-display text-lg">{t("stripHeading")}</h2>
             {isHost ? (
@@ -240,7 +245,7 @@ export function LobbyScreen() {
         </aside>
       </div>
 
-      <div className="sticky bottom-0 z-20 -mx-4 mt-auto flex items-center gap-2 border-t border-border bg-background px-4 pt-3 pb-4 sm:mx-0 sm:px-0">
+      <div className="sticky bottom-0 z-20 -mx-4 mt-auto flex items-center gap-2 border-t-2 border-border bg-background px-4 pt-3 pb-4 sm:mx-0 sm:px-0">
         <DeviceButtons
           status={devices}
           onToggle={room.toggleDevice}

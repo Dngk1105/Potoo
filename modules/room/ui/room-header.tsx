@@ -4,7 +4,7 @@ import type * as React from "react";
 import Link from "next/link";
 import { DoorOpen, Images, Pencil } from "lucide-react";
 import { useTranslations } from "next-intl";
-import { Button, cn, toast } from "@/core/ui";
+import { Badge, Button, cn, toast } from "@/core/ui";
 import { formatRoomPinDisplay } from "../logic/join-input";
 import { isReady } from "../logic/presence";
 import type { RoomPlace } from "@/core/contracts";
@@ -77,16 +77,17 @@ export function RoomHeader({ place, children }: RoomHeaderProps) {
   const Title = place === "lobby" ? "h1" : "p";
   return (
     <RoomBar
+      trailing={<LeaveRoomButton />}
       title={
-        <Title className="truncate font-display text-xl sm:text-2xl">
+        <Title className="font-display text-xl break-words sm:truncate sm:text-2xl">
           {info.name || t("roomOf", { name: host?.name ?? t("fallbackName") })}
         </Title>
       }
       detail={
         <>
-          <span className="font-semibold whitespace-nowrap tabular-nums">
+          <Badge variant="status" className="whitespace-nowrap tabular-nums">
             {t("pin", { pin: formatRoomPinDisplay(info.pin) })}
-          </span>
+          </Badge>
           <CallStatus />
         </>
       }
@@ -96,7 +97,7 @@ export function RoomHeader({ place, children }: RoomHeaderProps) {
         // Only the host decorates the strip to come.
         (page) => page.place !== place && (page.place !== "studio" || isHost),
       ).map(({ place: to, Icon }) => (
-        <Button key={to} asChild size="sm" variant="ghost" className={ROOM_BAR_BUTTON}>
+        <Button key={to} asChild size="sm" variant="outline" className={ROOM_BAR_BUTTON}>
           <Link
             href={`/room/${info.id}/${to}`}
             onClick={() => {
@@ -111,7 +112,6 @@ export function RoomHeader({ place, children }: RoomHeaderProps) {
       ))}
       {children}
       <InviteDialog />
-      <LeaveRoomButton />
     </RoomBar>
   );
 }

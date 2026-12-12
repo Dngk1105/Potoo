@@ -3,7 +3,7 @@
 import * as React from "react";
 import Image from "next/image";
 import { useTranslations } from "next-intl";
-import { Button, cn, toast } from "@/core/ui";
+import { Button, cardVariants, cn, toast } from "@/core/ui";
 import { framesFor } from "../logic/frames";
 import { DeviceButtons, RoomHeader, roomClient, useRoom } from "@/modules/room";
 import { isFrameValid, MAX_ROOM_MEMBERS, type StripMode } from "@/modules/strip";
@@ -36,7 +36,7 @@ function ModePicture({ mode }: { mode: StripMode }) {
     <svg viewBox="0 0 96 48" aria-hidden="true" className="h-12 w-24 shrink-0">
       {mode === "shared" ? (
         <>
-          <rect {...box} x="3" width="90" className="fill-sun" />
+          <rect {...box} x="3" width="90" className="fill-mango-soft" />
           <Figure x={34} y={36} className="fill-person-1" />
           <Figure x={62} y={36} className="fill-person-2" />
         </>
@@ -72,8 +72,8 @@ function ModeCard({ mode, label, about, selected, onSelect }: ModeCardProps) {
       aria-pressed={selected}
       data-slot="mode-option"
       className={cn(
-        "flex cursor-pointer items-center gap-3 rounded-2xl bg-card p-3 text-left outline-none focus-visible:ring-2 focus-visible:ring-ring sm:flex-col sm:items-start",
-        selected && "ring-4 ring-primary",
+        cardVariants({ variant: "interactive" }),
+        "flex items-center gap-3 p-3 text-left sm:flex-col sm:items-start",
       )}
       onClick={onSelect}
     >
@@ -96,23 +96,26 @@ function FrameCard({
   frame,
   mode,
   selected,
+  deletable,
   onSelect,
 }: {
   frame: Frame;
   mode: StripMode;
   selected: boolean;
+  /** Room is left under the picture for the delete button laid over it. */
+  deletable: boolean;
   onSelect: () => void;
 }) {
   const t = useTranslations("lobby.frameCard");
   return (
-    <Button
+    <button
       type="button"
-      variant="outline"
       aria-pressed={selected}
       data-slot="frame-option"
       className={cn(
-        "h-auto flex-1 flex-col gap-1.5 rounded-2xl p-3 whitespace-normal",
-        selected && "ring-4 ring-primary",
+        cardVariants({ variant: "interactive" }),
+        "flex w-full flex-col items-center gap-1.5 p-3",
+        deletable && "pb-14",
       )}
       onClick={onSelect}
     >
@@ -125,7 +128,7 @@ function FrameCard({
       <span className="text-xs text-muted-foreground">
         {t("suits", { people: suitedPeople(frame.manifest.slots.length, mode) })}
       </span>
-    </Button>
+    </button>
   );
 }
 
@@ -144,18 +147,20 @@ function FrameGrid({ frames, mode, frameId, onSelect, onDelete }: FrameGridProps
   return (
     <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6">
       {frames.map((frame) => (
-        <div key={frame.id} className="flex flex-col gap-1">
+        <div key={frame.id} className="relative flex">
           <FrameCard
             frame={frame}
             mode={mode}
             selected={frame.id === frameId}
+            deletable={!frame.isPublic && frame.id !== frameId}
             onSelect={() => onSelect(frame.id)}
           />
           {frame.isPublic || frame.id === frameId ? null : (
             <Button
               type="button"
               size="sm"
-              variant="ghost"
+              variant="danger-soft"
+              className="absolute bottom-2 left-2 z-10"
               aria-label={t("deleteLabel", { name: frame.name })}
               onClick={() => (asking === frame.id ? onDelete(frame.id) : setAsking(frame.id))}
             >
@@ -181,8 +186,8 @@ function ThemeCard({ theme, selected, onSelect }: ThemeCardProps) {
       data-slot="theme-option"
       style={{ backgroundColor: colors.background, color: colors.foreground }}
       className={cn(
-        "flex w-56 shrink-0 cursor-pointer flex-col overflow-hidden rounded-2xl border-4 border-sticker text-left text-sm shadow-sm outline-none focus-visible:ring-2 focus-visible:ring-ring",
-        selected && "ring-4 ring-primary",
+        cardVariants({ variant: "interactive" }),
+        "flex w-56 shrink-0 flex-col overflow-hidden text-left text-sm",
       )}
       onClick={onSelect}
     >
@@ -282,18 +287,17 @@ export function BoothSetup({ onDone }: { onDone: () => void }) {
         <section className="flex flex-col gap-2">
           <h3 className="font-display text-lg">{t("themeHeading")}</h3>
           <div className="scroll-row -mx-4 flex items-stretch gap-3 px-4 py-1.5 sm:mx-0 sm:flex-wrap sm:px-1.5">
-            <Button
+            <button
               type="button"
-              variant="outline"
               aria-pressed={themeId === null}
               className={cn(
-                "h-auto shrink-0 rounded-2xl",
-                themeId === null && "ring-4 ring-primary",
+                cardVariants({ variant: "interactive" }),
+                "min-h-11 shrink-0 px-5 font-display font-extrabold",
               )}
               onClick={() => chooseTheme(null)}
             >
               {t("noTheme")}
-            </Button>
+            </button>
             {themes.map((one) => (
               <ThemeCard
                 key={one.id}
@@ -348,7 +352,7 @@ export function BoothSetup({ onDone }: { onDone: () => void }) {
       {info.members.length > 1 ? (
         <p className="text-sm text-muted-foreground">{t("readyAgain")}</p>
       ) : null}
-      <div className="sticky bottom-0 z-20 -mx-4 flex gap-2 border-t border-border bg-background px-4 pt-3 pb-4 sm:-mx-2 sm:px-2">
+      <div className="sticky bottom-0 z-20 -mx-4 flex gap-2 border-t-2 border-border bg-background px-4 pt-3 pb-4 sm:-mx-2 sm:px-2">
         <Button
           type="button"
           size="lg"
