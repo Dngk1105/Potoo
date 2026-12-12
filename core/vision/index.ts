@@ -9,10 +9,16 @@ const SEGMENTER_MODEL =
 const FACE_MODEL =
   "https://storage.googleapis.com/mediapipe-models/face_detector/blaze_face_short_range/float16/1/blaze_face_short_range.tflite";
 
+/** Where the model runs: a module worker cannot `importScripts`, so it needs the ES module build. */
+export type VisionPlace = "page" | "worker";
+
 /** The library is large, so it is only downloaded when something needs it. */
-async function load() {
+async function load(place: VisionPlace = "page") {
   const vision = await import("@mediapipe/tasks-vision");
-  return { vision, files: await vision.FilesetResolver.forVisionTasks(WASM_URL) };
+  return {
+    vision,
+    files: await vision.FilesetResolver.forVisionTasks(WASM_URL, place === "worker"),
+  };
 }
 
 export async function createFaceDetector(delegate: VisionDelegate): Promise<FaceDetector> {
@@ -26,10 +32,13 @@ export async function createFaceDetector(delegate: VisionDelegate): Promise<Face
 export async function createSegmenter(
   delegate: VisionDelegate,
   runningMode: "IMAGE" | "VIDEO" = "IMAGE",
+  place: VisionPlace = "page",
 ): Promise<ImageSegmenter> {
-  const { vision, files } = await load();
+  const { vision, files } = await load(place);
   return vision.ImageSegmenter.createFromOptions(files, {
     baseOptions: { modelAssetPath: SEGMENTER_MODEL, delegate },
+    // A worker has no DOM canvas for the GPU delegate.
+    ...(place === "worker" ? { canvas: new OffscreenCanvas(1, 1) } : {}),
     runningMode,
     outputConfidenceMasks: true,
     outputCategoryMask: false,
