@@ -84,7 +84,7 @@ function BigPicture({
         className="flex h-40 flex-col items-center justify-center gap-3 text-center"
       >
         <p>{t("failed")}</p>
-        <Button type="button" variant="outline" onClick={onRetry}>
+        <Button type="button" variant="mint" onClick={onRetry}>
           {t("retry")}
         </Button>
       </div>
@@ -142,7 +142,7 @@ function DeleteStrip({ strip, onDeleted }: { strip: ListedStrip; onDeleted: () =
       >
         {busy ? t("deleting") : t("confirmButton")}
       </Button>
-      <Button type="button" variant="outline" disabled={busy} onClick={() => setAsking(false)}>
+      <Button type="button" variant="mint" disabled={busy} onClick={() => setAsking(false)}>
         {t("keep")}
       </Button>
     </div>
@@ -202,7 +202,7 @@ export function StripDialog({
             {canShare ? t("share") : t("download")}
           </Button>
           {onSave ? (
-            <Button type="button" variant="outline" disabled={busy} onClick={onSave}>
+            <Button type="button" variant="mint" disabled={busy} onClick={onSave}>
               <Save aria-hidden="true" />
               {t("save")}
             </Button>

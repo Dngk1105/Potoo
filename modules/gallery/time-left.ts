@@ -10,3 +10,10 @@ export function timeLeft(expiresAt: string | null, now = Date.now()): string | n
     ? translate("gallery.when.hoursLeft", { count: Math.ceil(minutes / 60) })
     : translate("gallery.when.minutesLeft", { count: minutes });
 }
+
+/** Under an hour before the strip is deleted: the badge turns red. */
+export function isUrgent(expiresAt: string | null, now = Date.now()): boolean {
+  if (!expiresAt) return false;
+  const ms = new Date(expiresAt).getTime() - now;
+  return ms > 0 && ms < 3_600_000;
+}

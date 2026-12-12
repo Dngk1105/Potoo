@@ -19,7 +19,7 @@ import {
 import { RoomHeader } from "@/modules/room";
 import { StripDialog } from "./strip-dialog";
 import { sourceOf, StripOpener, StripThumbnail } from "./strip-thumbnail";
-import { timeLeft } from "./time-left";
+import { isUrgent, timeLeft } from "./time-left";
 import { byDay, stripAlt } from "./when";
 
 type CardsProps = {
@@ -36,6 +36,7 @@ function StripCard({ strip, roomId, onSaved, onDeleted }: CardsProps & { strip: 
   const [busy, setBusy] = React.useState<"save" | "edit" | "png" | null>(null);
   // Only the unsaved strips of an ended room carry a deadline.
   const left = strip.saved ? null : timeLeft(strip.expiresAt);
+  const urgent = !strip.saved && isUrgent(strip.expiresAt);
 
   const save = async () => {
     setBusy("save");
@@ -114,7 +115,9 @@ function StripCard({ strip, roomId, onSaved, onDeleted }: CardsProps & { strip: 
         )}
         <div className="flex flex-wrap justify-center gap-1.5">
           {strip.saved && roomId ? <Badge variant="secondary">{t("savedBadge")}</Badge> : null}
-          {left ? <Badge variant="stamp">{t("expiring", { left })}</Badge> : null}
+          {left ? (
+            <Badge variant={urgent ? "urgent" : "stamp"}>{t("expiring", { left })}</Badge>
+          ) : null}
         </div>
       </CardContent>
       {strip.mine ? (
