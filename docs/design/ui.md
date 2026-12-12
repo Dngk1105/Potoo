@@ -16,10 +16,20 @@ Gói 5 (`ui-shell`) chịu trách nhiệm hệ thống giao diện dùng chung c
 | Nơi designer duyệt component | Trang `/dev/ui` trong `app/dev/` | Chạy trực tiếp trong Next.js app với dữ liệu mock, không phải duy trì hạ tầng Storybook riêng |
 | Luật viết UI cho AI | Chỉ dùng component từ `core/ui/`, cấm hardcode mã màu hex, mọi màu và bo góc đi qua semantic token, touch target tối thiểu `44×44 px` trên mobile | Giữ đồng nhất light/dark, giảm sai lệch khi nhiều người và agent viết UI song song |
 
-## 2. Hệ thống token: album hình dán
+## 2. Hệ thống token: SnapPop
 
-Giao diện lấy ý từ album hình dán: trang nền màu lạnh, ảnh viền trắng như hình dán, mỗi người một màu. Màu nằm trong
-`app/globals.css`; component không viết mã màu.
+Nhánh `feat/ui-snappop` dùng giao diện SnapPop: nền giấy kem, nút dày có gờ nhấn, hình phẳng nét đậm, không có linh vật.
+Handoff gốc nằm ở `.intent/handoff/snappop/` trên máy Dũng; `.intent/` không vào git. Mỗi màu một việc:
+
+| Màu | Token | Việc |
+|---|---|---|
+| Coral | `primary` | Bắt đầu một việc: `Tạo room`, `Bắt đầu chụp`, `Sao chép link`, `Chụp strip mới` |
+| Mint | `mint` | Lưu, đồng ý, khôi phục: `Cho vào`, `Ở lại`, `Thử lại`, `Lưu` |
+| Đỏ thẫm | `destructive` | Chỉ việc phá huỷ và lỗi: `Đóng room`, `Xoá`, strip sắp hết hạn |
+| Mango | `mango` | Cảnh báo, countdown, đang kết nối lại, sticker |
+| Cobalt | `cobalt` | Badge trạng thái, nhãn người, viền focus |
+
+Màu nằm trong `app/globals.css`; component không viết mã màu.
 
 ### 2.1. Token màu
 
@@ -30,25 +40,35 @@ Giao diện lấy ý từ album hình dán: trang nền màu lạnh, ảnh viề
 | `primary`, `primary-foreground` | Hành động chính, lựa chọn đang chọn |
 | `secondary`, `muted`, `accent` và cặp `-foreground` | Bề mặt phụ, chữ phụ, hover |
 | `destructive` | Lỗi, việc nguy hiểm, cam hoặc mic đang tắt |
-| `border`, `ring` | Viền, focus bàn phím |
+| `border`, `ring` | Viền trang trí, focus bàn phím (cobalt) |
+| `border-control`, `border-deep` | Viền và gờ của phần tử bấm được (tương phản ≥ 3:1) |
+| `primary-deep` | Gờ nhấn dưới nút coral |
+| `mint`, `mint-deep`, `mint-soft`, `mint-ink`, `on-mint` | Nút lưu, đồng ý; nền nhạt và chữ trên nền nhạt |
+| `mango`, `mango-deep`, `mango-soft`, `mango-ink` | Cảnh báo, hạn còn lại của strip, đang kết nối lại |
+| `cobalt`, `cobalt-soft`, `cobalt-ink`, `on-cobalt` | Badge trạng thái, nhãn người |
+| `violet-soft` | Nền slot trang trí |
+| `toast`, `toast-ink` | Nền và chữ của `Toast` |
 | `sticker` | Viền trắng quanh video, ảnh, nút có hình. Trắng ở cả light và dark |
-| `ready`, `ready-ink` | Người đã READY, round đã xong |
-| `sun`, `sun-ink` | Nút READY, số countdown, thông báo cần chú ý |
+| `ready`, `ready-ink` | Người đã READY, round đã xong. Cùng giá trị với `mint` |
+| `sun`, `sun-ink` | Nút READY, số countdown, thông báo cần chú ý. Cùng giá trị với `mango` |
 | `person-1` … `person-4` và cặp `-ink` | Màu của từng người, theo thứ tự vào room |
 
 - Màu của một người giống nhau ở thẻ tên và ở slot trống trên strip. Lấy qua `personTone()`, `personFill()` của `modules/room`.
 - Theme của booth ghi đè các token từ `background` tới `ring` cho mọi màn trong room. Không ghi đè `sticker`, `ready`, `sun`, `person-*`.
 - Nền sáng là mặc định, kể cả khi máy đặt nền tối: màn hình sáng rọi lên mặt người ngồi trước cam. User tự đổi sang nền tối bằng `ThemeToggle`.
-- Bo góc gốc `--radius` là `0.875rem`. Video và nút có hình dùng `rounded-2xl`; `Button` dùng `rounded-full`.
+- Bo góc gốc `--radius` là `0.875rem`. `Button` dùng `rounded-lg` (14px), `Card` dùng `rounded-xl`, `Dialog` dùng `rounded-3xl`.
+- Nút có gờ nhấn (utility `lip`): bóng đặc `0 4px 0` màu gờ; lúc nhấn nút lún 2px. Thẻ tĩnh có gờ không nhấn được (`ledge`).
+- `Card` biến thể `interactive` cho lựa chọn (khung, theme): chưa chọn thì phẳng, chọn (`aria-pressed="true"`) thì nền coral nhạt và có gờ.
 
 ### 2.2. Chữ
 
 | Class | Font | Dùng cho |
 |---|---|---|
-| `font-sans` | Be Vietnam Pro, 400–700 | Nội dung, form, nhãn |
-| `font-display` | Paytone One, một độ đậm | Tiêu đề, nút lớn, PIN, số countdown |
+| `font-sans` | Nunito Sans, 500–800 | Nội dung, form, nhãn |
+| `font-display` | Nunito, 700–900 | Tiêu đề, mọi nút, PIN, số countdown |
 
-`font-display` không có bản đậm, nên `app/globals.css` tắt đậm giả.
+Cả hai font tải qua `next/font/google` với subset `vietnamese`. Cỡ chữ: tiêu đề trang chủ 42/48px đậm 900, tiêu đề trang
+28/34px, tiêu đề thẻ và hộp thoại 20/26px, nội dung 14/20px.
 
 ### 2.3. Chuyển động
 
@@ -57,8 +77,29 @@ Giao diện lấy ý từ album hình dán: trang nền màu lạnh, ảnh viề
 | `animate-pop` | Mỗi số của countdown |
 | `animate-flash` | Lúc chụp |
 | `animate-print` | Strip vừa ra, hiện từ trên xuống |
+| `sheen` (utility) | Vệt bóng quét qua nút coral, mint mỗi 4,4s |
+| `animate-brand-idle` | Icon máy ảnh ở đầu trang lắc nhẹ |
+| `animate-float-a`, `animate-float-b` | Strip ở trang chủ, gallery trôi lên xuống |
+| `animate-breathe`, `animate-wobble` | Hình người trên tile cam, sticker trong studio |
+| `animate-urgent-pulse` | Badge `urgent`: strip chưa lưu còn dưới 1 giờ |
+| `animate-count-halo`, `animate-count-pop` | Số countdown |
+| `animate-strip-reveal` | Strip kết quả rơi xuống |
 
-Mọi chuyển động tắt khi máy bật giảm chuyển động (`motion-reduce`).
+`ClickBurst` (`core/ui/click-burst.tsx`) gắn một lần ở `app/layout.tsx`. Khi bấm phần tử có `data-burst`, nó vẽ hạt hình
+sao, tim, ruy băng, chấm và vòng sóng tại điểm bấm, rồi nảy phần tử đó:
+
+| `data-burst` | Gắn ở | Hiệu ứng |
+|---|---|---|
+| `mega` | `Button` `default`, `mint`, `pill` | 24 hạt, 2 vòng sóng |
+| `pop` | Phần tử có `aria-pressed` (chip, `Card` `interactive`) | 14 hạt, 1 vòng |
+| `tap` | `Button` `secondary`, `outline`, `ghost`, `link` | 10 hạt, 1 vòng |
+| `danger` | `Button` `destructive`, `danger-soft` | 14 hạt đỏ, rung ngang |
+
+`data-burst-label` hiện một nhãn nhỏ bay lên (chữ lấy từ messages). Màn gọi `spawnBurst(x, y)` cho lúc không phải cú bấm,
+ví dụ lúc chụp. Lớp hạt có `aria-hidden` và `pointer-events: none`.
+
+Khi máy bật giảm chuyển động (`prefers-reduced-motion`), `ClickBurst` không vẽ gì và `app/globals.css` rút mọi animation,
+transition còn 1ms.
 
 ### 2.4. Màn trong room
 
@@ -121,5 +162,5 @@ Mọi màn hình trong `app/` và `modules/` tuân thủ 6 luật sau:
 2. Cấm hardcode mã màu hex (`#...`), `rgb(...)` hoặc `hsl(...)` trong component UI. Mọi màu sắc đi qua semantic token (`bg-background`, `text-foreground`, `bg-primary`, `bg-secondary`, `border-border`, `text-muted-foreground`, `bg-destructive`).
 3. Mọi bo góc dùng token radius từ `--radius` (`rounded-sm`, `rounded-md`, `rounded-lg`, `rounded-xl`, `rounded-full` cho pill hoặc avatar). Không dùng giá trị tuỳ ý như `rounded-[13px]` hoặc `text-[#111111]`.
 4. Mọi phần tử tương tác (`Button`, `Input`, `TabsTrigger`, `FolderTabsTrigger`, nút trong `StepBar`, nút đóng `Dialog`, mục `DropdownMenuItem`) bảo đảm touch target tối thiểu `44×44 px` trên mobile (`min-h-11` và tối thiểu `min-w-11` với nút icon); có thể thu gọn từ breakpoint `sm:` nếu cần cho mật độ desktop.
-5. Chỉ dùng hai font ở mục 2.2; không dùng hiệu ứng xoay nghiêng (`rotate-*`) hay ký tự trang trí thừa.
+5. Chỉ dùng hai font ở mục 2.2. Xoay nghiêng chỉ dùng trong keyframes ở mục 2.3 (strip trôi, sticker lắc), không đặt `rotate-*` tĩnh trên phần tử.
 6. Kiểm tra đồng thời light mode và dark mode (`.dark` trên `<html>`) trước khi hoàn tất giao diện, bảo đảm độ tương phản chữ và viền focus (`ring-ring`) hiển thị rõ.
