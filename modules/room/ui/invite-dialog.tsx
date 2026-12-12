@@ -4,6 +4,7 @@ import { Copy, Share2, UserPlus } from "lucide-react";
 import { useTranslations } from "next-intl";
 import {
   Button,
+  SeatDots,
   Dialog,
   DialogContent,
   DialogDescription,
@@ -69,6 +70,7 @@ export function InviteSeat() {
       data-slot="invite-seat"
       className="flex flex-col items-center justify-center gap-3 rounded-xl border-2 border-dashed border-border-control p-4 text-center sm:aspect-4/3"
     >
+      <SeatDots />
       <h2 className="font-display text-xl">{t("title")}</h2>
       <ShareButton />
       <p className="text-sm">

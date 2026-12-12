@@ -128,3 +128,4 @@ export {
   type CameraPermissionGuideProps,
 } from "./camera-permission-guide";
 export { ShapeIcon, Viewfinder, type ViewfinderProps } from "./viewfinder";
+export { SeatDots } from "./seat-dots";

@@ -23,7 +23,7 @@ export function RoomBar({ title, detail, children, trailing }: RoomBarProps) {
   return (
     <div
       data-slot="room-bar"
-      className="flex flex-wrap items-center gap-x-2 gap-y-2 sm:flex-nowrap"
+      className="flex flex-wrap items-center gap-x-3 gap-y-2 sm:flex-nowrap"
     >
       <div className="order-1 min-w-0 flex-1">
         {title}
