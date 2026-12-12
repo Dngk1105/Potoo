@@ -3,7 +3,7 @@
 Photobooth online cho nhóm tối đa 4 người: tạo phòng, video call, đếm ngược chụp cùng lúc, ghép ảnh vào khung,
 lưu vào gallery và chỉnh ảnh riêng. Web chạy trên điện thoại và laptop. Next.js + TypeScript, Supabase, LiveKit.
 
-Nhóm 5 người, mỗi người phụ trách một gói. File này là luật chung cho mọi agent (Claude, Antigravity, Codex, Gemini).
+Nhóm 5 người. Mỗi gói có người chịu trách nhiệm chính, nhưng ai cũng được sửa mọi gói. File này là luật chung cho mọi agent (Claude, Antigravity, Codex, Gemini).
 Luật riêng của Claude nằm trong `CLAUDE.md`.
 
 ## Kiểm tra trước khi commit
@@ -19,16 +19,22 @@ Không đọc hết `docs/`. Bắt đầu từ `docs/architecture.md`: toàn c�
 ## Theo dõi việc
 
 - Danh sách gói, module, người phụ trách: `docs/modules/README.md`.
-- Làm việc trong một gói hoặc module: đọc `docs/modules/<tên>/README.md` và `BUILD-TRACK.md` trước khi sửa.
-- Hết phiên: cập nhật `BUILD-TRACK.md` của gói đó theo mục "Cập nhật thế nào" trong file. Ghi người và agent, dán kết quả lệnh kiểm chứng.
+- Làm việc trong một gói hoặc module: đọc `docs/modules/<tên>/README.md` trước khi sửa.
+- Tiến độ nằm ở Google Sheet checklist (link cuối file). Lịch sử thay đổi xem bằng `git log`.
 - Gói hoặc module mới: copy `docs/modules/_template/`, thêm một dòng vào `docs/modules/README.md`.
-- Chỉ sửa `BUILD-TRACK.md` của gói mình. Thấy gói khác lệch docs: báo người làm.
+
+## Quyết định đã chốt
+
+- Trước khi sửa một file: `npm run memory -- why <file>`. Kho ở `docs/memory/`, đọc `docs/memory/README.md`.
+- Việc đang làm trái một quyết định: không để lại thay đổi, dừng, trích lời gốc, hỏi người làm giữ hay thay.
+- Người làm chốt hoặc đổi ý trong chat: soạn lớp `de-xuat` bằng `npm run memory -- add` hoặc `supersede`, báo người chốt duyệt.
 
 ## Luật
 
 - Kiến trúc chốt cùng cả nhóm từng phần. Chưa chốt thì bàn trong chat hoặc nhóm, không ghi vào docs.
 - Code tuân thủ docs. Thấy code lệch docs: cảnh báo người làm, không tự chọn bên nào đúng.
-- Module của ai người đó sửa. Sửa module người khác hoặc `core/contracts/`: hỏi người làm trước.
+- Ai cũng được sửa phần của người khác, gồm cả `core/contracts/`, không cần xin phép. Người phụ trách trong `docs/modules/README.md` chịu trách nhiệm chính cho phần đó.
+- Sửa `core/contracts/`: báo nhóm trước khi merge, vì mọi gói dùng chung.
 - Không push thẳng `staging`, `main`. Không `push --force` lên `dev`, `staging`, `main`.
 - Không sửa migration đã push; muốn đổi thì tạo migration mới.
 - Không in, commit hoặc dán vào chat giá trị secret (`.env`, key Supabase, secret LiveKit).

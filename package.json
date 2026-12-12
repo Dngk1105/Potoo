@@ -33,7 +33,9 @@
     "db:check": "node scripts/check-migrations.mjs",
     "docs:check": "node scripts/check-docs.mjs",
     "gen:types": "node scripts/generate-types.mjs",
-    "test:rls": "node scripts/run-rls-tests.mjs"
+    "test:rls": "node scripts/run-rls-tests.mjs",
+    "memory": "node scripts/memory/memory.mjs",
+    "memory:check": "node scripts/memory/memory.mjs check"
   },
   "dependencies": {
     "@mediapipe/tasks-vision": "^1.3.0",

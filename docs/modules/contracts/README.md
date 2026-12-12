@@ -4,7 +4,6 @@ Người phụ trách: Phú. Mã checklist: `K3-01` đến `K3-08`.
 
 | | |
 |---|---|
-| Tiến độ | [`BUILD-TRACK.md`](BUILD-TRACK.md) |
 | Thiết kế liên quan | `docs/design/contracts.md`, `docs/design/realtime.md` |
 
 ## Việc

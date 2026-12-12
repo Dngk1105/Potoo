@@ -76,8 +76,11 @@ __pycache__/
 .claude/agents/
 .agent/
 .gemini/
-.agents/hooks.json
 .github/skills/
 .github/agents/
 .github/hooks/
 .impeccable/
+
+# decision store: local index and hook measurements (docs/memory/README.md)
+/docs/memory/.index.sqlite
+/docs/memory/.events.jsonl

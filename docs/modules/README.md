@@ -1,7 +1,9 @@
 # Module và gói việc
 
-Mỗi gói việc hoặc module có một thư mục: `README.md` (làm gì, sở hữu gì, export gì) và `BUILD-TRACK.md` (tiến độ,
-nhật ký phiên). Agent theo dõi tiến độ cả nhóm: đọc bảng này, rồi mở `BUILD-TRACK.md` của dòng cần xem.
+Mỗi gói việc hoặc module có một thư mục với `README.md` (làm gì, sở hữu gì, export gì). Tiến độ nằm ở Google Sheet
+checklist; quyết định đã chốt nằm ở `docs/memory/`.
+
+Người phụ trách chịu trách nhiệm chính cho gói. Thành viên khác vẫn được sửa gói đó, không cần xin phép.
 
 Bảng module trong `modules/` và luật import: `docs/architecture.md` mục "Thư mục".
 

@@ -39,14 +39,6 @@ function walkDocs(dir) {
   return out;
 }
 
-// Session logs in BUILD-TRACK are history; only the status tables are checked.
-function liveText(file) {
-  const text = readFileSync(join(REPO, file), "utf8");
-  if (!file.endsWith("BUILD-TRACK.md")) return text;
-  const cut = text.indexOf("\n## 3.");
-  return cut === -1 ? text : text.slice(0, cut);
-}
-
 function cleanPath(raw) {
   if (SKIP_CHARS.some((c) => raw.includes(c))) return "";
   const noAnchor = raw.split("#")[0];
@@ -86,7 +78,7 @@ function checkLinks() {
   ];
   const problems = [];
   for (const file of files) {
-    const text = liveText(file);
+    const text = readFileSync(join(REPO, file), "utf8");
     for (const path of new Set([...codeSpans(text), ...mdLinks(text, file)])) {
       if (!existsSync(join(REPO, path))) problems.push(`${file}: path does not exist: ${path}`);
     }

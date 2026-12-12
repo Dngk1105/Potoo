@@ -10,11 +10,26 @@ pre-commit:
     - name: eslint
       glob: "*.{js,mjs,cjs,ts,tsx}"
       run: npx eslint --max-warnings=100000 {staged_files}
+    - name: decisions
+      run: node scripts/memory/memory.mjs check --staged --fix {staged_files}
 
 commit-msg:
   jobs:
     - name: docs
       run: node scripts/check-docs.mjs --staged {1}
+    - name: decision trailer
+      run: node scripts/memory/memory.mjs commit-msg {1}
+
+# Keeps the local decision index fresh after a pull or a branch switch.
+post-merge:
+  jobs:
+    - name: decisions index
+      run: node scripts/memory/memory.mjs reindex
+
+post-checkout:
+  jobs:
+    - name: decisions index
+      run: node scripts/memory/memory.mjs reindex
 
 pre-push:
   parallel: true

@@ -4,7 +4,6 @@ Người phụ trách: Quân. Mã checklist: `K5-01` đến `K5-08`.
 
 | | |
 |---|---|
-| Tiến độ | [`BUILD-TRACK.md`](BUILD-TRACK.md) |
 | Màn hình | [`screens.md`](screens.md) |
 | Thiết kế liên quan | `docs/design/ui.md`, `docs/design/realtime.md`, `docs/design/strip.md`, `docs/design/permissions.md` |
 

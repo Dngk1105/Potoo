@@ -4,7 +4,6 @@ Người phụ trách: Dũng (K2-01 đến K2-03), My (K2-04 đến K2-06). Mã 
 
 | | |
 |---|---|
-| Tiến độ | [`BUILD-TRACK.md`](BUILD-TRACK.md) |
 | Thiết kế liên quan | `docs/design/database.md`, `docs/design/permissions.md`, `docs/design/environments.md` (mục 3) |
 
 ## Việc

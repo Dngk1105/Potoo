@@ -1,0 +1,49 @@
+{
+  "impeccable": {
+    "PostToolUse": [
+      {
+        "matcher": "write_file|edit_file|write_to_file|replace_file_content|multi_replace_file_content",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "cmd /c if exist \"..\\.agent\\skills\\impeccable\\scripts\\impeccable.cmd\" \"..\\.agent\\skills\\impeccable\\scripts\\impeccable.cmd\" hook",
+            "timeout": 5
+          }
+        ]
+      }
+    ],
+    "Stop": [
+      {
+        "type": "command",
+        "command": "cmd /c if exist \"..\\.agent\\skills\\impeccable\\scripts\\impeccable.cmd\" \"..\\.agent\\skills\\impeccable\\scripts\\impeccable.cmd\" hook",
+        "timeout": 30
+      }
+    ]
+  },
+  "memory": {
+    "PreToolUse": [
+      {
+        "matcher": "write_file|edit_file|write_to_file|replace_file_content|multi_replace_file_content",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node ../scripts/memory/hook.mjs",
+            "timeout": 10
+          }
+        ]
+      }
+    ],
+    "PostToolUse": [
+      {
+        "matcher": "view_file|read_file|run_command",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node ../scripts/memory/hook.mjs",
+            "timeout": 10
+          }
+        ]
+      }
+    ]
+  }
+}

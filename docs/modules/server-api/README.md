@@ -4,7 +4,6 @@ Người phụ trách: Bảo. Mã checklist: `K2-07`, `K4-01` đến `K4-08`.
 
 | | |
 |---|---|
-| Tiến độ | [`BUILD-TRACK.md`](BUILD-TRACK.md) |
 | Route Handler | [`api.md`](api.md) |
 | Thiết kế liên quan | `docs/design/realtime.md`, `docs/design/permissions.md`, `docs/design/contracts.md`, `docs/design/environments.md` (mục 5) |
 

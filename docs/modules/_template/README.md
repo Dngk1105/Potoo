@@ -7,7 +7,6 @@ Người phụ trách: `<tên>`. Mã checklist: `<K..-..>` đến `<K..-..>`.
 
 | | |
 |---|---|
-| Tiến độ | [`BUILD-TRACK.md`](BUILD-TRACK.md) |
 | Màn hình | [`screens.md`](screens.md) |
 | Route Handler | [`api.md`](api.md) |
 | Thiết kế liên quan | `<link tới docs/design/<vấn-đề>.md>` |

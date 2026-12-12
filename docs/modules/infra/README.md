@@ -4,7 +4,6 @@ Mã checklist: `K0-01` đến `K1-07`, `K6-01` đến `K6-06`. Người phụ tr
 
 | | |
 |---|---|
-| Tiến độ | [`BUILD-TRACK.md`](BUILD-TRACK.md) |
 | Thiết kế liên quan | [`../../design/environments.md`](../../design/environments.md) |
 
 ## Việc
@@ -19,7 +18,7 @@ Mã checklist: `K0-01` đến `K1-07`, `K6-01` đến `K6-06`. Người phụ tr
 
 | File, thư mục | Ghi chú |
 |---|---|
-| `docs/architecture.md`, `docs/design/`, `docs/glossary.yaml`, `docs/writing-docs.md` | Gói khác đề xuất sửa qua PR |
+| `docs/architecture.md`, `docs/design/`, `docs/glossary.yaml`, `docs/writing-docs.md` | |
 | `.github/`, `lefthook.yml`, `eslint.config.*`, `.prettierrc*`, `vitest.config.*` | |
 | `supabase/config.toml`, `.env.example` | |
 | `AGENTS.md`, `CLAUDE.md`, `.claude/` | |
