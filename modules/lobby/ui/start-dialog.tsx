@@ -107,7 +107,7 @@ export function StartDialog({ draft }: { draft: Draft }) {
         type="button"
         size="lg"
         variant={info.members.length > 1 ? "default" : "outline"}
-        className="flex-1 px-3 sm:flex-none sm:px-8"
+        className="min-w-0 flex-1 px-3 whitespace-normal max-sm:text-sm sm:flex-none sm:px-8 sm:whitespace-nowrap"
         data-slot="start-session"
         disabled={!draft.doc || starting || info.session !== null}
         onClick={() => (everyoneReady ? void start() : setOpen(true))}

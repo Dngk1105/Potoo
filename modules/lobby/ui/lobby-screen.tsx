@@ -63,7 +63,7 @@ function ReadyButton() {
         size="lg"
         variant="outline"
         data-slot="camera-for-ready"
-        className="flex-1 border-mango-deep bg-mango-soft px-3 text-mango-ink hover:bg-mango-soft sm:flex-none sm:px-8"
+        className="min-w-0 flex-1 border-mango-deep bg-mango-soft px-3 whitespace-normal text-mango-ink hover:bg-mango-soft max-sm:text-sm sm:flex-none sm:px-8 sm:whitespace-nowrap"
         disabled={devices.camera === "starting"}
         onClick={() => toggleDevice("camera")}
       >
@@ -78,7 +78,7 @@ function ReadyButton() {
       size="lg"
       // The host starts the session, which is their own READY: one loud button is enough.
       variant={readyVariant(ready, isHost)}
-      className="flex-1 px-3 sm:flex-none sm:px-8"
+      className="min-w-0 flex-1 px-3 whitespace-normal max-sm:text-sm sm:flex-none sm:px-8 sm:whitespace-nowrap"
       data-slot="ready-toggle"
       data-burst-label={ready ? undefined : tBurst("ready")}
       onClick={() => {
