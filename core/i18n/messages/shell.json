@@ -164,6 +164,12 @@
       "lightLabel": "Chế độ sáng",
       "darkLabel": "Chế độ tối"
     },
+    "fxToggle": {
+      "label": "Hiệu ứng: {level}. Bấm để đổi",
+      "lite": "nhẹ",
+      "partial": "vừa",
+      "full": "đầy đủ"
+    },
     "toast": {
       "close": "Đóng thông báo"
     }

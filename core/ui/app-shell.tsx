@@ -28,6 +28,7 @@ import {
 } from "./dropdown-menu";
 import { OfflineBanner } from "./offline-banner";
 import { ThemeToggle } from "./theme";
+import { FxToggle } from "@/core/fx/fx-toggle";
 import { cn } from "./utils";
 
 export type AppShellNavIcon = "home" | "room" | "gallery" | "studio";
@@ -510,6 +511,7 @@ function AppShell({
                 </nav>
 
                 <div className="space-y-2 border-t border-border p-3">
+                  <FxToggle showLabel className="w-full justify-start" />
                   <ThemeToggle showLabel className="w-full" />
 
                   {user ? (

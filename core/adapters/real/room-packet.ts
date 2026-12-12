@@ -73,6 +73,9 @@ function readEvent(value: unknown): RoomEvent | undefined {
       break;
     case "NUDGE":
       if (typeof payload.userId === "string") return { type, payload: { userId: payload.userId } };
+      break;
+    case "FX":
+      if (isName(payload.name)) return { type, payload: { name: payload.name } };
   }
 }
 

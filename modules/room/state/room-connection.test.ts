@@ -452,3 +452,24 @@ test("says again where it is, for somebody who could not hear it the first time"
     vi.useRealTimers();
   }
 });
+
+describe("FX", () => {
+  test("sends at most two a second, without guaranteed delivery", async () => {
+    await settle();
+    t.sent.length = 0;
+    for (let i = 0; i < 5; i++) t.connection.sendFx("winter-hat");
+    const fx = t.sent.filter((event) => event.type === "FX");
+    expect(fx).toEqual([
+      { type: "FX", payload: { name: "winter-hat" } },
+      { type: "FX", payload: { name: "winter-hat" } },
+    ]);
+  });
+
+  test("hears other people's effects, not its own", () => {
+    const listener = vi.fn();
+    t.connection.onFx(listener);
+    t.receive("FX", { name: "party-hat" }, "me");
+    t.receive("FX", { name: "party-hat" }, "bo");
+    expect(listener).toHaveBeenCalledExactlyOnceWith("party-hat");
+  });
+});

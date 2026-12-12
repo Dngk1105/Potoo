@@ -27,6 +27,7 @@ type StripRow = {
   canvas_json: unknown;
   created_at: string;
   source_strip_id: string | null;
+  theme_id: string | null;
 };
 /** `endedAt`: when the room the strip was taken in ended. */
 type LoadedRow = StripRow & { endedAt: string | null };
@@ -88,7 +89,7 @@ async function sign(admin: Db, path: string, thumb: boolean): Promise<string | u
   return undefined;
 }
 
-const COLUMNS = "id,kind,session_id,canvas_json,created_at,source_strip_id";
+const COLUMNS = "id,kind,session_id,canvas_json,created_at,source_strip_id,theme_id";
 const unavailable = () => fail(503, "SERVICE_UNAVAILABLE", "Service unavailable");
 
 /** Strips of a room. Someone who left still sees the strips they were in; a stranger sees nothing. */
@@ -257,6 +258,7 @@ export async function listStrips(
         id: row.id,
         kind: row.kind,
         createdAt: row.created_at,
+        themeId: row.theme_id,
         mine: owned.mine.has(row.id),
         saved: row.kind === "personal" || owned.saved.has(row.id),
         // Unsaved strips of an ended room go 24 hours after the room ended.

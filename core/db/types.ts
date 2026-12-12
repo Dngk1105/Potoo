@@ -736,6 +736,7 @@ export type Database = {
           session_id: string | null;
           share_token: string | null;
           source_strip_id: string | null;
+          theme_id: string | null;
         };
         ComputedFields: never;
         Insert: {
@@ -748,6 +749,7 @@ export type Database = {
           session_id?: string | null;
           share_token?: string | null;
           source_strip_id?: string | null;
+          theme_id?: string | null;
         };
         Update: {
           canvas_json?: NonNullable<Json>;
@@ -759,6 +761,7 @@ export type Database = {
           session_id?: string | null;
           share_token?: string | null;
           source_strip_id?: string | null;
+          theme_id?: string | null;
         };
         Relationships: [
           {
@@ -780,6 +783,13 @@ export type Database = {
             columns: ["source_strip_id"];
             isOneToOne: false;
             referencedRelation: "strips";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "strips_theme_id_fkey";
+            columns: ["theme_id"];
+            isOneToOne: false;
+            referencedRelation: "assets";
             referencedColumns: ["id"];
           },
         ];

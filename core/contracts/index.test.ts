@@ -21,7 +21,7 @@ test("participant roles match the realtime design", () => {
 
 test("room events expose only the documented payloads", () => {
   expectTypeOf<keyof RoomEventPayloads>().toEqualTypeOf<
-    "START_SHOT" | "PRESENCE" | "SHOT_UPLOADED" | "ROOM_CHANGED" | "NUDGE"
+    "START_SHOT" | "PRESENCE" | "SHOT_UPLOADED" | "ROOM_CHANGED" | "NUDGE" | "FX"
   >();
   expectTypeOf<RoomEventPayloads["START_SHOT"]>().toEqualTypeOf<{
     sessionId: string;
@@ -34,6 +34,7 @@ test("room events expose only the documented payloads", () => {
   expectTypeOf<RoomEventPayloads["PRESENCE"]>().toEqualTypeOf<RoomPresence & { ask: boolean }>();
   expectTypeOf<RoomEventPayloads["SHOT_UPLOADED"]>().toEqualTypeOf<{ round: number }>();
   expectTypeOf<RoomEventPayloads["ROOM_CHANGED"]>().toEqualTypeOf<undefined>();
+  expectTypeOf<RoomEventPayloads["FX"]>().toEqualTypeOf<{ name: string }>();
 });
 
 test("RoomBus keeps sender metadata separate and pairs each event with its payload", () => {

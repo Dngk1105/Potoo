@@ -16,7 +16,7 @@ import {
   type OpenedStrip,
   type StripDoc,
 } from "@/modules/strip";
-import { overlayUrlIn, useFrames } from "@/modules/theme";
+import { overlayUrlIn, ThemeProvider, useFrames } from "@/modules/theme";
 import { useStripEditor } from "../state/use-strip-editor";
 import { FrameTools } from "./frame-tools";
 import { LookTools } from "./look-tools";
@@ -146,8 +146,9 @@ type State = "loading" | "failed" | "missing" | OpenedStrip;
 function Loader({
   stripId,
   galleryHref,
+  themed,
   onRetry,
-}: GalleryHref & { stripId: string; onRetry: () => void }) {
+}: GalleryHref & { stripId: string; themed: boolean; onRetry: () => void }) {
   const t = useTranslations("studio.studio.loader");
   const [state, setState] = React.useState<State>("loading");
   React.useEffect(() => {
@@ -179,7 +180,8 @@ function Loader({
         galleryHref={galleryHref}
       />
     );
-  return <Loaded strip={state} galleryHref={galleryHref} />;
+  const loaded = <Loaded strip={state} galleryHref={galleryHref} />;
+  return themed ? <ThemeProvider themeId={state.themeId}>{loaded}</ThemeProvider> : loaded;
 }
 
 /**
@@ -189,7 +191,12 @@ function Loader({
 export function SavedStripStudio({
   galleryHref,
   fallback,
-}: GalleryHref & { fallback?: React.ReactNode }) {
+  themed = false,
+}: GalleryHref & {
+  fallback?: React.ReactNode;
+  /** Outside a room: show the strip in the theme it was shot with. */
+  themed?: boolean;
+}) {
   const t = useTranslations("studio.studio.savedStripStudio");
   const stripId = useSearchParams().get("stripId");
   const [tries, setTries] = React.useState(0);
@@ -199,6 +206,7 @@ export function SavedStripStudio({
         key={`${stripId} ${tries}`}
         stripId={stripId}
         galleryHref={galleryHref}
+        themed={themed}
         onRetry={() => setTries((count) => count + 1)}
       />
     );

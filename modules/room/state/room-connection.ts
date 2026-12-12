@@ -45,6 +45,8 @@ export type RoomSnapshot = {
 
 /** How late a START_SHOT is still worth taking: the others wait this long for a shot (booth). */
 const LATE_SHOT_MS = 10_000;
+// FX are decoration: a few a second is plenty, and more would crowd the data channel.
+const FX_PER_SECOND = 2;
 
 /** How often to look for what nobody announces: see `poll`. */
 const POLL_MS = 4000;
@@ -92,6 +94,7 @@ export function createRoomConnection({
   const arrivalListeners = new Set<(names: string[]) => void>();
   const shotListeners = new Set<(payload: StartShot) => void>();
   let lastShot: { payload: StartShot; at: number } | null = null;
+  let fxSent: number[] = [];
   /** Grows on every start and stop, so answers to an earlier run are ignored. */
   let run = 0;
   let reloading: Promise<void> | null = null;
@@ -333,6 +336,19 @@ export function createRoomConnection({
     onNudge: (listener: () => void): Unsubscribe =>
       bus.on("NUDGE", (payload, sender) => {
         if (payload.userId === userId && sender.identity === snapshot.info.hostId) listener();
+      }),
+    /** Tell everyone this device shows an effect. At most two a second; losing one is fine. */
+    sendFx(name: string) {
+      const now = Date.now();
+      fxSent = fxSent.filter((at) => now - at < 1000);
+      if (fxSent.length >= FX_PER_SECOND || !isConnected()) return;
+      fxSent.push(now);
+      void bus.send({ type: "FX", payload: { name } }, { lossy: true }).catch(() => {});
+    },
+    /** Someone else showed an effect. */
+    onFx: (listener: (name: string) => void): Unsubscribe =>
+      bus.on("FX", ({ name }, sender) => {
+        if (sender.identity !== userId) listener(name);
       }),
     /** Host: everyone takes a photo after `delayMs`. Rejects when the server refuses. */
     startShot: (payload: StartShot) => bus.send({ type: "START_SHOT", payload }),

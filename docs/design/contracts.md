@@ -22,7 +22,7 @@ database và LiveKit chạy thật trên máy dev bằng Docker.
 |---|---|---|---|
 | `AuthPort` | `currentUser`, `signIn`, `signOut`, `onChange` | Supabase Auth | Không có |
 | `RoomPort` | `join`, `leave`, `wasReplaced`, `participants`, `onParticipantsChanged`, `remoteTracks`, `remoteAudioTracks`, `processedTracks`, `onRemoteTracksChanged`, `publishTrack` | LiveKit | Không có |
-| `RoomBus` | `send`, `on` | Data packet reliable của LiveKit | Không có |
+| `RoomBus` | `send`, `on` | Data packet reliable của LiveKit; `send(event, { lossy: true })` cho event được phép mất như `FX` | Không có |
 | `StoragePort` | `upload`, `getUrl`, `remove`, `flushPending`, `dispose` | Supabase Storage | Không có |
 | `MediaSource` | `getStream` | Webcam qua `getUserMedia` | Video `.mp4` chạy lặp |
 

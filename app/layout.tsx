@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { Be_Vietnam_Pro, Paytone_One } from "next/font/google";
 import { NextIntlClientProvider } from "next-intl";
 import { getTranslations } from "next-intl/server";
+import { FxProvider } from "@/core/fx";
 import { ThemeProvider, Toaster, ToastProvider } from "@/core/ui";
 import { AuthShell } from "./auth-shell";
 import { ThemeInitScript } from "./theme-init-script";
@@ -40,7 +41,9 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
         <NextIntlClientProvider>
           <ThemeProvider>
             <ToastProvider>
-              <AuthShell>{children}</AuthShell>
+              <FxProvider>
+                <AuthShell>{children}</AuthShell>
+              </FxProvider>
               <Toaster />
             </ToastProvider>
           </ThemeProvider>

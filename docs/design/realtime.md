@@ -18,7 +18,7 @@ Cả room (tối đa 4 người) video call qua LiveKit. Member vào sau, mất 
 | State của session | đang chụp, xong, huỷ; ai chụp; mấy round | `sessions`, `session_members`, `shots` | Đọc DB |
 | Lệnh quyền | đổi frame, kick, chuyển host, bắt đầu session | Route Handler kiểm tra quyền rồi ghi DB | API |
 | Event chụp | `START_SHOT` | Event và claim trong DB; server ký và xác thực | Route Handler và data packet |
-| Event tức thời | `PRESENCE`, `SHOT_UPLOADED`, `ROOM_CHANGED`, `NUDGE` | Không lưu | Data packet |
+| Event tức thời | `PRESENCE`, `SHOT_UPLOADED`, `ROOM_CHANGED`, `NUDGE`, `FX` | Không lưu | Data packet |
 | Cam, mic, countdown | | Từng máy | |
 
 - Không có message mang state của room: member vào sau đọc DB.
@@ -65,7 +65,7 @@ Cả room (tối đa 4 người) video call qua LiveKit. Member vào sau, mất 
 
 ## 5. Event tức thời
 
-**Cách xử lý:** gửi data packet reliable (giữ thứ tự, tối đa 15 KiB) trên LiveKit.
+**Cách xử lý:** gửi data packet reliable (giữ thứ tự, tối đa 15 KiB) trên LiveKit. Riêng `FX` gửi lossy: mất một packet chỉ mất một hiệu ứng trang trí.
 
 | Event | Payload | Ai gửi |
 |---|---|---|
@@ -74,6 +74,7 @@ Cả room (tối đa 4 người) video call qua LiveKit. Member vào sau, mất 
 | `SHOT_UPLOADED` | `round` | Người vừa upload |
 | `ROOM_CHANGED` | Không có | Client vừa đổi state của room |
 | `NUDGE` | `userId` | host, để nhắc một người READY |
+| `FX` | `name` (tên accessory hoặc filter) | Người vừa chọn item có hiệu ứng; tối đa 2 packet mỗi giây. Máy nhận vẽ theo mức FX của chính nó |
 
 ## 6. Một session
 

@@ -5,6 +5,8 @@ export type ListedStrip = {
   id: string;
   kind: "shared" | "personal";
   createdAt: string;
+  /** The room's theme when the strip was shot; the studio shows it in that theme. */
+  themeId: string | null;
   mine: boolean;
   saved: boolean;
   /** When an unsaved strip of an ended room goes away; null if it is not going yet. */

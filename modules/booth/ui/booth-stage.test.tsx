@@ -25,6 +25,7 @@ vi.mock("@/modules/theme", () => ({
   subscribeSoundBlocked: () => () => {},
   unlockSound: vi.fn(async () => true),
   useOverlayUrl: () => () => null,
+  themeFx: () => ({ look: { shapes: [], colors: [] }, ambient: 0, burst: 0 }),
   useTheme: () => ({ theme: null }),
 }));
 vi.mock("@/modules/room", () => ({

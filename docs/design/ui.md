@@ -60,7 +60,24 @@ Giao diện lấy ý từ album hình dán: trang nền màu lạnh, ảnh viề
 
 Mọi chuyển động tắt khi máy bật giảm chuyển động (`motion-reduce`).
 
-### 2.4. Màn trong room
+### 2.4. Hiệu ứng (FX) và theme
+
+- FX chỉ vẽ trên màn hình, không vào ảnh strip. Một lớp `canvas` phủ cả app (`core/fx`), vẽ trong worker.
+- Ba mức, mỗi máy tự chọn bằng `FxToggle` (cạnh nút sáng/tối): `lite` → `partial` → `full` → `lite`.
+
+| Mức | Vẽ gì |
+|---|---|
+| `lite` | Không hạt. Chỉ đổi trạng thái |
+| `partial` | Mưa hạt lúc chụp và khi chọn accessory, filter, số hạt còn một nửa |
+| `full` | Thêm hình trôi nền (`ambient`) theo theme của room |
+
+- Mặc định `full`. Máy bật giảm chuyển động mà chưa chọn thì bắt đầu ở `lite`.
+- Theme khai FX trong `manifest.fx` (`look.shapes`, `look.colors`, `ambient`, `burst`) và màu tối trong `manifest.colorsDark`. Hình dùng được: `FX_SHAPES` trong `core/fx/shapes.ts`.
+- Theme không đổi được màu `ready*`, `destructive*`: lưu, an toàn, xoá giữ một nghĩa ở mọi theme.
+- Accessory và filter có FX trong `modules/effects/logic/catalog.ts` (`ITEM_FX`). Chọn item thì gửi event `FX` cho cả room.
+- Studio cá nhân mở strip theo theme lúc chụp (`strips.theme_id`).
+
+### 2.5. Màn trong room
 
 - Lobby, booth, gallery và studio của room không có thanh đầu trang của app; thay bằng `RoomBar`.
 - Điện thoại: nút hành động dính đáy màn hình, nút cam, mic chỉ hiện hình, chữ dành cho trình đọc màn hình. Nút trong `RoomBar` có chữ nhỏ dưới hình.

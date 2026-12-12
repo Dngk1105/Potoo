@@ -1,5 +1,14 @@
 // Public API of modules/effects. Other modules import only from this file.
-export { ACCESSORIES, FILTERS, filterOf, lookForStage, NO_LOOK, wearing } from "./logic/catalog";
+export {
+  ACCESSORIES,
+  chosenItems,
+  FILTERS,
+  filterOf,
+  fxOfItem,
+  lookForStage,
+  NO_LOOK,
+  wearing,
+} from "./logic/catalog";
 export { findFace, warmUpFaces } from "./state/find-face";
 export { lookOfShot } from "./state/look-of-shot";
 export { LiveLook, type LiveLookProps } from "./ui/live-look";
