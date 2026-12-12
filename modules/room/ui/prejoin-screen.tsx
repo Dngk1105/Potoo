@@ -3,7 +3,7 @@
 import * as React from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { ShieldAlert } from "lucide-react";
+import { Hourglass, ShieldAlert } from "lucide-react";
 import { useTranslations } from "next-intl";
 import {
   Button,
@@ -12,7 +12,6 @@ import {
   CardDescription,
   CardHeader,
   CardTitle,
-  EmptyState,
   Input,
   Loading,
 } from "@/core/ui";
@@ -56,23 +55,26 @@ function Refused({ reason, onRetry }: { reason: string; onRetry: () => void }) {
   const t = useTranslations("room.refused");
   return (
     <Centered>
-      <EmptyState
-        headingAs="h1"
-        tone="destructive"
-        icon={<ShieldAlert className="size-6" aria-hidden="true" />}
-        title={t("title")}
-        description={reason}
-        action={
-          <div className="flex flex-wrap justify-center gap-2">
-            <Button type="button" variant="outline" onClick={onRetry}>
+      <Card className="w-full">
+        <CardContent className="flex flex-col gap-4">
+          <h1 className="font-display text-2xl">{t("title")}</h1>
+          <div
+            role="alert"
+            className="flex items-start gap-3 rounded-xl border-2 border-destructive bg-accent p-4 text-accent-foreground"
+          >
+            <ShieldAlert className="mt-0.5 size-5 shrink-0" aria-hidden="true" />
+            <p>{reason}</p>
+          </div>
+          <div className="flex flex-wrap gap-2">
+            <Button type="button" variant="mint" onClick={onRetry}>
               {t("retry")}
             </Button>
-            <Button asChild>
+            <Button asChild variant="secondary">
               <Link href="/room">{t("enterOther")}</Link>
             </Button>
           </div>
-        }
-      />
+        </CardContent>
+      </Card>
     </Centered>
   );
 }
@@ -120,14 +122,22 @@ function WaitingForHost({
   return (
     <Centered>
       <section data-slot="waiting-for-host" className="flex w-full flex-col gap-4">
-        <div role="status">
-          <h1 className="font-display text-2xl">{t("title")}</h1>
-          <p className="mt-1 text-muted-foreground">
-            {offline ? t("offline") : t("waiting", { host: room.hostName ?? t("hostFallback") })}
-          </p>
+        <div role="status" className="flex items-start gap-3">
+          <span
+            aria-hidden="true"
+            className="flex size-11 shrink-0 animate-count-halo items-center justify-center rounded-full border-2 border-mango-deep bg-mango-soft text-mango-ink motion-reduce:animate-none"
+          >
+            <Hourglass className="size-5" />
+          </span>
+          <div>
+            <h1 className="font-display text-2xl">{t("title")}</h1>
+            <p className="mt-1 text-muted-foreground">
+              {offline ? t("offline") : t("waiting", { host: room.hostName ?? t("hostFallback") })}
+            </p>
+          </div>
         </div>
         <DevicePreview preview={preview} />
-        <Button type="button" variant="outline" onClick={onGiveUp}>
+        <Button type="button" variant="secondary" onClick={onGiveUp}>
           {t("giveUp")}
         </Button>
       </section>
@@ -205,7 +215,10 @@ function PrejoinForm({ room, media }: { room: RoomPreview; media: "real" | "mock
               />
             </div>
             {error ? (
-              <p role="alert" className="text-sm text-destructive">
+              <p
+                role="alert"
+                className="rounded-xl border-2 border-destructive bg-accent p-4 text-sm text-accent-foreground"
+              >
                 {error}
               </p>
             ) : null}
