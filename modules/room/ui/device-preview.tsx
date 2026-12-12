@@ -62,7 +62,7 @@ export function DevicePreview({ preview }: { preview: ReturnType<typeof useDevic
   const t = useTranslations("room.devicePreview");
   return (
     <div className="flex flex-col gap-3">
-      <div className="flex aspect-4/3 items-center justify-center overflow-hidden rounded-2xl border-4 border-sticker bg-muted shadow-md">
+      <div className="flex aspect-4/3 items-center justify-center overflow-hidden rounded-xl border border-border bg-muted shadow-sm">
         {streams.camera ? (
           <CameraPreview stream={streams.camera} mirrored={preview.facing === "user"} />
         ) : (

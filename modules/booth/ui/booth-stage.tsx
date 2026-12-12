@@ -92,7 +92,7 @@ function Countdown({ stage, bounce, place }: { stage: Stage; bounce: boolean; pl
       <span
         key={stage.seconds}
         className={cn(
-          "flex size-24 animate-pop items-center justify-center rounded-full border-4 border-sticker bg-sun font-display text-6xl text-sun-ink tabular-nums shadow-xl motion-reduce:animate-none sm:size-36 sm:border-8 sm:text-8xl",
+          "flex size-24 animate-pop items-center justify-center rounded-full border border-border bg-sun font-display text-6xl text-sun-ink tabular-nums shadow-sm motion-reduce:animate-none sm:size-36 sm:text-8xl",
           bounce && "bg-primary text-primary-foreground",
         )}
       >
@@ -183,7 +183,7 @@ function HalfStrip({ snapshot }: { snapshot: BoothSnapshot }) {
           const owner = layers.length === 1 ? layers[0]?.shot?.userId : undefined;
           return owner === undefined ? undefined : personFill(info.members, owner);
         }}
-        className="mx-auto h-28 w-auto max-w-full rounded-md shadow-md lg:h-auto lg:max-h-[70dvh] lg:w-full"
+        className="mx-auto h-28 w-auto max-w-full rounded-md shadow-sm lg:h-auto lg:max-h-[70dvh] lg:w-full"
       />
     </aside>
   );
@@ -323,7 +323,7 @@ export function BoothStage({ snapshot, onRetry, onCancel }: BoothStageProps) {
                 key={userId}
                 data-turn={turn === null ? undefined : userId === turn}
                 className={cn(
-                  "rounded-2xl",
+                  "rounded-xl",
                   turn !== null && (userId === turn ? "ring-4 ring-primary" : "opacity-50"),
                 )}
               >

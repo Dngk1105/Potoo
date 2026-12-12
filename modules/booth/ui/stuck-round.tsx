@@ -33,7 +33,7 @@ export function StuckRound({ missing, retrying, onRetry, onCancel }: StuckRoundP
   return (
     <section
       data-slot="round-stuck"
-      className="flex flex-col gap-3 rounded-2xl bg-sun p-4 text-sun-ink"
+      className="flex flex-col gap-3 rounded-xl border border-border bg-secondary p-4 text-foreground"
     >
       <p className="font-display text-lg">{t("missing", { names: names(missing) })}</p>
       {away.length > 0 ? <p className="text-sm">{t("away", { names: names(away) })}</p> : null}

@@ -78,7 +78,7 @@ export function ParticipantTile({ userId, compact = false, className }: Particip
       data-user-id={userId}
       data-ready={ready}
       className={cn(
-        "relative aspect-4/3 overflow-hidden rounded-2xl border-4 border-sticker bg-muted shadow-md",
+        "relative aspect-4/3 overflow-hidden rounded-xl border border-border bg-muted shadow-sm",
         ready && !compact && "ring-4 ring-ready",
         className,
       )}

@@ -205,7 +205,7 @@ export function BoothResult({
       <div className="flex flex-1 flex-col items-center gap-3 lg:flex-row lg:items-start lg:gap-8">
         <Friends />
         <div className="flex min-w-0 justify-center lg:flex-1">
-          <div className="animate-print rounded-md bg-sticker p-2 shadow-xl motion-reduce:animate-none">
+          <div className="animate-print rounded-md border border-border bg-sticker p-2 shadow-sm motion-reduce:animate-none">
             <StripView
               doc={doc}
               shotUrls={shotUrls}
