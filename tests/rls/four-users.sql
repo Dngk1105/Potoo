@@ -21,12 +21,24 @@ create function pg_temp.id(p text) returns uuid language sql immutable as $$
     when 'F1'   then '5eed0005-0000-4000-8000-000000000001'
     when 'ST1'  then '5eed0005-0000-4000-8000-000000000002'
     when 'ST2'  then '5eed0005-0000-4000-8000-000000000003'
+    when 'FR2'  then '5eed0005-0000-4000-8000-0000000000f2'
+    when 'FR4'  then '5eed0005-0000-4000-8000-0000000000f4'
+    when 'FR5'  then '5eed0005-0000-4000-8000-0000000000f5'
     when 'T1'   then '5eed0006-0000-4000-8000-000000000001'
     when 'T2'   then '5eed0006-0000-4000-8000-000000000002'
     when 'T3'   then '5eed0006-0000-4000-8000-000000000003'
     when 'T4'   then '5eed0006-0000-4000-8000-000000000004'
     when 'T5'   then '5eed0006-0000-4000-8000-000000000005'
   end::uuid;
+$$;
+
+-- Storage path and manifest of a private frame that is_valid_frame (E7) accepts.
+create function pg_temp.frame_path(p_owner text, p_frame text) returns text language sql immutable as $$
+  select 'assets/' || pg_temp.id(p_owner) || '/' || pg_temp.id(p_frame) || '.png';
+$$;
+create function pg_temp.frame_manifest(p_owner text, p_frame text) returns jsonb language sql immutable as $$
+  select jsonb_build_object('version', 1, 'width', 600, 'height', 900, 'overlay', pg_temp.frame_path(p_owner, p_frame),
+    'slots', jsonb_build_array(jsonb_build_object('x', 0, 'y', 0, 'width', 600, 'height', 900, 'radius', 0)));
 $$;
 
 -- Read check: act as p_user, run a select, compare the row count.
@@ -106,7 +118,7 @@ select pg_temp.check_true('A10 not session member', public.is_session_member(pg_
 select pg_temp.check_true('A11 no identity sees nothing', public.can_view_strip(pg_temp.id('T1'), null), false);
 
 -- ---------------------------------------------------------------------------------------
--- B. Strip visibility matrix (can_view_strip through the RLS select policy)
+-- B. Strip visibility matrix: owners only, whatever strip_owners.visibility says
 -- ---------------------------------------------------------------------------------------
 set local role authenticated;
 
@@ -115,7 +127,7 @@ declare r record;
 begin
   for r in select * from (values
     ('T1','AN',1),('T1','BINH',1),('T1','CHI',0),('T1','DUY',0),
-    ('T2','AN',1),('T2','BINH',1),('T2','CHI',1),('T2','DUY',0),
+    ('T2','AN',1),('T2','BINH',0),('T2','CHI',0),('T2','DUY',0),
     ('T3','AN',1),('T3','BINH',1),('T3','CHI',0),('T3','DUY',0),
     ('T4','AN',0),('T4','BINH',0),('T4','CHI',0),('T4','DUY',1),
     ('T5','AN',1),('T5','BINH',0),('T5','CHI',0),('T5','DUY',0)
@@ -148,18 +160,21 @@ select pg_temp.check_read('C05 shots ' || u, u, 'select 1 from public.shots', e)
   from (values ('AN',4),('BINH',4),('CHI',0),('DUY',1)) v(u,e);
 select pg_temp.check_read('C06 R1 hidden from stranger', 'DUY', $q$select 1 from public.rooms where id = pg_temp.id('R1')$q$, 0);
 
+select pg_temp.check_read('C06b session_members ' || u, u, 'select 1 from public.session_members', e)
+  from (values ('AN',2),('BINH',2),('CHI',0),('DUY',1)) v(u,e);
+
 -- strips, strip_owners, reactions, comments follow can_view_strip.
 select pg_temp.check_read('C07 strips ' || u, u, 'select 1 from public.strips', e)
-  from (values ('AN',4),('BINH',3),('CHI',1),('DUY',1)) v(u,e);
+  from (values ('AN',4),('BINH',2),('CHI',0),('DUY',1)) v(u,e);
 select pg_temp.check_read('C08 reactions ' || u, u, 'select 1 from public.reactions', e)
-  from (values ('AN',2),('BINH',2),('CHI',1),('DUY',0)) v(u,e);
+  from (values ('AN',2),('BINH',1),('CHI',0),('DUY',0)) v(u,e);
 select pg_temp.check_read('C09 comments ' || u, u, 'select 1 from public.comments', e)
-  from (values ('AN',2),('BINH',2),('CHI',1),('DUY',0)) v(u,e);
+  from (values ('AN',2),('BINH',1),('CHI',0),('DUY',0)) v(u,e);
 
 -- friendships: only your own rows. assets: public ones plus your own private ones.
 select pg_temp.check_read('C10 friendships ' || u, u, 'select 1 from public.friendships', e)
   from (values ('AN',2),('BINH',0),('CHI',1),('DUY',1)) v(u,e);
-select pg_temp.check_read('C11 assets ' || u, u, 'select 1 from public.assets', e)
+select pg_temp.check_read('C11 assets ' || u, u, $q$select 1 from public.assets where id::text like '5eed%'$q$, e)
   from (values ('AN',3),('BINH',2),('CHI',2),('DUY',2)) v(u,e);
 select pg_temp.check_read('C12 private asset hidden', 'BINH', $q$select 1 from public.assets where id = pg_temp.id('ST2')$q$, 0);
 
@@ -195,7 +210,7 @@ select pg_temp.check_write('E03 stranger cannot join R1', 'DUY', format($q$inser
 select pg_temp.check_write('E04 cannot add someone else', 'CHI', format($q$insert into public.room_members (room_id, user_id) values (%L, %L)$q$, pg_temp.id('R2'), pg_temp.id('BINH')), 0);
 select pg_temp.check_write('E05 host cannot kick directly', 'AN', $q$update public.room_members set kicked_at = now() where user_id = pg_temp.id('BINH')$q$, 0);
 select pg_temp.check_write('E06 cannot leave directly', 'BINH', $q$delete from public.room_members where user_id = pg_temp.id('BINH')$q$, 0);
-select pg_temp.check_write('E07 create own room', 'CHI', format($q$insert into public.rooms (host_id, pin) values (%L, '333333')$q$, pg_temp.id('CHI')), 1);
+select pg_temp.check_write('E07 cannot create room directly', 'CHI', format($q$insert into public.rooms (host_id, pin) values (%L, '333333')$q$, pg_temp.id('CHI')), 0);
 select pg_temp.check_write('E08 create room as someone else', 'CHI', format($q$insert into public.rooms (host_id, pin) values (%L, '444444')$q$, pg_temp.id('AN')), 0);
 
 -- friendships
@@ -206,7 +221,13 @@ select pg_temp.check_write('E13 requester cannot self-accept', 'DUY', $q$update 
 select pg_temp.check_write('E14 addressee accepts', 'AN', $q$update public.friendships set status = 'accepted' where requester_id = pg_temp.id('DUY') and addressee_id = pg_temp.id('AN')$q$, 1);
 
 -- shots
-select pg_temp.check_write('E20 member uploads own shot row', 'BINH', format($q$insert into public.shots (session_id, user_id, round, storage_path) values (%L, %L, 2, 'sessions/x/2/y.jpg')$q$, pg_temp.id('S1'), pg_temp.id('BINH')), 1);
+select pg_temp.check_write('E20 member uploads own shot row', 'BINH', format($q$insert into public.shots (session_id, user_id, round, storage_path) values (%1$L, %2$L, 2, 'sessions/%1$s/2/%2$s.jpg')$q$, pg_temp.id('S1'), pg_temp.id('BINH')), 1);
+select pg_temp.check_write('E20b row pointing at another file', 'BINH', format($q$insert into public.shots (session_id, user_id, round, storage_path) values (%1$L, %2$L, 3, 'sessions/%1$s/0/%3$s.jpg')$q$, pg_temp.id('S1'), pg_temp.id('BINH'), pg_temp.id('AN')), 0);
+select pg_temp.check_write('E20c path without the attempt', 'BINH', format($q$insert into public.shots (session_id, user_id, round, attempt, storage_path) values (%1$L, %2$L, 3, 2, 'sessions/%1$s/3/%2$s.jpg')$q$, pg_temp.id('S1'), pg_temp.id('BINH')), 0);
+select pg_temp.check_write('E20d path with the attempt', 'BINH', format($q$insert into public.shots (session_id, user_id, round, attempt, storage_path) values (%1$L, %2$L, 3, 2, 'sessions/%1$s/3-2/%2$s.jpg')$q$, pg_temp.id('S1'), pg_temp.id('BINH')), 1);
+select pg_temp.check_write('E23 host cannot create a running server session', 'AN', format($q$insert into public.sessions (room_id, started_at, strip_draft) values (%L, now(), '{}')$q$, pg_temp.id('R1')), 0);
+select pg_temp.check_write('E24 host cannot change a session', 'AN', $q$update public.sessions set status = 'done' where id = pg_temp.id('S1')$q$, 0);
+select pg_temp.check_write('E25 nobody adds a session member', 'DUY', format($q$insert into public.session_members (session_id, user_id) values (%L, %L)$q$, pg_temp.id('S1'), pg_temp.id('DUY')), 0);
 select pg_temp.check_write('E21 shot as someone else', 'BINH', format($q$insert into public.shots (session_id, user_id, round, storage_path) values (%L, %L, 3, 'sessions/x/3/y.jpg')$q$, pg_temp.id('S1'), pg_temp.id('AN')), 0);
 select pg_temp.check_write('E22 non-member shot', 'DUY', format($q$insert into public.shots (session_id, user_id, round, storage_path) values (%L, %L, 4, 'sessions/x/4/y.jpg')$q$, pg_temp.id('S1'), pg_temp.id('DUY')), 0);
 
@@ -227,22 +248,36 @@ select pg_temp.check_write('E43 viewer comments', 'BINH', format($q$insert into 
 select pg_temp.check_write('E44 non-viewer comments', 'DUY', format($q$insert into public.comments (strip_id, user_id, body) values (%L, %L, 'hi')$q$, pg_temp.id('T1'), pg_temp.id('DUY')), 0);
 select pg_temp.check_write('E45 comment as someone else', 'BINH', format($q$insert into public.comments (strip_id, user_id, body) values (%L, %L, 'hi')$q$, pg_temp.id('T1'), pg_temp.id('AN')), 0);
 select pg_temp.check_write('E46 non-owner deletes comment', 'BINH', $q$delete from public.comments where user_id = pg_temp.id('CHI')$q$, 0);
-select pg_temp.check_write('E47 author deletes own comment', 'CHI', $q$delete from public.comments where user_id = pg_temp.id('CHI')$q$, 1);
+select pg_temp.check_write('E47 comment on a strip one cannot see', 'CHI', $q$delete from public.comments where user_id = pg_temp.id('CHI')$q$, 0);
 select pg_temp.check_write('E48 strip owner deletes comment', 'AN', $q$delete from public.comments where user_id = pg_temp.id('BINH') and strip_id = pg_temp.id('T1')$q$, 2);
 
 -- assets: soft delete only; only the owner edits.
-select pg_temp.check_write('E50 owner edits asset', 'AN', $q$update public.assets set name = 'renamed' where id = pg_temp.id('ST2')$q$, 1);
-select pg_temp.check_write('E51 other edits asset', 'BINH', $q$update public.assets set name = 'hack' where id = pg_temp.id('ST2')$q$, 0);
+-- FR2: a private frame of An, added after the read cases so C11 counts stay as seeded.
+-- Since E7 an owner may only edit own private frames, not stickers.
+reset role;
+insert into public.assets (id, owner_id, kind, name, storage_path, manifest, visibility) values
+  (pg_temp.id('FR2'), pg_temp.id('AN'), 'frame', 'An private frame',
+   pg_temp.frame_path('AN', 'FR2'), pg_temp.frame_manifest('AN', 'FR2'), 'private');
+set local role authenticated;
+select pg_temp.check_write('E50 owner edits own frame', 'AN', $q$update public.assets set name = 'renamed' where id = pg_temp.id('FR2')$q$, 1);
+select pg_temp.check_write('E50b owner cannot edit own sticker', 'AN', $q$update public.assets set name = 'renamed' where id = pg_temp.id('ST2')$q$, 0);
+select pg_temp.check_write('E51 other edits asset', 'BINH', $q$update public.assets set name = 'hack' where id = pg_temp.id('FR2')$q$, 0);
 select pg_temp.check_write('E52 nobody edits system asset', 'AN', $q$update public.assets set name = 'hack' where id = pg_temp.id('F1')$q$, 0);
 select pg_temp.check_write('E53 hard delete not allowed', 'AN', $q$delete from public.assets where id = pg_temp.id('ST2')$q$, 0);
-select pg_temp.check_write('E54 upload own asset', 'DUY', format($q$insert into public.assets (owner_id, kind, name, storage_path) values (%L, 'sticker', 'mine', 'assets/x/y.png')$q$, pg_temp.id('DUY')), 1);
-select pg_temp.check_write('E55 upload as someone else', 'DUY', format($q$insert into public.assets (owner_id, kind, name, storage_path) values (%L, 'sticker', 'fake', 'assets/x/z.png')$q$, pg_temp.id('AN')), 0);
+-- Since E7 people upload only valid private frames stored under their own folder.
+select pg_temp.check_write('E54 upload own frame', 'DUY', format(
+  $q$insert into public.assets (id, owner_id, kind, name, storage_path, manifest) values (%L, %L, 'frame', 'mine', %L, %L)$q$,
+  pg_temp.id('FR4'), pg_temp.id('DUY'), pg_temp.frame_path('DUY', 'FR4'), pg_temp.frame_manifest('DUY', 'FR4')), 1);
+select pg_temp.check_write('E54b upload own sticker', 'DUY', format(
+  $q$insert into public.assets (owner_id, kind, name, storage_path) values (%L, 'sticker', 'mine', 'assets/x/y.png')$q$, pg_temp.id('DUY')), 0);
+select pg_temp.check_write('E55 upload as someone else', 'DUY', format(
+  $q$insert into public.assets (id, owner_id, kind, name, storage_path, manifest) values (%L, %L, 'frame', 'fake', %L, %L)$q$,
+  pg_temp.id('FR5'), pg_temp.id('AN'), pg_temp.frame_path('AN', 'FR5'), pg_temp.frame_manifest('AN', 'FR5')), 0);
 
 -- profiles
 select pg_temp.check_write('E60 edit own profile', 'AN', $q$update public.profiles set display_name = 'An A' where id = pg_temp.id('AN')$q$, 1);
 select pg_temp.check_write('E61 edit other profile', 'AN', $q$update public.profiles set display_name = 'x' where id = pg_temp.id('BINH')$q$, 0);
 
--- Unfriending runs last: Chi must still be a friend of An while the comment cases above run.
 select pg_temp.check_write('E15 third party cannot unfriend', 'BINH', $q$delete from public.friendships where requester_id = pg_temp.id('AN') and addressee_id = pg_temp.id('CHI')$q$, 0);
 select pg_temp.check_write('E16 friend can unfriend', 'CHI', $q$delete from public.friendships where requester_id = pg_temp.id('AN') and addressee_id = pg_temp.id('CHI')$q$, 1);
 
@@ -250,6 +285,8 @@ select pg_temp.check_write('E16 friend can unfriend', 'CHI', $q$delete from publ
 select pg_temp.check_write('E70 upload own shot', 'BINH', format($q$insert into storage.objects (bucket_id, name) values ('media', 'sessions/%s/1/%s.jpg')$q$, pg_temp.id('S1'), pg_temp.id('BINH')), 1);
 select pg_temp.check_write('E71 upload shot as someone else', 'BINH', format($q$insert into storage.objects (bucket_id, name) values ('media', 'sessions/%s/1/%s.jpg')$q$, pg_temp.id('S1'), pg_temp.id('AN')), 0);
 select pg_temp.check_write('E72 non-member uploads shot', 'DUY', format($q$insert into storage.objects (bucket_id, name) values ('media', 'sessions/%s/1/%s.jpg')$q$, pg_temp.id('S1'), pg_temp.id('DUY')), 0);
+select pg_temp.check_write('E75 export of a strip one is in', 'BINH', format($q$insert into storage.objects (bucket_id, name) values ('media', 'strips/%s.png')$q$, pg_temp.id('T3')), 1);
+select pg_temp.check_write('E76 export of somebody else''s strip', 'BINH', format($q$insert into storage.objects (bucket_id, name) values ('media', 'strips/%s.png')$q$, pg_temp.id('T2')), 0);
 select pg_temp.check_write('E73 upload to own asset folder', 'AN', format($q$insert into storage.objects (bucket_id, name) values ('media', 'assets/%s/%s.png')$q$, pg_temp.id('AN'), gen_random_uuid()), 1);
 select pg_temp.check_write('E74 upload to other asset folder', 'CHI', format($q$insert into storage.objects (bucket_id, name) values ('media', 'assets/%s/%s.png')$q$, pg_temp.id('AN'), gen_random_uuid()), 0);
 
@@ -271,10 +308,23 @@ update public.room_members set kicked_at = now()
 select pg_temp.check_true('G01 kicked is no member', public.is_room_member(pg_temp.id('R1'), pg_temp.id('BINH')), false);
 set local role authenticated;
 select pg_temp.check_read('G02 kicked cannot see room', 'BINH', 'select 1 from public.rooms', 0);
-select pg_temp.check_read('G03 kicked cannot see shots', 'BINH', 'select 1 from public.shots', 0);
--- Binh co-owns T1 and T3, but every owner must allow the viewer. An allows only session or friends,
--- and a kicked member is neither, so Binh loses even his own shared strips. Confirm this is intended.
-select pg_temp.check_read('G04 kicked loses co-owned strips', 'BINH', 'select 1 from public.strips', 0);
+-- Binh was in session S1, so he keeps its shots and strips, but can no longer add to it.
+select pg_temp.check_read('G03 kicked keeps own session shots', 'BINH', $q$select 1 from public.shots where round < 2$q$, 4);
+select pg_temp.check_read('G04 kicked keeps the strips they are in', 'BINH', 'select 1 from public.strips', 2);
+select pg_temp.check_write('G05 kicked cannot upload', 'BINH', format($q$insert into public.shots (session_id, user_id, round, storage_path) values (%1$L, %2$L, 9, 'sessions/%1$s/9/%2$s.jpg')$q$, pg_temp.id('S1'), pg_temp.id('BINH')), 0);
+reset role;
+
+-- ---------------------------------------------------------------------------------------
+-- H. Someone who joins the room after a session sees the session but not its shots
+-- ---------------------------------------------------------------------------------------
+insert into public.room_members (room_id, user_id) values (pg_temp.id('R1'), pg_temp.id('CHI'));
+set local role authenticated;
+select pg_temp.check_read('H01 late joiner sees the session', 'CHI', 'select 1 from public.sessions', 1);
+select pg_temp.check_read('H02 late joiner sees no shots', 'CHI', 'select 1 from public.shots', 0);
+select pg_temp.check_read('H03 late joiner sees no shot files', 'CHI', $q$select 1 from storage.objects where name like 'sessions/%'$q$, 0);
+select pg_temp.check_read('H05 late joiner sees no strips', 'CHI', 'select 1 from public.strips', 0);
+select pg_temp.check_read('H06 late joiner sees no strip files', 'CHI', $q$select 1 from storage.objects where name like 'strips/%'$q$, 0);
+select pg_temp.check_write('H04 late joiner cannot upload', 'CHI', format($q$insert into storage.objects (bucket_id, name) values ('media', 'sessions/%s/1/%s.jpg')$q$, pg_temp.id('S1'), pg_temp.id('CHI')), 0);
 reset role;
 
 select 'RLS 4-user tests: all passed' as result;

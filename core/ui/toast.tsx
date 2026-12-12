@@ -3,9 +3,9 @@
 import * as React from "react";
 import { cva, type VariantProps } from "class-variance-authority";
 import { X } from "lucide-react";
+import { useTranslations } from "next-intl";
 import { cn } from "./utils";
 
-const DEFAULT_TOAST_DURATION_MS = 4000;
 const MAX_VISIBLE_TOASTS = 5;
 
 const toastVariants = cva(
@@ -13,7 +13,7 @@ const toastVariants = cva(
   {
     variants: {
       variant: {
-        default: "border-border bg-card text-card-foreground",
+        default: "border-toast bg-toast text-toast-ink",
         accent: "border-border bg-accent text-accent-foreground",
         destructive: "border-destructive/30 bg-destructive text-destructive-foreground",
       },
@@ -24,7 +24,28 @@ const toastVariants = cva(
   },
 );
 
+// Secondary text and the close icon follow the toast's own surface.
+const TOAST_DESCRIPTION = {
+  default: "text-toast-ink/85",
+  accent: "text-muted-foreground",
+  destructive: "text-destructive-foreground/90",
+} as const;
+
+const TOAST_CLOSE = {
+  default: "text-toast-ink hover:bg-toast-ink/15",
+  accent: "text-muted-foreground hover:bg-accent hover:text-accent-foreground",
+  destructive:
+    "text-destructive-foreground/80 hover:bg-destructive-foreground/15 hover:text-destructive-foreground",
+} as const;
+
 export type ToastVariant = NonNullable<VariantProps<typeof toastVariants>["variant"]>;
+
+/** Something that went wrong takes longer to read. */
+const DURATION_MS: Record<ToastVariant, number> = {
+  default: 4000,
+  accent: 4000,
+  destructive: 8000,
+};
 
 export interface ToastInput {
   id?: string;
@@ -77,7 +98,7 @@ export function toast(input: ToastInput): string {
     title: input.title,
     description: input.description,
     variant: input.variant ?? "default",
-    duration: input.duration ?? DEFAULT_TOAST_DURATION_MS,
+    duration: input.duration ?? DURATION_MS[input.variant ?? "default"],
   };
 
   // Replace existing toast with the same id or prepend and cap the queue.
@@ -205,6 +226,8 @@ function Toast({
   onDismiss,
   ...props
 }: ToastProps) {
+  const t = useTranslations("shell.ui.toast");
+  const tone: ToastVariant = variant ?? "default";
   return (
     <div
       data-slot="toast"
@@ -220,12 +243,7 @@ function Toast({
         {description ? (
           <p
             data-slot="toast-description"
-            className={cn(
-              "text-sm leading-snug",
-              variant === "destructive"
-                ? "text-destructive-foreground/90"
-                : "text-muted-foreground",
-            )}
+            className={cn("text-sm leading-snug", TOAST_DESCRIPTION[tone])}
           >
             {description}
           </p>
@@ -235,13 +253,11 @@ function Toast({
         <button
           type="button"
           data-slot="toast-close"
-          aria-label="Close notification"
+          aria-label={t("close")}
           onClick={onDismiss}
           className={cn(
             "-my-1 -mr-1 inline-flex size-11 shrink-0 items-center justify-center rounded-lg transition-colors outline-none focus-visible:ring-2 focus-visible:ring-ring sm:size-8",
-            variant === "destructive"
-              ? "text-destructive-foreground/80 hover:bg-destructive-foreground/15 hover:text-destructive-foreground"
-              : "text-muted-foreground hover:bg-accent hover:text-accent-foreground",
+            TOAST_CLOSE[tone],
           )}
         >
           <X className="size-4" />
@@ -258,7 +274,7 @@ function ToastViewport({ className, ...props }: React.ComponentProps<"div">) {
       aria-live="polite"
       aria-atomic="false"
       className={cn(
-        "pointer-events-none fixed inset-x-0 bottom-0 z-50 flex max-h-screen w-full flex-col gap-2 p-4 sm:right-0 sm:left-auto sm:max-w-sm",
+        "pointer-events-none fixed inset-x-0 top-0 z-50 mx-auto flex max-h-screen w-full flex-col gap-2 p-4 sm:max-w-sm",
         className,
       )}
       {...props}
@@ -269,10 +285,7 @@ function ToastViewport({ className, ...props }: React.ComponentProps<"div">) {
 function Toaster() {
   const { toasts, dismiss } = useToast();
 
-  if (toasts.length === 0) {
-    return null;
-  }
-
+  // Always there, so that a screen reader knows of it before the first message.
   return (
     <ToastViewport>
       {toasts.map((item) => (
@@ -282,6 +295,8 @@ function Toaster() {
           description={item.description}
           variant={item.variant}
           onDismiss={() => dismiss(item.id)}
+          onPointerEnter={() => scheduleDismiss(item.id, 0)}
+          onPointerLeave={() => scheduleDismiss(item.id, item.duration)}
         />
       ))}
     </ToastViewport>

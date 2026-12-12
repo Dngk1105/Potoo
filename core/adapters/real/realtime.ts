@@ -1,11 +1,22 @@
-import { Room, RoomEvent as LiveKitEvent, Track, type Participant } from "livekit-client";
-import type {
-  RoomBus,
-  RoomEvent,
-  RoomEventPayloads,
-  RoomEventSender,
-  RoomParticipant,
-  RoomPort,
+import {
+  DisconnectReason,
+  Room,
+  RoomEvent as LiveKitEvent,
+  Track,
+  VideoQuality,
+  type Participant,
+  type RemoteTrackPublication,
+} from "livekit-client";
+import {
+  isWorkerIdentity,
+  processedTrackOwner,
+  type RemoteMediaTrack,
+  type RoomBus,
+  type RoomEvent,
+  type RoomEventPayloads,
+  type RoomEventSender,
+  type RoomParticipant,
+  type RoomPort,
 } from "@/core/contracts";
 import {
   decodeRoomPacket,
@@ -48,7 +59,13 @@ function verifiedShot(
   )
     return;
   return {
-    payload: { sessionId: p.sessionId, requestId: p.requestId, round: p.round, delayMs: p.delayMs },
+    payload: {
+      sessionId: p.sessionId,
+      requestId: p.requestId,
+      round: p.round,
+      delayMs: p.delayMs,
+      ...(typeof p.attempt === "number" && { attempt: p.attempt }),
+    },
     sender: { identity: s.identity, role: "host" },
   };
 }
@@ -57,6 +74,81 @@ function participantSnapshot(participant: Participant): RoomParticipant | undefi
   const role = participant.attributes.role;
   if (role !== "host" && role !== "member") return;
   return { identity: participant.identity, attributes: { ...participant.attributes, role } };
+}
+
+/**
+ * The camera is published at 1280x720 because shots come from the same track, but a call tile only
+ * needs the middle layer (360p). Nobody asking for the top layer makes dynacast stop sending it.
+ */
+function capCallQuality(
+  publication: RemoteTrackPublication | undefined,
+  participant?: Participant,
+) {
+  if (publication?.kind !== "video") return;
+  if (participant && isWorkerIdentity(participant.identity)) {
+    if (typeof publication.setEnabled === "function") publication.setEnabled(true);
+    if (typeof publication.setVideoQuality === "function")
+      publication.setVideoQuality(VideoQuality.HIGH);
+    return;
+  }
+  publication.setVideoQuality(VideoQuality.MEDIUM);
+}
+
+function workerTrackOwner(participant: Participant, trackName: string): string | undefined {
+  if (participant.attributes.role !== "worker") return undefined;
+  const owner = processedTrackOwner(trackName);
+  const assigned = participant.attributes.userId?.toLowerCase();
+  return owner && assigned === owner ? owner : undefined;
+}
+
+/**
+ * Subscribed, live and unmuted tracks of one kind. `people` is everyone else in the room, workers
+ * left out; `workers` is only the processed pictures, each credited to the person it shows.
+ */
+function liveRemoteTracks(
+  connection: Room | undefined,
+  kind: TrackKindName,
+  from: "people" | "workers" = "people",
+): RemoteMediaTrack[] {
+  if (!connection) return [];
+  const wantWorkers = from === "workers";
+  return [...connection.remoteParticipants.values()].flatMap((participant) =>
+    [...participant.trackPublications.values()].flatMap((publication) => {
+      if (isWorkerIdentity(participant.identity) !== wantWorkers) return [];
+      const owner = wantWorkers ? workerTrackOwner(participant, publication.trackName) : undefined;
+      if (wantWorkers && !owner) return [];
+      const remoteTrack = publication.track;
+      const mediaTrack = remoteTrack?.mediaStreamTrack;
+      if (
+        !remoteTrack ||
+        (resolveTrackKind(publication) ?? resolveTrackKind(mediaTrack)) !== kind ||
+        publication.isMuted ||
+        mediaTrack?.readyState !== "live"
+      )
+        return [];
+      return {
+        participantIdentity: owner ?? participant.identity,
+        trackId: publication.trackSid,
+        track: mediaTrack,
+        attach: (element: HTMLMediaElement) => {
+          if (wantWorkers) {
+            // Bypass remoteTrack.attach so LiveKit adaptiveStream does not pause the hidden 2px video.
+            if (typeof publication.setEnabled === "function") publication.setEnabled(true);
+            element.srcObject = new MediaStream([mediaTrack]);
+            return;
+          }
+          remoteTrack.attach(element);
+        },
+        detach: (element: HTMLMediaElement) => {
+          if (wantWorkers) {
+            element.srcObject = null;
+            return;
+          }
+          remoteTrack.detach(element);
+        },
+      };
+    }),
+  );
 }
 
 type TrackKindName = "audio" | "video";
@@ -112,6 +204,7 @@ export function createRealRealtime({
 } {
   let active: Room | undefined;
   let activeRoomId: string | undefined;
+  let replaced = false;
   let generation = 0;
   let pendingTransitions = 0;
   let pendingVerifications = 0;
@@ -423,7 +516,10 @@ export function createRealRealtime({
       }
     });
     if (LiveKitEvent.TrackSubscribed) {
-      connection.on(LiveKitEvent.TrackSubscribed, onTracksChanged);
+      connection.on(LiveKitEvent.TrackSubscribed, (_track, publication, participant) => {
+        capCallQuality(publication, participant);
+        onTracksChanged();
+      });
     }
     if (LiveKitEvent.TrackUnsubscribed) {
       connection.on(LiveKitEvent.TrackUnsubscribed, onTracksChanged);
@@ -446,9 +542,10 @@ export function createRealRealtime({
     if (LiveKitEvent.LocalTrackUnpublished) {
       connection.on(LiveKitEvent.LocalTrackUnpublished, onTracksChanged);
     }
-    connection.on(LiveKitEvent.Disconnected, () => {
+    connection.on(LiveKitEvent.Disconnected, (reason) => {
       releaseLocalTrackWatchers(connection);
       if (active !== connection) return;
+      replaced = reason === DisconnectReason.DUPLICATE_IDENTITY;
       active = undefined;
       activeRoomId = undefined;
       generation++;
@@ -541,6 +638,7 @@ export function createRealRealtime({
           dynacast: true,
           stopLocalTrackOnUnpublish: false,
         });
+        replaced = false;
         bind(connection);
         try {
           await connection.connect(url, token);
@@ -585,6 +683,7 @@ export function createRealRealtime({
         pendingTransitions--;
       });
     },
+    wasReplaced: () => replaced,
     participants() {
       if (!active) return [];
       return [active.localParticipant, ...active.remoteParticipants.values()]
@@ -599,35 +698,13 @@ export function createRealRealtime({
       };
     },
     remoteTracks() {
-      if (!active) return [];
-      const videoKind = Track?.Kind?.Video ?? "video";
-      const audioKind = Track?.Kind?.Audio ?? "audio";
-      return [...active.remoteParticipants.values()].flatMap((participant) =>
-        [...participant.trackPublications.values()].flatMap((publication) => {
-          const remoteTrack = publication.track;
-          if (!remoteTrack) return [];
-          const mediaTrack = remoteTrack.mediaStreamTrack;
-          const isAudio = publication.kind === audioKind || mediaTrack?.kind === "audio";
-          const isVideo =
-            !isAudio && (publication.kind === videoKind || mediaTrack?.kind === "video");
-          if (!isVideo || publication.isMuted || mediaTrack?.readyState !== "live") {
-            return [];
-          }
-          return [
-            {
-              participantIdentity: participant.identity,
-              trackId: publication.trackSid,
-              track: mediaTrack,
-              attach: (element: HTMLMediaElement) => {
-                remoteTrack.attach(element);
-              },
-              detach: (element: HTMLMediaElement) => {
-                remoteTrack.detach(element);
-              },
-            },
-          ];
-        }),
-      );
+      return liveRemoteTracks(active, "video");
+    },
+    remoteAudioTracks() {
+      return liveRemoteTracks(active, "audio");
+    },
+    processedTracks() {
+      return liveRemoteTracks(active, "video", "workers");
     },
     onRemoteTracksChanged(listener) {
       trackChanges.add(listener);
@@ -675,7 +752,7 @@ export function createRealRealtime({
     },
   };
   const bus: RoomBus = {
-    async send(event) {
+    async send(event, options) {
       const connection = requireRoom();
       if (event.type === "START_SHOT") {
         if (!issueStartShot || !preverifyStartShot || !verifyStartShot || !activeRoomId)
@@ -694,7 +771,9 @@ export function createRealRealtime({
         }
         return;
       }
-      await connection.localParticipant.publishData(encodeRoomPacket(event), { reliable: true });
+      await connection.localParticipant.publishData(encodeRoomPacket(event), {
+        reliable: !options?.lossy,
+      });
     },
     on(type, listener) {
       const subscription = (message: Event) => {

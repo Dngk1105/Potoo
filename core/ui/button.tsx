@@ -4,21 +4,24 @@ import { cva, type VariantProps } from "class-variance-authority";
 import { cn } from "./utils";
 
 const buttonVariants = cva(
-  "inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-md font-medium transition-colors outline-none select-none cursor-pointer disabled:pointer-events-none disabled:opacity-50 focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4",
+  "inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-lg border-2 border-transparent font-display font-extrabold transition-colors outline-none select-none cursor-pointer disabled:pointer-events-none disabled:opacity-50 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4",
   {
     variants: {
       variant: {
-        default: "bg-primary text-primary-foreground hover:bg-primary/90",
+        default: "sheen lip lip-primary border-primary-deep bg-primary text-primary-foreground",
+        mint: "sheen lip lip-mint border-mint-deep bg-mint text-on-mint",
         secondary:
-          "border border-border bg-secondary text-secondary-foreground hover:bg-accent hover:text-accent-foreground",
+          "lip border-border-control bg-card text-foreground hover:border-border-deep active:bg-secondary",
         outline:
-          "border border-border bg-background text-foreground hover:bg-secondary hover:text-secondary-foreground",
-        ghost: "text-foreground hover:bg-secondary hover:text-secondary-foreground",
+          "lip border-border-control bg-card text-foreground hover:border-border-deep active:bg-secondary",
+        ghost: "text-foreground hover:bg-accent hover:text-accent-foreground active:bg-accent",
         destructive:
-          "bg-destructive text-destructive-foreground hover:bg-destructive/90 focus-visible:ring-destructive",
-        link: "text-foreground underline-offset-4 hover:underline",
+          "lip lip-destructive border-destructive bg-destructive text-destructive-foreground",
+        // Close room, delete: red edge on a soft surface, quieter than a solid red slab.
+        "danger-soft": "lip lip-destructive border-destructive bg-accent text-accent-foreground",
+        link: "font-sans font-bold text-foreground underline-offset-4 hover:underline",
         // Rounded primary CTA action supporting an optional leading icon badge.
-        pill: "rounded-full bg-primary text-primary-foreground font-display font-semibold tracking-tight hover:bg-primary/90",
+        pill: "sheen lip lip-primary rounded-full border-primary-deep bg-primary text-primary-foreground",
       },
       size: {
         // Keep >= 44px touch targets on mobile and allow tighter density on sm+ screens.
@@ -34,6 +37,21 @@ const buttonVariants = cva(
     },
   },
 );
+
+type ButtonVariant = NonNullable<VariantProps<typeof buttonVariants>["variant"]>;
+
+// How loud the click celebration is; read by `ClickBurst`.
+const BURST: Record<ButtonVariant, string> = {
+  default: "mega",
+  mint: "mega",
+  pill: "mega",
+  secondary: "tap",
+  outline: "tap",
+  ghost: "tap",
+  link: "tap",
+  destructive: "danger",
+  "danger-soft": "danger",
+};
 
 export type ButtonProps = React.ComponentProps<"button"> &
   VariantProps<typeof buttonVariants> & {
@@ -58,6 +76,7 @@ function Button({
         data-slot="button"
         data-variant={variant}
         data-size={size}
+        data-burst={BURST[variant ?? "default"]}
         className={cn(buttonVariants({ variant, size }), className)}
         {...props}
       >
@@ -71,6 +90,7 @@ function Button({
       data-slot="button"
       data-variant={variant}
       data-size={size}
+      data-burst={BURST[variant ?? "default"]}
       type={type}
       className={cn(
         buttonVariants({ variant, size }),
@@ -85,8 +105,8 @@ function Button({
           aria-hidden="true"
           className={cn(
             "inline-flex size-7 shrink-0 items-center justify-center rounded-full",
-            variant === "pill" || variant === "default"
-              ? "bg-primary-foreground/15 text-primary-foreground"
+            variant === "pill" || variant === "default" || variant === "mint"
+              ? "bg-current/15"
               : "bg-secondary text-secondary-foreground",
           )}
         >

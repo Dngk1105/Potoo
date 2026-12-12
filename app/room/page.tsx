@@ -1,16 +1,14 @@
 import type { Metadata } from "next";
-import { ArchiveLobbyHub } from "@/modules/room";
+import { getTranslations } from "next-intl/server";
+import { NewRoomScreen } from "@/modules/room";
 
-export const metadata: Metadata = {
-  title: "Phòng chụp - Phô tô bút",
-  description:
-    "Tạo room chụp đơn, chụp đôi, chụp nhóm tối đa 8 người hoặc nhập mã phòng để tham gia.",
-};
+export async function generateMetadata(): Promise<Metadata> {
+  const t = await getTranslations("shell.metadata.room");
+  return {
+    title: t("title"),
+  };
+}
 
-export default function RoomLobbyPage() {
-  return (
-    <main data-slot="room-lobby-page" className="w-full">
-      <ArchiveLobbyHub currentPath="/room" />
-    </main>
-  );
+export default function RoomPage() {
+  return <NewRoomScreen />;
 }

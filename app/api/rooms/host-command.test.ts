@@ -8,15 +8,16 @@ const lk = vi.hoisted(() => ({
   close: vi.fn(),
 }));
 vi.mock("server-only", () => ({}));
-vi.mock("../livekit-server", async (importOriginal) => {
-  const actual = await importOriginal<typeof import("../livekit-server")>();
+vi.mock("@/server/livekit/room-service", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("@/server/livekit")>();
   return { ...actual, liveKitRoomService: () => (actual.liveKitConfig() ? lk : null) };
 });
-vi.mock("../route-auth", () => ({
+vi.mock("@/server/http/route-auth", () => ({
   withRouteAuth: (_request: NextRequest, handler: (context: unknown) => Promise<Response>) =>
     handler({ user: { id: "actor" }, createAdminClient: () => ({ rpc }) }),
 }));
 import { POST as kick } from "./[roomId]/kick/route";
+import { POST as block } from "./[roomId]/block/route";
 import { POST as host } from "./[roomId]/host/route";
 const roomId = "12345678-1234-4234-8234-123456789abc";
 const userId = "aaaaaaaa-1234-4234-8234-123456789abc";
@@ -29,25 +30,24 @@ const request = (body: unknown) =>
   });
 beforeEach(() => {
   rpc.mockReset();
-  vi.stubEnv("REALTIME_ADAPTER", "mock");
-});
-afterEach(() => vi.unstubAllEnvs());
-const realEnv = () => {
-  vi.stubEnv("REALTIME_ADAPTER", "real");
+  lk.remove.mockReset();
+  lk.setRole.mockReset();
   vi.stubEnv("NEXT_PUBLIC_LIVEKIT_URL", "ws://localhost:7880");
   vi.stubEnv("LIVEKIT_API_KEY", "k");
   vi.stubEnv("LIVEKIT_API_SECRET", "s");
-};
+});
+afterEach(() => vi.unstubAllEnvs());
 
-describe("real LiveKit side effects", () => {
-  beforeEach(() => {
-    lk.remove.mockReset();
-    lk.setRole.mockReset();
-    realEnv();
-  });
+describe("LiveKit side effects", () => {
   it("disconnects a kicked participant", async () => {
     rpc.mockResolvedValue({ data: { userId, kicked: true }, error: null });
     expect((await kick(request({ userId }), context)).status).toBe(200);
+    expect(lk.remove).toHaveBeenCalledWith(roomId, userId);
+  });
+  it("disconnects a blocked participant", async () => {
+    rpc.mockResolvedValue({ data: { userId, blocked: true }, error: null });
+    expect((await block(request({ userId }), context)).status).toBe(200);
+    expect(rpc.mock.calls[0]?.[0]).toBe("k405_block");
     expect(lk.remove).toHaveBeenCalledWith(roomId, userId);
   });
   it("returns 503 so the host retries when disconnect fails", async () => {
@@ -74,8 +74,8 @@ describe.each([
     }
     expect(rpc).not.toHaveBeenCalled();
   });
-  it.each(["real", "", "invalid"])("fails closed with adapter %s", async (adapter) => {
-    vi.stubEnv("REALTIME_ADAPTER", adapter);
+  it("fails closed without LiveKit config", async () => {
+    vi.stubEnv("LIVEKIT_API_KEY", "");
     expect((await handler(request({ userId }), context)).status).toBe(503);
     expect(rpc).not.toHaveBeenCalled();
   });

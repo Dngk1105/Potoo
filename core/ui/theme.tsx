@@ -2,6 +2,7 @@
 
 import * as React from "react";
 import { Moon, Sun } from "lucide-react";
+import { useTranslations } from "next-intl";
 import { Button, type ButtonProps } from "./button";
 import { cn } from "./utils";
 
@@ -9,9 +10,10 @@ export type Theme = "light" | "dark";
 
 export const THEME_STORAGE_KEY = "potoo-theme";
 
-// Inline bootstrap script placed in <head> to apply the persisted or system theme
+// Light unless the person chose dark, whatever the system says: a light screen lights up the faces
+// in front of it. Inline script placed in <head> to apply the choice
 // before first paint and prevent a light/dark flash.
-export const THEME_INIT_SCRIPT = `(function(){try{var k="${THEME_STORAGE_KEY}";var s=window.localStorage.getItem(k);var t=s==="dark"||s==="light"?s:(window.matchMedia&&window.matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light");var r=document.documentElement;r.classList.toggle("dark",t==="dark");r.style.colorScheme=t;}catch(e){}})();`;
+export const THEME_INIT_SCRIPT = `(function(){try{var k="${THEME_STORAGE_KEY}";var s=window.localStorage.getItem(k);var t=s==="dark"?"dark":"light";var r=document.documentElement;r.classList.toggle("dark",t==="dark");r.style.colorScheme=t;}catch(e){}})();`;
 
 type ThemeListener = () => void;
 
@@ -35,10 +37,17 @@ function getThemeSnapshot(): Theme {
   return currentTheme;
 }
 
+function browserLocalStorage(): Storage | null {
+  return typeof window !== "undefined" ? window.localStorage : null;
+}
+
+function documentRoot(): HTMLElement | null {
+  return typeof document !== "undefined" ? document.documentElement : null;
+}
+
 export function readStoredTheme(storage?: Pick<Storage, "getItem"> | null): Theme | null {
   try {
-    const target =
-      storage !== undefined ? storage : typeof window !== "undefined" ? window.localStorage : null;
+    const target = storage !== undefined ? storage : browserLocalStorage();
     const raw = target?.getItem(THEME_STORAGE_KEY);
     return raw === "dark" || raw === "light" ? raw : null;
   } catch {
@@ -51,9 +60,6 @@ export function resolveClientTheme(defaultTheme: Theme = "light"): Theme {
   if (stored) {
     return stored;
   }
-  if (typeof window !== "undefined" && typeof window.matchMedia === "function") {
-    return window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
-  }
   if (typeof document !== "undefined" && document.documentElement.classList.contains("dark")) {
     return "dark";
   }
@@ -61,8 +67,7 @@ export function resolveClientTheme(defaultTheme: Theme = "light"): Theme {
 }
 
 export function applyThemeToDocument(theme: Theme, root?: HTMLElement | null): void {
-  const target =
-    root !== undefined ? root : typeof document !== "undefined" ? document.documentElement : null;
+  const target = root !== undefined ? root : documentRoot();
   if (!target) {
     return;
   }
@@ -194,10 +199,11 @@ function ThemeToggle({
   onClick,
   ...props
 }: ThemeToggleProps) {
+  const t = useTranslations("shell.ui.themeToggle");
   const { theme, toggleTheme: handleToggle } = useTheme();
   const isDark = theme === "dark";
-  const label = isDark ? "Chuyển sang chế độ sáng" : "Chuyển sang chế độ tối";
-  const displayLabel = isDark ? "Chế độ sáng" : "Chế độ tối";
+  const label = isDark ? t("toLight") : t("toDark");
+  const displayLabel = isDark ? t("lightLabel") : t("darkLabel");
 
   return (
     <Button

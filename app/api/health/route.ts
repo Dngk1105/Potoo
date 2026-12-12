@@ -61,6 +61,23 @@ function livekitToken(apiKey: string, apiSecret: string): string {
   return `${body}.${signature}`;
 }
 
+// A credential is only tried against the service once it is set and its host belongs to this environment.
+function probe(
+  credential: string | undefined,
+  hostOk: boolean,
+  call: () => Promise<Result>,
+): Result | Promise<Result> {
+  if (!credential) return "missing";
+  if (!hostOk) return "wrong-environment";
+  return call();
+}
+
+// A plain setting: missing when unset, otherwise ok only when it matches the expected value.
+function matchOrWrong(value: string | undefined, ok: boolean): Result {
+  if (!value) return "missing";
+  return ok ? "ok" : "wrong-environment";
+}
+
 export async function GET() {
   await connection(); // always run at request time, never prerender
 
@@ -78,44 +95,37 @@ export async function GET() {
   const livekitHostOk = hostOf(livekitUrl) === expected.livekitHost;
   const livekitHttp = livekitUrl?.replace(/^ws/, "http");
 
+  // LiveKit needs both the key and the secret to be set before it is tried.
+  const livekitCredential = livekitKey && livekitSecret ? livekitKey : undefined;
+
   const [supabasePublishableKey, supabaseSecretKey, livekitKeys] = await Promise.all([
-    !publishableKey
-      ? ("missing" as const)
-      : !supabaseHostOk
-        ? ("wrong-environment" as const)
-        : accepted(`${supabaseUrl}/auth/v1/settings`, { headers: { apikey: publishableKey } }),
-    !secretKey
-      ? ("missing" as const)
-      : !supabaseHostOk
-        ? ("wrong-environment" as const)
-        : accepted(`${supabaseUrl}/auth/v1/admin/users?page=1&per_page=1`, {
-            headers: { apikey: secretKey },
-          }),
-    !livekitKey || !livekitSecret
-      ? ("missing" as const)
-      : !livekitHostOk
-        ? ("wrong-environment" as const)
-        : accepted(`${livekitHttp}/twirp/livekit.RoomService/ListRooms`, {
-            method: "POST",
-            headers: {
-              Authorization: `Bearer ${livekitToken(livekitKey, livekitSecret)}`,
-              "Content-Type": "application/json",
-            },
-            body: "{}",
-          }),
+    probe(publishableKey, supabaseHostOk, () =>
+      accepted(`${supabaseUrl}/auth/v1/settings`, { headers: { apikey: publishableKey! } }),
+    ),
+    probe(secretKey, supabaseHostOk, () =>
+      accepted(`${supabaseUrl}/auth/v1/admin/users?page=1&per_page=1`, {
+        headers: { apikey: secretKey! },
+      }),
+    ),
+    probe(livekitCredential, livekitHostOk, () =>
+      accepted(`${livekitHttp}/twirp/livekit.RoomService/ListRooms`, {
+        method: "POST",
+        headers: {
+          Authorization: `Bearer ${livekitToken(livekitKey!, livekitSecret!)}`,
+          "Content-Type": "application/json",
+        },
+        body: "{}",
+      }),
+    ),
   ]);
 
   const checks: Record<string, Result> = {
-    supabaseUrl: !supabaseUrl ? "missing" : supabaseHostOk ? "ok" : "wrong-environment",
+    supabaseUrl: matchOrWrong(supabaseUrl, supabaseHostOk),
     supabasePublishableKey,
     supabaseSecretKey,
-    livekitUrl: !livekitUrl ? "missing" : livekitHostOk ? "ok" : "wrong-environment",
+    livekitUrl: matchOrWrong(livekitUrl, livekitHostOk),
     livekitKeys,
-    shotRetentionHours: !retention
-      ? "missing"
-      : retention === expected.retentionHours
-        ? "ok"
-        : "wrong-environment",
+    shotRetentionHours: matchOrWrong(retention, retention === expected.retentionHours),
   };
   const ok = Object.values(checks).every((r) => r === "ok");
 

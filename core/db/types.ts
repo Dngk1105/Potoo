@@ -128,6 +128,33 @@ export type Database = {
           },
         ];
       };
+      k405_pin_failures: {
+        Row: {
+          created_at: string;
+          id: number;
+          user_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          created_at?: string;
+          id?: never;
+          user_id: string;
+        };
+        Update: {
+          created_at?: string;
+          id?: never;
+          user_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "k405_pin_failures_user_id_fkey";
+            columns: ["user_id"];
+            isOneToOne: false;
+            referencedRelation: "profiles";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
       k407_shot_claims: {
         Row: {
           claim_request_id: string | null;
@@ -160,6 +187,7 @@ export type Database = {
       };
       k407_shot_events: {
         Row: {
+          attempt: number;
           created_at: string;
           delay_ms: number;
           expires_ms: number;
@@ -171,9 +199,11 @@ export type Database = {
           room_id: string;
           round: number;
           session_id: string;
+          k407_event_json: Json | null;
         };
-        ComputedFields: never;
+        ComputedFields: "k407_event_json";
         Insert: {
+          attempt?: number;
           created_at?: string;
           delay_ms: number;
           expires_ms: number;
@@ -187,6 +217,7 @@ export type Database = {
           session_id: string;
         };
         Update: {
+          attempt?: number;
           created_at?: string;
           delay_ms?: number;
           expires_ms?: number;
@@ -304,6 +335,8 @@ export type Database = {
       room_members: {
         Row: {
           created_at: string;
+          disconnected_at: string | null;
+          display_name: string;
           kicked_at: string | null;
           room_id: string;
           slot_index: number | null;
@@ -312,6 +345,8 @@ export type Database = {
         ComputedFields: never;
         Insert: {
           created_at?: string;
+          disconnected_at?: string | null;
+          display_name?: string;
           kicked_at?: string | null;
           room_id: string;
           slot_index?: number | null;
@@ -319,6 +354,8 @@ export type Database = {
         };
         Update: {
           created_at?: string;
+          disconnected_at?: string | null;
+          display_name?: string;
           kicked_at?: string | null;
           room_id?: string;
           slot_index?: number | null;
@@ -341,34 +378,119 @@ export type Database = {
           },
         ];
       };
-      rooms: {
+      room_queue: {
+        Row: {
+          joined_at: string;
+          seen_at: string;
+          user_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          joined_at?: string;
+          seen_at?: string;
+          user_id: string;
+        };
+        Update: {
+          joined_at?: string;
+          seen_at?: string;
+          user_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "room_queue_user_id_fkey";
+            columns: ["user_id"];
+            isOneToOne: true;
+            referencedRelation: "profiles";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      room_requests: {
         Row: {
           created_at: string;
-          frame_id: string | null;
-          host_id: string | null;
-          id: string;
-          pin: string;
-          settings: NonNullable<Json>;
-          status: string;
+          display_name: string;
+          room_id: string;
+          seen_at: string;
+          user_id: string;
         };
         ComputedFields: never;
         Insert: {
           created_at?: string;
-          frame_id?: string | null;
-          host_id?: string | null;
-          id?: string;
-          pin: string;
-          settings?: NonNullable<Json>;
-          status?: string;
+          display_name?: string;
+          room_id: string;
+          seen_at?: string;
+          user_id: string;
         };
         Update: {
           created_at?: string;
+          display_name?: string;
+          room_id?: string;
+          seen_at?: string;
+          user_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "room_requests_room_id_fkey";
+            columns: ["room_id"];
+            isOneToOne: false;
+            referencedRelation: "rooms";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "room_requests_user_id_fkey";
+            columns: ["user_id"];
+            isOneToOne: false;
+            referencedRelation: "profiles";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      rooms: {
+        Row: {
+          booth_version: number;
+          created_at: string;
+          ended_at: string | null;
+          frame_id: string | null;
+          host_id: string | null;
+          id: string;
+          mode: string;
+          name: string;
+          pin: string;
+          settings: NonNullable<Json>;
+          status: string;
+          strip_draft: Json | null;
+          theme_id: string | null;
+        };
+        ComputedFields: never;
+        Insert: {
+          booth_version?: number;
+          created_at?: string;
+          ended_at?: string | null;
           frame_id?: string | null;
           host_id?: string | null;
           id?: string;
+          mode?: string;
+          name?: string;
+          pin: string;
+          settings?: NonNullable<Json>;
+          status?: string;
+          strip_draft?: Json | null;
+          theme_id?: string | null;
+        };
+        Update: {
+          booth_version?: number;
+          created_at?: string;
+          ended_at?: string | null;
+          frame_id?: string | null;
+          host_id?: string | null;
+          id?: string;
+          mode?: string;
+          name?: string;
           pin?: string;
           settings?: NonNullable<Json>;
           status?: string;
+          strip_draft?: Json | null;
+          theme_id?: string | null;
         };
         Relationships: [
           {
@@ -385,6 +507,47 @@ export type Database = {
             referencedRelation: "profiles";
             referencedColumns: ["id"];
           },
+          {
+            foreignKeyName: "rooms_theme_id_fkey";
+            columns: ["theme_id"];
+            isOneToOne: false;
+            referencedRelation: "assets";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      session_members: {
+        Row: {
+          created_at: string;
+          session_id: string;
+          user_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          created_at?: string;
+          session_id: string;
+          user_id: string;
+        };
+        Update: {
+          created_at?: string;
+          session_id?: string;
+          user_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "session_members_session_id_fkey";
+            columns: ["session_id"];
+            isOneToOne: false;
+            referencedRelation: "sessions";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "session_members_user_id_fkey";
+            columns: ["user_id"];
+            isOneToOne: false;
+            referencedRelation: "profiles";
+            referencedColumns: ["id"];
+          },
         ];
       };
       sessions: {
@@ -393,8 +556,12 @@ export type Database = {
           ended_at: string | null;
           frame_id: string | null;
           id: string;
+          mode: string;
           room_id: string;
+          rounds: number | null;
           started_at: string | null;
+          status: string;
+          strip_draft: Json | null;
         };
         ComputedFields: never;
         Insert: {
@@ -402,16 +569,24 @@ export type Database = {
           ended_at?: string | null;
           frame_id?: string | null;
           id?: string;
+          mode?: string;
           room_id: string;
+          rounds?: number | null;
           started_at?: string | null;
+          status?: string;
+          strip_draft?: Json | null;
         };
         Update: {
           created_at?: string;
           ended_at?: string | null;
           frame_id?: string | null;
           id?: string;
+          mode?: string;
           room_id?: string;
+          rounds?: number | null;
           started_at?: string | null;
+          status?: string;
+          strip_draft?: Json | null;
         };
         Relationships: [
           {
@@ -432,29 +607,35 @@ export type Database = {
       };
       shots: {
         Row: {
+          attempt: number;
           created_at: string;
           id: string;
+          look: Json | null;
           round: number;
-          session_id: string;
+          session_id: string | null;
           storage_path: string;
-          user_id: string;
+          user_id: string | null;
         };
         ComputedFields: never;
         Insert: {
+          attempt?: number;
           created_at?: string;
           id?: string;
+          look?: Json | null;
           round: number;
-          session_id: string;
+          session_id?: string | null;
           storage_path: string;
-          user_id: string;
+          user_id?: string | null;
         };
         Update: {
+          attempt?: number;
           created_at?: string;
           id?: string;
+          look?: Json | null;
           round?: number;
-          session_id?: string;
+          session_id?: string | null;
           storage_path?: string;
-          user_id?: string;
+          user_id?: string | null;
         };
         Relationships: [
           {
@@ -552,8 +733,10 @@ export type Database = {
           export_path: string | null;
           id: string;
           kind: string;
-          session_id: string;
+          session_id: string | null;
           share_token: string | null;
+          source_strip_id: string | null;
+          theme_id: string | null;
         };
         ComputedFields: never;
         Insert: {
@@ -563,8 +746,10 @@ export type Database = {
           export_path?: string | null;
           id?: string;
           kind: string;
-          session_id: string;
+          session_id?: string | null;
           share_token?: string | null;
+          source_strip_id?: string | null;
+          theme_id?: string | null;
         };
         Update: {
           canvas_json?: NonNullable<Json>;
@@ -573,8 +758,10 @@ export type Database = {
           export_path?: string | null;
           id?: string;
           kind?: string;
-          session_id?: string;
+          session_id?: string | null;
           share_token?: string | null;
+          source_strip_id?: string | null;
+          theme_id?: string | null;
         };
         Relationships: [
           {
@@ -591,7 +778,108 @@ export type Database = {
             referencedRelation: "sessions";
             referencedColumns: ["id"];
           },
+          {
+            foreignKeyName: "strips_source_strip_id_fkey";
+            columns: ["source_strip_id"];
+            isOneToOne: false;
+            referencedRelation: "strips";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "strips_theme_id_fkey";
+            columns: ["theme_id"];
+            isOneToOne: false;
+            referencedRelation: "assets";
+            referencedColumns: ["id"];
+          },
         ];
+      };
+      worker_jobs: {
+        Row: {
+          claimed_at: string | null;
+          created_at: string;
+          id: string;
+          lease_expires_at: string | null;
+          machine_id: string | null;
+          room_id: string;
+          user_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          claimed_at?: string | null;
+          created_at?: string;
+          id?: string;
+          lease_expires_at?: string | null;
+          machine_id?: string | null;
+          room_id: string;
+          user_id: string;
+        };
+        Update: {
+          claimed_at?: string | null;
+          created_at?: string;
+          id?: string;
+          lease_expires_at?: string | null;
+          machine_id?: string | null;
+          room_id?: string;
+          user_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "worker_jobs_machine_id_fkey";
+            columns: ["machine_id"];
+            isOneToOne: false;
+            referencedRelation: "worker_machines";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "worker_jobs_room_id_fkey";
+            columns: ["room_id"];
+            isOneToOne: false;
+            referencedRelation: "rooms";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "worker_jobs_user_id_fkey";
+            columns: ["user_id"];
+            isOneToOne: false;
+            referencedRelation: "profiles";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      worker_machines: {
+        Row: {
+          capacity: number;
+          created_at: string;
+          id: string;
+          key_hash: string;
+          last_seen_at: string | null;
+          name: string;
+          revoked_at: string | null;
+          version: number;
+        };
+        ComputedFields: never;
+        Insert: {
+          capacity?: number;
+          created_at?: string;
+          id?: string;
+          key_hash: string;
+          last_seen_at?: string | null;
+          name: string;
+          revoked_at?: string | null;
+          version?: number;
+        };
+        Update: {
+          capacity?: number;
+          created_at?: string;
+          id?: string;
+          key_hash?: string;
+          last_seen_at?: string | null;
+          name?: string;
+          revoked_at?: string | null;
+          version?: number;
+        };
+        Relationships: [];
       };
     };
     Views: {
@@ -599,21 +887,59 @@ export type Database = {
     };
     Functions: {
       are_friends: { Args: { p_a: string; p_b: string }; Returns: boolean };
+      can_upload_shot: { Args: { p_session_id: string; p_user_id?: string }; Returns: boolean };
       can_use_asset: { Args: { p_asset_id: string; p_user_id?: string }; Returns: boolean };
+      can_view_shot: { Args: { p_shot_id: string; p_user_id?: string }; Returns: boolean };
+      can_view_shot_file: { Args: { p_name: string; p_user_id?: string }; Returns: boolean };
       can_view_strip: { Args: { p_strip_id: string; p_user_id?: string }; Returns: boolean };
       is_room_host: { Args: { p_room_id: string; p_user_id?: string }; Returns: boolean };
       is_room_member: { Args: { p_room_id: string; p_user_id?: string }; Returns: boolean };
       is_session_member: { Args: { p_session_id: string; p_user_id?: string }; Returns: boolean };
       is_strip_owner: { Args: { p_strip_id: string; p_user_id?: string }; Returns: boolean };
-      k405_create_room: { Args: { p_actor: string; p_pin: string }; Returns: string };
-      k405_join_room: {
+      is_valid_frame: { Args: { p_manifest: Json; p_path: string }; Returns: boolean };
+      k405_answer_request: {
+        Args: { p_actor: string; p_admit: boolean; p_room_id: string; p_target: string };
+        Returns: Json;
+      };
+      k405_block: { Args: { p_actor: string; p_room_id: string; p_target: string }; Returns: Json };
+      k405_create_room: {
+        Args: {
+          p_actor: string;
+          p_display_name?: string;
+          p_name?: string;
+          p_pin: string;
+          p_settings?: Json;
+        };
+        Returns: string;
+      };
+      k405_drop_member: { Args: { p_room_id: string; p_user: string }; Returns: Json };
+      k405_find_room: {
         Args: { p_actor: string; p_pin: string; p_room_id: string };
+        Returns: Json;
+      };
+      k405_join_room: {
+        Args: { p_actor: string; p_display_name?: string; p_pin: string; p_room_id: string };
         Returns: Json;
       };
       k405_kick: { Args: { p_actor: string; p_room_id: string; p_target: string }; Returns: Json };
       k405_leave_room: { Args: { p_actor: string; p_room_id: string }; Returns: Json };
       k405_patch_room: {
         Args: { p_actor: string; p_patch: Json; p_room_id: string };
+        Returns: Json;
+      };
+      k405_peek_room: {
+        Args: { p_actor: string; p_pin: string; p_room_id: string };
+        Returns: Json;
+      };
+      k405_queue_room: {
+        Args: {
+          p_actor: string;
+          p_capacity: number;
+          p_live: string[];
+          p_name?: string;
+          p_pin: string;
+          p_settings?: Json;
+        };
         Returns: Json;
       };
       k405_set_slots: {
@@ -624,6 +950,7 @@ export type Database = {
         Args: { p_actor: string; p_room_id: string; p_target: string };
         Returns: Json;
       };
+      k406_cleanup: { Args: { p_after?: string }; Returns: Json };
       k406_create_personal_strip: {
         Args: { p_actor: string; p_canvas: Json; p_session: string };
         Returns: string;
@@ -632,6 +959,8 @@ export type Database = {
         Args: { p_actor: string; p_canvas: Json; p_session: string; p_shot_ids: string[] };
         Returns: Json;
       };
+      k406_orphan_files: { Args: { p_after?: string; p_limit?: number }; Returns: string[] };
+      k406_save_strip: { Args: { p_actor: string; p_strip: string }; Returns: Json };
       k406_share_strip: {
         Args: { p_actor: string; p_strip: string; p_token: string };
         Returns: string;
@@ -649,8 +978,21 @@ export type Database = {
         Returns: Json;
       };
       k407_cleanup: { Args: { p_after?: string }; Returns: number };
+      k407_draft_rounds: {
+        Args: { p_draft: Json; p_members: string[]; p_mode: string; p_slots: number };
+        Returns: number;
+      };
       k407_end_room: { Args: { p_actor: string; p_room: string }; Returns: Json };
       k407_end_session: { Args: { p_actor: string; p_session: string }; Returns: Json };
+      k407_event_json: {
+        Args: {
+          e: Omit<
+            Database["public"]["Tables"]["k407_shot_events"]["Row"],
+            Database["public"]["Tables"]["k407_shot_events"]["ComputedFields"]
+          >;
+        };
+        Returns: Json;
+      };
       k407_invalidate: { Args: { p_clear_session?: string; p_room: string }; Returns: undefined };
       k407_issue_start_shot: {
         Args: {
@@ -663,10 +1005,35 @@ export type Database = {
         };
         Returns: Json;
       };
+      k407_retry_start_shot: {
+        Args: {
+          p_actor: string;
+          p_delay_ms: number;
+          p_request: string;
+          p_room: string;
+          p_round: number;
+          p_session: string;
+        };
+        Returns: Json;
+      };
+      k407_round_complete: { Args: { p_round: number; p_session: string }; Returns: boolean };
       k407_select_shot_session: {
         Args: { p_actor: string; p_room: string; p_session: string };
         Returns: Json;
       };
+      k407_start_session: {
+        Args: { p_actor: string; p_booth_version: number; p_members: string[]; p_room: string };
+        Returns: Json;
+      };
+      k407_valid_look: { Args: { p_look: Json }; Returns: boolean };
+      k408_set_processing: {
+        Args: { p_enabled: boolean; p_max_jobs: number; p_room: string; p_user: string };
+        Returns: Json;
+      };
+      k408_worker_claim: { Args: { p_capacity: number; p_machine: string }; Returns: Json };
+      k408_worker_release: { Args: { p_job: string; p_machine: string }; Returns: undefined };
+      k408_worker_renew: { Args: { p_job: string; p_machine: string }; Returns: string };
+      shot_path_of_file: { Args: { p_name: string }; Returns: string };
       try_uuid: { Args: { p: string }; Returns: string };
     };
     Enums: {

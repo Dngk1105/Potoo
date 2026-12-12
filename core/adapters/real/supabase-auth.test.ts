@@ -6,7 +6,6 @@ import { createSupabaseAuth } from "./supabase-auth";
 function setup() {
   const auth = {
     getUser: vi.fn(),
-    signUp: vi.fn(),
     signInWithPassword: vi.fn(),
     signInWithOAuth: vi.fn(),
     signOut: vi.fn(),
@@ -43,50 +42,6 @@ describe("Supabase Auth adapter", () => {
     await expect(port.signIn({ method: "email", email: "x", password: "y" })).rejects.toBe(error);
     await expect(port.signIn({ method: "google" })).rejects.toBe(error);
     await expect(port.signOut()).rejects.toBe(error);
-  });
-
-  test("registers email and reports when confirmation is required", async () => {
-    const { auth, port } = setup();
-    auth.signUp.mockResolvedValue({ data: { user: { id: "1" }, session: null }, error: null });
-    await expect(
-      port.signUp({ email: "x", password: "y", redirectTo: "https://example.test" }),
-    ).resolves.toEqual({
-      status: "confirmation-required",
-    });
-    expect(auth.signUp).toHaveBeenCalledWith({
-      email: "x",
-      password: "y",
-      options: { emailRedirectTo: "https://example.test" },
-    });
-  });
-
-  test("registers with an immediate session and rejects malformed responses or errors", async () => {
-    const { auth, port } = setup();
-    const input = { email: "x", password: "y" };
-    auth.signUp.mockResolvedValueOnce({
-      data: { user: { id: "1", email: "x" }, session: {} },
-      error: null,
-    });
-    await expect(port.signUp(input)).resolves.toEqual({
-      status: "signed-in",
-      user: { id: "1", email: "x" },
-    });
-    auth.signUp.mockResolvedValueOnce({ data: { user: null, session: {} }, error: null });
-    await expect(port.signUp(input)).rejects.toThrow("without a user");
-    const error = new Error("failed");
-    auth.signUp.mockResolvedValueOnce({ data: { user: null, session: null }, error });
-    await expect(port.signUp(input)).rejects.toBe(error);
-  });
-
-  test("rejects obfuscated duplicate email sign-ups when identities are empty", async () => {
-    const { auth, port } = setup();
-    auth.signUp.mockResolvedValueOnce({
-      data: { user: { id: "obfuscated-id", identities: [] }, session: null },
-      error: null,
-    });
-    await expect(
-      port.signUp({ email: "existing@example.test", password: "secret" }),
-    ).rejects.toThrow("User already registered");
   });
 
   test("signs in with email and maps an absent email to null", async () => {

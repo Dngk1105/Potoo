@@ -6,7 +6,7 @@ import { createStartShotHttp } from "./start-shot-http";
 type Fetch = typeof globalThis.fetch;
 
 /**
- * Browser factories for `createAdapterSelector(config, factories)` when an adapter mode is `real`.
+ * Adapters for the browser.
  * Credentials come from the same-origin token route, so the caller must be signed in.
  */
 export function createRealAdapterFactories(
@@ -44,8 +44,7 @@ export async function fetchLiveKitCredentials(
   if (!response.ok) throw new Error(`LiveKit token request failed (${response.status})`);
   const value: unknown = await response.json();
   const { url, token } = (value ?? {}) as { url?: unknown; token?: unknown };
-  // The server returns null credentials when its REALTIME_ADAPTER is mock.
   if (typeof url !== "string" || typeof token !== "string" || !url || !token)
-    throw new Error("Server is not issuing real LiveKit credentials; check REALTIME_ADAPTER");
+    throw new Error("Server is not issuing LiveKit credentials");
   return { url, token };
 }

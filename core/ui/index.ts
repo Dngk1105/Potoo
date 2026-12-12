@@ -2,7 +2,9 @@
 export { cn } from "./utils";
 
 export { Button, buttonVariants, type ButtonProps } from "./button";
+export { ClickBurst, spawnBurst } from "./click-burst";
 export { Input, type InputProps } from "./input";
+export { Loading, type LoadingProps } from "./loading";
 export {
   Card,
   CardAction,
@@ -74,13 +76,7 @@ export {
   type FolderTabsSurface,
   type FolderTabsTriggerProps,
 } from "./folder-tabs";
-export {
-  DEFAULT_STEP_BAR_ITEMS,
-  resolveActiveStepIndex,
-  StepBar,
-  type StepBarItem,
-  type StepBarProps,
-} from "./step-bar";
+export { resolveActiveStepIndex, StepBar, type StepBarItem, type StepBarProps } from "./step-bar";
 export {
   applyThemeToDocument,
   readStoredTheme,
@@ -99,13 +95,18 @@ export {
 } from "./theme";
 export {
   AppShell,
-  DEFAULT_APP_SHELL_NAV_ITEMS,
+  RoomNavigationLockContext,
+  RoomNavigationUnlock,
   getUserInitials,
+  isActiveRoomCapturePath,
   isNavHrefActive,
+  useRoomNavigationLock,
   type AppShellNavIcon,
   type AppShellNavItem,
   type AppShellProps,
   type AppShellUser,
+  type RoomNavigationLockConfig,
+  type RoomNavigationLockContextValue,
 } from "./app-shell";
 export { EmptyState, type EmptyStateProps, type EmptyStateTone } from "./empty-state";
 export {
@@ -118,14 +119,13 @@ export {
   type OfflineBannerProps,
 } from "./offline-banner";
 export {
-  CAMERA_ERROR_COPY,
-  CAMERA_GUIDE_PLATFORMS,
   CameraPermissionGuide,
   detectCameraGuidePlatform,
   mapMediaErrorToReason,
-  type CameraErrorCopy,
   type CameraGuidePlatform,
   type CameraGuidePlatformSpec,
   type CameraPermissionErrorReason,
   type CameraPermissionGuideProps,
 } from "./camera-permission-guide";
+export { ShapeIcon, Viewfinder, type ViewfinderProps } from "./viewfinder";
+export { SeatDots } from "./seat-dots";

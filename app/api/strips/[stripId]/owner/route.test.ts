@@ -8,7 +8,7 @@ const mocks = vi.hoisted(() => ({
   select: vi.fn(),
   maybeSingle: vi.fn(),
 }));
-vi.mock("../../../route-auth", () => ({
+vi.mock("@/server/http/route-auth", () => ({
   withRouteAuth: (_request: NextRequest, handler: (context: unknown) => Promise<Response>) =>
     handler({ user: { id: "server-user" }, supabase: { from: mocks.from } }),
 }));

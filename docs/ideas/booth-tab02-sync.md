@@ -1,5 +1,7 @@
 # Đồng bộ và phân quyền ở Tab `02 Chụp ảnh` (`booth` trong `lobby`)
 
+> Ý tưởng cũ, không còn khớp code từ 2026-12-10. Thiết kế hiện tại: `docs/architecture.md`.
+
 ## Problem Statement
 
 Làm sao để Tab `02 Chụp ảnh` đồng bộ đúng luồng camera, trạng thái `READY`, `mode` của `room` và giữ quyền kiểm soát `slot` của `host` trên cả `mock` và `real` LiveKit?

@@ -57,13 +57,13 @@ begin
   r := public.k406_create_shared_strip('f7431000-0000-4000-8000-000000000003', s1, '{"version":1}', array['f7434000-0000-4000-8000-000000000001']::uuid[]);
   if r->>'code' <> 'FORBIDDEN' then raise exception 'Kicked member created a strip'; end if;
 
-  -- Shared strip edit: any current member, canonical export path only.
+  -- Shared strip edit: people in the strip, canonical export path only.
   r := public.k406_update_shared_strip(a, v_shared, '{"version":2}', 'strips/' || v_shared || '.png');
   if r->>'code' <> 'OK' or r->'canvasJson'->>'version' <> '2' or r->>'exportPath' is null then
     raise exception 'Shared strip update failed: %', r;
   end if;
   r := public.k406_update_shared_strip('f7431000-0000-4000-8000-000000000003', v_shared, '{"version":3}', null);
-  if r->>'code' <> 'FORBIDDEN' then raise exception 'Kicked member edited a shared strip'; end if;
+  if r->>'code' <> 'FORBIDDEN' then raise exception 'Someone outside the strip edited it'; end if;
   r := public.k406_update_shared_strip(a, v_shared, null, 'strips/other.png');
   if r->>'code' <> 'INVALID_REQUEST' then raise exception 'Arbitrary export path accepted'; end if;
 

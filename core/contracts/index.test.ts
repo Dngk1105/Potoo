@@ -9,6 +9,7 @@ import type {
   RoomEventSender,
   RoomParticipant,
   RoomPort,
+  RoomPresence,
   StoragePort,
 } from "./index";
 
@@ -20,17 +21,20 @@ test("participant roles match the realtime design", () => {
 
 test("room events expose only the documented payloads", () => {
   expectTypeOf<keyof RoomEventPayloads>().toEqualTypeOf<
-    "START_SHOT" | "READY" | "SHOT_UPLOADED" | "ROOM_CHANGED"
+    "START_SHOT" | "PRESENCE" | "SHOT_UPLOADED" | "ROOM_CHANGED" | "NUDGE" | "FX"
   >();
   expectTypeOf<RoomEventPayloads["START_SHOT"]>().toEqualTypeOf<{
     sessionId: string;
     requestId: string;
     round: number;
     delayMs: number;
+    retry?: true;
+    attempt?: number;
   }>();
-  expectTypeOf<RoomEventPayloads["READY"]>().toEqualTypeOf<{ ready: boolean }>();
+  expectTypeOf<RoomEventPayloads["PRESENCE"]>().toEqualTypeOf<RoomPresence & { ask: boolean }>();
   expectTypeOf<RoomEventPayloads["SHOT_UPLOADED"]>().toEqualTypeOf<{ round: number }>();
   expectTypeOf<RoomEventPayloads["ROOM_CHANGED"]>().toEqualTypeOf<undefined>();
+  expectTypeOf<RoomEventPayloads["FX"]>().toEqualTypeOf<{ name: string }>();
 });
 
 test("RoomBus keeps sender metadata separate and pairs each event with its payload", () => {
@@ -53,12 +57,6 @@ test("RoomBus keeps sender metadata separate and pairs each event with its paylo
   }
 
   expectTypeOf(subscribe).returns.toEqualTypeOf<() => void>();
-});
-
-test("registration reports confirmation or a signed-in user", () => {
-  expectTypeOf<Awaited<ReturnType<AuthPort["signUp"]>>>().toEqualTypeOf<
-    { status: "confirmation-required" } | { status: "signed-in"; user: AuthUser }
-  >();
 });
 
 test("auth subscriptions report signed-in and signed-out users and can be cancelled", () => {

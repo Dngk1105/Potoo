@@ -1,7 +1,8 @@
 import { NextRequest, NextResponse } from "next/server";
 import { createSupabaseServerAuthClient } from "@/core/adapters";
+import { isInAppBrowser } from "@/app/open-in-browser/in-app-browser";
 
-const PROTECTED_ROUTE_PREFIXES = ["/room", "/gallery", "/profile", "/account"] as const;
+const PROTECTED_ROUTE_PREFIXES = ["/room", "/gallery", "/studio", "/profile", "/account"] as const;
 const AUTH_ROUTE_PREFIXES = ["/login", "/register"] as const;
 
 function matchesRoutePrefix(pathname: string, prefixes: readonly string[]): boolean {
@@ -70,6 +71,20 @@ export async function proxy(request: NextRequest) {
   const isAuthenticated = Boolean(claimsResult?.data?.claims && !claimsResult.error);
   const { pathname, search } = request.nextUrl;
 
+  // Zalo, Messenger and the like cannot sign in with Google; send them to a page that says so.
+  if (
+    !isAuthenticated &&
+    (isProtectedRoute(pathname) || isAuthRoute(pathname)) &&
+    isInAppBrowser(request.headers.get("user-agent"))
+  ) {
+    const target = isAuthRoute(pathname)
+      ? sanitizeRedirectPath(request.nextUrl.searchParams.get("next"), "/")
+      : `${pathname}${search}`;
+    const openUrl = new URL("/open-in-browser", request.url);
+    openUrl.searchParams.set("next", target);
+    return redirectPreservingCookies(openUrl, response, responseHeaders);
+  }
+
   if (!isAuthenticated && isProtectedRoute(pathname)) {
     const loginUrl = new URL("/login", request.url);
     loginUrl.searchParams.set("next", `${pathname}${search}`);
@@ -86,6 +101,6 @@ export async function proxy(request: NextRequest) {
 
 export const config = {
   matcher: [
-    "/((?!auth/callback|_next/static|_next/image|favicon.ico|.*\\.(?:svg|png|jpg|jpeg|gif|webp)$).*)",
+    "/((?!auth/callback|vision/|_next/static|_next/image|favicon.ico|.*\\.(?:svg|png|jpg|jpeg|gif|webp)$).*)",
   ],
 };

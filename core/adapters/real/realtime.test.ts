@@ -37,6 +37,7 @@ class MockRoom extends EventEmitter {
   }
 }
 vi.doMock("livekit-client", () => ({
+  DisconnectReason: { DUPLICATE_IDENTITY: 2 },
   Room: MockRoom,
   Track: {
     Kind: {
@@ -97,7 +98,7 @@ describe("real realtime", () => {
     expect(connection.connect).toHaveBeenCalledWith("wss://example.test", "token");
     await room.publishTrack(track);
     expect(connection.localParticipant.publishTrack).toHaveBeenCalledWith(track);
-    await bus.send({ type: "READY", payload: { ready: true } });
+    await bus.send({ type: "ROOM_CHANGED" });
     expect(connection.localParticipant.publishData).toHaveBeenCalledWith(expect.any(Uint8Array), {
       reliable: true,
     });
@@ -171,6 +172,119 @@ describe("real realtime", () => {
     await room.leave();
     expect(listener).toHaveBeenCalledTimes(4);
     unsubscribe();
+  });
+
+  it("keeps worker machines out of people's tracks and lists processed pictures by person", async () => {
+    const { room } = createRealRealtime({
+      getCredentials: async () => ({ url: "url", token: "token" }),
+    });
+    await room.join({ roomId: "one" });
+    const connection = sdk.rooms[0];
+    const track = { kind: "video", readyState: "live" } as MediaStreamTrack;
+    const publication = (trackSid: string, trackName: string): [string, object] => [
+      trackSid,
+      {
+        trackSid,
+        trackName,
+        kind: "video",
+        isMuted: false,
+        track: { mediaStreamTrack: track, attach: vi.fn(), detach: vi.fn() },
+      },
+    ];
+    connection.remoteParticipants.set("peer", {
+      identity: "peer",
+      attributes: { role: "member" },
+      trackPublications: new Map([publication("cam", "camera")]),
+    });
+    connection.remoteParticipants.set("worker", {
+      identity: "worker:job-1",
+      attributes: { role: "worker", userId: "peer" },
+      trackPublications: new Map([
+        publication("p1", "processed:Peer"),
+        publication("other", "something-else"),
+      ]),
+    });
+    expect(room.remoteTracks().map((item) => item.trackId)).toEqual(["cam"]);
+    expect(room.processedTracks?.()).toMatchObject([
+      { participantIdentity: "peer", trackId: "p1" },
+    ]);
+    expect(room.participants().map((p) => p.identity)).not.toContain("worker:job-1");
+  });
+
+  it("ignores a worker track whose name does not match its signed userId attribute (G5)", async () => {
+    const { room } = createRealRealtime({
+      getCredentials: async () => ({ url: "url", token: "token" }),
+    });
+    await room.join({ roomId: "one" });
+    const connection = sdk.rooms[0];
+    const track = { kind: "video", readyState: "live" } as MediaStreamTrack;
+    connection.remoteParticipants.set("worker", {
+      identity: "worker:job-1",
+      attributes: { role: "worker", userId: "an" },
+      trackPublications: new Map([
+        [
+          "spoof",
+          {
+            trackSid: "spoof",
+            trackName: "processed:binh",
+            kind: "video",
+            isMuted: false,
+            track: { mediaStreamTrack: track, attach: vi.fn(), detach: vi.fn() },
+          },
+        ],
+      ]),
+    });
+    expect(room.processedTracks?.()).toEqual([]);
+  });
+
+  it("attaches worker processed tracks via srcObject without LiveKit adaptiveStream element tracking (G8)", async () => {
+    vi.stubGlobal(
+      "MediaStream",
+      class FakeMediaStream {
+        tracks: MediaStreamTrack[];
+        constructor(tracks: MediaStreamTrack[]) {
+          this.tracks = tracks;
+        }
+      },
+    );
+    try {
+      const { room } = createRealRealtime({
+        getCredentials: async () => ({ url: "url", token: "token" }),
+      });
+      await room.join({ roomId: "one" });
+      const connection = sdk.rooms[0];
+      const mediaTrack = { kind: "video", readyState: "live" } as MediaStreamTrack;
+      const attach = vi.fn();
+      const detach = vi.fn();
+      const setEnabled = vi.fn();
+      const setVideoQuality = vi.fn();
+      const pub = {
+        trackSid: "p1",
+        trackName: "processed:peer",
+        kind: "video",
+        isMuted: false,
+        setEnabled,
+        setVideoQuality,
+        track: { mediaStreamTrack: mediaTrack, attach, detach },
+      };
+      connection.remoteParticipants.set("worker", {
+        identity: "worker:job-1",
+        attributes: { role: "worker", userId: "peer" },
+        trackPublications: new Map([["p1", pub]]),
+      });
+      const processed = room.processedTracks?.()[0];
+      expect(processed).toBeDefined();
+      const element = { srcObject: null as unknown } as unknown as HTMLVideoElement;
+      processed?.attach(element);
+      expect(attach).not.toHaveBeenCalled();
+      expect(setEnabled).toHaveBeenCalledWith(true);
+      expect(element.srcObject).toMatchObject({ tracks: [mediaTrack] });
+      processed?.detach(element);
+      expect(detach).not.toHaveBeenCalled();
+      expect(element.srcObject).toBeNull();
+    } finally {
+      vi.unstubAllGlobals();
+    }
   });
 
   it("filters remoteTracks to live unmuted video tracks and notifies on all track lifecycle events", async () => {

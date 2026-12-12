@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { NextRequest } from "next/server";
 
 const rpc = vi.fn();
-vi.mock("../../route-auth", () => ({
+vi.mock("@/server/http/route-auth", () => ({
   withRouteAuth: (_request: NextRequest, handler: (context: unknown) => Promise<Response>) =>
     handler({ user: { id: "actor" }, createAdminClient: () => ({ rpc }) }),
 }));
@@ -25,6 +25,8 @@ describe("patch room", () => {
       {},
       { locked: null },
       { frameId: "bad" },
+      { name: 1 },
+      { mode: "solo" },
       { settings: [] },
       { settings: { text: "x".repeat(16 * 1024) } },
       { settings: { nested: { constructor: { test: 1 } } } },
@@ -49,6 +51,15 @@ describe("patch room", () => {
       p_room_id: roomId,
       p_patch: { settings },
     });
+  });
+  it("accepts a room id in capitals: the database answers in small letters (G33)", async () => {
+    const id = "ABCDEF00-0000-4000-8000-00000000000A";
+    rpc.mockResolvedValue({
+      data: { roomId: id.toLowerCase(), status: "open", frameId: null, settings: {} },
+      error: null,
+    });
+    const capitals = { params: Promise.resolve({ roomId: id }) };
+    expect((await PATCH(request({ locked: false }), capitals)).status).toBe(200);
   });
   it("rejects settings nested beyond the maximum depth", async () => {
     let settings: Record<string, unknown> = {};

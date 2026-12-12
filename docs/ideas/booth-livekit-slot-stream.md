@@ -1,5 +1,7 @@
 # Sửa lỗi stream LiveKit và chia `slot` màn chụp `booth`
 
+> Ý tưởng cũ, không còn khớp code từ 2026-12-10. Thiết kế hiện tại: `docs/architecture.md`.
+
 ## Problem Statement
 
 Làm sao để sửa lỗi stream video LiveKit và ổn định cơ chế chia `slot` trên màn chụp `booth` để mọi `member` bật camera đều thấy đúng luồng video và `slot` của nhau (cả khi test nhiều thiết bị lẫn test nhiều tab trên cùng 1 máy)?

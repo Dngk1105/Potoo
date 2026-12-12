@@ -1,12 +1,18 @@
 import * as React from "react";
 import type { Metadata } from "next";
+import { getTranslations } from "next-intl/server";
 import { Card, CardContent, CardHeader } from "@/core/ui";
 import { LoginForm } from "../_components/login-form";
 
-export const metadata: Metadata = {
-  title: "Đăng nhập · Phô tô bút",
-  description: "Đăng nhập vào Phô tô bút bằng email hoặc Google.",
-};
+export async function generateMetadata(): Promise<Metadata> {
+  const t = await getTranslations("shell.metadata.login");
+  return {
+    title: t("title"),
+    description: t("description"),
+    // What a chat shows for an invite link: its crawler is sent here to sign in.
+    openGraph: { title: t("shareTitle"), description: t("shareDescription") },
+  };
+}
 
 function LoginFallback() {
   return (

@@ -36,6 +36,16 @@ Số trong ví dụ thứ ba chỉ minh hoạ mẫu câu; khi viết thật thì
 - Mẫu câu: `[chủ thể] [làm gì] [vì sao/khi nào]`.
 - Nhiều bước: đánh số, mỗi bước một hành động.
 
+## Việc cần người làm duyệt hoặc chốt
+
+Người làm đọc lướt. Câu hỏi vùi giữa đoạn văn sẽ bị bỏ qua.
+
+1. Công cụ có ô hỏi có nút (Claude: AskUserQuestion, ô bước tiếp của app desktop; Codex, Antigravity: ô hỏi tương đương): đặt câu hỏi trong ô đó.
+2. Không có ô hỏi, kể cả CLI: dòng đầu tin nhắn là `**CẦN DUYỆT:** <hành động> <đối tượng>`, dòng cuối nhắc lại đúng câu đó.
+3. Mỗi câu hỏi một quyết định. Nêu hành động và đối tượng cụ thể: "Commit 3 file trên `feat/x`, không push?", không viết "Làm tiếp nhé?".
+4. Quyết định đã chốt: viết đủ điều kiện và ngoại lệ, không rút gọn mất ý. Ghi vào kho bằng `npm run memory -- add`, lời gốc chép nguyên văn.
+5. Nhiều việc chờ duyệt: đánh số, mỗi việc một dòng, việc quan trọng nhất đứng đầu.
+
 ## Mức nén
 
 | Nơi | Mức |

@@ -8,11 +8,11 @@ const lk = vi.hoisted(() => ({
   close: vi.fn(),
 }));
 vi.mock("server-only", () => ({}));
-vi.mock("../../../livekit-server", async (importOriginal) => {
-  const actual = await importOriginal<typeof import("../../../livekit-server")>();
+vi.mock("@/server/livekit/room-service", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("@/server/livekit")>();
   return { ...actual, liveKitRoomService: () => (actual.liveKitConfig() ? lk : null) };
 });
-vi.mock("../../../route-auth", () => ({
+vi.mock("@/server/http/route-auth", () => ({
   withRouteAuth: (_request: NextRequest, handler: (context: unknown) => Promise<Response>) =>
     handler({ user: { id: "actor" }, createAdminClient: () => ({ rpc }) }),
 }));
@@ -28,7 +28,6 @@ const request = (body: unknown) =>
 beforeEach(() => {
   rpc.mockReset();
   lk.close.mockReset();
-  vi.stubEnv("REALTIME_ADAPTER", "real");
   vi.stubEnv("NEXT_PUBLIC_LIVEKIT_URL", "ws://localhost:7880");
   vi.stubEnv("LIVEKIT_API_KEY", "k");
   vi.stubEnv("LIVEKIT_API_SECRET", "s");
@@ -58,7 +57,7 @@ describe("end room", () => {
   });
   it("rejects body fields and missing realtime config", async () => {
     expect((await POST(request({ x: 1 }), context)).status).toBe(400);
-    vi.stubEnv("REALTIME_ADAPTER", "invalid");
+    vi.stubEnv("LIVEKIT_API_KEY", "");
     expect((await POST(request({}), context)).status).toBe(503);
     expect(rpc).not.toHaveBeenCalled();
   });

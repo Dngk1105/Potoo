@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
-import { withRouteAuth } from "../../../route-auth";
-import { error, jsonObject, uuid } from "../../shared";
+import { isAnswer } from "@/server/db";
+import { error, jsonObject, uuid, withRouteAuth } from "@/server/http";
 
 export async function PUT(request: NextRequest, context: { params: Promise<{ roomId: string }> }) {
   return withRouteAuth(request, async ({ user, createAdminClient }) => {
@@ -32,8 +32,7 @@ export async function PUT(request: NextRequest, context: { params: Promise<{ roo
       p_room_id: roomId,
       p_slots: body.slots,
     });
-    if (dbError || !data || typeof data !== "object")
-      return error(503, "SERVICE_UNAVAILABLE", "Service unavailable");
+    if (dbError || !isAnswer(data)) return error(503, "SERVICE_UNAVAILABLE", "Service unavailable");
     if (data.code === "NOT_FOUND") return error(404, "NOT_FOUND", "Not found");
     if (data.code === "FORBIDDEN") return error(403, "FORBIDDEN", "Forbidden");
     if (data.code === "CONFLICT") return error(409, "CONFLICT", "Room state conflict");

@@ -1,34 +1,54 @@
 import type { Metadata } from "next";
-import { Montserrat } from "next/font/google";
-import { THEME_INIT_SCRIPT, ThemeProvider, Toaster, ToastProvider } from "@/core/ui";
+import { Nunito, Nunito_Sans } from "next/font/google";
+import { NextIntlClientProvider } from "next-intl";
+import { getTranslations } from "next-intl/server";
+import { FxProvider } from "@/core/fx";
+import { ClickBurst, ThemeProvider, Toaster, ToastProvider } from "@/core/ui";
 import { AuthShell } from "./auth-shell";
+import { ThemeInitScript } from "./theme-init-script";
 import "./globals.css";
 
-const montserrat = Montserrat({
+const body = Nunito_Sans({
   subsets: ["latin", "vietnamese"],
-  variable: "--font-montserrat",
+  weight: ["500", "600", "700", "800"],
+  variable: "--font-body",
   display: "swap",
 });
 
-export const metadata: Metadata = {
-  title: "Phô tô bút",
-  description:
-    "Photobooth online cho nhóm bạn: tạo room, chụp cùng countdown, chỉnh strip và chia sẻ.",
-};
+const heading = Nunito({
+  subsets: ["latin", "vietnamese"],
+  weight: ["700", "800", "900"],
+  variable: "--font-heading",
+  display: "swap",
+});
+
+export async function generateMetadata(): Promise<Metadata> {
+  const t = await getTranslations("shell.metadata.layout");
+  return {
+    title: t("title"),
+    description: t("description"),
+    openGraph: { siteName: t("title"), locale: "vi_VN", type: "website" },
+  };
+}
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
-    <html lang="vi" suppressHydrationWarning className={montserrat.variable}>
+    <html lang="vi" suppressHydrationWarning className={`${body.variable} ${heading.variable}`}>
       <head>
-        <script dangerouslySetInnerHTML={{ __html: THEME_INIT_SCRIPT }} />
+        <ThemeInitScript />
       </head>
       <body className="min-h-screen bg-background font-sans text-foreground antialiased">
-        <ThemeProvider>
-          <ToastProvider>
-            <AuthShell>{children}</AuthShell>
-            <Toaster />
-          </ToastProvider>
-        </ThemeProvider>
+        <NextIntlClientProvider>
+          <ThemeProvider>
+            <ToastProvider>
+              <FxProvider>
+                <AuthShell>{children}</AuthShell>
+              </FxProvider>
+              <Toaster />
+              <ClickBurst />
+            </ToastProvider>
+          </ThemeProvider>
+        </NextIntlClientProvider>
       </body>
     </html>
   );
