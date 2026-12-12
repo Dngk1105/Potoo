@@ -12,6 +12,17 @@ const FACE_MODEL =
 /** Where the model runs: a module worker cannot `importScripts`, so it needs the ES module build. */
 export type VisionPlace = "page" | "worker";
 
+// MediaPipe writes its C++ log to stderr, so plain notices reach console.error and the Next dev overlay.
+function printErr(...line: unknown[]) {
+  const log = String(line[0]).startsWith("INFO:") ? console.debug : console.error;
+  log(...line);
+}
+
+// The wasm loader reads `self.Module` when it starts a task and clears it afterwards, so set it before each one.
+function routeNotices() {
+  Object.assign(self, { Module: { printErr } });
+}
+
 /** The library is large, so it is only downloaded when something needs it. */
 async function load(place: VisionPlace = "page") {
   const vision = await import("@mediapipe/tasks-vision");
@@ -23,6 +34,7 @@ async function load(place: VisionPlace = "page") {
 
 export async function createFaceDetector(delegate: VisionDelegate): Promise<FaceDetector> {
   const { vision, files } = await load();
+  routeNotices();
   return vision.FaceDetector.createFromOptions(files, {
     baseOptions: { modelAssetPath: FACE_MODEL, delegate },
     runningMode: "IMAGE",
@@ -35,6 +47,7 @@ export async function createSegmenter(
   place: VisionPlace = "page",
 ): Promise<ImageSegmenter> {
   const { vision, files } = await load(place);
+  routeNotices();
   return vision.ImageSegmenter.createFromOptions(files, {
     baseOptions: { modelAssetPath: SEGMENTER_MODEL, delegate },
     // A worker has no DOM canvas for the GPU delegate.
