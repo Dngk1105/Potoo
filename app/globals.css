@@ -412,6 +412,44 @@
   }
 }
 
+/*
+ * FX levels (core/fx). "partial" drops the idle loops, "lite" every decorative loop and the sheen;
+ * state changes stay quick. Animations that carry meaning (countdown, flash, urgent stamp) stay.
+ */
+html[data-fx="partial"]
+  :is(.animate-float-a, .animate-float-b, .animate-breathe, .animate-wobble, .animate-brand-idle),
+html[data-fx="lite"]
+  :is(
+    .animate-float-a,
+    .animate-float-b,
+    .animate-breathe,
+    .animate-wobble,
+    .animate-brand-idle,
+    .animate-count-halo
+  ) {
+  animation: none;
+}
+
+html[data-fx="lite"] .sheen::after {
+  display: none;
+}
+
+html[data-fx="lite"] * {
+  transition-duration: 80ms !important;
+}
+
+/* A room with a theme: the bar on top takes the theme's color. */
+[data-slot="theme"][data-theme] [data-slot="room-bar"] {
+  border-bottom: 2px solid var(--primary);
+  border-radius: var(--radius-xl);
+  background: linear-gradient(
+    90deg,
+    var(--card) 0%,
+    color-mix(in oklab, var(--primary) 14%, var(--card)) 100%
+  );
+  padding: 0.5rem 0.75rem;
+}
+
 /* A row that slides sideways under the thumb. */
 @utility scroll-row {
   overflow-x: auto;

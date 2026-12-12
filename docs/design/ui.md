@@ -117,6 +117,9 @@ transition còn 1ms.
 - Theme không đổi được màu `ready*`, `destructive*`: lưu, an toàn, xoá giữ một nghĩa ở mọi theme.
 - Accessory và filter có FX trong `modules/effects/logic/catalog.ts` (`ITEM_FX`). Chọn item thì gửi event `FX` cho cả room.
 - Studio cá nhân mở strip theo theme lúc chụp (`strips.theme_id`).
+- SnapPop: `ClickBurst` lấy hình và màu của theme đang mở (`themeLookNow`), trừ mức `danger` giữ màu cảnh báo. Mức `partial` còn một nửa số hạt; `lite` không vẽ.
+- SnapPop: `partial` tắt các vòng lặp nghỉ (`float`, `breathe`, `wobble`, `brand-idle`); `lite` tắt thêm `sheen`, `count-halo` và rút transition còn 80ms. Countdown, flash, stamp sắp hết hạn vẫn chạy vì mang nghĩa.
+- SnapPop: room có theme thì `RoomBar` có nền chuyển màu từ `card` sang màu `primary` của theme, viền dưới `primary`.
 
 ### 2.5. Màn trong room
 

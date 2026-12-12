@@ -1,12 +1,14 @@
 "use client";
 
 import * as React from "react";
+import { fxLevelNow, themeLookNow, type FxShape } from "@/core/fx";
 
 /*
  * Click celebration: particles, a shockwave ring and a squish on the pressed control.
  * Controls opt in with `data-burst` (Button sets it per variant); toggles with `aria-pressed` pop.
  * `data-burst-label` floats a short reaction pill above the click.
  * Everything is decorative: aria-hidden, pointer-events none, off under reduced motion.
+ * Follows the FX level (none at lite, half at partial) and the room theme's shapes and colors.
  */
 
 type Tier = "mega" | "pop" | "tap" | "danger";
@@ -34,16 +36,31 @@ const TIERS: Record<Tier, TierSpec> = {
   },
 };
 
-const SHAPES = [
-  // 4-point star
-  "M12 0 L15 9 L24 12 L15 15 L12 24 L9 15 L0 12 L9 9 Z",
-  // heart
-  "M12 21 L3 12 A5 5 0 0 1 12 5 A5 5 0 0 1 21 12 Z",
-  // confetti ribbon
-  "M2 8 Q7 2 12 8 T22 8 L22 14 Q17 20 12 14 T2 14 Z",
-  // dot
-  "M12 6 A6 6 0 1 1 11.99 6 Z",
-] as const;
+// Party shapes for a booth without a theme.
+const PLAIN: readonly FxShape[] = ["star", "heart", "ribbon", "dot"];
+
+const PATHS: Record<FxShape, string> = {
+  star: "M12 0 L15 9 L24 12 L15 15 L12 24 L9 15 L0 12 L9 9 Z",
+  heart: "M12 21 L3 12 A5 5 0 0 1 12 5 A5 5 0 0 1 21 12 Z",
+  ribbon: "M2 8 Q7 2 12 8 T22 8 L22 14 Q17 20 12 14 T2 14 Z",
+  dot: "M12 6 A6 6 0 1 1 11.99 6 Z",
+  ring: "M12 3 A9 9 0 1 1 11.99 3 Z M12 7 A5 5 0 1 0 12.01 7 Z",
+  bubble: "M12 2 A10 10 0 1 1 11.99 2 Z M12 5 A7 7 0 1 0 12.01 5 Z",
+  snow: "M11 0 H13 V24 H11 Z M1.6 5.4 L2.6 3.7 L22.4 18.6 L21.4 20.3 Z M1.6 18.6 L21.4 3.7 L22.4 5.4 L2.6 20.3 Z",
+  diamond: "M12 0 L20 12 L12 24 L4 12 Z",
+  balloon:
+    "M12 1 C17 1 20 5 20 9 C20 14 15 17 12 17 C9 17 4 14 4 9 C4 5 7 1 12 1 Z M11 17 H13 V24 H11 Z",
+  sun: "M12 6 A6 6 0 1 1 11.99 6 Z M11 0 H13 V4 H11 Z M11 20 H13 V24 H11 Z M0 11 H4 V13 H0 Z M20 11 H24 V13 H20 Z",
+  petal:
+    "M12 2 C15 2 15 8 12 10 C9 8 9 2 12 2 Z M22 9 C23 12 17 13 14 11 C15 8 21 6 22 9 Z M18 21 C16 23 13 18 13 14 C16 14 20 19 18 21 Z M6 21 C4 19 8 14 11 14 C11 18 8 23 6 21 Z M2 9 C3 6 9 8 10 11 C7 13 1 12 2 9 Z",
+};
+
+/** The theme's look when there is one; the danger tier keeps its own warning colors. */
+function lookFor(spec: TierSpec, tier: Tier) {
+  const theme = themeLookNow();
+  if (!theme || tier === "danger") return { shapes: PLAIN, colors: spec.colors };
+  return { shapes: theme.shapes, colors: theme.colors };
+}
 
 const EASE_BURST = "cubic-bezier(0.16, 1, 0.3, 1)";
 const SVG_NS = "http://www.w3.org/2000/svg";
@@ -65,7 +82,13 @@ function makeOverlay() {
   return layer;
 }
 
-function spawnParticle(layer: HTMLElement, x: number, y: number, spec: TierSpec) {
+function spawnParticle(
+  layer: HTMLElement,
+  x: number,
+  y: number,
+  spec: TierSpec,
+  look: { shapes: readonly FxShape[]; colors: readonly string[] },
+) {
   const size = 8 + Math.random() * 8;
   const svg = document.createElementNS(SVG_NS, "svg");
   svg.setAttribute("viewBox", "0 0 24 24");
@@ -73,8 +96,9 @@ function spawnParticle(layer: HTMLElement, x: number, y: number, spec: TierSpec)
   svg.setAttribute("height", String(size));
   svg.style.cssText = `position:absolute;left:${x - size / 2}px;top:${y - size / 2}px`;
   const path = document.createElementNS(SVG_NS, "path");
-  path.setAttribute("d", pick(SHAPES));
-  path.setAttribute("fill", pick(spec.colors));
+  path.setAttribute("d", PATHS[pick(look.shapes)]);
+  path.setAttribute("fill", pick(look.colors));
+  path.setAttribute("fill-rule", "evenodd");
   svg.append(path);
   layer.append(svg);
 
@@ -165,17 +189,21 @@ function origin(event: MouseEvent, target: HTMLElement) {
 /** Fire one burst at a point; screens call it for moments that are not clicks (shutter, result). */
 export function spawnBurst(x: number, y: number, tier: Tier = "mega", label?: string) {
   if (typeof window === "undefined" || reducedMotion()) return;
+  const level = fxLevelNow();
+  if (level === "lite") return;
   const layer = document.querySelector<HTMLElement>('[data-slot="click-burst"]') ?? makeOverlay();
   const spec = TIERS[tier];
-  for (let i = 0; i < spec.count; i += 1) spawnParticle(layer, x, y, spec);
-  for (let i = 0; i < spec.rings; i += 1) spawnRing(layer, x, y, spec.colors[0], i * 120);
+  const look = lookFor(spec, tier);
+  const count = level === "partial" ? Math.ceil(spec.count / 2) : spec.count;
+  for (let i = 0; i < count; i += 1) spawnParticle(layer, x, y, spec, look);
+  for (let i = 0; i < spec.rings; i += 1) spawnRing(layer, x, y, look.colors[0]!, i * 120);
   if (label) spawnLabel(layer, x, y, label);
 }
 
 function handleClick(event: MouseEvent) {
   if (!(event.target instanceof Element)) return;
   const target = event.target.closest<HTMLElement>("[data-burst], [aria-pressed]");
-  if (!target || target.matches(":disabled") || reducedMotion()) return;
+  if (!target || target.matches(":disabled") || reducedMotion() || fxLevelNow() === "lite") return;
   const tier = tierOf(target);
   if (!tier) return;
   const { x, y } = origin(event, target);
