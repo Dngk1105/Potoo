@@ -3,39 +3,39 @@
 @custom-variant dark (&:where(.dark, .dark *));
 
 /*
- * A sticker album: a cool page, white-bordered pictures, one color per person.
+ * Minimal monochrome: black, white and greys; color comes from the photos.
  * docs/design/ui.md says what each token is for.
  */
 :root {
-  --background: #e8eeff;
-  --foreground: #191447;
+  --background: #ffffff;
+  --foreground: #111111;
   --card: #ffffff;
-  --card-foreground: #191447;
-  --primary: #2a3bea;
+  --card-foreground: #111111;
+  --primary: #111111;
   --primary-foreground: #ffffff;
-  --secondary: #d6e0ff;
-  --secondary-foreground: #191447;
-  --muted: #d6e0ff;
-  --muted-foreground: #4f4a80;
-  --accent: #c6d3ff;
-  --accent-foreground: #191447;
-  --destructive: #cf1f3d;
+  --secondary: #f4f4f5;
+  --secondary-foreground: #111111;
+  --muted: #f4f4f5;
+  --muted-foreground: #71717a;
+  --accent: #e4e4e7;
+  --accent-foreground: #111111;
+  --destructive: #dc2626;
   --destructive-foreground: #ffffff;
-  --border: #bccbf7;
-  --ring: #2a3bea;
+  --border: #e4e4e7;
+  --ring: #111111;
   --sticker: #ffffff;
-  --ready: #0a7a52;
+  --ready: #111111;
   --ready-ink: #ffffff;
-  --sun: #ffcf33;
-  --sun-ink: #191447;
-  --person-1: #2a3bea;
+  --sun: #e4e4e7;
+  --sun-ink: #111111;
+  --person-1: #111111;
   --person-1-ink: #ffffff;
-  --person-2: #d11a5e;
+  --person-2: #52525b;
   --person-2-ink: #ffffff;
-  --person-3: #ffcf33;
-  --person-3-ink: #191447;
-  --person-4: #0a7a52;
-  --person-4-ink: #ffffff;
+  --person-3: #a1a1aa;
+  --person-3-ink: #111111;
+  --person-4: #d4d4d8;
+  --person-4-ink: #111111;
   --qr-surface: #ffffff;
   --qr-ink: #000000;
   --strip-light-surface: #ffffff;
@@ -44,26 +44,38 @@
   --strip-muted-ink: #111111;
   --strip-dark-surface: #111111;
   --strip-dark-ink: #fafafa;
-  --radius: 0.875rem;
+  --radius: 0.5rem;
 }
 
 .dark {
-  --background: #12103a;
-  --foreground: #f1f0ff;
-  --card: #201d57;
-  --card-foreground: #f1f0ff;
-  --primary: #9db0ff;
-  --primary-foreground: #12103a;
-  --secondary: #2c2970;
-  --secondary-foreground: #f1f0ff;
-  --muted: #2c2970;
-  --muted-foreground: #bdb9ee;
-  --accent: #393588;
-  --accent-foreground: #f1f0ff;
-  --destructive: #ff6b81;
-  --destructive-foreground: #12103a;
-  --border: #3b3784;
-  --ring: #9db0ff;
+  --background: #09090b;
+  --foreground: #fafafa;
+  --card: #18181b;
+  --card-foreground: #fafafa;
+  --primary: #fafafa;
+  --primary-foreground: #09090b;
+  --secondary: #27272a;
+  --secondary-foreground: #fafafa;
+  --muted: #27272a;
+  --muted-foreground: #a1a1aa;
+  --accent: #27272a;
+  --accent-foreground: #fafafa;
+  --destructive: #ef4444;
+  --destructive-foreground: #ffffff;
+  --border: #27272a;
+  --ring: #d4d4d8;
+  --ready: #fafafa;
+  --ready-ink: #09090b;
+  --sun: #3f3f46;
+  --sun-ink: #fafafa;
+  --person-1: #fafafa;
+  --person-1-ink: #09090b;
+  --person-2: #a1a1aa;
+  --person-2-ink: #09090b;
+  --person-3: #71717a;
+  --person-3-ink: #fafafa;
+  --person-4: #3f3f46;
+  --person-4-ink: #fafafa;
   --qr-surface: #ffffff;
   --qr-ink: #000000;
   --strip-light-surface: #ffffff;
@@ -123,8 +135,8 @@
   --radius-lg: var(--radius);
   --radius-xl: calc(var(--radius) + 4px);
 
-  --font-sans: var(--font-body), ui-sans-serif, system-ui, sans-serif;
-  --font-display: var(--font-heading), ui-sans-serif, system-ui, sans-serif;
+  --font-sans: var(--font-montserrat), ui-sans-serif, system-ui, sans-serif;
+  --font-display: var(--font-montserrat), ui-sans-serif, system-ui, sans-serif;
 
   --animate-pop: pop 0.9s cubic-bezier(0.16, 1, 0.3, 1) both;
   --animate-flash: flash 0.5s ease-out both;
@@ -174,10 +186,10 @@
     @apply caret-primary;
   }
 
-  /* The display face has one weight; a made-up bold would smear it. */
+  /* Headings share the body face, set heavier and tighter. */
   .font-display {
-    font-synthesis: none;
-    font-weight: 400;
+    font-weight: 700;
+    letter-spacing: -0.02em;
   }
 }
 

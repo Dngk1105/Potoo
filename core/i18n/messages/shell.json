@@ -156,7 +156,11 @@
       "copyAria": "Sao chép {label} {code}",
       "stepFrame": "Chọn khung ảnh",
       "stepCapture": "Chụp ảnh",
-      "stepDownload": "Tải về máy"
+      "stepDownload": "Tải về máy",
+      "stepCreateRoom": "Tạo room",
+      "stepJoinRoom": "Vào phòng",
+      "stepLobby": "Lobby",
+      "stepResult": "Kết quả"
     },
     "themeToggle": {
       "toLight": "Chuyển sang chế độ sáng",

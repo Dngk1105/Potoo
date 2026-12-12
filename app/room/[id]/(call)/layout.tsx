@@ -18,6 +18,7 @@ import {
   RoomProvider,
   type RoomInfo,
 } from "@/modules/room";
+import { RoomSteps } from "./room-steps";
 import { RoomTheme } from "./room-theme";
 
 type CallLayoutProps = { children: React.ReactNode; params: Promise<{ id: string }> };
@@ -90,6 +91,7 @@ async function Call({ children, params }: CallLayoutProps) {
     >
       <CallGate>
         <RoomTheme>
+          <RoomSteps />
           <JoinRequests />
           {children}
           <CallDock lobbyHref={`/room/${access.info.id}/lobby`} />

@@ -75,7 +75,15 @@ export {
   type FolderTabsSurface,
   type FolderTabsTriggerProps,
 } from "./folder-tabs";
-export { resolveActiveStepIndex, StepBar, type StepBarItem, type StepBarProps } from "./step-bar";
+export {
+  resolveActiveStepIndex,
+  RoomStepBar,
+  StepBar,
+  type RoomStep,
+  type RoomStepBarProps,
+  type StepBarItem,
+  type StepBarProps,
+} from "./step-bar";
 export {
   applyThemeToDocument,
   readStoredTheme,

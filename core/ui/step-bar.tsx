@@ -357,4 +357,28 @@ function StepBar({
   );
 }
 
-export { StepBar };
+/** Where a room is at: lobby, a session being taken, or its strip. */
+export type RoomStep = "lobby" | "capture" | "result";
+
+export interface RoomStepBarProps {
+  /** The host made the room; the others came in. */
+  isHost: boolean;
+  step: RoomStep;
+  className?: string;
+}
+
+/** Shows the step only: every step stays reachable through the room's own links. */
+function RoomStepBar({ isHost, step, className }: RoomStepBarProps) {
+  const t = useTranslations("shell.ui.stepBar");
+  const steps: readonly StepBarItem[] = [
+    isHost
+      ? { id: "create", number: "01", label: t("stepCreateRoom") }
+      : { id: "join", number: "01", label: t("stepJoinRoom") },
+    { id: "lobby", number: "02", label: t("stepLobby") },
+    { id: "capture", number: "03", label: t("stepCapture") },
+    { id: "result", number: "04", label: t("stepResult") },
+  ];
+  return <StepBar steps={steps} currentStep={step} hideBack sticky className={className} />;
+}
+
+export { RoomStepBar, StepBar };
