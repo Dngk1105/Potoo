@@ -24,6 +24,9 @@
     "shareLabel": "Lưu và gửi ảnh",
     "downloadLabel": "Lưu và tải ảnh"
   },
+  "burst": {
+    "saved": "Tuyệt vời! ✨"
+  },
   "friends": {
     "callLabel": "Cuộc gọi"
   },

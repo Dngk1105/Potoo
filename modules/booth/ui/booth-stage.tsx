@@ -89,14 +89,16 @@ function Countdown({ stage, bounce, place }: { stage: Stage; bounce: boolean; pl
       data-slot="countdown"
       className={cn("pointer-events-none absolute inset-0 z-10 flex", place)}
     >
-      <span
-        key={stage.seconds}
-        className={cn(
-          "flex size-24 animate-pop items-center justify-center rounded-full border-4 border-sticker bg-sun font-display text-6xl text-sun-ink tabular-nums shadow-xl motion-reduce:animate-none sm:size-36 sm:border-8 sm:text-8xl",
-          bounce && "bg-primary text-primary-foreground",
-        )}
-      >
-        {stage.seconds}
+      <span className="rounded-full animate-count-halo motion-reduce:animate-none">
+        <span
+          key={stage.seconds}
+          className={cn(
+            "flex size-24 animate-count-pop items-center justify-center rounded-full border-4 border-sticker bg-sun font-display text-6xl font-black text-sun-ink tabular-nums shadow-xl motion-reduce:animate-none sm:size-36 sm:border-8 sm:text-8xl",
+            bounce && "bg-primary text-primary-foreground",
+          )}
+        >
+          {stage.seconds}
+        </span>
       </span>
     </div>
   );
@@ -132,6 +134,11 @@ function RoundDots({ round, rounds }: { round: number; rounds: number }) {
       ))}
     </div>
   );
+}
+
+/** The camera frame kicks back at the moment of the shot. */
+function recoilClass(stage: Stage): string | undefined {
+  return stage.kind === "collecting" ? "animate-recoil motion-reduce:animate-none" : undefined;
 }
 
 /** In "shared" mode: the slot that this round fills. */
@@ -287,7 +294,7 @@ export function BoothStage({ snapshot, onRetry, onCancel }: BoothStageProps) {
       {cameraMissed ? (
         <p
           role="alert"
-          className="rounded-xl bg-destructive px-4 py-3 text-sm font-medium text-destructive-foreground"
+          className="rounded-xl border-2 border-destructive bg-accent p-4 text-sm font-medium text-accent-foreground"
         >
           {t("cameraMissed")}
         </p>
@@ -315,6 +322,7 @@ export function BoothStage({ snapshot, onRetry, onCancel }: BoothStageProps) {
           <div
             className={cn(
               "relative mx-auto grid w-full gap-2 sm:gap-4",
+              recoilClass(stage),
               boothColumns(people.length, slot !== null),
             )}
           >

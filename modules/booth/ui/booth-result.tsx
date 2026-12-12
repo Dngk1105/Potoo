@@ -86,6 +86,7 @@ type SendButtonProps = Photos & { doc: StripDoc; name: string; onSent: () => voi
 /** Into the group chat, or the phone's photos. */
 function SendButton({ doc, name, onSent, ...photos }: SendButtonProps) {
   const t = useTranslations("booth.sendButton");
+  const tBurst = useTranslations("booth.burst");
   const picture = usePicture(doc, photos, name);
   const [busy, setBusy] = React.useState(false);
   const canShare = React.useSyncExternalStore(neverChanges, canSharePictures, () => false);
@@ -103,7 +104,9 @@ function SendButton({ doc, name, onSent, ...photos }: SendButtonProps) {
     <Button
       type="button"
       size="lg"
+      variant="mint"
       data-slot="send-strip"
+      data-burst-label={tBurst("saved")}
       disabled={!picture || busy}
       onClick={() => void send()}
     >
@@ -151,7 +154,7 @@ function Cancelled({ leftNames, onLeave }: { leftNames: readonly string[]; onLea
         title={t("title")}
         description={t("description", { why })}
         action={
-          <Button type="button" data-slot="booth-leave" onClick={onLeave}>
+          <Button type="button" variant="mint" data-slot="booth-leave" onClick={onLeave}>
             {t("leaveButton")}
           </Button>
         }
@@ -205,7 +208,7 @@ export function BoothResult({
       <div className="flex flex-1 flex-col items-center gap-3 lg:flex-row lg:items-start lg:gap-8">
         <Friends />
         <div className="flex min-w-0 justify-center lg:flex-1">
-          <div className="animate-print rounded-md bg-sticker p-2 shadow-xl motion-reduce:animate-none">
+          <div className="animate-strip-reveal rounded-md bg-sticker p-2 shadow-xl motion-reduce:animate-none">
             <StripView
               doc={doc}
               shotUrls={shotUrls}
@@ -237,6 +240,7 @@ export function BoothResult({
             </Button>
             <AgainControls onLeave={onLeave} />
           </div>
+          <hr className="border-border" />
           <p className="text-center text-sm text-muted-foreground lg:text-left">
             {t("retakeNote")}
           </p>
