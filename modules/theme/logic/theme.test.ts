@@ -1,6 +1,14 @@
 import { describe, expect, it } from "vitest";
 import { createDraft } from "@/modules/strip";
-import { withTheme, type ThemeManifest } from "./theme";
+import {
+  PLAIN_FX,
+  readManifest,
+  themeColors,
+  themeFx,
+  withTheme,
+  type Theme,
+  type ThemeManifest,
+} from "./theme";
 
 const frame = {
   version: 1 as const,
@@ -25,5 +33,50 @@ describe("withTheme", () => {
   it("gives the slots of a shared strip a scene in turn", () => {
     const { slots } = withTheme(createDraft(frame, ["a", "b"], "shared"), theme);
     expect(slots.map(({ scene }) => scene)).toEqual([day, night, day]);
+  });
+});
+
+const winter = (manifest: Partial<ThemeManifest>): Theme => ({
+  id: "w",
+  name: "Mùa đông",
+  manifest: { colors: { primary: "#1d5bd6", ready: "#000" }, ...manifest } as ThemeManifest,
+});
+
+describe("themeColors", () => {
+  it("uses the dark colors in dark mode, and the light ones when there are none", () => {
+    const both = winter({ colorsDark: { primary: "#60a5fa" } });
+    expect(themeColors(both, true)).toEqual({ primary: "#60a5fa" });
+    expect(themeColors(both, false)).toEqual({ primary: "#1d5bd6" });
+    expect(themeColors(winter({}), true)).toEqual({ primary: "#1d5bd6" });
+  });
+  it("never repaints the safe and destroy colors", () => {
+    const sneaky = winter({
+      colors: { "destructive-foreground": "#fff", ready: "#f00", ring: "#00f" },
+    });
+    expect(themeColors(sneaky, false)).toEqual({ ring: "#00f" });
+  });
+  it("gives nothing without a theme", () => {
+    expect(themeColors(null, false)).toEqual({});
+  });
+});
+
+describe("readManifest", () => {
+  it("keeps the shapes this app can draw", () => {
+    const manifest = readManifest({
+      version: 2,
+      fx: { look: { shapes: ["snow", "unicorn"], colors: ["#fff"] }, ambient: 6, burst: 20 },
+    });
+    expect(manifest.fx).toEqual({
+      look: { shapes: ["snow"], colors: ["#fff"] },
+      ambient: 6,
+      burst: 20,
+    });
+  });
+  it("drops effects it cannot draw, so the plain ones are used", () => {
+    const manifest = readManifest({
+      version: 2,
+      fx: { look: { shapes: ["unicorn"], colors: [] } },
+    });
+    expect(themeFx({ id: "x", name: "x", manifest })).toBe(PLAIN_FX);
   });
 });

@@ -1,5 +1,5 @@
 import type { Db } from "@/core/db";
-import type { Theme } from "../logic/theme";
+import { readManifest, type Theme } from "../logic/theme";
 
 /** Themes a host may choose. Throws if it fails. */
 export async function fetchThemes(client: Db): Promise<Theme[]> {
@@ -11,5 +11,5 @@ export async function fetchThemes(client: Db): Promise<Theme[]> {
     .order("created_at")
     .order("id");
   if (error) throw error;
-  return data as Theme[];
+  return data.map(({ id, name, manifest }) => ({ id, name, manifest: readManifest(manifest) }));
 }

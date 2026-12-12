@@ -14,7 +14,7 @@ export async function generateMetadata(): Promise<Metadata> {
 export default function StudioPage() {
   return (
     <React.Suspense fallback={null}>
-      <SavedStripStudio galleryHref="/gallery" />
+      <SavedStripStudio galleryHref="/gallery" themed />
     </React.Suspense>
   );
 }

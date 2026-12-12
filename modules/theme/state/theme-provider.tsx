@@ -1,8 +1,10 @@
 "use client";
 
 import * as React from "react";
+import { addThemeLook, useFx } from "@/core/fx";
+import { useTheme as useColorScheme } from "@/core/ui";
 import { fetchThemes } from "../data/themes";
-import type { Theme } from "../logic/theme";
+import { themeColors, type Theme } from "../logic/theme";
 import { browserClient } from "./browser-client";
 
 type ThemeState = {
@@ -48,13 +50,22 @@ export function ThemeProvider({ themeId, children }: ThemeProviderProps) {
     () => ({ themes, theme, loading: themeId !== null && themes === null && !failed }),
     [themes, theme, themeId, failed],
   );
+  const dark = useColorScheme().theme === "dark";
   const colors = React.useMemo(
     () =>
       Object.fromEntries(
-        Object.entries(theme?.manifest.colors ?? {}).map(([name, color]) => [`--${name}`, color]),
+        Object.entries(themeColors(theme, dark)).map(([name, color]) => [`--${name}`, color]),
       ),
-    [theme],
+    [theme, dark],
   );
+  const { setAmbient } = useFx();
+  const fx = theme?.manifest.fx;
+  React.useEffect(() => (fx ? addThemeLook(fx.look) : undefined), [fx]);
+  React.useEffect(() => {
+    if (!fx?.ambient) return;
+    setAmbient({ ...fx.look, count: fx.ambient });
+    return () => setAmbient(null);
+  }, [fx, setAmbient]);
   // Dialogs and toasts are drawn outside this component, so the colors go on the page too.
   React.useEffect(() => {
     const root = document.documentElement;

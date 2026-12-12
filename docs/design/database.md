@@ -19,7 +19,7 @@ chặn bằng RLS; luật quyền mô tả trong file thiết kế về vai trò
 | `sessions` | `room_id`, `frame_id`, `mode`, `rounds`, `strip_draft`, `status` (`running`, `done`, `cancelled`), `started_at`, `ended_at` | Một room có nhiều session, một lúc chỉ một session `running` |
 | `session_members` | `session_id`, `user_id` | Người chụp, chốt lúc bắt đầu session |
 | `shots` | `session_id`, `user_id`, `round`, `attempt`, `storage_path`, `look` | `attempt` là lần thử của round. `look`: filter, accessory, khuôn mặt lúc chụp |
-| `strips` | `session_id`, `kind` (`shared`, `personal`), `created_by`, `canvas_json`, `source_strip_id`, `export_path`, `share_token` | `shared`: database tạo khi đủ shot. `personal`: bản lưu riêng, `source_strip_id` trỏ tới bản gốc |
+| `strips` | `session_id`, `kind` (`shared`, `personal`), `created_by`, `canvas_json`, `source_strip_id`, `theme_id`, `export_path`, `share_token` | `shared`: database tạo khi đủ shot. `personal`: bản lưu riêng, `source_strip_id` trỏ tới bản gốc. `theme_id`: trigger chép theme của room lúc tạo; bản `personal` chép của bản gốc |
 | `strip_shots` | `strip_id`, `shot_id` | Shot dùng trong strip |
 | `strip_owners` | `strip_id`, `user_id`, `visibility`, `hidden_at` | Người xem được strip |
 | `assets` | `owner_id`, `kind` (`frame`, `theme`, `sticker`, `filter`, `accessory`), `name`, `storage_path`, `manifest`, `visibility` (`private`, `public`), `deleted_at` | `owner_id` null: asset có sẵn của hệ thống |

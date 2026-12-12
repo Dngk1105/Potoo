@@ -34,6 +34,7 @@ import { FrameMismatch } from "./frame-mismatch";
 import { StageEditor } from "./stage-editor";
 import { PeopleDialog } from "./people-dialog";
 import { StartDialog } from "./start-dialog";
+import { useItemFx } from "./use-item-fx";
 
 function readyVariant(ready: boolean, isHost: boolean): "mint" | "outline" | "default" {
   if (ready) return "mint";
@@ -118,9 +119,10 @@ function OwnLook() {
   const { status, info, presence, userId, changeLook } = useRoom();
   const { theme } = useTheme();
   const look = presence[userId]?.look;
+  const choose = useItemFx(look, changeLook);
   return (
     <>
-      <LookPicker look={look} onChange={changeLook} suggested={theme?.manifest} />
+      <LookPicker look={look} onChange={choose} suggested={theme?.manifest} />
       <ServerProcessing roomId={info.id} connected={status === "connected"} />
       {info.mode === "shared" ? (
         <Button
@@ -130,7 +132,7 @@ function OwnLook() {
           variant={look?.alone ? "default" : "outline"}
           data-burst="pop"
           aria-pressed={look?.alone ?? false}
-          onClick={() => changeLook({ ...(look ?? NO_LOOK), alone: !look?.alone })}
+          onClick={() => choose({ ...(look ?? NO_LOOK), alone: !look?.alone })}
         >
           {t("aloneOnly")}
         </Button>

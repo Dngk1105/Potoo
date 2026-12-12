@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { placeAccessory } from "@/modules/strip";
-import { filterOf, wearing } from "./catalog";
+import { ACCESSORIES, chosenItems, FILTERS, filterOf, fxOfItem, wearing } from "./catalog";
 import { faceBoxOf } from "./face";
 
 const picture = { width: 200, height: 100 };
@@ -49,5 +49,20 @@ describe("catalog", () => {
     expect(filterOf("nope")).toBeNull();
     expect(filterOf("bw")).toEqual({ name: "bw", params: {} });
     expect(wearing(["glasses", "nope"]).map(({ id }) => id)).toEqual(["glasses"]);
+  });
+});
+
+describe("item effects", () => {
+  it("names only what was just chosen", () => {
+    const before = { filter: "warm", accessories: ["cat-ears"] };
+    expect(
+      chosenItems(before, { filter: "cool", accessories: ["cat-ears", "winter-hat"] }),
+    ).toEqual(["winter-hat", "cool"]);
+    expect(chosenItems(before, { filter: null, accessories: [] })).toEqual([]);
+    expect(chosenItems(undefined, { filter: null, accessories: ["blush"] })).toEqual(["blush"]);
+  });
+  it("has an effect for every accessory and filter", () => {
+    for (const { name } of [...ACCESSORIES, ...FILTERS]) expect(fxOfItem(name)).not.toBeNull();
+    expect(fxOfItem("unknown")).toBeNull();
   });
 });

@@ -14,6 +14,7 @@ const bytes = (value: unknown) => new TextEncoder().encode(JSON.stringify(value)
 describe("room packet codec", () => {
   it.each<RoomEvent>([
     { type: "NUDGE", payload: { userId: "x" } },
+    { type: "FX", payload: { name: "winter-hat" } },
     { type: "PRESENCE", payload: { place: "lobby", readyVersion: 3, ask: true } },
     { type: "PRESENCE", payload: { place: "gallery", readyVersion: null, ask: false } },
     {
@@ -75,6 +76,7 @@ describe("room packet codec", () => {
       bytes({ type: "OTHER" }),
       bytes({ type: "ROOM_CHANGED", payload: {} }),
       bytes({ type: "NUDGE", payload: { userId: 1 } }),
+      bytes({ type: "FX", payload: { name: "x".repeat(41) } }),
       bytes({ type: "START_SHOT", payload: { round: null, delayMs: 1 } }),
     ])
       expect(decodeRoomPacket(packet, host)).toBeUndefined();

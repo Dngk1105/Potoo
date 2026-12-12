@@ -752,7 +752,7 @@ export function createRealRealtime({
     },
   };
   const bus: RoomBus = {
-    async send(event) {
+    async send(event, options) {
       const connection = requireRoom();
       if (event.type === "START_SHOT") {
         if (!issueStartShot || !preverifyStartShot || !verifyStartShot || !activeRoomId)
@@ -771,7 +771,9 @@ export function createRealRealtime({
         }
         return;
       }
-      await connection.localParticipant.publishData(encodeRoomPacket(event), { reliable: true });
+      await connection.localParticipant.publishData(encodeRoomPacket(event), {
+        reliable: !options?.lossy,
+      });
     },
     on(type, listener) {
       const subscription = (message: Event) => {

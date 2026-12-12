@@ -1,4 +1,5 @@
 import type { PersonLook } from "@/core/contracts";
+import type { FxLook } from "@/core/fx";
 import { translate } from "@/core/i18n/translate";
 import type { StripAccessory, StripFilter } from "@/modules/strip";
 
@@ -46,4 +47,34 @@ export function wearing(names: readonly string[]): StripAccessory[] {
   return ACCESSORIES.filter(({ name }) => names.includes(name)).map(
     ({ name, asset, x, y, scale, rotation }) => ({ id: name, asset, x, y, scale, rotation }),
   );
+}
+
+const SNOW = ["#ffffff", "#bfdbfe", "#60a5fa"];
+const PARTY = ["#f472b6", "#facc15", "#38bdf8", "#a78bfa"];
+const SUNNY = ["#fbbf24", "#fb923c", "#fde68a"];
+const SWEET = ["#fb7185", "#f9a8d4", "#fda4af"];
+
+/** Shown on screen when someone chooses the item, never in the photo. Keyed by item name. */
+const ITEM_FX: Readonly<Record<string, FxLook>> = {
+  "winter-hat": { shapes: ["snow", "diamond"], colors: SNOW },
+  "party-hat": { shapes: ["ribbon", "star", "balloon"], colors: PARTY },
+  "cat-ears": { shapes: ["heart", "dot"], colors: SWEET },
+  "bunny-ears": { shapes: ["heart", "star"], colors: SWEET },
+  glasses: { shapes: ["star", "dot"], colors: ["#38bdf8", "#a78bfa", "#ffffff"] },
+  sunglasses: { shapes: ["sun", "star"], colors: SUNNY },
+  blush: { shapes: ["heart"], colors: SWEET },
+  warm: { shapes: ["sun", "dot"], colors: SUNNY },
+  cool: { shapes: ["snow", "bubble"], colors: SNOW },
+  pop: { shapes: ["star", "ribbon"], colors: PARTY },
+  bright: { shapes: ["star"], colors: ["#fde047", "#ffffff"] },
+  bw: { shapes: ["dot", "ring"], colors: ["#ffffff", "#9ca3af", "#1f2937"] },
+};
+
+export const fxOfItem = (name: string): FxLook | null => ITEM_FX[name] ?? null;
+
+/** Items in `after` that were not in `before`: the ones whose effect should show now. */
+export function chosenItems(before: PersonLook | undefined, after: PersonLook): string[] {
+  const added = after.accessories.filter((name) => !before?.accessories.includes(name));
+  const filter = after.filter && after.filter !== before?.filter ? [after.filter] : [];
+  return [...added, ...filter];
 }

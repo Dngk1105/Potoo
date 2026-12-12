@@ -20,7 +20,8 @@ Người phụ trách: Phú. Mã checklist: `K3-01` đến `K3-08`.
 | Chỉ `MediaSource` có mock; LiveKit và Supabase chạy thật ở local | `contracts.md` mục 1 |
 | Đọc ghi DB và lệnh của host không qua port | `contracts.md` mục 1 |
 | `participants` của `RoomPort` trả attribute `role` | `contracts.md` mục 2 |
-| Event: `START_SHOT`, `PRESENCE`, `SHOT_UPLOADED`, `ROOM_CHANGED`, `NUDGE` | `realtime.md` mục 5 |
+| Event: `START_SHOT`, `PRESENCE`, `SHOT_UPLOADED`, `ROOM_CHANGED`, `NUDGE`, `FX` | `realtime.md` mục 5 |
+| `FX` mới thêm ngày 13/12/2026 trên `feat/photobooth-core`: người gộp vào `dev` báo nhóm trước khi merge | Kho quyết định `contracts/tin-fx` |
 | FrameManifest: `version`, `width`, `height`, `overlay`, `slots` | `contracts.md` mục 4 |
 | Sửa contracts thì báo nhóm trước khi merge | `contracts.md` mục 5 |
 

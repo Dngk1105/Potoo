@@ -2,6 +2,7 @@
 
 import * as React from "react";
 import { useTranslations } from "next-intl";
+import { useFx } from "@/core/fx";
 import { Badge, Button, cn, spawnBurst } from "@/core/ui";
 import { findFace, LiveLook, lookForStage } from "@/modules/effects";
 import { GroupStage } from "@/modules/group-slot";
@@ -21,6 +22,7 @@ import {
   isSoundBlocked,
   subscribeSoundBlocked,
   unlockSound,
+  themeFx,
   useOverlayUrl,
   useTheme,
 } from "@/modules/theme";
@@ -104,21 +106,30 @@ function Countdown({ stage, bounce, place }: { stage: Stage; bounce: boolean; pl
   );
 }
 
-// Confetti from the middle of the screen when the flash appears; mounts once per shot.
-function burstOnMount(node: HTMLDivElement | null) {
-  if (!node) return;
-  spawnBurst(window.innerWidth / 2, window.innerHeight / 2, "mega");
+/** Confetti from the middle and the theme's shapes rain once, when it mounts: one per round, keyed by the round. */
+function Shower() {
+  const { theme } = useTheme();
+  const { shower } = useFx();
+  // The theme as the round starts; one loading later does not rain again.
+  const [fx] = React.useState(() => themeFx(theme));
+  React.useEffect(() => {
+    shower({ ...fx.look, count: fx.burst });
+    spawnBurst(window.innerWidth / 2, window.innerHeight / 2, "mega");
+  }, [fx, shower]);
+  return null;
 }
 
-/** The moment the photo is taken. */
+/** The moment the photo is taken: a flash, and a shower of the theme's shapes. */
 function Flash({ stage }: { stage: Stage }) {
   if (stage.kind !== "collecting") return null;
   return (
-    <div
-      ref={burstOnMount}
-      aria-hidden="true"
-      className="pointer-events-none fixed inset-0 z-40 animate-flash bg-sticker opacity-0 motion-reduce:hidden"
-    />
+    <>
+      <Shower key={stage.round} />
+      <div
+        aria-hidden="true"
+        className="pointer-events-none fixed inset-0 z-40 animate-flash bg-sticker opacity-0 motion-reduce:hidden"
+      />
+    </>
   );
 }
 

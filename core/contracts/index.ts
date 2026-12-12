@@ -155,6 +155,8 @@ export type RoomEventPayloads = {
   ROOM_CHANGED: undefined;
   /** The host asks someone to press READY. */
   NUDGE: { userId: string };
+  /** Someone chose an accessory or filter that has an effect; each device draws it itself. */
+  FX: { name: string };
 };
 
 export type RoomEventName = keyof RoomEventPayloads;
@@ -176,8 +178,8 @@ export type RoomEventListener<Name extends RoomEventName> = (
 ) => void;
 
 export interface RoomBus {
-  /** Send the event to the current room using reliable delivery. */
-  send(event: RoomEvent): Promise<void>;
+  /** Send the event to the current room; reliable unless `lossy`, for events that may be lost. */
+  send(event: RoomEvent, options?: { lossy?: boolean }): Promise<void>;
   /**
    * The real adapter obtains START_SHOT payload and sender from server verification
    * and claim. Other events use the transport participant. The mock uses its room state.
