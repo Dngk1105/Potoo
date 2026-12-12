@@ -3,38 +3,58 @@
 @custom-variant dark (&:where(.dark, .dark *));
 
 /*
- * A sticker album: a cool page, white-bordered pictures, one color per person.
+ * SnapPop: warm cream paper, chunky press-lip buttons, one color per job.
+ * Coral starts things, mint saves and recovers, destructive deletes, mango warns, cobalt marks state.
  * docs/design/ui.md says what each token is for.
  */
 :root {
-  --background: #e8eeff;
-  --foreground: #191447;
+  --background: #faf7f4;
+  --foreground: #1e2030;
   --card: #ffffff;
-  --card-foreground: #191447;
-  --primary: #2a3bea;
+  --card-foreground: #1e2030;
+  --primary: #c82832;
   --primary-foreground: #ffffff;
-  --secondary: #d6e0ff;
-  --secondary-foreground: #191447;
-  --muted: #d6e0ff;
-  --muted-foreground: #4f4a80;
-  --accent: #c6d3ff;
-  --accent-foreground: #191447;
-  --destructive: #cf1f3d;
+  --primary-deep: #9b1b23;
+  --secondary: #f3eee9;
+  --secondary-foreground: #1e2030;
+  --muted: #f3eee9;
+  --muted-foreground: #52566b;
+  --accent: #ffe8ea;
+  --accent-foreground: #6b141a;
+  --destructive: #b91c1c;
   --destructive-foreground: #ffffff;
-  --border: #bccbf7;
-  --ring: #2a3bea;
+  --border: #ddd5cc;
+  --border-control: #827870;
+  --border-deep: #665e57;
+  --ring: #2d55dc;
+  --mint: #00796b;
+  --mint-deep: #00574b;
+  --mint-soft: #dff7f3;
+  --mint-ink: #004d40;
+  --on-mint: #ffffff;
+  --mango: #ffb800;
+  --mango-deep: #946600;
+  --mango-soft: #fff7e0;
+  --mango-ink: #5a3d00;
+  --cobalt: #2d55dc;
+  --cobalt-soft: #e8eeff;
+  --cobalt-ink: #1a338a;
+  --on-cobalt: #ffffff;
+  --violet-soft: #f2eaff;
+  --toast: #1e2030;
+  --toast-ink: #ffffff;
   --sticker: #ffffff;
-  --ready: #0a7a52;
+  --ready: #00796b;
   --ready-ink: #ffffff;
-  --sun: #ffcf33;
-  --sun-ink: #191447;
-  --person-1: #2a3bea;
+  --sun: #ffb800;
+  --sun-ink: #1e2030;
+  --person-1: #2d55dc;
   --person-1-ink: #ffffff;
-  --person-2: #d11a5e;
+  --person-2: #c82832;
   --person-2-ink: #ffffff;
-  --person-3: #ffcf33;
-  --person-3-ink: #191447;
-  --person-4: #0a7a52;
+  --person-3: #ffb800;
+  --person-3-ink: #1e2030;
+  --person-4: #00796b;
   --person-4-ink: #ffffff;
   --qr-surface: #ffffff;
   --qr-ink: #000000;
@@ -45,25 +65,58 @@
   --strip-dark-surface: #111111;
   --strip-dark-ink: #fafafa;
   --radius: 0.875rem;
+  --ease-spring: cubic-bezier(0.34, 1.56, 0.64, 1);
+  --ease-out-soft: cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 .dark {
-  --background: #12103a;
-  --foreground: #f1f0ff;
-  --card: #201d57;
-  --card-foreground: #f1f0ff;
-  --primary: #9db0ff;
-  --primary-foreground: #12103a;
-  --secondary: #2c2970;
-  --secondary-foreground: #f1f0ff;
-  --muted: #2c2970;
-  --muted-foreground: #bdb9ee;
-  --accent: #393588;
-  --accent-foreground: #f1f0ff;
-  --destructive: #ff6b81;
-  --destructive-foreground: #12103a;
-  --border: #3b3784;
-  --ring: #9db0ff;
+  --background: #141521;
+  --foreground: #f3f4fa;
+  --card: #1d1f30;
+  --card-foreground: #f3f4fa;
+  --primary: #ff6b72;
+  --primary-foreground: #141521;
+  --primary-deep: #c83e46;
+  --secondary: #25283d;
+  --secondary-foreground: #f3f4fa;
+  --muted: #25283d;
+  --muted-foreground: #a8aec9;
+  --accent: #381c22;
+  --accent-foreground: #ffd1d5;
+  --destructive: #f87171;
+  --destructive-foreground: #141521;
+  --border: #313552;
+  --border-control: #7b83b4;
+  --border-deep: #8c94c4;
+  --ring: #7da0ff;
+  --mint: #2dd4bf;
+  --mint-deep: #0f9d8a;
+  --mint-soft: #13312f;
+  --mint-ink: #b2f5ea;
+  --on-mint: #141521;
+  --mango: #ffd046;
+  --mango-deep: #e5a400;
+  --mango-soft: #312712;
+  --mango-ink: #ffe08a;
+  --cobalt: #7da0ff;
+  --cobalt-soft: #1b2444;
+  --cobalt-ink: #d4e0ff;
+  --on-cobalt: #141521;
+  --violet-soft: #29203e;
+  --toast: #2a2e47;
+  --toast-ink: #f3f4fa;
+  --ready: #2dd4bf;
+  --ready-ink: #141521;
+  --sun: #ffd046;
+  --sun-ink: #1e2030;
+  --person-1: #7da0ff;
+  --person-1-ink: #141521;
+  --person-2: #ff6b72;
+  --person-2-ink: #141521;
+  --person-3: #ffd046;
+  --person-3-ink: #1e2030;
+  --person-4: #2dd4bf;
+  --person-4-ink: #141521;
   --qr-surface: #ffffff;
   --qr-ink: #000000;
   --strip-light-surface: #ffffff;
@@ -95,6 +148,25 @@
   --color-destructive-foreground: var(--destructive-foreground);
   --color-border: var(--border);
   --color-ring: var(--ring);
+  --color-primary-deep: var(--primary-deep);
+  --color-border-control: var(--border-control);
+  --color-border-deep: var(--border-deep);
+  --color-mint: var(--mint);
+  --color-mint-deep: var(--mint-deep);
+  --color-mint-soft: var(--mint-soft);
+  --color-mint-ink: var(--mint-ink);
+  --color-on-mint: var(--on-mint);
+  --color-mango: var(--mango);
+  --color-mango-deep: var(--mango-deep);
+  --color-mango-soft: var(--mango-soft);
+  --color-mango-ink: var(--mango-ink);
+  --color-cobalt: var(--cobalt);
+  --color-cobalt-soft: var(--cobalt-soft);
+  --color-cobalt-ink: var(--cobalt-ink);
+  --color-on-cobalt: var(--on-cobalt);
+  --color-violet-soft: var(--violet-soft);
+  --color-toast: var(--toast);
+  --color-toast-ink: var(--toast-ink);
   --color-qr-surface: var(--qr-surface);
   --color-qr-ink: var(--qr-ink);
   --color-strip-light-surface: var(--strip-light-surface);
@@ -129,6 +201,19 @@
   --animate-pop: pop 0.9s cubic-bezier(0.16, 1, 0.3, 1) both;
   --animate-flash: flash 0.5s ease-out both;
   --animate-print: print 1.4s cubic-bezier(0.16, 1, 0.3, 1) both;
+  --animate-sheen: sheen 4.4s ease-in-out infinite;
+  --animate-brand-idle: brand-idle 4.8s ease-in-out infinite;
+  --animate-breathe: breathe 3.8s ease-in-out infinite;
+  --animate-float-a: float-a 5.2s ease-in-out infinite;
+  --animate-float-b: float-b 5.8s ease-in-out infinite;
+  --animate-wobble: wobble 3.6s ease-in-out infinite;
+  --animate-urgent-pulse: urgent-pulse 1.8s ease-in-out infinite;
+  --animate-count-halo: count-halo 1.9s ease-out infinite;
+  --animate-count-pop: count-pop 360ms cubic-bezier(0.34, 1.56, 0.64, 1) both;
+  --animate-squish: squish 360ms cubic-bezier(0.34, 1.56, 0.64, 1);
+  --animate-danger-shake: danger-shake 340ms cubic-bezier(0.22, 1, 0.36, 1);
+  --animate-strip-reveal: strip-reveal 520ms cubic-bezier(0.34, 1.56, 0.64, 1) both;
+  --animate-recoil: recoil 360ms cubic-bezier(0.34, 1.56, 0.64, 1);
 
   @keyframes pop {
     from {
@@ -142,6 +227,104 @@
     }
     to {
       opacity: 0;
+    }
+  }
+  @keyframes sheen {
+    0%,
+    62% {
+      translate: -160% 0;
+    }
+    100% {
+      translate: 260% 0;
+    }
+  }
+  @keyframes brand-idle {
+    0%,
+    86%,
+    100% {
+      rotate: 0deg;
+    }
+    90% {
+      rotate: -8deg;
+    }
+    94% {
+      rotate: 6deg;
+    }
+  }
+  @keyframes breathe {
+    50% {
+      translate: 0 -3px;
+    }
+  }
+  @keyframes float-a {
+    50% {
+      translate: 0 -8px;
+      rotate: -1.5deg;
+    }
+  }
+  @keyframes float-b {
+    50% {
+      translate: 0 -6px;
+      rotate: 1.5deg;
+    }
+  }
+  @keyframes wobble {
+    0%,
+    100% {
+      rotate: -2deg;
+    }
+    50% {
+      rotate: 2deg;
+    }
+  }
+  @keyframes urgent-pulse {
+    50% {
+      scale: 1.06;
+    }
+  }
+  @keyframes count-halo {
+    from {
+      box-shadow: 0 0 0 0 color-mix(in oklab, var(--mango) 70%, transparent);
+    }
+    to {
+      box-shadow: 0 0 0 18px color-mix(in oklab, var(--mango) 0%, transparent);
+    }
+  }
+  @keyframes count-pop {
+    from {
+      scale: 0.4;
+      opacity: 0;
+    }
+  }
+  @keyframes squish {
+    30% {
+      scale: 1.09 0.89;
+    }
+    60% {
+      scale: 0.95 1.06;
+    }
+  }
+  @keyframes danger-shake {
+    20%,
+    60% {
+      translate: -4px 0;
+    }
+    40%,
+    80% {
+      translate: 4px 0;
+    }
+  }
+  @keyframes strip-reveal {
+    from {
+      translate: 0 -40px;
+      rotate: -4deg;
+      opacity: 0;
+    }
+  }
+  @keyframes recoil {
+    40% {
+      scale: 0.96;
+      translate: 0 3px;
     }
   }
   @keyframes print {
@@ -174,10 +357,58 @@
     @apply caret-primary;
   }
 
-  /* The display face has one weight; a made-up bold would smear it. */
   .font-display {
-    font-synthesis: none;
-    font-weight: 400;
+    font-weight: 800;
+    letter-spacing: -0.01em;
+  }
+
+  :where(a, button, input, select, textarea, [role="tab"], [tabindex]):focus-visible {
+    outline: 3px solid var(--ring);
+    outline-offset: 2px;
+  }
+}
+
+/* A glossy stripe that sweeps across a primary button now and then. */
+@utility sheen {
+  position: relative;
+  overflow: hidden;
+  isolation: isolate;
+  &::after {
+    content: "";
+    position: absolute;
+    inset: -20% auto -20% 0;
+    width: 40%;
+    z-index: -1;
+    pointer-events: none;
+    background: linear-gradient(
+      100deg,
+      transparent,
+      color-mix(in oklab, var(--card) 45%, transparent),
+      transparent
+    );
+    animation: var(--animate-sheen);
+  }
+}
+
+/* The press lip under a button: it sinks when pressed. */
+@utility lip {
+  box-shadow: 0 4px 0 var(--lip-color, var(--border-control));
+  transition:
+    translate 100ms var(--ease-out-soft),
+    box-shadow 100ms var(--ease-out-soft);
+  &:active:not(:disabled) {
+    translate: 0 2px;
+    box-shadow: 0 1px 0 var(--lip-color, var(--border-control));
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 1ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 1ms !important;
   }
 }
 
@@ -188,4 +419,25 @@
   &::-webkit-scrollbar {
     display: none;
   }
+}
+
+@utility lip-primary {
+  --lip-color: var(--primary-deep);
+}
+
+@utility lip-mint {
+  --lip-color: var(--mint-deep);
+}
+
+@utility lip-destructive {
+  --lip-color: var(--destructive);
+}
+
+/* The flat ledge under a card; not pressable. */
+@utility ledge {
+  box-shadow: 0 4px 0 var(--ledge-color, var(--border));
+}
+
+@utility ledge-primary {
+  --ledge-color: var(--primary);
 }

@@ -4,7 +4,7 @@ import { cva, type VariantProps } from "class-variance-authority";
 import { cn } from "./utils";
 
 const badgeVariants = cva(
-  "inline-flex items-center justify-center gap-1 rounded-full border px-2.5 py-0.5 text-xs font-medium whitespace-nowrap transition-colors [&_svg]:pointer-events-none [&_svg]:size-3",
+  "inline-flex items-center justify-center gap-1 rounded-full border-2 px-2.5 py-0.5 text-xs font-bold whitespace-nowrap transition-colors [&_svg]:pointer-events-none [&_svg]:size-3",
   {
     variants: {
       variant: {
@@ -13,6 +13,13 @@ const badgeVariants = cva(
         outline: "border-border bg-transparent text-foreground",
         accent: "border-transparent bg-accent text-accent-foreground",
         destructive: "border-transparent bg-destructive text-destructive-foreground",
+        // Status tags: who is ready, which slot, which mode.
+        status: "border-transparent bg-cobalt-soft text-cobalt-ink",
+        ready: "border-transparent bg-mint-soft text-mint-ink",
+        // Time left on an unsaved strip.
+        stamp: "border-mango-deep bg-mango-soft text-mango-ink",
+        urgent:
+          "animate-urgent-pulse border-destructive bg-accent text-accent-foreground motion-reduce:animate-none",
       },
     },
     defaultVariants: {
