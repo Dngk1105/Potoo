@@ -29,7 +29,9 @@ export default function HomePage() {
     >
       <section data-slot="home-hero" className="grid items-center gap-8 lg:grid-cols-2 lg:gap-14">
         <div className="flex flex-col items-start gap-5">
-          <h1 className="font-display text-5xl leading-none sm:text-7xl">{t("heroTitle")}</h1>
+          <h1 className="font-display text-[42px] leading-none font-black sm:text-5xl lg:text-7xl">
+            {t("heroTitle")}
+          </h1>
           <p className="max-w-md text-lg leading-relaxed text-pretty text-muted-foreground sm:text-xl">
             {t("heroDescription")}
           </p>

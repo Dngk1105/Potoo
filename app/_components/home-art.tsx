@@ -37,7 +37,34 @@ function Seat({ x, y, tone, prop, mood }: SeatProps) {
 export function HomeArt({ className }: { className?: string }) {
   const t = useTranslations("shell.home.art");
   return (
-    <svg viewBox="0 0 400 410" role="img" aria-label={t("label")} className={className}>
+    <svg viewBox="-40 0 480 410" role="img" aria-label={t("label")} className={className}>
+      <g className="animate-float-a motion-reduce:animate-none">
+        <g transform="translate(-34 40) rotate(-9)">
+          <rect
+            width="56"
+            height="130"
+            rx="10"
+            className="fill-card stroke-foreground"
+            strokeWidth="3"
+          />
+          <rect x="7" y="8" width="42" height="32" rx="5" className="fill-mint" />
+          <rect x="7" y="46" width="42" height="32" rx="5" className="fill-primary" />
+          <rect x="7" y="84" width="42" height="32" rx="5" className="fill-violet-soft" />
+        </g>
+      </g>
+      <g className="animate-float-b motion-reduce:animate-none">
+        <g transform="translate(386 230) rotate(8)">
+          <rect
+            width="56"
+            height="120"
+            rx="10"
+            className="fill-mango-soft stroke-foreground"
+            strokeWidth="3"
+          />
+          <rect x="7" y="8" width="42" height="42" rx="5" className="fill-card" />
+          <rect x="7" y="58" width="42" height="42" rx="5" className="fill-cobalt-soft" />
+        </g>
+      </g>
       <rect x="24" y="14" width="360" height="394" rx="14" className="fill-foreground/10" />
       <rect x="20" y="8" width="360" height="394" rx="14" className="fill-strip-light-surface" />
       <text

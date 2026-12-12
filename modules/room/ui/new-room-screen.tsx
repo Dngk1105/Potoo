@@ -11,6 +11,7 @@ import {
   CardHeader,
   CardTitle,
   Input,
+  cn,
 } from "@/core/ui";
 import { roomClient } from "../data/room-client";
 import {
@@ -41,8 +42,11 @@ function Choice<T>({
             key={option.label}
             type="button"
             size="sm"
-            className="min-w-11"
-            variant={option.value === value ? "default" : "outline"}
+            variant="outline"
+            className={cn(
+              "min-h-11 min-w-11 rounded-full border-2 border-border-control",
+              option.value === value && "border-primary bg-accent text-accent-foreground",
+            )}
             aria-pressed={option.value === value}
             onClick={() => onChange(option.value)}
           >
