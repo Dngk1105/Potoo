@@ -1,7 +1,7 @@
 ---
 id: 20261213-0015-dung-tin-fx-livekit
 chu_de: contracts/tin-fx
-trang_thai: de-xuat
+trang_thai: hieu-luc
 loai: bat-buoc
 do_chac: mem
 nguoi_chot: Dũng
