@@ -2,7 +2,7 @@
 
 import * as React from "react";
 import { useTranslations } from "next-intl";
-import { Badge, Button, cn } from "@/core/ui";
+import { Badge, Button, cn, spawnBurst } from "@/core/ui";
 import { findFace, LiveLook, lookForStage } from "@/modules/effects";
 import { GroupStage } from "@/modules/group-slot";
 import {
@@ -104,11 +104,18 @@ function Countdown({ stage, bounce, place }: { stage: Stage; bounce: boolean; pl
   );
 }
 
+// Confetti from the middle of the screen when the flash appears; mounts once per shot.
+function burstOnMount(node: HTMLDivElement | null) {
+  if (!node) return;
+  spawnBurst(window.innerWidth / 2, window.innerHeight / 2, "mega");
+}
+
 /** The moment the photo is taken. */
 function Flash({ stage }: { stage: Stage }) {
   if (stage.kind !== "collecting") return null;
   return (
     <div
+      ref={burstOnMount}
       aria-hidden="true"
       className="pointer-events-none fixed inset-0 z-40 animate-flash bg-sticker opacity-0 motion-reduce:hidden"
     />
