@@ -324,150 +324,157 @@ function applyMaskPredicate(maskPattern: number, row: number, col: number): bool
   }
 }
 
-function evaluatePenalty(modules: boolean[][]): number {
-  const size = modules.length;
+// Penalty for one line of modules: every run of 5+ same-color modules costs 3 + (len - 5).
+function linePenalty(line: boolean[]): number {
   let penalty = 0;
-
-  // Rule 1: runs of 5+ same-color modules in rows and columns.
-  for (let row = 0; row < size; row++) {
-    let runColor = modules[row][0];
-    let runLen = 1;
-    for (let col = 1; col < size; col++) {
-      if (modules[row][col] === runColor) {
-        runLen++;
-      } else {
-        if (runLen >= 5) penalty += 3 + (runLen - 5);
-        runColor = modules[row][col];
-        runLen = 1;
-      }
+  let runColor = line[0];
+  let runLen = 1;
+  for (let i = 1; i < line.length; i++) {
+    if (line[i] === runColor) {
+      runLen++;
+      continue;
     }
     if (runLen >= 5) penalty += 3 + (runLen - 5);
+    runColor = line[i];
+    runLen = 1;
   }
-
-  for (let col = 0; col < size; col++) {
-    let runColor = modules[0][col];
-    let runLen = 1;
-    for (let row = 1; row < size; row++) {
-      if (modules[row][col] === runColor) {
-        runLen++;
-      } else {
-        if (runLen >= 5) penalty += 3 + (runLen - 5);
-        runColor = modules[row][col];
-        runLen = 1;
-      }
-    }
-    if (runLen >= 5) penalty += 3 + (runLen - 5);
-  }
-
-  // Rule 2: 2x2 blocks of identical color.
-  for (let row = 0; row < size - 1; row++) {
-    for (let col = 0; col < size - 1; col++) {
-      const color = modules[row][col];
-      if (
-        color === modules[row][col + 1] &&
-        color === modules[row + 1][col] &&
-        color === modules[row + 1][col + 1]
-      ) {
-        penalty += 3;
-      }
-    }
-  }
-
-  // Rule 4: balance of dark vs light modules.
-  let darkCount = 0;
-  for (let row = 0; row < size; row++) {
-    for (let col = 0; col < size; col++) {
-      if (modules[row][col]) darkCount++;
-    }
-  }
-  const total = size * size;
-  const deviation = Math.abs(darkCount * 20 - total * 10);
-  penalty += Math.floor(deviation / total) * 10;
-
+  if (runLen >= 5) penalty += 3 + (runLen - 5);
   return penalty;
 }
 
-function buildBaseGrid(spec: VersionSpec): { modules: boolean[][]; isFunction: boolean[][] } {
-  const size = spec.version * 4 + 17;
-  const modules = Array.from({ length: size }, () => Array<boolean>(size).fill(false));
-  const isFunction = Array.from({ length: size }, () => Array<boolean>(size).fill(false));
+// Rule 1: runs of 5+ same-color modules in rows and columns.
+function runPenalty(modules: boolean[][]): number {
+  let penalty = 0;
+  for (let i = 0; i < modules.length; i++) {
+    penalty += linePenalty(modules[i]);
+    penalty += linePenalty(modules.map((row) => row[i]));
+  }
+  return penalty;
+}
 
-  const setFunctionModule = (row: number, col: number, dark: boolean) => {
-    if (row < 0 || row >= size || col < 0 || col >= size) return;
-    modules[row][col] = dark;
-    isFunction[row][col] = true;
+// Rule 2: 2x2 blocks of identical color.
+function blockPenalty(modules: boolean[][]): number {
+  const size = modules.length;
+  let penalty = 0;
+  for (let row = 0; row < size - 1; row++) {
+    for (let col = 0; col < size - 1; col++) {
+      const color = modules[row][col];
+      const same =
+        color === modules[row][col + 1] &&
+        color === modules[row + 1][col] &&
+        color === modules[row + 1][col + 1];
+      if (same) penalty += 3;
+    }
+  }
+  return penalty;
+}
+
+// Rule 4: balance of dark vs light modules.
+function balancePenalty(modules: boolean[][]): number {
+  const size = modules.length;
+  const darkCount = modules.reduce((sum, row) => sum + row.filter(Boolean).length, 0);
+  const total = size * size;
+  const deviation = Math.abs(darkCount * 20 - total * 10);
+  return Math.floor(deviation / total) * 10;
+}
+
+function evaluatePenalty(modules: boolean[][]): number {
+  return runPenalty(modules) + blockPenalty(modules) + balancePenalty(modules);
+}
+
+type BaseGrid = { modules: boolean[][]; isFunction: boolean[][] };
+
+function drawFinder(grid: BaseGrid, top: number, left: number) {
+  const size = grid.modules.length;
+  for (let dy = -1; dy <= 7; dy++) {
+    for (let dx = -1; dx <= 7; dx++) {
+      const r = top + dy;
+      const c = left + dx;
+      if (r < 0 || r >= size || c < 0 || c >= size) continue;
+      const dist = Math.max(Math.abs(dy - 3), Math.abs(dx - 3));
+      setFunctionModule(grid, r, c, dist !== 2 && dist !== 4);
+    }
+  }
+}
+
+function setFunctionModule(grid: BaseGrid, row: number, col: number, dark: boolean) {
+  const size = grid.modules.length;
+  if (row < 0 || row >= size || col < 0 || col >= size) return;
+  grid.modules[row][col] = dark;
+  grid.isFunction[row][col] = true;
+}
+
+function drawAlignment(grid: BaseGrid, cy: number, cx: number) {
+  for (let dy = -2; dy <= 2; dy++) {
+    for (let dx = -2; dx <= 2; dx++) {
+      const dist = Math.max(Math.abs(dy), Math.abs(dx));
+      setFunctionModule(grid, cy + dy, cx + dx, dist !== 1);
+    }
+  }
+}
+
+function drawAlignmentPatterns(grid: BaseGrid, centers: readonly number[]) {
+  const last = centers.length - 1;
+  for (let i = 0; i < centers.length; i++) {
+    for (let j = 0; j < centers.length; j++) {
+      // Skip the three corners occupied by finder patterns.
+      const overlapsFinder = (i === 0 && (j === 0 || j === last)) || (i === last && j === 0);
+      if (overlapsFinder) continue;
+      drawAlignment(grid, centers[i], centers[j]);
+    }
+  }
+}
+
+function reserveFormatAreas(grid: BaseGrid) {
+  const size = grid.modules.length;
+  for (let i = 0; i <= 8; i++) {
+    if (i === 6) continue;
+    setFunctionModule(grid, 8, i, false);
+    setFunctionModule(grid, i, 8, false);
+  }
+  for (let i = size - 8; i < size; i++) {
+    setFunctionModule(grid, 8, i, false);
+    setFunctionModule(grid, i, 8, false);
+  }
+  setFunctionModule(grid, size - 8, 8, true);
+}
+
+function drawVersionInfo(grid: BaseGrid, version: number) {
+  if (version < 7) return;
+  const size = grid.modules.length;
+  const versionBits = computeVersionBits(version);
+  for (let i = 0; i < 18; i++) {
+    const dark = ((versionBits >>> i) & 1) === 1;
+    const a = size - 11 + (i % 3);
+    const b = Math.floor(i / 3);
+    setFunctionModule(grid, a, b, dark);
+    setFunctionModule(grid, b, a, dark);
+  }
+}
+
+function buildBaseGrid(spec: VersionSpec): BaseGrid {
+  const size = spec.version * 4 + 17;
+  const grid: BaseGrid = {
+    modules: Array.from({ length: size }, () => Array<boolean>(size).fill(false)),
+    isFunction: Array.from({ length: size }, () => Array<boolean>(size).fill(false)),
   };
 
   // Finder patterns + 1-module separators.
-  const drawFinder = (top: number, left: number) => {
-    for (let dy = -1; dy <= 7; dy++) {
-      for (let dx = -1; dx <= 7; dx++) {
-        const r = top + dy;
-        const c = left + dx;
-        if (r < 0 || r >= size || c < 0 || c >= size) continue;
-        const dist = Math.max(Math.abs(dy - 3), Math.abs(dx - 3));
-        const dark = dist !== 2 && dist !== 4;
-        setFunctionModule(r, c, dark);
-      }
-    }
-  };
-
-  drawFinder(0, 0);
-  drawFinder(0, size - 7);
-  drawFinder(size - 7, 0);
+  drawFinder(grid, 0, 0);
+  drawFinder(grid, 0, size - 7);
+  drawFinder(grid, size - 7, 0);
 
   // Timing patterns on row 6 and col 6.
   for (let i = 8; i < size - 8; i++) {
-    setFunctionModule(6, i, i % 2 === 0);
-    setFunctionModule(i, 6, i % 2 === 0);
+    setFunctionModule(grid, 6, i, i % 2 === 0);
+    setFunctionModule(grid, i, 6, i % 2 === 0);
   }
 
-  // Alignment patterns.
-  const centers = spec.alignmentCenters;
-  for (let i = 0; i < centers.length; i++) {
-    for (let j = 0; j < centers.length; j++) {
-      const isTopLeft = i === 0 && j === 0;
-      const isTopRight = i === 0 && j === centers.length - 1;
-      const isBottomLeft = i === centers.length - 1 && j === 0;
-      if (isTopLeft || isTopRight || isBottomLeft) continue;
+  drawAlignmentPatterns(grid, spec.alignmentCenters);
+  reserveFormatAreas(grid);
+  drawVersionInfo(grid, spec.version);
 
-      const cy = centers[i];
-      const cx = centers[j];
-      for (let dy = -2; dy <= 2; dy++) {
-        for (let dx = -2; dx <= 2; dx++) {
-          const dist = Math.max(Math.abs(dy), Math.abs(dx));
-          setFunctionModule(cy + dy, cx + dx, dist !== 1);
-        }
-      }
-    }
-  }
-
-  // Reserve format info strips & dark module.
-  for (let i = 0; i <= 8; i++) {
-    if (i !== 6) {
-      setFunctionModule(8, i, false);
-      setFunctionModule(i, 8, false);
-    }
-  }
-  for (let i = size - 8; i < size; i++) {
-    setFunctionModule(8, i, false);
-    setFunctionModule(i, 8, false);
-  }
-  setFunctionModule(size - 8, 8, true);
-
-  // Version info blocks for Versions >= 7.
-  if (spec.version >= 7) {
-    const versionBits = computeVersionBits(spec.version);
-    for (let i = 0; i < 18; i++) {
-      const dark = ((versionBits >>> i) & 1) === 1;
-      const a = size - 11 + (i % 3);
-      const b = Math.floor(i / 3);
-      setFunctionModule(a, b, dark);
-      setFunctionModule(b, a, dark);
-    }
-  }
-
-  return { modules, isFunction };
+  return grid;
 }
 
 function writeFormatInfo(modules: boolean[][], maskPattern: number) {
@@ -498,6 +505,40 @@ function writeFormatInfo(modules: boolean[][], maskPattern: number) {
   modules[size - 8][8] = true;
 }
 
+function codewordBit(codewords: Uint8Array, bitIndex: number): boolean {
+  if (bitIndex >= codewords.length * 8) return false;
+  return ((codewords[bitIndex >>> 3] >>> (7 - (bitIndex & 7))) & 1) === 1;
+}
+
+// Place data bits in upward/downward 2-column zig-zag starting from bottom-right.
+function placeDataBits(grid: BaseGrid, codewords: Uint8Array) {
+  const size = grid.modules.length;
+  let bitIndex = 0;
+  for (let pair = size - 1; pair >= 1; pair -= 2) {
+    // Column 6 holds the timing pattern, so pairs at or left of it shift one column left.
+    const right = pair > 6 ? pair : pair - 1;
+    const upward = ((right + 1) & 2) === 0;
+    for (let vert = 0; vert < size; vert++) {
+      const row = upward ? size - 1 - vert : vert;
+      for (let dx = 0; dx < 2; dx++) {
+        const col = right - dx;
+        if (grid.isFunction[row][col]) continue;
+        grid.modules[row][col] = codewordBit(codewords, bitIndex);
+        bitIndex++;
+      }
+    }
+  }
+}
+
+function applyMask(grid: BaseGrid, mask: number): boolean[][] {
+  return grid.modules.map((row, r) =>
+    row.map((cell, c) => {
+      if (grid.isFunction[r][c]) return cell;
+      return applyMaskPredicate(mask, r, c) ? !cell : cell;
+    }),
+  );
+}
+
 /**
  * Encodes a UTF-8 string into a scannable ISO/IEC 18004 QR Code matrix (EC Level M).
  */
@@ -506,42 +547,16 @@ export function encodeQrMatrix(text: string): QrMatrix {
   const spec = selectVersionSpec(bytes.length);
   const dataCodewords = encodeDataCodewords(bytes, spec);
   const allCodewords = interleaveBlocks(dataCodewords, spec);
-  const { modules: baseModules, isFunction } = buildBaseGrid(spec);
-  const size = baseModules.length;
-
-  // Place data bits in upward/downward 2-column zig-zag starting from bottom-right.
-  let bitIndex = 0;
-  const totalBits = allCodewords.length * 8;
-  for (let right = size - 1; right >= 1; right -= 2) {
-    if (right === 6) right = 5;
-    const upward = ((right + 1) & 2) === 0;
-    for (let vert = 0; vert < size; vert++) {
-      const row = upward ? size - 1 - vert : vert;
-      for (let dx = 0; dx < 2; dx++) {
-        const col = right - dx;
-        if (!isFunction[row][col]) {
-          const dark =
-            bitIndex < totalBits
-              ? ((allCodewords[bitIndex >>> 3] >>> (7 - (bitIndex & 7))) & 1) === 1
-              : false;
-          baseModules[row][col] = dark;
-          bitIndex++;
-        }
-      }
-    }
-  }
+  const grid = buildBaseGrid(spec);
+  placeDataBits(grid, allCodewords);
 
   // Evaluate all 8 mask patterns and pick the one with the lowest penalty score.
   let bestMask = 0;
   let bestScore = Number.POSITIVE_INFINITY;
-  let bestGrid = baseModules;
+  let bestGrid = grid.modules;
 
   for (let mask = 0; mask < 8; mask++) {
-    const candidate = baseModules.map((row, r) =>
-      row.map((cell, c) =>
-        isFunction[r][c] ? cell : applyMaskPredicate(mask, r, c) ? !cell : cell,
-      ),
-    );
+    const candidate = applyMask(grid, mask);
     writeFormatInfo(candidate, mask);
     const score = evaluatePenalty(candidate);
     if (score < bestScore) {
@@ -555,7 +570,7 @@ export function encodeQrMatrix(text: string): QrMatrix {
 
   return {
     version: spec.version,
-    size,
+    size: grid.modules.length,
     modules: bestGrid,
   };
 }

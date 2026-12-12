@@ -144,17 +144,6 @@
       "count": 1
     }
   },
-  "modules/room/qr-code.ts": {
-    "sonarjs/cognitive-complexity": {
-      "count": 3
-    },
-    "sonarjs/no-nested-conditional": {
-      "count": 1
-    },
-    "sonarjs/updated-loop-counter": {
-      "count": 1
-    }
-  },
   "scripts/check-docs.mjs": {
     "sonarjs/no-os-command-from-path": {
       "count": 1
