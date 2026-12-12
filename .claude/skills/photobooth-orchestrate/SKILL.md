@@ -113,7 +113,7 @@ Hook tự đo, không cần gõ lệnh (`scripts/memory/measure.mjs`):
 
 `npm run memory -- report` quy token ra tiền theo `scripts/memory/prices.json` và in dòng "chưa đo được" cho công cụ thiếu dữ liệu. Thấy dòng đó với công cụ mình dùng: sửa hook hoặc báo nhóm.
 
-Mức rà và cờ không đo tự động được, ghi thêm sau mỗi việc giao:
+Số việc giao và trạng thái hook tự đếm. Mức rà và cờ không đo tự động được: việc có mức rà từ 1 hoặc có cờ thì ghi thêm. Antigravity chưa có hook agent con: ghi mọi việc giao.
 
 ```text
 npm run memory -- event --vai worker-ui --model haiku --muc-ra 1 --trang-thai xong --co cung,nhieu-file
