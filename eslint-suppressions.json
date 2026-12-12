@@ -86,14 +86,6 @@
       "count": 1
     }
   },
-  "app/api/health/route.ts": {
-    "sonarjs/cognitive-complexity": {
-      "count": 1
-    },
-    "sonarjs/no-nested-conditional": {
-      "count": 6
-    }
-  },
   "server/rooms/host-command.ts": {
     "sonarjs/cognitive-complexity": {
       "count": 1
