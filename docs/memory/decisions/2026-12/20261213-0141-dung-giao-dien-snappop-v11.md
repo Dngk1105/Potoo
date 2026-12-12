@@ -1,7 +1,7 @@
 ---
 id: 20261213-0141-dung-giao-dien-snappop-v11
 chu_de: ui/snappop-v11
-trang_thai: de-xuat
+trang_thai: hieu-luc
 loai: bat-buoc
 do_chac: mem
 nguoi_chot: Dũng
