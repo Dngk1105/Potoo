@@ -91,11 +91,6 @@ insert into storage.objects (bucket_id, name) values
   ('media', 'assets/' || pg_temp.id('AN') || '/' || pg_temp.id('ST2') || '.png'),
   ('media', 'assets/system/' || pg_temp.id('F1') || '.png');
 
--- FR2: a private frame of An. Since E7 an owner may only edit own private frames, not stickers.
-insert into public.assets (id, owner_id, kind, name, storage_path, manifest, visibility) values
-  (pg_temp.id('FR2'), pg_temp.id('AN'), 'frame', 'An private frame',
-   'assets/' || pg_temp.id('AN') || '/' || pg_temp.id('FR2') || '.png', '{"version":1}'::jsonb, 'private');
-
 -- ---------------------------------------------------------------------------------------
 -- A. Helper functions (run as the owner, explicit user argument)
 -- ---------------------------------------------------------------------------------------
@@ -246,6 +241,13 @@ select pg_temp.check_write('E47 comment on a strip one cannot see', 'CHI', $q$de
 select pg_temp.check_write('E48 strip owner deletes comment', 'AN', $q$delete from public.comments where user_id = pg_temp.id('BINH') and strip_id = pg_temp.id('T1')$q$, 2);
 
 -- assets: soft delete only; only the owner edits.
+-- FR2: a private frame of An, added after the read cases so C11 counts stay as seeded.
+-- Since E7 an owner may only edit own private frames, not stickers.
+reset role;
+insert into public.assets (id, owner_id, kind, name, storage_path, manifest, visibility) values
+  (pg_temp.id('FR2'), pg_temp.id('AN'), 'frame', 'An private frame',
+   'assets/' || pg_temp.id('AN') || '/' || pg_temp.id('FR2') || '.png', '{"version":1}'::jsonb, 'private');
+set local role authenticated;
 select pg_temp.check_write('E50 owner edits own frame', 'AN', $q$update public.assets set name = 'renamed' where id = pg_temp.id('FR2')$q$, 1);
 select pg_temp.check_write('E50b owner cannot edit own sticker', 'AN', $q$update public.assets set name = 'renamed' where id = pg_temp.id('ST2')$q$, 0);
 select pg_temp.check_write('E51 other edits asset', 'BINH', $q$update public.assets set name = 'hack' where id = pg_temp.id('FR2')$q$, 0);
