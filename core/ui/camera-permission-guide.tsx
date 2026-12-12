@@ -178,6 +178,7 @@ function CameraPermissionGuide({
             <Button
               type="button"
               size="lg"
+              variant="mint"
               data-slot="camera-permission-retry"
               disabled={isRetrying}
               onClick={onRetry}
