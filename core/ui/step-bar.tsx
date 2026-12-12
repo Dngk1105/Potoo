@@ -153,7 +153,8 @@ function StepBarStep({
       >
         {isLocked ? <Check className="size-3.5" aria-hidden="true" /> : step.number}
       </span>
-      <span>{step.label}</span>
+      {/* On a phone only the current step is spelled out, so that the row never scrolls. */}
+      <span className={cn(!isActive && "sr-only sm:not-sr-only")}>{step.label}</span>
     </>
   );
   return (
