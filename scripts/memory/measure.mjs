@@ -126,6 +126,8 @@ const TURN = { claude: claudeTurn, codex: codexTurn, antigravity: antigravityTur
 function onSubagentStop(e) {
   const file = subagentTranscript(e);
   if (!file || !existsSync(file)) {
+    // Claude Code also stops unnamed internal agents that write no transcript: nothing to report.
+    if (!e.agent_type && e.tool === "claude") return null;
     return {
       ...base(e),
       kind: "unmeasured",
