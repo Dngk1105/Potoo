@@ -215,7 +215,7 @@ export function LobbyScreen() {
           className="hidden flex-col gap-1 rounded-xl border border-border bg-card p-4 lg:col-span-3 lg:col-start-1 lg:row-span-2 lg:row-start-1 lg:flex"
         >
           <h2 className="font-display text-sm font-semibold">{tPeople("title")}</h2>
-          <PeopleList inline />
+          <PeopleList dataSlot="person-inline" />
         </aside>
         <div
           className={cn(
