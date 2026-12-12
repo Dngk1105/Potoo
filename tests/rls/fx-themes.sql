@@ -23,6 +23,15 @@ begin
   select theme_id into got from public.strips where id = copy;
   if got is distinct from winter then raise exception 'copy theme %, want winter', got; end if;
 
+  -- A room without a theme gives strips without one.
+  insert into public.rooms (id, host_id, pin) values ('f7100000-0000-4000-8000-000000000002', host, '97470002');
+  insert into public.sessions (id, room_id, started_at)
+    values ('f7200000-0000-4000-8000-000000000002', 'f7100000-0000-4000-8000-000000000002', now());
+  insert into public.strips (session_id, kind, created_by, canvas_json, theme_id)
+    values ('f7200000-0000-4000-8000-000000000002', 'shared', host, '{"version":1}', winter)
+    returning theme_id into got;
+  if got is not null then raise exception 'plain room strip theme %, want none', got; end if;
+
   if (select manifest->>'version' from public.assets where id = tet) is distinct from '2' then
     raise exception 'Tết is not manifest version 2';
   end if;

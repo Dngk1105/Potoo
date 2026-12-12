@@ -346,10 +346,18 @@ export function createRoomConnection({
       void bus.send({ type: "FX", payload: { name } }, { lossy: true }).catch(() => {});
     },
     /** Someone else showed an effect. */
-    onFx: (listener: (name: string) => void): Unsubscribe =>
-      bus.on("FX", ({ name }, sender) => {
-        if (sender.identity !== userId) listener(name);
-      }),
+    onFx(listener: (name: string) => void): Unsubscribe {
+      // Someone else's device may not keep to the limit, so it is kept here too.
+      const heard = new Map<string, number[]>();
+      return bus.on("FX", ({ name }, sender) => {
+        if (sender.identity === userId) return;
+        const now = Date.now();
+        const recent = (heard.get(sender.identity) ?? []).filter((at) => now - at < 1000);
+        if (recent.length >= FX_PER_SECOND) return;
+        heard.set(sender.identity, [...recent, now]);
+        listener(name);
+      });
+    },
     /** Host: everyone takes a photo after `delayMs`. Rejects when the server refuses. */
     startShot: (payload: StartShot) => bus.send({ type: "START_SHOT", payload }),
     /** A command that came just before is told too: a slow phone may still be opening the booth. */
