@@ -1,51 +1,56 @@
-import { createSegmenter } from "@/core/vision";
 import { canvasOf } from "@/modules/strip";
 import { maskToRgba, onlyConnected, ovalMask, type FaceFraction } from "../logic/mask";
+import type { SegmentReply, SegmentRequest } from "./segment-messages";
+import { segmenterIn, type Found } from "./segmenter";
 
-type Segmenter = Awaited<ReturnType<typeof createSegmenter>>;
+// Where no worker can start (old browser, tests), the page runs the model itself.
+const findOnPage = segmenterIn("page");
 
-let segmenter: Promise<Segmenter | null> | null = null;
+const LOST = Symbol("worker lost");
+type Waiting = (found: Found | null | typeof LOST) => void;
 
-const start = (delegate: "GPU" | "CPU") => createSegmenter(delegate).catch(() => null);
+let worker: Worker | null | undefined;
+const waiting = new Map<number, Waiting>();
+let nextId = 0;
 
-/** Downloads the model ahead of time. Null when this device cannot run it. */
-function warmUpSegmenter(): Promise<Segmenter | null> {
-  segmenter ??= start("GPU").then((ready) => ready ?? start("CPU"));
-  return segmenter;
+/** A worker that broke hands its open requests back to the page. */
+function dropWorker() {
+  worker?.terminate();
+  worker = null;
+  for (const answer of waiting.values()) answer(LOST);
+  waiting.clear();
 }
 
-/** Some phones start the GPU fine and then fail on the first picture. */
-function switchToCpu() {
-  segmenter = start("CPU");
-  return segmenter;
-}
-
-function confidenceOf(ready: Segmenter, picture: HTMLCanvasElement) {
-  const result = ready.segment(picture);
+function startWorker(): Worker | null {
+  if (typeof Worker === "undefined") return null;
   try {
-    // The last one is the person, whether or not the model also gives the background.
-    const mask = result.confidenceMasks?.at(-1);
-    if (!mask) throw new Error("The segmenter returned no mask");
-    return { values: mask.getAsFloat32Array().slice(), width: mask.width, height: mask.height };
-  } finally {
-    result.close();
-  }
-}
-
-async function findPerson(picture: HTMLCanvasElement) {
-  const ready = await warmUpSegmenter();
-  if (!ready) return null;
-  try {
-    return confidenceOf(ready, picture);
+    const started = new Worker(new URL("./segment.worker.ts", import.meta.url), { type: "module" });
+    started.addEventListener("message", (event: MessageEvent<SegmentReply>) => {
+      waiting.get(event.data.id)?.(event.data.found);
+      waiting.delete(event.data.id);
+    });
+    started.addEventListener("error", dropWorker);
+    return started;
   } catch {
-    const cpu = await switchToCpu();
-    try {
-      return cpu && confidenceOf(cpu, picture);
-    } catch {
-      segmenter = Promise.resolve(null);
-      return null;
-    }
+    return null;
   }
+}
+
+function askWorker(picture: HTMLCanvasElement): Promise<Found | null | typeof LOST> {
+  if (worker === undefined) worker = startWorker();
+  const image = picture.getContext("2d")?.getImageData(0, 0, picture.width, picture.height);
+  if (!worker || !image) return Promise.resolve(LOST);
+  const id = nextId;
+  nextId += 1;
+  const request: SegmentRequest = { id, image };
+  const answer = new Promise<Found | null | typeof LOST>((resolve) => waiting.set(id, resolve));
+  worker.postMessage(request, { transfer: [image.data.buffer] });
+  return answer;
+}
+
+async function findPerson(picture: HTMLCanvasElement): Promise<Found | null> {
+  const found = await askWorker(picture);
+  return found === LOST ? findOnPage(picture) : found;
 }
 
 export type PersonMaskOptions = {
