@@ -31,7 +31,7 @@ export function StripOpener({
   children: React.ReactNode;
 }) {
   return (
-    <div className="relative w-full">
+    <div className="relative w-full transition-transform hover:-translate-y-1.5 hover:-rotate-1 motion-reduce:hover:translate-y-0 motion-reduce:hover:rotate-0">
       {children}
       <button
         type="button"

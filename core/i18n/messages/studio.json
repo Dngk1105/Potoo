@@ -30,6 +30,7 @@
     },
     "stripEditor": {
       "decorTab": "Chữ, sticker",
+      "tabsLabel": "Công cụ chỉnh strip",
       "retry": "Thử lại",
       "undo": "Hoàn tác",
       "statusSaved": "Đã lưu",
@@ -80,6 +81,8 @@
     },
     "lookPicker": {
       "accessoryGroup": "Accessory",
+      "accessoryHint": "(chọn nhiều)",
+      "filterHint": "(chọn 1)",
       "filterGroup": "Filter",
       "original": "Gốc"
     },

@@ -1,23 +1,23 @@
 import type { Metadata } from "next";
-import { Be_Vietnam_Pro, Paytone_One } from "next/font/google";
+import { Nunito, Nunito_Sans } from "next/font/google";
 import { NextIntlClientProvider } from "next-intl";
 import { getTranslations } from "next-intl/server";
 import { FxProvider } from "@/core/fx";
-import { ThemeProvider, Toaster, ToastProvider } from "@/core/ui";
+import { ClickBurst, ThemeProvider, Toaster, ToastProvider } from "@/core/ui";
 import { AuthShell } from "./auth-shell";
 import { ThemeInitScript } from "./theme-init-script";
 import "./globals.css";
 
-const body = Be_Vietnam_Pro({
+const body = Nunito_Sans({
   subsets: ["latin", "vietnamese"],
-  weight: ["400", "500", "600", "700"],
+  weight: ["500", "600", "700", "800"],
   variable: "--font-body",
   display: "swap",
 });
 
-const heading = Paytone_One({
+const heading = Nunito({
   subsets: ["latin", "vietnamese"],
-  weight: "400",
+  weight: ["700", "800", "900"],
   variable: "--font-heading",
   display: "swap",
 });
@@ -45,6 +45,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
                 <AuthShell>{children}</AuthShell>
               </FxProvider>
               <Toaster />
+              <ClickBurst />
             </ToastProvider>
           </ThemeProvider>
         </NextIntlClientProvider>

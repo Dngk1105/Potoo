@@ -13,7 +13,7 @@ const toastVariants = cva(
   {
     variants: {
       variant: {
-        default: "border-border bg-card text-card-foreground",
+        default: "border-toast bg-toast text-toast-ink",
         accent: "border-border bg-accent text-accent-foreground",
         destructive: "border-destructive/30 bg-destructive text-destructive-foreground",
       },
@@ -23,6 +23,20 @@ const toastVariants = cva(
     },
   },
 );
+
+// Secondary text and the close icon follow the toast's own surface.
+const TOAST_DESCRIPTION = {
+  default: "text-toast-ink/85",
+  accent: "text-muted-foreground",
+  destructive: "text-destructive-foreground/90",
+} as const;
+
+const TOAST_CLOSE = {
+  default: "text-toast-ink hover:bg-toast-ink/15",
+  accent: "text-muted-foreground hover:bg-accent hover:text-accent-foreground",
+  destructive:
+    "text-destructive-foreground/80 hover:bg-destructive-foreground/15 hover:text-destructive-foreground",
+} as const;
 
 export type ToastVariant = NonNullable<VariantProps<typeof toastVariants>["variant"]>;
 
@@ -213,6 +227,7 @@ function Toast({
   ...props
 }: ToastProps) {
   const t = useTranslations("shell.ui.toast");
+  const tone: ToastVariant = variant ?? "default";
   return (
     <div
       data-slot="toast"
@@ -228,12 +243,7 @@ function Toast({
         {description ? (
           <p
             data-slot="toast-description"
-            className={cn(
-              "text-sm leading-snug",
-              variant === "destructive"
-                ? "text-destructive-foreground/90"
-                : "text-muted-foreground",
-            )}
+            className={cn("text-sm leading-snug", TOAST_DESCRIPTION[tone])}
           >
             {description}
           </p>
@@ -247,9 +257,7 @@ function Toast({
           onClick={onDismiss}
           className={cn(
             "-my-1 -mr-1 inline-flex size-11 shrink-0 items-center justify-center rounded-lg transition-colors outline-none focus-visible:ring-2 focus-visible:ring-ring sm:size-8",
-            variant === "destructive"
-              ? "text-destructive-foreground/80 hover:bg-destructive-foreground/15 hover:text-destructive-foreground"
-              : "text-muted-foreground hover:bg-accent hover:text-accent-foreground",
+            TOAST_CLOSE[tone],
           )}
         >
           <X className="size-4" />

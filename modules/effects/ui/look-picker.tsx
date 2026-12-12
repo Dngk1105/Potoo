@@ -22,12 +22,13 @@ function Choice({ label, on, onClick, children }: ChoiceProps) {
       type="button"
       aria-pressed={on}
       onClick={onClick}
+      data-burst="pop"
       className="group flex w-17 shrink-0 cursor-pointer flex-col items-center gap-1 rounded-xl text-center text-xs font-medium outline-none"
     >
       <span
         className={cn(
-          "flex size-15 items-center justify-center overflow-hidden rounded-2xl border-4 border-sticker bg-secondary shadow-sm transition group-focus-visible:ring-2 group-focus-visible:ring-ring group-active:scale-95 motion-reduce:group-active:scale-100",
-          on && "ring-4 ring-primary",
+          "flex size-15 items-center justify-center overflow-hidden rounded-xl border-2 border-border-control bg-secondary transition group-focus-visible:ring-2 group-focus-visible:ring-ring group-active:scale-95 motion-reduce:group-active:scale-100",
+          on && "border-primary bg-accent ledge ledge-primary",
         )}
       >
         {children}
@@ -82,6 +83,10 @@ export function LookPicker({ look = NO_LOOK, onChange, suggested }: LookPickerPr
       : [...look.accessories, name].slice(-5);
   return (
     <div data-slot="look-picker" className="flex min-w-0 flex-col gap-1">
+      <p aria-hidden="true" className="text-sm font-semibold">
+        {t("accessoryGroup")}{" "}
+        <span className="font-normal text-muted-foreground">{t("accessoryHint")}</span>
+      </p>
       <div
         role="group"
         aria-label={t("accessoryGroup")}
@@ -98,6 +103,10 @@ export function LookPicker({ look = NO_LOOK, onChange, suggested }: LookPickerPr
           </Choice>
         ))}
       </div>
+      <p aria-hidden="true" className="text-sm font-semibold">
+        {t("filterGroup")}{" "}
+        <span className="font-normal text-muted-foreground">{t("filterHint")}</span>
+      </p>
       <div
         role="group"
         aria-label={t("filterGroup")}

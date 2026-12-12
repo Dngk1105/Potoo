@@ -10,3 +10,20 @@ export function timeLeft(expiresAt: string | null, now = Date.now()): string | n
     ? translate("gallery.when.hoursLeft", { count: Math.ceil(minutes / 60) })
     : translate("gallery.when.minutesLeft", { count: minutes });
 }
+
+/** Under an hour before the strip is deleted: the badge turns red. */
+export function isUrgent(expiresAt: string | null, now = Date.now()): boolean {
+  if (!expiresAt) return false;
+  const ms = new Date(expiresAt).getTime() - now;
+  return ms > 0 && ms < 3_600_000;
+}
+
+/** How loud the time-left badge is: calm, amber under 6 hours, red under an hour. */
+export type TtlTier = "ok" | "warn" | "urgent";
+
+export function ttlTier(expiresAt: string | null, now = Date.now()): TtlTier {
+  if (isUrgent(expiresAt, now)) return "urgent";
+  if (!expiresAt) return "ok";
+  const ms = new Date(expiresAt).getTime() - now;
+  return ms > 0 && ms < 6 * 3_600_000 ? "warn" : "ok";
+}

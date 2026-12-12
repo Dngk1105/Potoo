@@ -2,7 +2,7 @@
 
 import * as React from "react";
 import type { RoomPlace } from "@/core/contracts";
-import { Check, Crown } from "lucide-react";
+import { Check, CameraOff, WifiOff, Crown } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { Badge, cn, getUserInitials } from "@/core/ui";
 import { personTone } from "../logic/person-tone";
@@ -63,12 +63,35 @@ function VideoSlot({ userId }: { userId: string }) {
   return <div ref={slot} data-slot="participant-video" className="absolute inset-0" />;
 }
 
+// Live video, camera off, or dropped out and waiting to come back.
+function tileFrame(hasVideo: boolean, offline: boolean): string {
+  if (offline) return "border-2 border-dashed border-mango-deep bg-mango-soft";
+  if (hasVideo) return "border-4 border-sticker bg-muted shadow-md";
+  return "border-2 border-dashed border-border-control bg-secondary";
+}
+
+function TileCorner({ hasVideo, offline }: { hasVideo: boolean; offline: boolean }) {
+  if (offline) {
+    return (
+      <WifiOff
+        aria-hidden="true"
+        className="absolute top-2 right-2 size-5 animate-pulse text-mango-ink motion-reduce:animate-none"
+      />
+    );
+  }
+  if (hasVideo) return null;
+  return (
+    <CameraOff aria-hidden="true" className="absolute top-2 right-2 size-5 text-muted-foreground" />
+  );
+}
+
 export type ParticipantTileProps = { userId: string; compact?: boolean; className?: string };
 
 export function ParticipantTile({ userId, compact = false, className }: ParticipantTileProps) {
   const room = useRoom();
   const t = useTranslations("room.participantTile");
   const { ready, status, label } = useParticipantStatus(userId);
+  const hasVideo = room.withVideo.has(userId);
   const name =
     room.info.members.find((member) => member.userId === userId)?.name ?? t("unknownMember");
 
@@ -78,7 +101,8 @@ export function ParticipantTile({ userId, compact = false, className }: Particip
       data-user-id={userId}
       data-ready={ready}
       className={cn(
-        "relative aspect-4/3 overflow-hidden rounded-2xl border-4 border-sticker bg-muted shadow-md",
+        "relative aspect-4/3 overflow-hidden rounded-xl",
+        tileFrame(hasVideo, status === "offline"),
         ready && !compact && "ring-4 ring-ready",
         className,
       )}
@@ -94,6 +118,7 @@ export function ParticipantTile({ userId, compact = false, className }: Particip
           {getUserInitials(name)}
         </span>
       </div>
+      <TileCorner hasVideo={hasVideo} offline={status === "offline"} />
       <VideoSlot userId={userId} />
       {compact ? null : (
         <div className="absolute inset-x-1.5 bottom-1.5 flex flex-wrap items-center gap-1">

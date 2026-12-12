@@ -2,6 +2,7 @@
 export { cn } from "./utils";
 
 export { Button, buttonVariants, type ButtonProps } from "./button";
+export { ClickBurst, spawnBurst } from "./click-burst";
 export { Input, type InputProps } from "./input";
 export { Loading, type LoadingProps } from "./loading";
 export {
@@ -126,3 +127,4 @@ export {
   type CameraPermissionErrorReason,
   type CameraPermissionGuideProps,
 } from "./camera-permission-guide";
+export { ShapeIcon, Viewfinder, type ViewfinderProps } from "./viewfinder";

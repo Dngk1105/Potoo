@@ -82,7 +82,7 @@ function HostChoices() {
       ))}
       <Button
         type="button"
-        variant="destructive"
+        variant="danger-soft"
         data-slot="close-room"
         disabled={busy}
         onClick={() => void close()}
@@ -119,7 +119,7 @@ export function LeaveRoomButton() {
         </DialogHeader>
         {isHost ? <HostChoices /> : <MemberChoices />}
         <DialogClose asChild>
-          <Button type="button" variant="ghost">
+          <Button type="button" variant="mint">
             {t("stay")}
           </Button>
         </DialogClose>

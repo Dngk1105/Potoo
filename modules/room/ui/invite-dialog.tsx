@@ -67,7 +67,7 @@ export function InviteSeat() {
   return (
     <section
       data-slot="invite-seat"
-      className="flex flex-col items-center justify-center gap-3 rounded-2xl border-4 border-dashed border-border p-4 text-center sm:aspect-4/3"
+      className="flex flex-col items-center justify-center gap-3 rounded-xl border-2 border-dashed border-border-control p-4 text-center sm:aspect-4/3"
     >
       <h2 className="font-display text-xl">{t("title")}</h2>
       <ShareButton />

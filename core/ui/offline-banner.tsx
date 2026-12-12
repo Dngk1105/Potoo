@@ -119,7 +119,7 @@ function OfflineBanner({
             {onRetry ? (
               <Button
                 data-slot="offline-banner-retry"
-                variant="outline"
+                variant="mint"
                 size="sm"
                 onClick={onRetry}
                 className="w-full shrink-0 sm:w-auto"

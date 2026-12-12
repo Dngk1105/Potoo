@@ -30,7 +30,7 @@ export function JoinRequests() {
       aria-label={t("label")}
       data-slot="join-requests"
       aria-live="polite"
-      className="sticky top-0 z-30 border-b border-border bg-sun text-sun-ink"
+      className="sticky top-0 z-30 border-b-2 border-mango-deep bg-mango-soft text-mango-ink"
     >
       <ul className="mx-auto flex w-full max-w-6xl flex-col gap-2 px-4 py-2 sm:px-6">
         {info.requests.map(({ userId, name }) => (
@@ -41,6 +41,7 @@ export function JoinRequests() {
             <Button
               type="button"
               size="sm"
+              variant="mint"
               disabled={busy === userId}
               onClick={() => void answer(userId, true)}
             >

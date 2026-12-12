@@ -25,7 +25,7 @@ async function OpenInBrowserContent({
   return (
     <main
       data-slot="open-in-browser-page"
-      className="mx-auto flex w-full max-w-md flex-1 flex-col justify-center px-4 py-12"
+      className="mx-auto flex w-full max-w-md flex-1 flex-col justify-center px-3 py-4 sm:px-4 sm:py-12"
     >
       <Card>
         <CardHeader>
