@@ -584,6 +584,7 @@ function AppShell({
         </nav>
 
         <div className="flex shrink-0 items-center gap-1.5 sm:gap-2">
+          <FxToggle />
           <ThemeToggle />
           <ShellUserMenu user={user} onSignOut={onSignOut} activePath={activePath} />
         </div>
