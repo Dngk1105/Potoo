@@ -54,6 +54,13 @@
           }
         ]
       }
+    ],
+    "Stop": [
+      {
+        "type": "command",
+        "command": "node ../scripts/memory/hook.mjs",
+        "timeout": 10
+      }
     ]
   }
 }

@@ -105,10 +105,16 @@ Suy ra lệch đặc tả nghĩa là code không nói rõ ý định: sửa code
 
 ## 8. Ghi số đo
 
-Sau mỗi việc giao:
+Hook tự đo, không cần gõ lệnh (`scripts/memory/measure.mjs`):
+
+- Mỗi lượt chính: công cụ, model, token, `solo` (không giao việc) hay `dieu-phoi`.
+- Mỗi agent con: vai, model, token, số lượt, thời gian, trạng thái trong báo cáo.
+- Claude đọc transcript; Codex đọc `token_usage` của `PostModelRequest`; Antigravity chưa có số token trong docs.
+
+`npm run memory -- report` quy token ra tiền theo `scripts/memory/prices.json` và in dòng "chưa đo được" cho công cụ thiếu dữ liệu. Thấy dòng đó với công cụ mình dùng: sửa hook hoặc báo nhóm.
+
+Mức rà và cờ không đo tự động được, ghi thêm sau mỗi việc giao:
 
 ```text
 npm run memory -- event --vai worker-ui --model haiku --muc-ra 1 --trang-thai xong --co cung,nhieu-file
 ```
-
-`npm run memory -- report` đếm việc theo trạng thái và mức rà, để chỉnh ngưỡng về sau.

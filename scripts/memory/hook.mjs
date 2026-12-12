@@ -4,6 +4,7 @@
 //     proposal is only shown, once per session.
 //   PostToolUse on a read: notes which decisions the agent has read (Read of the file, or `memory` output).
 //   SessionStart after a compaction: forgets what was shown, so the rules are shown again.
+//   Stop, SubagentStop, PostModelRequest: logs tokens per turn and per subagent (measure.mjs).
 //   Stop: once per session, reminds the agent to record a decision it may have missed.
 //   PreToolUse on a shell command: refuses commands that skip git hooks (--no-verify, LEFTHOOK=0).
 //   A worker subagent (agent_type worker*) may not edit test files: a higher model fixes tests.
@@ -21,6 +22,7 @@ import {
   repoRelative,
   slashes,
 } from "./lib.mjs";
+import { measure, normalize } from "./measure.mjs";
 
 const STATE_DIR = path.join(tmpdir(), "photobooth-memory");
 const EDIT_TOOLS =
@@ -204,8 +206,14 @@ function emit(e, result) {
 
 let event = {};
 try {
-  event = JSON.parse(readFileSync(0, "utf8"));
+  event = normalize(JSON.parse(readFileSync(0, "utf8")));
   const state = loadState(event);
+  try {
+    const measured = measure(event, state);
+    if (measured) log(measured.kind, measured);
+  } catch (error) {
+    log("measure-error", { message: String(error?.message ?? error), tool: event.tool });
+  }
   const result = await handle(event, state);
   saveState(event, state);
   emit(event, result);

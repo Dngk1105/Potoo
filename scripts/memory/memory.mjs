@@ -4,6 +4,7 @@
 import { appendFileSync, existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { homedir } from "node:os";
 import path from "node:path";
+import { usageReport } from "./usage.mjs";
 import { glossaryHints, movedPath, rewritePath, scanSecrets } from "./scan.mjs";
 import {
   DECISIONS,
@@ -447,6 +448,33 @@ async function cmdReport(opt) {
   console.log(rows.map(([k, v]) => `${k}: ${v}`).join("\n"));
   for (const [topic, layers] of unstable)
     console.log(`! chưa ổn định: ${topic} (${layers.length} lớp)`);
+  printUsage(events);
+}
+
+const PRICES_FILE = path.join(import.meta.dirname, "prices.json");
+
+function money(cost) {
+  return cost === null ? "chưa có giá" : `$${cost.toFixed(4)}`;
+}
+
+function statusText(status) {
+  const parts = Object.entries(status).map(([k, v]) => `${k} ${v}`);
+  return parts.length > 0 ? `, ${parts.join(", ")}` : "";
+}
+
+// Token and cost rows from the measuring hooks (measure.mjs).
+function printUsage(events) {
+  const report = usageReport(events, JSON.parse(readFileSync(PRICES_FILE, "utf8")));
+  console.log("\nLượt chính (công cụ / solo hay dieu-phoi / model):");
+  for (const r of report.turns)
+    console.log(`  ${r.key}: ${r.count} lượt, ${r.tokens} token, ${money(r.cost)}`);
+  console.log("Agent con (vai / model):");
+  for (const r of report.subagents)
+    console.log(
+      `  ${r.key}: ${r.count} lần, ${r.tokens} token, ${money(r.cost)}, ${r.seconds}s${statusText(r.status)}`,
+    );
+  for (const [reason, n] of report.unmeasured)
+    console.log(`! chưa đo được ${n} lượt — ${reason}. Người dùng công cụ này cần sửa.`);
 }
 
 const DELEGATION_STATES = new Set(["xong", "bo-cuoc", "test-sai"]);
