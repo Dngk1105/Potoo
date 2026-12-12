@@ -61,6 +61,17 @@ function livekitToken(apiKey: string, apiSecret: string): string {
   return `${body}.${signature}`;
 }
 
+// A credential is only tried against the service once it is set and its host belongs to this environment.
+function probe(
+  credential: string | undefined,
+  hostOk: boolean,
+  call: () => Promise<Result>,
+): Result | Promise<Result> {
+  if (!credential) return "missing";
+  if (!hostOk) return "wrong-environment";
+  return call();
+}
+
 export async function GET() {
   await connection(); // always run at request time, never prerender
 
@@ -79,11 +90,9 @@ export async function GET() {
   const livekitHttp = livekitUrl?.replace(/^ws/, "http");
 
   const [supabasePublishableKey, supabaseSecretKey, livekitKeys] = await Promise.all([
-    !publishableKey
-      ? ("missing" as const)
-      : !supabaseHostOk
-        ? ("wrong-environment" as const)
-        : accepted(`${supabaseUrl}/auth/v1/settings`, { headers: { apikey: publishableKey } }),
+    probe(publishableKey, supabaseHostOk, () =>
+      accepted(`${supabaseUrl}/auth/v1/settings`, { headers: { apikey: publishableKey! } }),
+    ),
     !secretKey
       ? ("missing" as const)
       : !supabaseHostOk
