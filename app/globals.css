@@ -14,7 +14,8 @@
   --card-foreground: #1e2030;
   --primary: #c82832;
   --primary-foreground: #ffffff;
-  --primary-deep: #9b1b23;
+  /* Follows --primary, so a room theme gets a matching lip. */
+  --primary-deep: color-mix(in oklab, var(--primary) 72%, black);
   --secondary: #f3eee9;
   --secondary-foreground: #1e2030;
   --muted: #f3eee9;
@@ -76,7 +77,7 @@
   --card-foreground: #f3f4fa;
   --primary: #ff6b72;
   --primary-foreground: #141521;
-  --primary-deep: #c83e46;
+  --primary-deep: color-mix(in oklab, var(--primary) 78%, black);
   --secondary: #25283d;
   --secondary-foreground: #f3f4fa;
   --muted: #25283d;
