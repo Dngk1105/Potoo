@@ -2,7 +2,8 @@
 # Schedules only run on the default branch (dev), which cannot read the staging/main environments.
 # So the scheduled run dispatches this workflow on staging and main, and those runs do the query.
 # The same daily run deletes START_SHOT events of sessions that ended over an hour ago (K4-07).
-# Shot cleanup joins this workflow once the shots table exists (docs/design/database.md, section 5).
+# It also deletes unsaved strips and unused shots 24 hours after their room ended, then their files.
+# The file step needs the environment secrets NEXT_PUBLIC_SUPABASE_URL and SUPABASE_SECRET_KEY; it skips without them.
 name: Keep alive
 
 on:
@@ -42,3 +43,18 @@ jobs:
         run: psql "$SUPABASE_DB_URL" -v ON_ERROR_STOP=1 -c 'select public.k407_cleanup();'
         env:
           SUPABASE_DB_URL: ${{ secrets.SUPABASE_DB_URL }}
+      - name: Clean up unsaved strips and shots
+        run: psql "$SUPABASE_DB_URL" -v ON_ERROR_STOP=1 -c 'select public.k406_cleanup();'
+        env:
+          SUPABASE_DB_URL: ${{ secrets.SUPABASE_DB_URL }}
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci --ignore-scripts
+      - name: Clean up unused files
+        run: node scripts/cleanup-files.mjs
+        env:
+          NEXT_PUBLIC_SUPABASE_URL: ${{ secrets.NEXT_PUBLIC_SUPABASE_URL }}
+          SUPABASE_SECRET_KEY: ${{ secrets.SUPABASE_SECRET_KEY }}

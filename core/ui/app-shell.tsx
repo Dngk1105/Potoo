@@ -3,6 +3,7 @@
 import * as React from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import { useTranslations } from "next-intl";
 import * as DialogPrimitive from "@radix-ui/react-dialog";
 import {
   Camera,
@@ -13,7 +14,7 @@ import {
   LogOut,
   Menu,
   Shield,
-  User,
+  SlidersHorizontal,
   X,
 } from "lucide-react";
 import { Button } from "./button";
@@ -27,9 +28,10 @@ import {
 } from "./dropdown-menu";
 import { OfflineBanner } from "./offline-banner";
 import { ThemeToggle } from "./theme";
+import { FxToggle } from "@/core/fx/fx-toggle";
 import { cn } from "./utils";
 
-export type AppShellNavIcon = "home" | "room" | "gallery";
+export type AppShellNavIcon = "home" | "room" | "gallery" | "studio";
 
 export interface AppShellNavItem {
   href: string;
@@ -43,6 +45,60 @@ export interface AppShellUser {
   avatarUrl?: string | null;
 }
 
+export interface RoomNavigationLockConfig {
+  readonly locked: boolean;
+  readonly roomId?: string | null;
+  readonly roomCode?: string | null;
+  readonly reason?: string;
+  readonly onLeaveRoom?: () => void | Promise<void>;
+  readonly isLeaving?: boolean;
+}
+
+export interface RoomNavigationLockContextValue {
+  readonly lockConfig: RoomNavigationLockConfig | null;
+  readonly setLockConfig: (config: RoomNavigationLockConfig | null) => void;
+  readonly resetLockConfig: () => void;
+}
+
+const NOOP_LOCK_CONTEXT: RoomNavigationLockContextValue = {
+  lockConfig: null,
+  setLockConfig: () => {},
+  resetLockConfig: () => {},
+};
+
+export const RoomNavigationLockContext =
+  React.createContext<RoomNavigationLockContextValue>(NOOP_LOCK_CONTEXT);
+
+export function useRoomNavigationLock(): RoomNavigationLockContextValue {
+  return React.useContext(RoomNavigationLockContext);
+}
+
+/**
+ * Helper mounted by server-rendered error states on `/room/[id]/lobby` so AppShell
+ * immediately unlocks navigation when no active capture flow is running.
+ */
+export function RoomNavigationUnlock(): null {
+  const { setLockConfig, resetLockConfig } = useRoomNavigationLock();
+  React.useEffect(() => {
+    setLockConfig({ locked: false });
+    return () => {
+      resetLockConfig();
+    };
+  }, [resetLockConfig, setLockConfig]);
+  return null;
+}
+
+/**
+ * Whether the page belongs to a call (`/room/[id]/lobby`, `/booth`, `/gallery`, `/studio`). The
+ * app's own links lead out of the call, so such pages do not show them.
+ */
+export function isActiveRoomCapturePath(pathname: string | null | undefined): boolean {
+  if (!pathname) {
+    return false;
+  }
+  return /^\/room\/[^/]+\/(?:lobby|booth|gallery|studio)(?:\/|$)/.test(pathname);
+}
+
 export interface AppShellProps {
   children: React.ReactNode;
   user?: AppShellUser | null;
@@ -50,16 +106,15 @@ export interface AppShellProps {
   onSignOut?: () => void | Promise<void>;
   // Optional path override for unit tests or static previews outside Next router context.
   activePath?: string | null;
+  // Optional explicit capture lock override for unit tests or static previews.
+  captureLocked?: boolean;
+  lockNotice?: string;
+  onLeaveRoom?: () => void | Promise<void>;
+  isLeavingRoom?: boolean;
   hideFooter?: boolean;
   hideOfflineBanner?: boolean;
   className?: string;
 }
-
-export const DEFAULT_APP_SHELL_NAV_ITEMS: readonly AppShellNavItem[] = [
-  { href: "/", label: "Trang chủ", icon: "home" },
-  { href: "/room", label: "Chụp ảnh", icon: "room" },
-  { href: "/gallery", label: "Thư viện", icon: "gallery" },
-];
 
 export function isNavHrefActive(pathname: string | null | undefined, href: string): boolean {
   if (!pathname) {
@@ -95,6 +150,8 @@ function NavIcon({ icon }: { icon?: AppShellNavIcon }) {
       return <Camera className="size-4 shrink-0" aria-hidden="true" />;
     case "gallery":
       return <Images className="size-4 shrink-0" aria-hidden="true" />;
+    case "studio":
+      return <SlidersHorizontal className="size-4 shrink-0" aria-hidden="true" />;
     default:
       return null;
   }
@@ -115,6 +172,7 @@ function NavLinkList({
     <>
       {navItems.map((item) => {
         const active = isNavHrefActive(activePath, item.href);
+
         return (
           <Link
             key={item.href}
@@ -141,7 +199,25 @@ function NavLinkList({
   );
 }
 
-// Isolated pathname reader so Suspense protects layouts under Next.js cacheComponents.
+function RouterChromeGate({
+  captureLocked,
+  lockOverridden,
+  children,
+}: {
+  captureLocked: boolean;
+  lockOverridden: boolean;
+  children: React.ReactNode;
+}) {
+  const pathname = usePathname();
+  const effectiveLocked = lockOverridden
+    ? captureLocked
+    : captureLocked || isActiveRoomCapturePath(pathname);
+  if (effectiveLocked) {
+    return null;
+  }
+  return <>{children}</>;
+}
+
 function RouterNavLinks({
   navItems,
   variant,
@@ -159,6 +235,29 @@ function RouterNavLinks({
       variant={variant}
       onNavigate={onNavigate}
     />
+  );
+}
+
+type UserMenuProps = {
+  user?: AppShellUser | null;
+  onSignOut?: () => void | Promise<void>;
+};
+
+// Isolated pathname readers (RouterNavLinks, RouterUserMenu, RouterChromeGate) so Suspense protects
+// layouts under Next.js cacheComponents.
+function RouterUserMenu(props: UserMenuProps) {
+  const pathname = usePathname();
+  return <UserProfileMenu {...props} hideSignIn={pathname === "/open-in-browser"} />;
+}
+
+function ShellUserMenu({ activePath, ...props }: UserMenuProps & { activePath?: string | null }) {
+  if (activePath !== undefined) {
+    return <UserProfileMenu {...props} hideSignIn={activePath === "/open-in-browser"} />;
+  }
+  return (
+    <React.Suspense fallback={<UserProfileMenu {...props} />}>
+      <RouterUserMenu {...props} />
+    </React.Suspense>
   );
 }
 
@@ -210,7 +309,12 @@ function UserAvatarBadge({ user }: { user: AppShellUser }) {
     >
       {user.avatarUrl ? (
         // eslint-disable-next-line @next/next/no-img-element
-        <img src={user.avatarUrl} alt={user.name} className="size-full object-cover" />
+        <img
+          src={user.avatarUrl}
+          alt={user.name}
+          referrerPolicy="no-referrer"
+          className="size-full object-cover"
+        />
       ) : (
         <span aria-hidden="true">{initials}</span>
       )}
@@ -221,16 +325,21 @@ function UserAvatarBadge({ user }: { user: AppShellUser }) {
 function UserProfileMenu({
   user,
   onSignOut,
+  hideSignIn = false,
 }: {
   user?: AppShellUser | null;
   onSignOut?: () => void | Promise<void>;
+  /** On the page about opening the link in a real browser, signing in cannot work. */
+  hideSignIn?: boolean;
 }) {
+  const t = useTranslations("shell.ui.appShell");
+  if (!user && hideSignIn) return null;
   if (!user) {
     return (
       <Button asChild variant="default" size="sm" className="px-3.5 sm:px-4">
         <Link href="/login" data-slot="login-link">
           <LogIn className="size-4" aria-hidden="true" />
-          <span>Đăng nhập</span>
+          <span>{t("login")}</span>
         </Link>
       </Button>
     );
@@ -242,7 +351,7 @@ function UserProfileMenu({
         <Button
           data-slot="user-menu-trigger"
           variant="ghost"
-          aria-label={`Menu tài khoản ${user.name}`}
+          aria-label={t("accountMenu", { name: user.name })}
           className="min-h-11 min-w-11 gap-2 rounded-full px-1.5 sm:min-h-10 sm:pr-3"
         >
           <UserAvatarBadge user={user} />
@@ -266,15 +375,9 @@ function UserProfileMenu({
         </DropdownMenuLabel>
         <DropdownMenuSeparator />
         <DropdownMenuItem asChild>
-          <Link href="/account">
-            <User className="size-4" aria-hidden="true" />
-            <span>Tài khoản</span>
-          </Link>
-        </DropdownMenuItem>
-        <DropdownMenuItem asChild>
           <Link href="/gallery">
             <Images className="size-4" aria-hidden="true" />
-            <span>Thư viện</span>
+            <span>{t("gallery")}</span>
           </Link>
         </DropdownMenuItem>
         <DropdownMenuSeparator />
@@ -285,7 +388,7 @@ function UserProfileMenu({
           }}
         >
           <LogOut className="size-4" aria-hidden="true" />
-          <span>Đăng xuất</span>
+          <span>{t("logout")}</span>
         </DropdownMenuItem>
       </DropdownMenuContent>
     </DropdownMenu>
@@ -295,221 +398,273 @@ function UserProfileMenu({
 function AppShell({
   children,
   user = null,
-  navItems = DEFAULT_APP_SHELL_NAV_ITEMS,
+  navItems: navItemsProp,
   onSignOut,
   activePath,
+  captureLocked,
   hideFooter = false,
   hideOfflineBanner = false,
   className,
 }: AppShellProps) {
+  const t = useTranslations("shell.ui.appShell");
+  const navItems: readonly AppShellNavItem[] = navItemsProp ?? [
+    { href: "/room", label: t("room"), icon: "room" },
+    { href: "/gallery", label: t("gallery"), icon: "gallery" },
+    { href: "/studio", label: t("studio"), icon: "studio" },
+  ];
   const [mobileMenuOpen, setMobileMenuOpen] = React.useState(false);
+  const [lockConfig, setLockConfig] = React.useState<RoomNavigationLockConfig | null>(null);
+
+  const resetLockConfig = React.useCallback(() => {
+    setLockConfig(null);
+  }, []);
+
+  const contextValue = React.useMemo<RoomNavigationLockContextValue>(
+    () => ({
+      lockConfig,
+      setLockConfig,
+      resetLockConfig,
+    }),
+    [lockConfig, resetLockConfig],
+  );
 
   const closeMobileMenu = React.useCallback(() => {
     setMobileMenuOpen(false);
   }, []);
 
-  return (
-    <div
-      data-slot="app-shell"
-      className={cn(
-        "flex min-h-screen flex-col overflow-x-clip bg-background text-foreground",
-        className,
-      )}
+  // Without activePath the router decides, and RouterChromeGate leaves the chrome out of the page.
+  const pathIsCaptureFlow = isActiveRoomCapturePath(activePath);
+  const isLockOverridden = captureLocked !== undefined || lockConfig !== null;
+  const isCaptureLocked = captureLocked ?? lockConfig?.locked ?? pathIsCaptureFlow;
+  // Asked of the router alone, the lock is only known to RouterChromeGate: say nothing then.
+  const lockKnown = activePath !== undefined || isLockOverridden;
+  const chromeState = isCaptureLocked ? "hidden" : "visible";
+
+  const headerNode = (
+    <header
+      data-slot="app-shell-header"
+      className="sticky top-0 z-40 w-full border-b border-border bg-background"
     >
-      <header
-        data-slot="app-shell-header"
-        className="sticky top-0 z-40 w-full border-b border-border bg-background"
-      >
-        <div className="mx-auto flex h-16 w-full max-w-6xl items-center justify-between gap-2 px-3 sm:px-6">
-          <div className="flex min-w-0 items-center gap-1.5 sm:gap-3">
-            <DialogPrimitive.Root open={mobileMenuOpen} onOpenChange={setMobileMenuOpen}>
-              <DialogPrimitive.Trigger asChild>
-                <Button
-                  data-slot="mobile-nav-trigger"
-                  variant="ghost"
-                  size="icon"
-                  aria-label="Mở menu điều hướng"
-                  className="min-h-11 min-w-11 md:hidden"
-                >
-                  <Menu className="size-5" aria-hidden="true" />
-                </Button>
-              </DialogPrimitive.Trigger>
+      <div className="mx-auto flex h-16 w-full max-w-6xl items-center justify-between gap-2 px-3 sm:px-6">
+        <div className="flex min-w-0 items-center gap-1.5 sm:gap-3">
+          <DialogPrimitive.Root open={mobileMenuOpen} onOpenChange={setMobileMenuOpen}>
+            <DialogPrimitive.Trigger asChild>
+              <Button
+                data-slot="mobile-nav-trigger"
+                variant="ghost"
+                size="icon"
+                aria-label={t("openMenu")}
+                className="min-h-11 min-w-11 md:hidden"
+              >
+                <Menu className="size-5" aria-hidden="true" />
+              </Button>
+            </DialogPrimitive.Trigger>
 
-              <DialogPrimitive.Portal>
-                <DialogPrimitive.Overlay
-                  data-slot="mobile-nav-overlay"
-                  className="fixed inset-0 z-50 bg-foreground/40 backdrop-blur-xs md:hidden"
-                />
-                <DialogPrimitive.Content
-                  data-slot="mobile-nav-drawer"
-                  className="fixed inset-y-0 left-0 z-50 flex w-[min(85vw,20rem)] flex-col border-r border-border bg-background text-foreground outline-none md:hidden"
-                >
-                  <div className="flex h-16 items-center justify-between border-b border-border px-4">
-                    <Link
-                      href="/"
-                      onClick={closeMobileMenu}
-                      className="inline-flex min-h-11 items-center gap-2 rounded-lg focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
-                    >
-                      <span className="inline-flex size-8 items-center justify-center rounded-md bg-primary text-primary-foreground">
-                        <Camera className="size-4" aria-hidden="true" />
-                      </span>
-                      <DialogPrimitive.Title className="font-display text-lg font-bold tracking-tight text-foreground">
-                        Phô tô bút
-                      </DialogPrimitive.Title>
-                    </Link>
-                    <DialogPrimitive.Description className="sr-only">
-                      Menu điều hướng chính của Phô tô bút.
-                    </DialogPrimitive.Description>
-                    <DialogPrimitive.Close asChild>
-                      <Button
-                        data-slot="mobile-nav-close"
-                        variant="ghost"
-                        size="icon"
-                        aria-label="Đóng menu điều hướng"
-                        className="min-h-11 min-w-11"
-                      >
-                        <X className="size-5" aria-hidden="true" />
-                      </Button>
-                    </DialogPrimitive.Close>
-                  </div>
-
-                  <nav
-                    aria-label="Điều hướng di động"
-                    className="flex flex-1 flex-col gap-1 overflow-y-auto p-3"
+            <DialogPrimitive.Portal>
+              <DialogPrimitive.Overlay
+                data-slot="mobile-nav-overlay"
+                className="fixed inset-0 z-50 bg-foreground/40 backdrop-blur-xs md:hidden"
+              />
+              <DialogPrimitive.Content
+                data-slot="mobile-nav-drawer"
+                className="fixed inset-y-0 left-0 z-50 flex w-[min(85vw,20rem)] flex-col border-r border-border bg-background text-foreground outline-none md:hidden"
+              >
+                <div className="flex h-16 items-center justify-between border-b border-border px-4">
+                  <Link
+                    href="/"
+                    onClick={closeMobileMenu}
+                    className="inline-flex min-h-11 items-center gap-2 rounded-lg focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
                   >
-                    <ShellNavLinks
-                      navItems={navItems}
-                      activePath={activePath}
-                      variant="drawer"
-                      onNavigate={closeMobileMenu}
-                    />
-                  </nav>
+                    <span className="inline-flex size-8 items-center justify-center rounded-md bg-primary text-primary-foreground">
+                      <Camera className="size-4" aria-hidden="true" />
+                    </span>
+                    <DialogPrimitive.Title className="font-display text-lg font-bold text-foreground">
+                      {t("brand")}
+                    </DialogPrimitive.Title>
+                  </Link>
+                  <DialogPrimitive.Description className="sr-only">
+                    {t("drawerDescription")}
+                  </DialogPrimitive.Description>
+                  <DialogPrimitive.Close asChild>
+                    <Button
+                      data-slot="mobile-nav-close"
+                      variant="ghost"
+                      size="icon"
+                      aria-label={t("closeMenu")}
+                      className="min-h-11 min-w-11"
+                    >
+                      <X className="size-5" aria-hidden="true" />
+                    </Button>
+                  </DialogPrimitive.Close>
+                </div>
 
-                  <div className="space-y-2 border-t border-border p-3">
-                    <ThemeToggle showLabel className="w-full" />
+                <nav
+                  aria-label={t("mobileNav")}
+                  className="flex flex-1 flex-col gap-1 overflow-y-auto p-3"
+                >
+                  <ShellNavLinks
+                    navItems={navItems}
+                    activePath={activePath}
+                    variant="drawer"
+                    onNavigate={closeMobileMenu}
+                  />
+                </nav>
 
-                    {user ? (
-                      <div className="space-y-1.5 rounded-xl border border-border bg-background/70 p-3">
-                        <div className="flex items-center gap-2.5">
-                          <UserAvatarBadge user={user} />
-                          <div className="min-w-0 flex-1">
-                            <p className="truncate font-display text-sm font-semibold text-foreground">
-                              {user.name}
-                            </p>
-                            {user.email ? (
-                              <p className="truncate text-xs text-muted-foreground">{user.email}</p>
-                            ) : null}
-                          </div>
-                        </div>
-                        <div className="flex flex-col gap-1 pt-1">
-                          <Link
-                            href="/account"
-                            onClick={closeMobileMenu}
-                            className="inline-flex min-h-11 items-center gap-2 rounded-lg px-3 text-sm font-medium text-foreground transition-colors hover:bg-accent hover:text-accent-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
-                          >
-                            <User className="size-4" aria-hidden="true" />
-                            <span>Tài khoản</span>
-                          </Link>
-                          <Button
-                            variant="ghost"
-                            className="w-full justify-start text-destructive hover:bg-destructive/10 hover:text-destructive"
-                            onClick={() => {
-                              closeMobileMenu();
-                              void onSignOut?.();
-                            }}
-                          >
-                            <LogOut className="size-4" aria-hidden="true" />
-                            <span>Đăng xuất</span>
-                          </Button>
+                <div className="space-y-2 border-t border-border p-3">
+                  <FxToggle showLabel className="w-full justify-start" />
+                  <ThemeToggle showLabel className="w-full" />
+
+                  {user ? (
+                    <div className="space-y-1.5 rounded-xl border border-border bg-background/70 p-3">
+                      <div className="flex items-center gap-2.5">
+                        <UserAvatarBadge user={user} />
+                        <div className="min-w-0 flex-1">
+                          <p className="truncate font-display text-sm font-semibold text-foreground">
+                            {user.name}
+                          </p>
+                          {user.email ? (
+                            <p className="truncate text-xs text-muted-foreground">{user.email}</p>
+                          ) : null}
                         </div>
                       </div>
-                    ) : (
-                      <Button asChild variant="default" className="w-full">
-                        <Link href="/login" onClick={closeMobileMenu}>
-                          <LogIn className="size-4" aria-hidden="true" />
-                          <span>Đăng nhập</span>
-                        </Link>
-                      </Button>
-                    )}
+                      <div className="flex flex-col gap-1 pt-1">
+                        <Button
+                          variant="ghost"
+                          className="w-full justify-start text-destructive hover:bg-destructive/10 hover:text-destructive"
+                          onClick={() => {
+                            closeMobileMenu();
+                            void onSignOut?.();
+                          }}
+                        >
+                          <LogOut className="size-4" aria-hidden="true" />
+                          <span>{t("logout")}</span>
+                        </Button>
+                      </div>
+                    </div>
+                  ) : (
+                    <Button asChild variant="default" className="w-full">
+                      <Link href="/login" onClick={closeMobileMenu}>
+                        <LogIn className="size-4" aria-hidden="true" />
+                        <span>{t("login")}</span>
+                      </Link>
+                    </Button>
+                  )}
 
-                    <Link
-                      href="/privacy"
-                      onClick={closeMobileMenu}
-                      className="inline-flex min-h-11 w-full items-center gap-2 rounded-lg px-3 text-sm text-muted-foreground transition-colors hover:bg-accent hover:text-accent-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
-                    >
-                      <Shield className="size-4" aria-hidden="true" />
-                      <span>Quyền riêng tư</span>
-                    </Link>
-                  </div>
-                </DialogPrimitive.Content>
-              </DialogPrimitive.Portal>
-            </DialogPrimitive.Root>
+                  <Link
+                    href="/privacy"
+                    onClick={closeMobileMenu}
+                    className="inline-flex min-h-11 w-full items-center gap-2 rounded-lg px-3 text-sm text-muted-foreground transition-colors hover:bg-accent hover:text-accent-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
+                  >
+                    <Shield className="size-4" aria-hidden="true" />
+                    <span>{t("privacy")}</span>
+                  </Link>
+                </div>
+              </DialogPrimitive.Content>
+            </DialogPrimitive.Portal>
+          </DialogPrimitive.Root>
 
-            <Link
-              href="/"
-              data-slot="app-shell-brand"
-              className="inline-flex min-h-11 shrink-0 items-center gap-2 rounded-lg px-1 text-foreground transition-opacity hover:opacity-85 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
-            >
-              <span className="hidden size-8 items-center justify-center rounded-md bg-primary text-primary-foreground sm:inline-flex">
-                <Camera className="size-4" aria-hidden="true" />
-              </span>
-              <span className="font-display text-lg font-bold tracking-tight">Phô tô bút</span>
-            </Link>
-          </div>
-
-          <nav
-            data-slot="app-shell-nav"
-            aria-label="Điều hướng chính"
-            className="hidden items-center gap-1 md:flex"
+          <Link
+            href="/"
+            data-slot="app-shell-brand"
+            className="group inline-flex min-h-11 shrink-0 items-center gap-2 rounded-lg px-1 text-foreground transition-opacity hover:opacity-85 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
           >
-            <ShellNavLinks navItems={navItems} activePath={activePath} variant="desktop" />
-          </nav>
-
-          <div className="flex shrink-0 items-center gap-1.5 sm:gap-2">
-            <ThemeToggle />
-            <UserProfileMenu user={user} onSignOut={onSignOut} />
-          </div>
+            <span className="hidden size-8 animate-brand-idle items-center justify-center rounded-md bg-primary text-primary-foreground transition-transform group-hover:scale-114 group-hover:-rotate-10 motion-reduce:animate-none motion-reduce:group-hover:scale-100 motion-reduce:group-hover:rotate-0 sm:inline-flex">
+              <Camera className="size-4" aria-hidden="true" />
+            </span>
+            <span className="font-display text-lg font-black">{t("brand")}</span>
+          </Link>
         </div>
-      </header>
 
-      {!hideOfflineBanner ? <OfflineBanner /> : null}
+        <nav
+          data-slot="app-shell-nav"
+          aria-label={t("mainNav")}
+          className="hidden items-center gap-1 md:flex"
+        >
+          <ShellNavLinks navItems={navItems} activePath={activePath} variant="desktop" />
+        </nav>
 
-      <div data-slot="app-shell-content" className="flex flex-1 flex-col">
-        {children}
+        <div className="flex shrink-0 items-center gap-1.5 sm:gap-2">
+          {/* On a phone it sits in the menu drawer, so that it is not read as part of the brand. */}
+          <FxToggle className="hidden sm:inline-flex" />
+          <ThemeToggle />
+          <ShellUserMenu user={user} onSignOut={onSignOut} activePath={activePath} />
+        </div>
       </div>
+    </header>
+  );
 
-      {!hideFooter ? (
-        <footer data-slot="app-shell-footer" className="border-t border-border bg-background">
-          <div className="mx-auto flex w-full max-w-6xl flex-col gap-3 px-4 py-6 text-sm text-muted-foreground sm:flex-row sm:items-center sm:justify-between sm:px-6">
-            <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
-              <span className="font-display font-semibold text-foreground">Phô tô bút</span>
-              <span>Photobooth online cho nhóm bạn.</span>
-            </div>
+  const footerNode = !hideFooter ? (
+    <footer data-slot="app-shell-footer" className="border-t border-border bg-background">
+      <div className="mx-auto flex w-full max-w-6xl flex-col gap-3 px-4 py-6 text-sm text-muted-foreground sm:flex-row sm:items-center sm:justify-between sm:px-6">
+        <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+          <span className="font-display font-semibold text-foreground">{t("brand")}</span>
+          <span>{t("tagline")}</span>
+        </div>
 
-            <nav aria-label="Liên kết cuối trang" className="flex flex-wrap items-center gap-1">
-              <Link
-                href="/room"
-                className="inline-flex min-h-11 items-center rounded-md px-2.5 text-muted-foreground transition-colors hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none sm:min-h-9"
-              >
-                Chụp ảnh
-              </Link>
-              <Link
-                href="/gallery"
-                className="inline-flex min-h-11 items-center rounded-md px-2.5 text-muted-foreground transition-colors hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none sm:min-h-9"
-              >
-                Thư viện
-              </Link>
-              <Link
-                href="/privacy"
-                className="inline-flex min-h-11 items-center rounded-md px-2.5 text-muted-foreground transition-colors hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none sm:min-h-9"
-              >
-                Quyền riêng tư
-              </Link>
-            </nav>
-          </div>
-        </footer>
-      ) : null}
-    </div>
+        <nav aria-label={t("footerNav")} className="flex flex-wrap items-center gap-1">
+          <Link
+            href="/room"
+            className="inline-flex min-h-11 items-center rounded-md px-2.5 text-muted-foreground transition-colors hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none sm:min-h-9"
+          >
+            {t("room")}
+          </Link>
+          <Link
+            href="/gallery"
+            className="inline-flex min-h-11 items-center rounded-md px-2.5 text-muted-foreground transition-colors hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none sm:min-h-9"
+          >
+            {t("gallery")}
+          </Link>
+          <Link
+            href="/studio"
+            className="inline-flex min-h-11 items-center rounded-md px-2.5 text-muted-foreground transition-colors hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none sm:min-h-9"
+          >
+            {t("studio")}
+          </Link>
+          <Link
+            href="/privacy"
+            className="inline-flex min-h-11 items-center rounded-md px-2.5 text-muted-foreground transition-colors hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none sm:min-h-9"
+          >
+            {t("privacy")}
+          </Link>
+        </nav>
+      </div>
+    </footer>
+  ) : null;
+
+  const chrome = (node: React.ReactNode) => {
+    const shown = isCaptureLocked ? null : node;
+    if (activePath !== undefined) return shown;
+    return (
+      <React.Suspense fallback={shown}>
+        <RouterChromeGate captureLocked={isCaptureLocked} lockOverridden={isLockOverridden}>
+          {node}
+        </RouterChromeGate>
+      </React.Suspense>
+    );
+  };
+
+  return (
+    <RoomNavigationLockContext.Provider value={contextValue}>
+      <div
+        data-slot="app-shell"
+        data-capture-locked={lockKnown ? String(isCaptureLocked) : undefined}
+        data-shell-chrome={lockKnown ? chromeState : undefined}
+        className={cn(
+          "flex min-h-screen flex-col overflow-x-clip bg-background text-foreground",
+          className,
+        )}
+      >
+        {chrome(headerNode)}
+
+        {!hideOfflineBanner ? <OfflineBanner /> : null}
+
+        <div data-slot="app-shell-content" className="flex flex-1 flex-col">
+          {children}
+        </div>
+
+        {chrome(footerNode)}
+      </div>
+    </RoomNavigationLockContext.Provider>
   );
 }
 

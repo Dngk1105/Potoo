@@ -2,11 +2,14 @@ import * as React from "react";
 import { cva, type VariantProps } from "class-variance-authority";
 import { cn } from "./utils";
 
-const cardVariants = cva("rounded-lg border border-border bg-card text-card-foreground", {
+const cardVariants = cva("rounded-xl border-2 border-border bg-card text-card-foreground", {
   variants: {
     variant: {
-      default: "",
-      elevated: "shadow-xs",
+      default: "ledge",
+      elevated: "ledge",
+      // A pickable option: flat until chosen, then coral with a ledge. Pair with aria-pressed.
+      interactive:
+        "cursor-pointer border-border-control bg-secondary transition-transform hover:-translate-y-0.5 aria-pressed:ledge aria-pressed:ledge-primary aria-pressed:border-primary aria-pressed:bg-accent motion-reduce:hover:translate-y-0",
       // Framed container tailored for photobooth shots, strips, and frame previews.
       photoFrame: "border-4 border-card bg-card p-3 ring-1 ring-border",
     },
@@ -39,11 +42,16 @@ function CardHeader({ className, ...props }: React.ComponentProps<"div">) {
   );
 }
 
-function CardTitle({ className, ...props }: React.ComponentProps<"h3">) {
+/** `as`: the heading level that fits the page it is on. */
+function CardTitle({
+  as: Heading = "h3",
+  className,
+  ...props
+}: React.ComponentProps<"h3"> & { as?: "h1" | "h2" | "h3" }) {
   return (
-    <h3
+    <Heading
       data-slot="card-title"
-      className={cn("font-display text-lg leading-tight font-semibold tracking-tight", className)}
+      className={cn("font-display text-xl leading-tight font-extrabold", className)}
       {...props}
     />
   );

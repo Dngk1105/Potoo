@@ -1,6 +1,15 @@
 import { NextRequest, NextResponse } from "next/server";
 import { createSupabaseServerAuthClient, exchangeSupabaseOAuthCode } from "@/core/adapters";
 
+/** Back to the sign-in page, which says what happened, without losing where the visitor was going. */
+function failureUrl(next: URL, origin: string): URL {
+  const url = new URL("/login", origin);
+  url.searchParams.set("auth", "error");
+  const path = `${next.pathname}${next.search}`;
+  if (path !== "/") url.searchParams.set("next", path);
+  return url;
+}
+
 function destination(value: string | null, origin: string): URL {
   if (!value || !value.startsWith("/") || value.startsWith("//") || value.includes("\\")) {
     return new URL("/", origin);
@@ -11,6 +20,7 @@ function destination(value: string | null, origin: string): URL {
 
 export async function GET(request: NextRequest) {
   const origin = request.nextUrl.origin;
+  const next = destination(request.nextUrl.searchParams.get("next"), origin);
   const code = request.nextUrl.searchParams.get("code");
   const tokenHash = request.nextUrl.searchParams.get("token_hash");
   const otpType = request.nextUrl.searchParams.get("type");
@@ -18,7 +28,7 @@ export async function GET(request: NextRequest) {
   const hasOtp = !!tokenHash && !!otpType && allowedTypes.includes(otpType);
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
   const key = process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY;
-  const response = NextResponse.redirect(new URL("/?auth=error", origin));
+  const response = NextResponse.redirect(failureUrl(next, origin));
   response.headers.set("Cache-Control", "private, no-store");
   response.headers.set("Referrer-Policy", "no-referrer");
   if (
@@ -44,10 +54,7 @@ export async function GET(request: NextRequest) {
       const { error } = await client.auth.verifyOtp({ token_hash: tokenHash, type: otpType });
       if (error) throw error;
     }
-    response.headers.set(
-      "Location",
-      destination(request.nextUrl.searchParams.get("next"), origin).href,
-    );
+    response.headers.set("Location", next.href);
   } catch {
     // Keep the generic error redirect and any cookie cleanup from the SDK.
   }

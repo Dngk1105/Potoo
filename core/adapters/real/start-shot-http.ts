@@ -48,7 +48,9 @@ function validPayload(value: unknown): value is StartShotPayload {
     typeof value.delayMs === "number" &&
     Number.isInteger(value.delayMs) &&
     value.delayMs >= 0 &&
-    value.delayMs <= 60000
+    value.delayMs <= 60000 &&
+    (value.attempt === undefined ||
+      (Number.isSafeInteger(value.attempt) && (value.attempt as number) > 0))
   );
 }
 

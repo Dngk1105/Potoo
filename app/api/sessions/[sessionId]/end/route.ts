@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
-import { withRouteAuth } from "../../../route-auth";
-import { error, jsonObject, uuid } from "../../../rooms/shared";
+import { isAnswer } from "@/server/db";
+import { error, jsonObject, uuid, withRouteAuth } from "@/server/http";
 
 // Host ends a session: sets `ended_at` once; START_SHOT can no longer select it.
 export async function POST(
@@ -16,8 +16,7 @@ export async function POST(
       p_actor: user.id,
       p_session: sessionId.toLowerCase(),
     });
-    if (dbError || !data || typeof data !== "object")
-      return error(503, "SERVICE_UNAVAILABLE", "Service unavailable");
+    if (dbError || !isAnswer(data)) return error(503, "SERVICE_UNAVAILABLE", "Service unavailable");
     if (data.code === "NOT_FOUND") return error(404, "NOT_FOUND", "Not found");
     if (data.code === "FORBIDDEN") return error(403, "FORBIDDEN", "Forbidden");
     if (data.code !== "OK" || typeof data.endedAt !== "string")

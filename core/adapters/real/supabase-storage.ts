@@ -1,4 +1,4 @@
-import type { SupabaseClient } from "@supabase/supabase-js";
+import type { Db } from "@/core/db";
 import type {
   StorageError,
   StoragePort,
@@ -7,6 +7,22 @@ import type {
   StorageUploadResult,
 } from "@/core/contracts";
 import { shotQueue, type PendingShot } from "./storage-queue";
+
+const MAX_QUEUE_AGE_MS = 60 * 60 * 1000;
+const PERMANENT_STATUS = new Set([400, 403, 404]);
+
+/** Storage answers a refused shot and an expired sign-in with the same code; the latter heals. */
+const SIGN_IN_PROBLEM = /jwt|jws|token|"exp" claim/i;
+
+function isPermanentError(error: {
+  statusCode?: string | number;
+  status?: number;
+  message?: string;
+}): boolean {
+  if (SIGN_IN_PROBLEM.test(error.message ?? "")) return false;
+  const code = Number(error.statusCode ?? error.status);
+  return PERMANENT_STATUS.has(code);
+}
 
 function storageError(error: unknown): StorageError {
   if (typeof error === "object" && error !== null && "message" in error) {
@@ -31,13 +47,13 @@ function isShot(path: string, userId: string): boolean {
     parts.length === 4 &&
     parts[0] === "sessions" &&
     /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(parts[1]) &&
-    /^(0|[1-9]\d*)$/.test(parts[2]) &&
-    Number(parts[2]) <= 2147483647 &&
+    // {round}, or {round}-{attempt}
+    /^(0|[1-9]\d{0,8})(-[1-9]\d{0,2})?$/.test(parts[2]) &&
     parts[3] === `${userId}.jpg`
   );
 }
 
-export function createSupabaseStorage(client: SupabaseClient): StoragePort {
+export function createSupabaseStorage(client: Db): StoragePort {
   async function session() {
     const { data, error } = await client.auth.getSession();
     if (error) throw error;
@@ -71,6 +87,29 @@ export function createSupabaseStorage(client: SupabaseClient): StoragePort {
     const left = new Uint8Array(a);
     const right = new Uint8Array(b);
     return left.every((byte, i) => byte === right[i]);
+  }
+
+  async function flushShot(
+    shot: PendingShot,
+    userId: string,
+  ): Promise<"uploaded" | "drop" | "keep"> {
+    if (typeof shot.createdAt === "number" && Date.now() - shot.createdAt > MAX_QUEUE_AGE_MS) {
+      return "drop";
+    }
+    if (shot.bucket !== "media" || shot.userId !== userId || !isShot(shot.path, userId)) {
+      return "keep";
+    }
+    const result = await uploadShot(shot, userId);
+    await requireSameUser(userId);
+    if (!result.error) return "uploaded";
+    if (
+      result.error.statusCode === "409" ||
+      result.error.status === 409 ||
+      result.error.message === "The resource already exists"
+    ) {
+      return (await matchesRemote(shot)) ? "uploaded" : "keep";
+    }
+    return isPermanentError(result.error) ? "drop" : "keep";
   }
 
   let activeFlush: Promise<StorageResult<{ uploaded: number; failed: number }>> | undefined;
@@ -115,6 +154,7 @@ export function createSupabaseStorage(client: SupabaseClient): StoragePort {
             bucket: input.bucket,
             path: input.path,
             body: input.body,
+            createdAt: Date.now(),
           });
         } catch (error) {
           return {
@@ -139,36 +179,24 @@ export function createSupabaseStorage(client: SupabaseClient): StoragePort {
         let failed = 0;
         for (const shot of shots) {
           await requireSameUser(current.user.id);
-          let success = false;
+          let outcome: "uploaded" | "drop" | "keep" = "keep";
           try {
-            if (
-              shot.bucket === "media" &&
-              shot.userId === current.user.id &&
-              isShot(shot.path, current.user.id)
-            ) {
-              const result = await uploadShot(shot, current.user.id);
-              await requireSameUser(current.user.id);
-              if (!result.error) success = true;
-              else if (
-                result.error.statusCode === "409" ||
-                result.error.status === 409 ||
-                result.error.message === "The resource already exists"
-              ) {
-                success = await matchesRemote(shot);
-              }
-            }
+            outcome = await flushShot(shot, current.user.id);
           } catch {
-            success = false;
+            outcome = "keep";
           }
           await requireSameUser(current.user.id);
-          if (success) {
-            try {
-              await shotQueue.remove(shot.id);
-              uploaded++;
-            } catch {
-              failed++;
-            }
-          } else failed++;
+          if (outcome === "keep") {
+            failed++;
+            continue;
+          }
+          try {
+            await shotQueue.remove(shot.id);
+            if (outcome === "uploaded") uploaded++;
+            else failed++;
+          } catch {
+            failed++;
+          }
         }
         await requireSameUser(current.user.id);
         return { ok: true, data: { uploaded, failed } };

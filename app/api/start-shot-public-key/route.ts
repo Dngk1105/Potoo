@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
-import { withRouteAuth } from "../route-auth";
-import { loadStartShotEd25519Key, loadStartShotHmacKey } from "../start-shot-signature";
+import { withRouteAuth } from "@/server/http";
+import { loadStartShotEd25519Key, loadStartShotHmacKey } from "@/server/start-shot";
 
 export async function GET(request: NextRequest) {
   return withRouteAuth(request, async () => {

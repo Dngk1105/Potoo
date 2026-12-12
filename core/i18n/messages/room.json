@@ -1,0 +1,215 @@
+{
+  "qrCode": {
+    "label": "Mã QR mời vào room"
+  },
+  "cameraPermissionDialog": {
+    "descriptionCamera": "Không có cam thì chưa chụp được.",
+    "descriptionMic": "Không có mic thì mọi người không nghe thấy bạn. Vẫn chụp được.",
+    "close": "Đóng",
+    "camName": "cam",
+    "micName": "mic",
+    "titleDenied": "Trình duyệt đang chặn {name}",
+    "titleNotFound": "Không tìm thấy {name}",
+    "titleInUse": "Ứng dụng khác đang dùng {name}",
+    "titleUnknown": "Chưa mở được {name}"
+  },
+  "roomProvider": {
+    "arrived": "{names} đã vào room",
+    "nudgeTitle": "Host nhắc bạn bấm READY",
+    "nudgeDescription": "Về lobby rồi bấm READY nhé.",
+    "flipFailedTitle": "Không đổi được cam",
+    "flipFailedDescription": "Máy không mở được cam kia, nên vẫn dùng cam cũ."
+  },
+  "callDock": {
+    "label": "Cuộc gọi của room",
+    "lobby": "Về lobby"
+  },
+  "callGate": {
+    "replacedTitle": "Bạn đang mở room này ở máy khác",
+    "replacedDescription": "Mỗi tài khoản chỉ vào room bằng một máy.",
+    "replacedAction": "Dùng máy này",
+    "endedTitle": "Room đã kết thúc",
+    "leftTitle": "Bạn không còn trong room",
+    "endedDescription": "Strip chưa lưu còn giữ 24 giờ trong Gallery. Lưu lại để không mất.",
+    "leftDescription": "Bạn đã rời, mất kết nối quá lâu hoặc bị mời ra khỏi room.",
+    "rejoin": "Vào lại room này",
+    "openGallery": "Mở Gallery",
+    "enterOtherRoom": "Vào room khác"
+  },
+  "deviceButtons": {
+    "turnCameraOff": "Tắt cam",
+    "turnCameraOn": "Bật cam",
+    "flipCamera": "Đổi cam",
+    "turnMicOff": "Tắt mic",
+    "turnMicOn": "Bật mic"
+  },
+  "devicePreview": {
+    "micLevel": "Âm lượng mic",
+    "cameraStarting": "Đang mở cam…",
+    "cameraOff": "Cam đang tắt"
+  },
+  "shareButton": {
+    "shareLink": "Gửi link mời",
+    "copyLink": "Sao chép link"
+  },
+  "invitation": {
+    "pinLabel": "Mã PIN",
+    "copyPin": "Sao chép PIN",
+    "qrSummary": "Bạn ngồi cạnh? Quét mã QR"
+  },
+  "inviteSeat": {
+    "title": "Còn chỗ cho 3 người nữa",
+    "orSendPin": "hoặc gửi mã PIN",
+    "copyPinAria": "Sao chép mã PIN {pin}"
+  },
+  "inviteDialog": {
+    "trigger": "Mời bạn",
+    "title": "Mời bạn vào room",
+    "description": "Gửi link vào nhóm chat, hoặc đọc mã PIN."
+  },
+  "joinRequests": {
+    "label": "Người xin vào room",
+    "wantsIn": "<b>{name}</b> muốn vào room",
+    "admit": "Cho vào",
+    "decline": "Từ chối"
+  },
+  "memberChoices": {
+    "leave": "Rời room"
+  },
+  "hostChoices": {
+    "handOver": "Giao host cho {name} rồi rời",
+    "close": "Đóng room",
+    "closeNote": "Đóng room thì mọi người phải ra, strip chưa lưu chỉ còn 24 giờ trong Gallery."
+  },
+  "leaveRoomButton": {
+    "trigger": "Rời room",
+    "title": "Rời room?",
+    "inSession": "Session đang chụp sẽ bị huỷ, không có strip.",
+    "outOfSession": "Strip có mặt bạn vẫn ở Gallery. Room kết thúc quá 24 giờ thì strip chưa lưu bị xoá.",
+    "stay": "Ở lại"
+  },
+  "roomQueue": {
+    "title": "Đang xếp hàng",
+    "description": "Các room đang kín chỗ. Giữ trang này mở, có chỗ là bạn vào ngay.",
+    "position": "Bạn đứng thứ {position}",
+    "cancel": "Thôi xếp hàng"
+  },
+  "createRoom": {
+    "title": "Tạo room",
+    "description": "Tối đa 4 người. Bạn là host.",
+    "nameLabel": "Tên room",
+    "namePlaceholder": "Có thể bỏ trống. In ở chân strip",
+    "options": "Tuỳ chọn",
+    "joinsLabel": "Người mới vào",
+    "joinsDirect": "Vào thẳng",
+    "joinsApproval": "Chờ host duyệt",
+    "countdownLabel": "Đếm ngược",
+    "countdownOption": "{seconds} giây",
+    "maxSessionsLabel": "Số session tối đa",
+    "unlimited": "Không giới hạn",
+    "creating": "Đang tạo…",
+    "submit": "Tạo room"
+  },
+  "findRoom": {
+    "title": "Vào room có sẵn",
+    "description": "Nhập mã PIN bạn bè gửi, hoặc dán link mời.",
+    "label": "Mã PIN hoặc link",
+    "placeholder": "6 chữ số",
+    "searching": "Đang tìm…",
+    "submit": "Tiếp tục"
+  },
+  "newRoomScreen": {
+    "heading": "Vào chụp thôi!"
+  },
+  "participantTile": {
+    "unknownMember": "Thành viên",
+    "you": " (bạn)",
+    "host": "Host",
+    "offline": "Mất kết nối",
+    "ready": "READY",
+    "noCamera": "Chưa bật cam",
+    "viewingStrip": "Đang xem strip",
+    "placeLobby": "Chưa READY",
+    "placeBooth": "Đang chụp",
+    "placeGallery": "Đang xem gallery",
+    "placeStudio": "Đang ở studio"
+  },
+  "roomHeader": {
+    "roomOf": "Room của {name}",
+    "fallbackName": "bạn",
+    "pin": "PIN {pin}",
+    "notReadyTitle": "Bạn chưa READY nữa",
+    "notReadyDescription": "Về lobby rồi bấm READY lại.",
+    "pageLobby": "Lobby",
+    "pageGallery": "Gallery",
+    "pageStudio": "Studio"
+  },
+  "callStatus": {
+    "connecting": "Đang kết nối",
+    "connected": "Đã kết nối",
+    "lost": "Mất kết nối",
+    "replaced": "Đang mở ở máy khác",
+    "gone": "Bạn không còn trong room"
+  },
+  "rejoinButton": {
+    "label": "Vào lại"
+  },
+  "refused": {
+    "title": "Chưa vào được room",
+    "retry": "Thử lại",
+    "enterOther": "Vào room khác"
+  },
+  "waitingForHost": {
+    "title": "Đang chờ host cho vào",
+    "offline": "Mất kết nối. Đang thử lại…",
+    "waiting": "Đã báo cho {host}. Giữ trang này mở, được duyệt là vào thẳng lobby.",
+    "hostFallback": "host",
+    "notAdmitted": "Host chưa cho bạn vào. Bạn có thể xin lại.",
+    "giveUp": "Thôi chờ"
+  },
+  "prejoinForm": {
+    "fallbackTitle": "Vào room",
+    "hostLine": "Host: {name}. ",
+    "checkDevices": "Kiểm tra cam, mic và tên trước khi vào.",
+    "nameLabel": "Tên hiển thị",
+    "joining": "Đang vào…",
+    "enter": "Vào lobby"
+  },
+  "prejoinScreen": {
+    "loading": "Đang mở room…"
+  },
+  "refusal": {
+    "ended": "Room này đã kết thúc.",
+    "blocked": "Host đã chặn bạn khỏi room này.",
+    "full": "Room đã đủ 4 người.",
+    "locked": "Host đang khoá room."
+  },
+  "apiErrors": {
+    "notFound": "Không tìm thấy room này. Kiểm tra lại mã PIN hoặc link.",
+    "rateLimited": "Nhập sai quá nhiều lần. Chờ một phút rồi thử lại.",
+    "roomFull": "Room đã đủ 4 người.",
+    "forbidden": "Bạn không được vào room này.",
+    "conflict": "Room đang khoá hoặc đã kết thúc.",
+    "stale": "Vừa có người ra vào hoặc booth vừa đổi. Xem lại rồi bấm bắt đầu lần nữa.",
+    "invalidDraft": "Frame không hợp với số người trong room. Đổi frame khác.",
+    "sessionLimit": "Room đã chụp đủ số session tối đa.",
+    "unauthenticated": "Bạn cần đăng nhập lại.",
+    "fallback": "Máy chủ chưa trả lời. Thử lại sau ít giây."
+  },
+  "joinInput": {
+    "empty": "Nhập mã PIN gồm 6 chữ số hoặc dán link mời.",
+    "invalid": "Mã PIN cần gồm đúng 6 chữ số (ví dụ 482910) hoặc dán đúng link mời room."
+  },
+  "invite": {
+    "copied": "Đã sao chép {what}",
+    "copyFailed": "Chưa sao chép được {what}",
+    "whatLink": "link",
+    "whatPin": "mã PIN",
+    "shareTitle": "Phô tô bút",
+    "shareText": "Vào chụp photobooth với mình. PIN {pin}"
+  },
+  "defaults": {
+    "member": "Thành viên",
+    "someone": "Một người"
+  }
+}

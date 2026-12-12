@@ -1,10 +1,7 @@
 import { NextRequest } from "next/server";
-import { withRouteAuth } from "../../../route-auth";
+import { error, uuid, withRouteAuth } from "@/server/http";
 
-const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const visibilityValues = ["private", "session", "friends", "link"];
-const error = (status: number, code: string, message: string) =>
-  Response.json({ error: { code, message } }, { status });
 
 export async function PATCH(
   request: NextRequest,
@@ -13,7 +10,7 @@ export async function PATCH(
   return withRouteAuth(request, async ({ user, supabase }) => {
     const { stripId } = await params;
     if (
-      !uuid.test(stripId) ||
+      !uuid(stripId) ||
       !/^application\/json(?:\s*;|\s*$)/i.test(request.headers.get("content-type") ?? "")
     ) {
       return error(400, "INVALID_REQUEST", "Invalid request");

@@ -1,99 +1,60 @@
 import type { Metadata } from "next";
+import { getTranslations } from "next-intl/server";
 import Link from "next/link";
-import { ArrowRight, Camera, Download, Frame } from "lucide-react";
-import {
-  Badge,
-  Button,
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from "@/core/ui";
+import { ArrowRight } from "lucide-react";
+import { useTranslations } from "next-intl";
+import { Button } from "@/core/ui";
+import { RecentStrips } from "@/modules/gallery";
+import { HomeArt } from "./_components/home-art";
 
-export const metadata: Metadata = {
-  title: "Phô tô bút · Photobooth online cho nhóm bạn",
-  description:
-    "Tạo room, bật video call, đếm ngược chụp cùng lúc, ghép ảnh vào khung và tải strip về máy.",
-};
-
-const INTRO_STEPS = [
-  {
-    number: "01",
-    title: "Chọn khung ảnh",
-    description: "Host chọn bố cục strip và đồng bộ tức thời tới toàn bộ thành viên trong room.",
-    icon: Frame,
-  },
-  {
-    number: "02",
-    title: "Chụp ảnh",
-    description: "Video call lưới đối xứng tối đa 8 người, đếm ngược chung một nhịp theo host.",
-    icon: Camera,
-  },
-  {
-    number: "03",
-    title: "Tải về máy",
-    description: "Xem trước strip thành phẩm, đổi nhanh bố cục khung và tải ảnh độ nét cao.",
-    icon: Download,
-  },
-] as const;
+export async function generateMetadata(): Promise<Metadata> {
+  const t = await getTranslations("shell.metadata.home");
+  return {
+    title: t("title"),
+    description: t("description"),
+  };
+}
 
 export default function HomePage() {
+  const t = useTranslations("shell.home");
+  const steps = [
+    { title: t("step1Title"), text: t("step1Text") },
+    { title: t("step2Title"), text: t("step2Text") },
+    { title: t("step3Title"), text: t("step3Text") },
+  ];
   return (
     <main
       data-slot="home-page"
-      className="mx-auto flex w-full max-w-5xl flex-1 flex-col justify-center gap-10 px-4 py-12 sm:px-6 sm:py-16"
+      className="mx-auto flex w-full max-w-6xl flex-1 flex-col gap-14 px-4 py-8 sm:px-6 sm:py-14"
     >
-      <section
-        data-slot="home-hero"
-        className="mx-auto flex max-w-2xl flex-col items-center gap-5 text-center"
-      >
-        <Badge variant="outline">Photobooth online · Tối đa 8 người</Badge>
-
-        <h1 className="font-display text-4xl leading-tight font-bold tracking-tight text-foreground sm:text-5xl">
-          Phô tô bút
-        </h1>
-
-        <p className="max-w-xl text-sm leading-relaxed text-muted-foreground sm:text-base">
-          Photobooth trực tuyến tối giản cho nhóm bạn: tạo room chụp đơn, chụp đôi hoặc chụp nhóm,
-          đếm ngược đồng bộ theo nhịp host và lưu strip kỷ niệm ngay trên trình duyệt.
-        </p>
-
-        <div className="pt-2">
-          <Button asChild size="lg" variant="default" data-slot="home-enter-room-cta">
-            <Link href="/room">
-              <span>Vào phòng chụp</span>
-              <ArrowRight className="size-4" aria-hidden="true" />
+      <section data-slot="home-hero" className="grid items-center gap-8 lg:grid-cols-2 lg:gap-14">
+        <div className="flex flex-col items-start gap-5">
+          <h1 className="font-display text-[42px] leading-none font-black sm:text-5xl lg:text-7xl">
+            {t("heroTitle")}
+          </h1>
+          <p className="max-w-md text-lg leading-relaxed text-pretty text-muted-foreground sm:text-xl">
+            {t("heroDescription")}
+          </p>
+          <Button asChild size="lg" data-slot="home-enter-room-cta" className="px-10 py-4 text-xl">
+            <Link href="/room/new">
+              <span>{t("enterRoom")}</span>
+              <ArrowRight className="size-5" aria-hidden="true" />
             </Link>
           </Button>
         </div>
+        <HomeArt className="mx-auto w-full max-w-md lg:max-w-none" />
       </section>
 
-      <section
-        aria-label="Luồng chụp ảnh 3 bước"
-        data-slot="home-steps-summary"
-        className="grid grid-cols-1 gap-4 sm:grid-cols-3"
-      >
-        {INTRO_STEPS.map((item) => {
-          const Icon = item.icon;
-          return (
-            <Card key={item.number} data-slot={`home-step-${item.number}`}>
-              <CardHeader className="pb-3">
-                <div className="flex items-center justify-between gap-2">
-                  <span className="font-display text-xs font-bold tracking-widest text-muted-foreground uppercase">
-                    Bước {item.number}
-                  </span>
-                  <Icon className="size-4 text-foreground" aria-hidden="true" />
-                </div>
-                <CardTitle className="pt-1 text-lg">{item.title}</CardTitle>
-              </CardHeader>
-              <CardContent>
-                <CardDescription className="leading-relaxed">{item.description}</CardDescription>
-              </CardContent>
-            </Card>
-          );
-        })}
-      </section>
+      <RecentStrips />
+
+      <ol data-slot="home-steps-summary" className="grid gap-x-10 gap-y-6 sm:grid-cols-3">
+        {steps.map(({ title, text }) => (
+          <li key={title}>
+            <h2 className="font-display text-xl">{title}</h2>
+            <p className="mt-1 leading-relaxed text-muted-foreground">{text}</p>
+          </li>
+        ))}
+      </ol>
     </main>
   );
 }

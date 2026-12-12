@@ -1,4 +1,4 @@
-export const DEV_MODULES = ["ui", "room", "canvas", "filter"] as const;
+export const DEV_MODULES = ["ui", "canvas", "filter", "vision"] as const;
 
 export type DevModuleId = (typeof DEV_MODULES)[number];
 
@@ -30,21 +30,6 @@ export const DEV_MODULE_CATALOG: readonly DevModuleMeta[] = [
     ],
   },
   {
-    id: "room",
-    href: "/dev/room",
-    title: "Room & Mock Realtime",
-    shortLabel: "Room",
-    badge: "K6-01",
-    statusLabel: "BroadcastChannel",
-    description:
-      "Kết nối createMockRealtime và createMockMediaSource để đồng bộ 2 tab trình duyệt cho READY, START_SHOT, countdown và SHOT_UPLOADED.",
-    highlights: [
-      "Mở 2 tab cùng roomId thấy participants() cập nhật realtime",
-      "Kiểm tra quyền host qua can() trước khi gửi START_SHOT",
-      "Bật/tắt cam giả từ MediaSource và xem log RoomBus trực tiếp",
-    ],
-  },
-  {
     id: "canvas",
     href: "/dev/canvas",
     title: "Studio Canvas Sandbox",
@@ -72,6 +57,21 @@ export const DEV_MODULE_CATALOG: readonly DevModuleMeta[] = [
       "Chuyển nhanh preset filter mẫu và mức cường độ",
       "Tùy chọn bật cam giả từ createMockMediaSource",
       "Xuất cấu hình EffectParams đúng contract core/contracts",
+    ],
+  },
+  {
+    id: "vision",
+    href: "/dev/vision",
+    title: "Tách nền và dò mặt",
+    shortLabel: "Vision",
+    badge: "group-slot",
+    statusLabel: "Chờ thử trên máy thật",
+    description:
+      "Chọn một ảnh, chạy MediaPipe tách nền và dò mặt ngay trong trình duyệt, thử cả GPU lẫn CPU, đo thời gian.",
+    highlights: [
+      "Thời gian tải model, tách nền, dò mặt",
+      "Hình cắt nền trên ô caro để soi viền",
+      "Sao chép kết quả để dán về cho nhóm",
     ],
   },
 ] as const;

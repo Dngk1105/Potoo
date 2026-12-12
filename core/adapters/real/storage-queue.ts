@@ -4,6 +4,8 @@ export type PendingShot = {
   bucket: string;
   path: string;
   body: Blob;
+  /** Epoch ms when queued; older records without it stay valid. */
+  createdAt?: number;
 };
 
 const databaseName = "potoo-storage-queue";

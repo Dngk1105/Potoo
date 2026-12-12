@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { CanvasSandbox } from "../_components/canvas-sandbox";
 import { FilterSandbox } from "../_components/filter-sandbox";
-import { RoomSandbox } from "../_components/room-sandbox";
+import { VisionSandbox } from "../_components/vision-sandbox";
 import { UiSandbox } from "../_components/ui-sandbox";
 import { getDevModuleMeta, isDevModuleId } from "../_lib/dev-modules";
 
@@ -30,11 +30,11 @@ export default async function DevModulePage({ params }: PageProps<"/dev/[module]
   switch (moduleName) {
     case "ui":
       return <UiSandbox />;
-    case "room":
-      return <RoomSandbox />;
     case "canvas":
       return <CanvasSandbox />;
     case "filter":
       return <FilterSandbox />;
+    case "vision":
+      return <VisionSandbox />;
   }
 }

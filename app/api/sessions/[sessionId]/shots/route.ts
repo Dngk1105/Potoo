@@ -1,9 +1,6 @@
 import { NextRequest } from "next/server";
-import { withRouteAuth } from "../../../route-auth";
-
-const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
-const fail = (status: number, code: string, message: string) =>
-  Response.json({ error: { code, message } }, { status });
+import type { Json } from "@/core/db";
+import { error as fail, uuid, withRouteAuth } from "@/server/http";
 
 export async function POST(
   request: NextRequest,
@@ -12,7 +9,7 @@ export async function POST(
   return withRouteAuth(request, async ({ user, supabase, createAdminClient }) => {
     const { sessionId } = await params;
     if (
-      !uuid.test(sessionId) ||
+      !uuid(sessionId) ||
       !/^application\/json(?:\s*;|\s*$)/i.test(request.headers.get("content-type") ?? "")
     )
       return fail(400, "INVALID_REQUEST", "Invalid request");
@@ -26,18 +23,27 @@ export async function POST(
       !body ||
       typeof body !== "object" ||
       Array.isArray(body) ||
-      Object.keys(body).length !== 1 ||
+      Object.keys(body).some((key) => !["round", "attempt", "look"].includes(key)) ||
       !("round" in body) ||
       typeof body.round !== "number" ||
       !Number.isInteger(body.round) ||
       body.round < 0 ||
-      body.round > 2147483647
+      body.round > 2147483647 ||
+      ("attempt" in body &&
+        (typeof body.attempt !== "number" ||
+          !Number.isInteger(body.attempt) ||
+          body.attempt < 1)) ||
+      // The database checks the rest of its shape (shots_look_valid).
+      ("look" in body && (!body.look || typeof body.look !== "object"))
     )
       return fail(400, "INVALID_REQUEST", "Invalid request");
     const membership = await supabase.rpc("is_session_member", { p_session_id: sessionId });
     if (membership.error) return fail(503, "SERVICE_UNAVAILABLE", "Service unavailable");
     if (membership.data !== true) return fail(403, "FORBIDDEN", "Forbidden");
-    const path = `sessions/${sessionId.toLowerCase()}/${body.round}/${user.id}.jpg`;
+    // Without an attempt: the old screens (until C11).
+    const attempt = "attempt" in body ? (body.attempt as number) : 1;
+    const folder = "attempt" in body ? `${body.round}-${attempt}` : `${body.round}`;
+    const path = `sessions/${sessionId.toLowerCase()}/${folder}/${user.id}.jpg`;
     const object = await createAdminClient().storage.from("media").info(path);
     if (object.error) {
       if (object.error.statusCode === "404" || object.error.status === 404)
@@ -49,6 +55,7 @@ export async function POST(
       .select("id,storage_path")
       .eq("session_id", sessionId)
       .eq("round", body.round)
+      .eq("attempt", attempt)
       .eq("user_id", user.id)
       .maybeSingle();
     if (existing.error) return fail(503, "SERVICE_UNAVAILABLE", "Service unavailable");
@@ -58,7 +65,14 @@ export async function POST(
         : fail(409, "CONFLICT", "Conflict");
     const inserted = await supabase
       .from("shots")
-      .insert({ session_id: sessionId, user_id: user.id, round: body.round, storage_path: path })
+      .insert({
+        session_id: sessionId,
+        user_id: user.id,
+        round: body.round,
+        attempt,
+        storage_path: path,
+        ...("look" in body && { look: body.look as Json }),
+      })
       .select("id")
       .single();
     if (inserted.error) {
@@ -68,6 +82,7 @@ export async function POST(
           .select("id,storage_path")
           .eq("session_id", sessionId)
           .eq("round", body.round)
+          .eq("attempt", attempt)
           .eq("user_id", user.id)
           .maybeSingle();
         if (retry.error) return fail(503, "SERVICE_UNAVAILABLE", "Service unavailable");
@@ -75,6 +90,9 @@ export async function POST(
           return Response.json({ shotId: retry.data.id, storagePath: path });
         return fail(409, "CONFLICT", "Conflict");
       }
+      // k407_shot_guard: the session is over, or the host is already taking this round again.
+      if (inserted.error.code === "55000") return fail(409, "STALE", "Too late");
+      if (inserted.error.code === "23514") return fail(400, "INVALID_REQUEST", "Invalid look");
       if (inserted.error.code === "42501") return fail(403, "FORBIDDEN", "Forbidden");
       return fail(503, "SERVICE_UNAVAILABLE", "Service unavailable");
     }

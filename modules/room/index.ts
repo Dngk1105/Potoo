@@ -1,149 +1,24 @@
 // Public API of modules/room. Other modules import only from this file.
+export { fetchRoomInfo, type RoomInfo, type RoomMember } from "./data/room-info";
+export { roomClient, type RoomResult } from "./data/room-client";
+export { isReady, wantsAgain } from "./logic/presence";
+export type { RoomConnection } from "./state/room-connection";
+export { RoomProvider, useRoom, type RoomProviderProps } from "./state/room-provider";
+export { personFill, personTone } from "./logic/person-tone";
+export { CallStatus, RejoinButton, RoomHeader } from "./ui/room-header";
+export { ROOM_BAR_BUTTON, ROOM_BAR_LABEL, RoomBar, type RoomBarProps } from "./ui/room-bar";
+export { CallDock } from "./ui/call-dock";
+export { DeviceButtons } from "./ui/device-buttons";
+export { InviteDialog, InviteSeat } from "./ui/invite-dialog";
+export { LeaveRoomButton } from "./ui/leave-room";
+export { JoinRequests } from "./ui/join-requests";
+export { NewRoomScreen } from "./ui/new-room-screen";
+export { PrejoinScreen } from "./ui/prejoin-screen";
+export { CallGate } from "./ui/call-gate";
 export {
-  ArchiveLobbyHub,
-  ArchiveLobbyHubView,
-  type ActiveRoomSummary,
-  type ArchiveLobbyHubProps,
-  type ArchiveLobbyHubViewProps,
-} from "./archive-lobby-hub";
-export { RoomQrCode, type RoomQrCodeProps } from "./qr-code-svg";
-export { encodeQrMatrix, qrMatrixToSvgPath, type QrMatrix } from "./qr-code";
-export {
-  ROOM_MODE_SPECS,
-  buildRoomEnterHref,
-  buildRoomInviteUrl,
-  createRoomAction,
-  endRoomAction,
-  endSessionAction,
-  fetchLiveKitTokenAction,
-  formatRoomPinDisplay,
-  isRoomUuid,
-  joinRoomAction,
-  kickParticipantAction,
-  leaveRoomAction,
-  parseRoomJoinInput,
-  parseRoomMode,
-  resolveRoomLobbyPermissions,
-  selectShotSessionAction,
-  toggleRoomLockAction,
-  transferHostAction,
-  updateRoomSettingsAction,
-  type CreateRoomOptions,
-  type CreatedRoomInfo,
-  type JoinedRoomInfo,
-  type LiveKitTokenInfo,
-  type ParsedRoomJoinPayload,
-  type PatchRoomResult,
-  type RoomActionErrorCode,
-  type RoomActionResult,
-  type RoomApiFetchOptions,
-  type RoomLobbyPermissions,
-  type RoomModeSpec,
-} from "./room-api";
-export { getRoomBrowserAuthPort, hasPublicSupabaseConfig } from "./room-auth";
-
-export {
-  RoomLobbyFlow,
-  mergeStableRemoteVideoTracks,
-  type RoomLobbyFlowProps,
-  type RoomStatusValue,
-} from "./room-lobby-flow";
-export {
-  VIRTUAL_CAMERA_DEFAULT_FPS,
-  VIRTUAL_CAMERA_DEFAULT_HEIGHT,
-  VIRTUAL_CAMERA_DEFAULT_WIDTH,
-  canUseVirtualTestCamera,
-  createVirtualCameraStream,
-  hashIdentityToHue,
-  type VirtualCameraHandle,
-  type VirtualCameraOptions,
-} from "./virtual-camera";
-export { LobbyFrameStep, type LobbyFrameStepProps } from "./frame-step";
-export {
-  BoothCaptureStep,
-  syncRemoteVideoAttachment,
-  type BoothCaptureStepProps,
-  type RemoteVideoAttachment,
-} from "./booth-step";
-export { StripResultStep, type StripResultStepProps } from "./result-step";
-export {
-  CameraPermissionDialog,
-  CameraPermissionDialogBody,
-  type CameraPermissionDialogProps,
-} from "./camera-permission-dialog";
-export {
-  FrameLayoutThumbnail,
-  StripPreview,
-  type FrameLayoutThumbnailProps,
-  type StripPreviewProps,
-} from "./strip-preview";
-export {
-  bumpMockRoomReadyReset,
-  getMockRoomHostIdentity,
-  getMockRoomMetadata,
-  kickMockRoomParticipant,
-  resetMockRoomStore,
-  setMockRoomCamEnabled,
-  setMockRoomEffectId,
-  setMockRoomFrameId,
-  setMockRoomHostIdentity,
-  setMockRoomLocked,
-  setMockRoomMetadata,
-  setMockRoomMode,
-  setMockRoomReady,
-  setMockRoomShotSync,
-  subscribeMockRoomMetadata,
-  updateMockRoomMetadata,
-  type MockRoomMetadata,
-} from "./mock-room-store";
-export {
-  BOOTH_EFFECTS,
-  MAX_ROOM_PARTICIPANTS,
-  ROOM_FLOW_STEPS,
-  ROOM_FRAME_PRESETS,
-  appendCapturedShot,
-  applyFrameChangeToShots,
-  applyRemoteShotSync,
-  canEnterResultStep,
-  canHostStartCapture,
-  canKickTargetParticipant,
-  computeBoothCameraGrid,
-  detectNewlyJoinedParticipantIds,
-  filterBoothGridParticipants,
-  formatRoomCode,
-  getNextRoomStep,
-  getPreviousRoomStep,
-  getRoomFramePreset,
-  isBoothEffectId,
-  isEffectSelectable,
-  isFrameLayoutKind,
-  isRoomMode,
-  mergeMonotonicRoomSyncSettings,
-  mergeRoomSettingsForPatch,
-  normalizeParticipantRole,
-  normalizeRoomFlowStep,
-  normalizeRoomMode,
-  parseRoomSyncSettings,
-  resetReadyMapForParticipants,
-  resolveCameraErrorReason,
-  resolveRoomPermissions,
-  resolveStepAfterRemoteShotSync,
-  retakeAllCapturedShots,
-  sanitizeRoomSettingsRecord,
-  undoLastCapturedShot,
-  type ActiveCountdownState,
-  type BoothCameraGridLayout,
-  type BoothCameraGridTile,
-  type BoothEffectId,
-  type BoothEffectOption,
-  type CapturedShot,
-  type CapturedShotTile,
-  type FrameLayoutKind,
-  type RoomFlowStep,
-  type RoomFramePreset,
-  type RoomMode,
-  type RoomPermissions,
-  type RoomShotSyncAction,
-  type RoomSyncSettings,
-  type ShotHistoryState,
-} from "./types";
+  ParticipantTile,
+  useParticipantLabel,
+  type ParticipantTileProps,
+} from "./ui/participant-tile";
+export { isRoomUuid } from "./logic/join-input";
+export { CallDeviceErrors } from "./ui/device-error-dialog";
