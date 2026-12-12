@@ -50,7 +50,21 @@ Link mời là `/room/{id}`. Prejoin báo lý do khi không vào được: room 
 app, vì bấm menu là rời call; `RoomHeader` thay chỗ. Ở gallery và studio có dải
 video nhỏ dưới đáy (`CallDock`). `CallGate` thay màn khi user bị đưa ra khỏi room, hoặc đang mở room ở máy khác.
 
+Lobby và booth có `RoomStepBar` dính trên cùng, cùng khối với hàng chờ duyệt (`JoinRequests`). Bước lấy từ trang đang mở và
+`useRoom()`:
+
+| Trang | Bước |
+|---|---|
+| Lobby | `02 Lobby` |
+| Booth, user còn trong session đang chạy | `03 Chụp ảnh` |
+| Booth, session đã xong hoặc đã huỷ | `04 Kết quả` |
+
+Bước 1 là `01 Tạo room` với host, `01 Vào phòng` với member. Thanh không có nút, không chặn quay lại.
+
 ### Lobby
+
+Từ `lg` (1024 px): ba cột. Trái: người trong room. Giữa: strip xem trước và video. Phải: READY, Bắt đầu chụp, filter,
+accessory, đổi booth. Điện thoại: xếp dọc, nút hành động dính đáy.
 
 | Thành phần | Ai dùng | Ghi chú |
 |---|---|---|

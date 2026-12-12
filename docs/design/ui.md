@@ -16,10 +16,10 @@ Gói 5 (`ui-shell`) chịu trách nhiệm hệ thống giao diện dùng chung c
 | Nơi designer duyệt component | Trang `/dev/ui` trong `app/dev/` | Chạy trực tiếp trong Next.js app với dữ liệu mock, không phải duy trì hạ tầng Storybook riêng |
 | Luật viết UI cho AI | Chỉ dùng component từ `core/ui/`, cấm hardcode mã màu hex, mọi màu và bo góc đi qua semantic token, touch target tối thiểu `44×44 px` trên mobile | Giữ đồng nhất light/dark, giảm sai lệch khi nhiều người và agent viết UI song song |
 
-## 2. Hệ thống token: album hình dán
+## 2. Hệ thống token: monochrome
 
-Giao diện lấy ý từ album hình dán: trang nền màu lạnh, ảnh viền trắng như hình dán, mỗi người một màu. Màu nằm trong
-`app/globals.css`; component không viết mã màu.
+Giao diện theo thiết kế của Quân (nhánh `feat/redesign-ui`): đen, trắng và các tông xám; màu đến từ ảnh và video. Màu nằm
+trong `app/globals.css`; component không viết mã màu.
 
 ### 2.1. Token màu
 
@@ -32,23 +32,23 @@ Giao diện lấy ý từ album hình dán: trang nền màu lạnh, ảnh viề
 | `destructive` | Lỗi, việc nguy hiểm, cam hoặc mic đang tắt |
 | `border`, `ring` | Viền, focus bàn phím |
 | `sticker` | Viền trắng quanh video, ảnh, nút có hình. Trắng ở cả light và dark |
-| `ready`, `ready-ink` | Người đã READY, round đã xong |
-| `sun`, `sun-ink` | Nút READY, số countdown, thông báo cần chú ý |
-| `person-1` … `person-4` và cặp `-ink` | Màu của từng người, theo thứ tự vào room |
+| `ready`, `ready-ink` | Người đã READY, round đã xong. Đen ở light, trắng ở dark |
+| `sun`, `sun-ink` | Nút READY, số countdown, thông báo cần chú ý. Xám nhạt ở light, xám đậm ở dark |
+| `person-1` … `person-4` và cặp `-ink` | Màu của từng người, theo thứ tự vào room. Bốn mức xám từ đậm tới nhạt (dark: từ sáng tới tối) |
 
 - Màu của một người giống nhau ở thẻ tên và ở slot trống trên strip. Lấy qua `personTone()`, `personFill()` của `modules/room`.
 - Theme của booth ghi đè các token từ `background` tới `ring` cho mọi màn trong room. Không ghi đè `sticker`, `ready`, `sun`, `person-*`.
 - Nền sáng là mặc định, kể cả khi máy đặt nền tối: màn hình sáng rọi lên mặt người ngồi trước cam. User tự đổi sang nền tối bằng `ThemeToggle`.
-- Bo góc gốc `--radius` là `0.875rem`. Video và nút có hình dùng `rounded-2xl`; `Button` dùng `rounded-full`.
+- Bo góc gốc `--radius` là `0.5rem`. Video và nút có hình dùng `rounded-2xl`; `Button` dùng `rounded-full`.
 
 ### 2.2. Chữ
 
 | Class | Font | Dùng cho |
 |---|---|---|
-| `font-sans` | Be Vietnam Pro, 400–700 | Nội dung, form, nhãn |
-| `font-display` | Paytone One, một độ đậm | Tiêu đề, nút lớn, PIN, số countdown |
+| `font-sans` | Montserrat | Nội dung, form, nhãn |
+| `font-display` | Montserrat, đậm 700, chữ sát hơn | Tiêu đề, nút lớn, PIN, số countdown |
 
-`font-display` không có bản đậm, nên `app/globals.css` tắt đậm giả.
+`app/layout.tsx` vẫn nạp Be Vietnam Pro và Paytone One: strip vẽ chữ bằng hai font này (chân strip, font trong studio).
 
 ### 2.3. Chuyển động
 
@@ -63,6 +63,8 @@ Mọi chuyển động tắt khi máy bật giảm chuyển động (`motion-red
 ### 2.4. Màn trong room
 
 - Lobby, booth, gallery và studio của room không có thanh đầu trang của app; thay bằng `RoomBar`.
+- Lobby và booth có thêm `RoomStepBar` dính trên cùng: host thấy `01 Tạo room → 02 Lobby → 03 Chụp ảnh → 04 Kết quả`,
+  member thấy `01 Vào phòng` thay cho bước đầu. Thanh chỉ báo bước, không khoá: lobby, gallery, studio vẫn mở được qua `RoomBar`.
 - Điện thoại: nút hành động dính đáy màn hình, nút cam, mic chỉ hiện hình, chữ dành cho trình đọc màn hình. Nút trong `RoomBar` có chữ nhỏ dưới hình.
 - Thông báo `Toast` hiện trên cùng để không che nút. Chạm hoặc rê chuột vào thì không tự ẩn.
 
@@ -82,7 +84,7 @@ Toàn bộ component nền tảng đặt trong `core/ui/` và export công khai 
 | Menu thả xuống | `core/ui/dropdown-menu.tsx` | `DropdownMenu`, `DropdownMenuTrigger`, `DropdownMenuContent`, `DropdownMenuItem`, `DropdownMenuCheckboxItem`, `DropdownMenuRadioGroup`, `DropdownMenuRadioItem`, `DropdownMenuLabel`, `DropdownMenuSeparator`, `DropdownMenuShortcut`, `DropdownMenuGroup`, `DropdownMenuSub`, `DropdownMenuSubTrigger`, `DropdownMenuSubContent` | Dùng `@radix-ui/react-dropdown-menu`, hỗ trợ điều hướng bàn phím |
 | Chuyển tab | `core/ui/tabs.tsx` | `Tabs`, `TabsList`, `TabsTrigger`, `TabsContent` | Dùng `@radix-ui/react-tabs`, hỗ trợ chuyển tab bằng phím mũi tên |
 | Tab panel phẳng | `core/ui/folder-tabs.tsx` | `FolderTabs`, `FolderTabsList`, `FolderTabsTrigger`, `FolderTabsContent` | Tab viền `border-border` tối giản trên nền `bg-secondary`, tab đang chọn dùng `bg-background text-foreground`, panel phẳng (`surface`: `folder` dùng `bg-card`, `paper` dùng `bg-background`), giữ prop `ruled` cho tương thích ngược, touch target tối thiểu `44×44 px` |
-| Thanh tiến trình | `core/ui/step-bar.tsx` | `StepBar`, `DEFAULT_STEP_BAR_ITEMS`, `resolveActiveStepIndex` | Hiện chỉ trang `/dev/ui` dùng. Thanh 3 bước mặc định (`01 Chọn khung ảnh` → `02 Chụp ảnh` → `03 Tải về máy`), bước đang chọn dùng `bg-primary text-primary-foreground`, các bước còn lại dùng nền trung tính `bg-secondary` / `bg-background`; hỗ trợ nút `← Trang chủ`, slot `Mã phòng` kèm nút `Copy` và `rightSlot` |
+| Thanh tiến trình | `core/ui/step-bar.tsx` | `StepBar`, `RoomStepBar`, `resolveActiveStepIndex` | `RoomStepBar` (4 bước của room, chỉ báo bước) nằm trên lobby và booth, gọi từ `app/room/[id]/(call)/room-steps.tsx`. `StepBar` gốc: thanh 3 bước mặc định (`01 Chọn khung ảnh` → `02 Chụp ảnh` → `03 Tải về máy`), bước đang chọn dùng `bg-primary text-primary-foreground`, các bước còn lại dùng nền trung tính `bg-secondary` / `bg-background`; hỗ trợ nút `← Trang chủ`, slot `Mã phòng` kèm nút `Copy` và `rightSlot` |
 | Chủ đề sáng/tối | `core/ui/theme.tsx` | `ThemeProvider`, `ThemeToggle`, `useTheme`, `THEME_INIT_SCRIPT`, `THEME_STORAGE_KEY` | Gắn class `.dark` trên `<html>`, lưu `localStorage`, nạp script khởi tạo tránh flash và hydration mismatch (qua `app/theme-init-script.tsx`) |
 | Khung điều hướng | `core/ui/app-shell.tsx` | `AppShell`, `DEFAULT_APP_SHELL_NAV_ITEMS`, `getUserInitials`, `isNavHrefActive` | Sticky header phẳng gồm 3 mục `Chụp ảnh` (`/room`), `Gallery` (`/gallery`), `Studio` (`/studio`), mobile navigation drawer (`@radix-ui/react-dialog`), `ThemeToggle`, menu tài khoản avatar (`DropdownMenu`), `OfflineBanner`, footer có link `/privacy` |
 | Trạng thái rỗng | `core/ui/empty-state.tsx` | `EmptyState` | Hiển thị icon, badge, tiêu đề `font-display`, mô tả ngắn và action slot; hỗ trợ `tone`: `default`, `muted`, `destructive` và `compact` |

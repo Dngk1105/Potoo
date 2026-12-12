@@ -96,6 +96,9 @@
     "commandBlock": "Chặn",
     "questionBlock": "Chặn {name}? Người này không vào lại được nữa."
   },
+  "peopleColumn": {
+    "title": "Mọi người"
+  },
   "peopleDialog": {
     "title": "Người trong room",
     "maxPeople": "Tối đa 4 người.",

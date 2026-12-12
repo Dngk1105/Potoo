@@ -26,7 +26,7 @@ import {
 
 type Command = "kick" | "block" | "host";
 
-function Person({ member }: { member: RoomMember }) {
+function Person({ member, inline }: { member: RoomMember; inline: boolean }) {
   const t = useTranslations("lobby.person");
   const commands: Record<Command, { label: string; question: (name: string) => string }> = {
     host: {
@@ -58,7 +58,10 @@ function Person({ member }: { member: RoomMember }) {
   }
 
   return (
-    <li data-slot="person" className="flex flex-col gap-2 border-t border-border py-3">
+    <li
+      data-slot={inline ? "person-inline" : "person"}
+      className="flex flex-col gap-2 border-t border-border py-3"
+    >
       <div className="flex flex-wrap items-center gap-2">
         <span className="font-medium">
           {member.name}
@@ -114,6 +117,21 @@ function Person({ member }: { member: RoomMember }) {
   );
 }
 
+/**
+ * The people with their host commands. The dialog keeps the `person` slot; the inline list shown
+ * at the same time uses its own slot, so one selector never matches two rows of the same person.
+ */
+export function PeopleList({ inline = false }: { inline?: boolean }) {
+  const { info } = useRoom();
+  return (
+    <ul>
+      {info.members.map((member) => (
+        <Person key={member.userId} member={member} inline={inline} />
+      ))}
+    </ul>
+  );
+}
+
 export function PeopleDialog() {
   const t = useTranslations("lobby.peopleDialog");
   const { info } = useRoom();
@@ -130,11 +148,7 @@ export function PeopleDialog() {
           <DialogTitle>{t("title")}</DialogTitle>
           <DialogDescription>{t("maxPeople")}</DialogDescription>
         </DialogHeader>
-        <ul>
-          {info.members.map((member) => (
-            <Person key={member.userId} member={member} />
-          ))}
-        </ul>
+        <PeopleList />
       </DialogContent>
     </Dialog>
   );

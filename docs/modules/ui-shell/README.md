@@ -46,7 +46,7 @@ Người phụ trách: Quân. Mã checklist: `K5-01` đến `K5-08`.
 | `DropdownMenu`, `DropdownMenuTrigger`, `DropdownMenuContent`, `DropdownMenuItem`, `DropdownMenuCheckboxItem`, `DropdownMenuRadioGroup`, `DropdownMenuRadioItem`, `DropdownMenuLabel`, `DropdownMenuSeparator`, `DropdownMenuShortcut`, `DropdownMenuGroup`, `DropdownMenuSub`, `DropdownMenuSubTrigger`, `DropdownMenuSubContent` | component | `app/`, toàn bộ `modules/*` |
 | `Tabs`, `TabsList`, `TabsTrigger`, `TabsContent` | component | `app/`, toàn bộ `modules/*` |
 | `FolderTabs`, `FolderTabsList`, `FolderTabsTrigger`, `FolderTabsContent` | component | `app/`, toàn bộ `modules/*` |
-| `StepBar`, `DEFAULT_STEP_BAR_ITEMS`, `resolveActiveStepIndex` | component, hằng số, hàm | `app/`, `modules/room/`, `modules/booth/` |
+| `StepBar`, `RoomStepBar`, `resolveActiveStepIndex` | component, hàm | `app/` |
 | `ThemeProvider`, `ThemeToggle`, `useTheme`, `THEME_INIT_SCRIPT`, `THEME_STORAGE_KEY`, `applyThemeToDocument`, `readStoredTheme`, `resolveClientTheme`, `setTheme`, `toggleTheme` | component, hook, hằng số, hàm | `app/`, toàn bộ `modules/*` |
 | `AppShell`, `DEFAULT_APP_SHELL_NAV_ITEMS`, `DEFAULT_CAPTURE_LOCK_NOTICE`, `RoomNavigationLockContext`, `RoomNavigationUnlock`, `useRoomNavigationLock`, `isActiveRoomCapturePath`, `getUserInitials`, `isNavHrefActive` | component, context, hook, hằng số, hàm | `app/`, toàn bộ `modules/*` |
 | `EmptyState` | component | `app/`, toàn bộ `modules/*` |

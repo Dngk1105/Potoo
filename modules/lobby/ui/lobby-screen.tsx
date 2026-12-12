@@ -32,7 +32,7 @@ import { BoothSetup } from "./booth-setup";
 import { DraftStrip } from "./draft-strip";
 import { FrameMismatch } from "./frame-mismatch";
 import { StageEditor } from "./stage-editor";
-import { PeopleDialog } from "./people-dialog";
+import { PeopleDialog, PeopleList } from "./people-dialog";
 import { StartDialog } from "./start-dialog";
 
 function ReadyButton() {
@@ -170,6 +170,7 @@ function tileColumns(people: number, isShared: boolean): string {
 /** The call, the strip to come, READY, and the host's controls. */
 export function LobbyScreen() {
   const t = useTranslations("lobby.lobbyScreen");
+  const tPeople = useTranslations("lobby.peopleColumn");
   const room = useRoom();
   const { info, isHost, presence, devices, userId, connection, camera } = room;
   const [choosing, setChoosing] = React.useState(false);
@@ -208,27 +209,41 @@ export function LobbyScreen() {
 
       {isShared && draft.doc ? <StageEditor draft={draft} doc={draft.doc} /> : null}
 
-      <div className="flex min-w-0 flex-col gap-4 lg:flex-row lg:items-start">
-        <div className="flex min-w-0 flex-1 flex-col gap-3">
-          <div className={cn("grid gap-2 sm:gap-4", tileColumns(info.members.length, isShared))}>
-            {info.members.map((member) => (
-              <LiveLook
-                key={member.userId}
-                look={presence[member.userId]?.look}
-                video={connection.video(member.userId)}
-                mirrored={member.userId === userId && camera.facing === "user"}
-              >
-                <ParticipantTile userId={member.userId} />
-              </LiveLook>
-            ))}
-            {info.members.length === 1 ? <InviteSeat /> : null}
-            {info.members.length === 3 ? <EmptySeat /> : null}
-          </div>
+      <div className="flex min-w-0 flex-col gap-4 lg:grid lg:grid-cols-12 lg:items-start">
+        <aside
+          data-slot="people-column"
+          className="hidden flex-col gap-1 rounded-xl border border-border bg-card p-4 lg:col-span-3 lg:col-start-1 lg:row-span-2 lg:row-start-1 lg:flex"
+        >
+          <h2 className="font-display text-sm font-semibold">{tPeople("title")}</h2>
+          <PeopleList inline />
+        </aside>
+        <div
+          className={cn(
+            "grid min-w-0 gap-2 sm:gap-4 lg:col-span-6 lg:col-start-4 lg:row-start-1",
+            tileColumns(info.members.length, isShared),
+          )}
+        >
+          {info.members.map((member) => (
+            <LiveLook
+              key={member.userId}
+              look={presence[member.userId]?.look}
+              video={connection.video(member.userId)}
+              mirrored={member.userId === userId && camera.facing === "user"}
+            >
+              <ParticipantTile userId={member.userId} />
+            </LiveLook>
+          ))}
+          {info.members.length === 1 ? <InviteSeat /> : null}
+          {info.members.length === 3 ? <EmptySeat /> : null}
+        </div>
+        <div className="-mt-1 flex min-w-0 flex-col gap-3 lg:col-span-3 lg:col-start-10 lg:row-start-1 lg:mt-0 lg:rounded-xl lg:border lg:border-border lg:bg-card lg:p-4">
           <OwnLook />
         </div>
-        <aside className="flex flex-col gap-3 rounded-2xl bg-card p-4 lg:w-80">
+        <aside className="flex flex-col gap-3 rounded-2xl bg-card p-4 lg:col-span-6 lg:col-start-4 lg:row-start-2 lg:rounded-xl lg:border lg:border-border">
           <div className="flex items-center gap-2">
-            <h2 className="min-w-0 flex-1 font-display text-lg">{t("stripHeading")}</h2>
+            <h2 className="min-w-0 flex-1 font-display text-lg lg:text-sm lg:font-semibold">
+              {t("stripHeading")}
+            </h2>
             {isHost ? (
               <Button type="button" size="sm" variant="outline" onClick={() => setChoosing(true)}>
                 <LayoutGrid aria-hidden="true" />
