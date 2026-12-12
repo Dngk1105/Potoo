@@ -127,3 +127,4 @@ export {
   type CameraPermissionErrorReason,
   type CameraPermissionGuideProps,
 } from "./camera-permission-guide";
+export { ShapeIcon, Viewfinder, type ViewfinderProps } from "./viewfinder";

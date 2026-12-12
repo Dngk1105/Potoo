@@ -120,6 +120,12 @@ transition còn 1ms.
 - SnapPop: `ClickBurst` lấy hình và màu của theme đang mở (`themeLookNow`), trừ mức `danger` giữ màu cảnh báo. Mức `partial` còn một nửa số hạt; `lite` không vẽ.
 - SnapPop: `partial` tắt các vòng lặp nghỉ (`float`, `breathe`, `wobble`, `brand-idle`); `lite` tắt thêm `sheen`, `count-halo` và rút transition còn 80ms. Countdown, flash, stamp sắp hết hạn vẫn chạy vì mang nghĩa.
 - SnapPop: room có theme thì `RoomBar` có nền chuyển màu từ `card` sang màu `primary` của theme, viền dưới `primary`.
+- SnapPop v11: `Viewfinder` (`core/ui`) vẽ 4 góc, dải ruy băng có hình đầu tiên của `look.shapes`, chấm REC khi đang chụp. Màu theo `primary` của theme.
+- SnapPop v11: thanh round trong booth là cuộn phim (`Filmstrip`), mỗi round đã chụp đóng một dấu hình theme. Countdown có vòng sóng `count-ring` và số nảy `count-stamp`.
+- SnapPop v11: strip ở màn kết quả trượt ra từ khe máy in (`print-slide`). Badge thời hạn trong gallery có 3 mức theo `ttlTier()`: `ok` (từ 6 giờ), `warn` (dưới 6 giờ, vàng), `urgent` (dưới 1 giờ, đỏ).
+- SnapPop v11: host đổi theme thì một vòng màu `primary` lan khắp màn (`theme-ripple`), lần tải đầu không có. Ghế trống trong lobby có 3 chấm thở (`seat-pulse`).
+- SnapPop v11: `partial` tắt thêm `seat-pulse`; `lite` tắt thêm `rec-blink` và vòng sóng đổi theme. Mọi `@keyframes` chỉ đổi `transform` (`scale`, `translate`, `rotate`) và `opacity`; riêng `print` cũ dùng `clip-path`.
+- Bố cục theo màn: 390px một cột, thanh thao tác ở đáy; 1366×768 booth không cuộn; từ 1536px (`2xl`) sân khấu rộng tối đa 1440px; từ 2400px tối đa 1680px, nền trời vẫn phủ hết bề ngang.
 
 ### 2.5. Màn trong room
 

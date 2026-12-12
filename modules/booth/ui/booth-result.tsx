@@ -197,7 +197,7 @@ export function BoothResult({
   return (
     <main
       data-slot="booth-result"
-      className="mx-auto flex w-full max-w-6xl flex-1 flex-col gap-3 px-4 py-3 sm:gap-4 sm:px-6 sm:py-5"
+      className="mx-auto flex w-full max-w-6xl flex-1 2xl:max-w-[1440px] min-[2400px]:max-w-[1680px] flex-col gap-3 px-4 py-3 sm:gap-4 sm:px-6 sm:py-5"
     >
       <RoomBar
         title={<h1 className="font-display text-2xl leading-tight sm:text-4xl">{t("title")}</h1>}
@@ -208,15 +208,26 @@ export function BoothResult({
       <div className="flex flex-1 flex-col items-center gap-3 lg:flex-row lg:items-start lg:gap-8">
         <Friends />
         <div className="flex min-w-0 justify-center lg:flex-1">
-          <div className="animate-strip-reveal rounded-md bg-sticker p-2 shadow-xl motion-reduce:animate-none">
-            <StripView
-              doc={doc}
-              shotUrls={shotUrls}
-              maskUrls={maskUrls}
-              assetUrl={assetUrl}
-              label={t("stripLabel", { names: info.members.map(({ name }) => name).join(", ") })}
-              className="h-[46dvh] w-auto max-w-full border-0 lg:h-[74dvh]"
+          {/* The strip comes out of a printer slot on top. */}
+          <div className="flex flex-col items-center">
+            <div
+              aria-hidden="true"
+              className="relative z-10 h-4 w-[calc(100%+2rem)] rounded-full border-2 border-foreground bg-foreground shadow-[inset_0_-4px_0_var(--primary)]"
             />
+            <div className="-mt-2 overflow-hidden px-2 pb-3">
+              <div className="animate-print-slide rounded-md bg-sticker p-2 shadow-xl motion-reduce:animate-none">
+                <StripView
+                  doc={doc}
+                  shotUrls={shotUrls}
+                  maskUrls={maskUrls}
+                  assetUrl={assetUrl}
+                  label={t("stripLabel", {
+                    names: info.members.map(({ name }) => name).join(", "),
+                  })}
+                  className="h-[46dvh] w-auto max-w-full border-0 lg:h-[74dvh]"
+                />
+              </div>
+            </div>
           </div>
         </div>
         <div className="flex w-full max-w-md flex-col gap-2 lg:w-60">

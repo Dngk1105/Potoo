@@ -210,6 +210,13 @@
   --animate-wobble: wobble 3.6s ease-in-out infinite;
   --animate-urgent-pulse: urgent-pulse 1.8s ease-in-out infinite;
   --animate-count-halo: count-halo 1.9s ease-out infinite;
+  --animate-count-stamp: count-stamp 420ms cubic-bezier(0.34, 1.56, 0.64, 1) both;
+  --animate-count-ring: count-ring 700ms cubic-bezier(0.16, 1, 0.3, 1) both;
+  --animate-film-stamp: film-stamp 460ms cubic-bezier(0.34, 1.56, 0.64, 1) both;
+  --animate-print-slide: print-slide 900ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  --animate-theme-ripple: theme-ripple 540ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  --animate-seat-pulse: seat-pulse 2.2s ease-in-out infinite;
+  --animate-rec-blink: rec-blink 1.4s steps(2, jump-none) infinite;
   --animate-count-pop: count-pop 360ms cubic-bezier(0.34, 1.56, 0.64, 1) both;
   --animate-squish: squish 360ms cubic-bezier(0.34, 1.56, 0.64, 1);
   --animate-danger-shake: danger-shake 340ms cubic-bezier(0.22, 1, 0.36, 1);
@@ -285,10 +292,80 @@
   }
   @keyframes count-halo {
     from {
-      box-shadow: 0 0 0 0 color-mix(in oklab, var(--mango) 70%, transparent);
+      scale: 1;
+      opacity: 0.7;
     }
     to {
-      box-shadow: 0 0 0 18px color-mix(in oklab, var(--mango) 0%, transparent);
+      scale: 1.45;
+      opacity: 0;
+    }
+  }
+  @keyframes count-stamp {
+    0% {
+      scale: 0.3;
+      opacity: 0;
+    }
+    45% {
+      scale: 1.18 0.86;
+      opacity: 1;
+    }
+    70% {
+      scale: 0.94 1.08;
+    }
+    100% {
+      scale: 1;
+    }
+  }
+  @keyframes count-ring {
+    from {
+      scale: 0.6;
+      opacity: 0.9;
+    }
+    to {
+      scale: 2.4;
+      opacity: 0;
+    }
+  }
+  @keyframes film-stamp {
+    0% {
+      scale: 1.6;
+      rotate: -12deg;
+      opacity: 0;
+    }
+    60% {
+      scale: 0.92;
+      rotate: 3deg;
+      opacity: 1;
+    }
+  }
+  @keyframes print-slide {
+    from {
+      translate: 0 -55%;
+      opacity: 0;
+    }
+    60% {
+      opacity: 1;
+    }
+  }
+  @keyframes theme-ripple {
+    from {
+      scale: 0;
+      opacity: 0.55;
+    }
+    to {
+      scale: 1;
+      opacity: 0;
+    }
+  }
+  @keyframes seat-pulse {
+    50% {
+      scale: 1.35;
+      opacity: 0.45;
+    }
+  }
+  @keyframes rec-blink {
+    50% {
+      opacity: 0.25;
     }
   }
   @keyframes count-pop {
@@ -418,7 +495,14 @@
  * state changes stay quick. Animations that carry meaning (countdown, flash, urgent stamp) stay.
  */
 html[data-fx="partial"]
-  :is(.animate-float-a, .animate-float-b, .animate-breathe, .animate-wobble, .animate-brand-idle),
+  :is(
+    .animate-float-a,
+    .animate-float-b,
+    .animate-breathe,
+    .animate-wobble,
+    .animate-brand-idle,
+    .animate-seat-pulse
+  ),
 html[data-fx="lite"]
   :is(
     .animate-float-a,
@@ -426,9 +510,15 @@ html[data-fx="lite"]
     .animate-breathe,
     .animate-wobble,
     .animate-brand-idle,
-    .animate-count-halo
+    .animate-seat-pulse,
+    .animate-rec-blink
   ) {
   animation: none;
+}
+
+html[data-fx="lite"] .count-halo::after,
+html[data-fx="lite"] [data-slot="theme-ripple"] {
+  display: none;
 }
 
 html[data-fx="lite"] .sheen::after {
@@ -479,4 +569,20 @@ html[data-fx="lite"] * {
 
 @utility ledge-primary {
   --ledge-color: var(--primary);
+}
+
+/* A soft ring that grows out of a badge, behind it. Only transform and opacity move. */
+@utility count-halo {
+  position: relative;
+  isolation: isolate;
+  &::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    border-radius: inherit;
+    background: color-mix(in oklab, var(--mango) 70%, transparent);
+    pointer-events: none;
+    animation: var(--animate-count-halo);
+  }
 }

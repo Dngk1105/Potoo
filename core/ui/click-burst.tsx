@@ -39,7 +39,8 @@ const TIERS: Record<Tier, TierSpec> = {
 // Party shapes for a booth without a theme.
 const PLAIN: readonly FxShape[] = ["star", "heart", "ribbon", "dot"];
 
-const PATHS: Record<FxShape, string> = {
+/** One 24×24 path per FX shape; the viewfinder and filmstrip draw them too. */
+export const FX_SHAPE_PATHS: Record<FxShape, string> = {
   star: "M12 0 L15 9 L24 12 L15 15 L12 24 L9 15 L0 12 L9 9 Z",
   heart: "M12 21 L3 12 A5 5 0 0 1 12 5 A5 5 0 0 1 21 12 Z",
   ribbon: "M2 8 Q7 2 12 8 T22 8 L22 14 Q17 20 12 14 T2 14 Z",
@@ -96,7 +97,7 @@ function spawnParticle(
   svg.setAttribute("height", String(size));
   svg.style.cssText = `position:absolute;left:${x - size / 2}px;top:${y - size / 2}px`;
   const path = document.createElementNS(SVG_NS, "path");
-  path.setAttribute("d", PATHS[pick(look.shapes)]);
+  path.setAttribute("d", FX_SHAPE_PATHS[pick(look.shapes)]);
   path.setAttribute("fill", pick(look.colors));
   path.setAttribute("fill-rule", "evenodd");
   svg.append(path);

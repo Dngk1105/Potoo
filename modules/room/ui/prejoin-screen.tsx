@@ -125,7 +125,7 @@ function WaitingForHost({
         <div role="status" className="flex items-start gap-3">
           <span
             aria-hidden="true"
-            className="flex size-11 shrink-0 animate-count-halo items-center justify-center rounded-full border-2 border-mango-deep bg-mango-soft text-mango-ink motion-reduce:animate-none"
+            className="flex size-11 shrink-0 count-halo items-center justify-center rounded-full border-2 border-mango-deep bg-mango-soft text-mango-ink motion-reduce:animate-none"
           >
             <Hourglass className="size-5" />
           </span>

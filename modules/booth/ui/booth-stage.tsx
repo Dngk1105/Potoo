@@ -2,8 +2,8 @@
 
 import * as React from "react";
 import { useTranslations } from "next-intl";
-import { useFx } from "@/core/fx";
-import { Badge, Button, cn, spawnBurst } from "@/core/ui";
+import { useFx, type FxShape } from "@/core/fx";
+import { Badge, Button, cn, ShapeIcon, spawnBurst, Viewfinder } from "@/core/ui";
 import { findFace, LiveLook, lookForStage } from "@/modules/effects";
 import { GroupStage } from "@/modules/group-slot";
 import {
@@ -91,11 +91,15 @@ function Countdown({ stage, bounce, place }: { stage: Stage; bounce: boolean; pl
       data-slot="countdown"
       className={cn("pointer-events-none absolute inset-0 z-10 flex", place)}
     >
-      <span className="rounded-full animate-count-halo motion-reduce:animate-none">
+      <span key={stage.seconds} className="relative rounded-full count-halo">
+        {/* A themed shockwave behind each new number. */}
         <span
-          key={stage.seconds}
+          aria-hidden="true"
+          className="absolute inset-0 animate-count-ring rounded-full border-4 border-primary motion-reduce:hidden"
+        />
+        <span
           className={cn(
-            "flex size-24 animate-count-pop items-center justify-center rounded-full border-4 border-sticker bg-sun font-display text-6xl font-black text-sun-ink tabular-nums shadow-xl motion-reduce:animate-none sm:size-36 sm:border-8 sm:text-8xl",
+            "relative flex size-24 animate-count-stamp items-center justify-center rounded-full border-4 border-sticker bg-sun font-display text-6xl font-black text-sun-ink tabular-nums shadow-xl motion-reduce:animate-none sm:size-36 sm:border-8 sm:text-8xl",
             bounce && "bg-primary text-primary-foreground",
           )}
         >
@@ -133,23 +137,37 @@ function Flash({ stage }: { stage: Stage }) {
   );
 }
 
-function RoundDots({ round, rounds }: { round: number; rounds: number }) {
+/** Frame state of one filmstrip cell. */
+function cellClass(index: number, round: number): string {
+  if (index + 1 < round) return "border-primary-deep bg-primary text-primary-foreground";
+  if (index + 1 === round) return "border-primary bg-card text-primary";
+  return "border-dashed border-border-control bg-card text-muted-foreground";
+}
+
+/** A short roll of film, one cell per round: taken rounds get a stamp. */
+function Filmstrip({ round, rounds, shape }: { round: number; rounds: number; shape: FxShape }) {
   const t = useTranslations("booth.roundDots");
   return (
-    <div className="flex items-center gap-1.5">
-      <span className="sr-only">{t("roundOf", { round, rounds })}</span>
-      {Array.from({ length: rounds }, (_, index) => (
-        <span
-          key={index}
-          aria-hidden="true"
-          className={cn(
-            "h-2 rounded-full",
-            index + 1 === round ? "w-6 bg-primary" : "w-2",
-            index + 1 < round && "bg-ready",
-            index + 1 > round && "bg-border",
-          )}
-        />
-      ))}
+    <div data-slot="filmstrip" className="flex items-center gap-2">
+      <div
+        aria-hidden="true"
+        className="flex items-center gap-1 rounded-md border-2 border-foreground bg-foreground px-1 py-0.5"
+      >
+        {Array.from({ length: rounds }, (_, index) => (
+          <span
+            key={index}
+            className={cn(
+              "flex size-6 items-center justify-center rounded-sm border-2 sm:size-7",
+              cellClass(index, round),
+            )}
+          >
+            {index + 1 < round ? (
+              <ShapeIcon shape={shape} className="animate-film-stamp motion-reduce:animate-none" />
+            ) : null}
+          </span>
+        ))}
+      </div>
+      <span className="text-sm font-black tabular-nums">{t("roundOf", { round, rounds })}</span>
     </div>
   );
 }
@@ -240,6 +258,7 @@ export function BoothStage({ snapshot, onRetry, onCancel }: BoothStageProps) {
   );
   const slot = session && "round" in stage ? sharedSlot(session.doc, stage.round) : null;
   const { theme } = useTheme();
+  const shape: FxShape = theme?.manifest.fx?.look.shapes[0] ?? "star";
   // "turns": one person takes the round, and everybody sees who.
   const turn =
     session && "round" in stage && session.doc.mode === "turns"
@@ -262,7 +281,7 @@ export function BoothStage({ snapshot, onRetry, onCancel }: BoothStageProps) {
     <main
       data-slot="booth"
       data-stage={stage.kind}
-      className="flex w-full flex-1 flex-col gap-3 px-4 py-3 sm:gap-4 sm:px-6 sm:py-5"
+      className="mx-auto flex w-full max-w-[1440px] flex-1 flex-col gap-3 px-4 py-3 sm:gap-4 sm:px-6 sm:py-5 min-[2400px]:max-w-[1680px]"
     >
       <Flash stage={stage} />
       <RoomBar
@@ -282,7 +301,7 @@ export function BoothStage({ snapshot, onRetry, onCancel }: BoothStageProps) {
         detail={
           <>
             {session && session.rounds > 1 && "round" in stage ? (
-              <RoundDots round={stage.round} rounds={session.rounds} />
+              <Filmstrip round={stage.round} rounds={session.rounds} shape={shape} />
             ) : null}
             {status === "connected" ? null : <CallStatus />}
           </>
@@ -349,7 +368,7 @@ export function BoothStage({ snapshot, onRetry, onCancel }: BoothStageProps) {
                 key={userId}
                 data-turn={turn === null ? undefined : userId === turn}
                 className={cn(
-                  "rounded-2xl",
+                  "relative rounded-2xl",
                   turn !== null && (userId === turn ? "ring-4 ring-primary" : "opacity-50"),
                 )}
               >
@@ -360,6 +379,7 @@ export function BoothStage({ snapshot, onRetry, onCancel }: BoothStageProps) {
                 >
                   <ParticipantTile userId={userId} compact={slot !== null} />
                 </LiveLook>
+                <Viewfinder shape={shape} live={"round" in stage} />
               </div>
             ))}
             {slot ? null : countdown}
