@@ -147,19 +147,9 @@
       "count": 1
     }
   },
-  "core/ui/empty-state.tsx": {
-    "sonarjs/no-nested-conditional": {
-      "count": 1
-    }
-  },
   "core/ui/index.test.tsx": {
     "sonarjs/no-redundant-boolean": {
       "count": 1
-    }
-  },
-  "core/ui/theme.tsx": {
-    "sonarjs/no-nested-conditional": {
-      "count": 2
     }
   },
   "modules/room/qr-code.ts": {

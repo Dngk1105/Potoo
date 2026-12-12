@@ -37,10 +37,17 @@ function getThemeSnapshot(): Theme {
   return currentTheme;
 }
 
+function browserLocalStorage(): Storage | null {
+  return typeof window !== "undefined" ? window.localStorage : null;
+}
+
+function documentRoot(): HTMLElement | null {
+  return typeof document !== "undefined" ? document.documentElement : null;
+}
+
 export function readStoredTheme(storage?: Pick<Storage, "getItem"> | null): Theme | null {
   try {
-    const target =
-      storage !== undefined ? storage : typeof window !== "undefined" ? window.localStorage : null;
+    const target = storage !== undefined ? storage : browserLocalStorage();
     const raw = target?.getItem(THEME_STORAGE_KEY);
     return raw === "dark" || raw === "light" ? raw : null;
   } catch {
@@ -60,8 +67,7 @@ export function resolveClientTheme(defaultTheme: Theme = "light"): Theme {
 }
 
 export function applyThemeToDocument(theme: Theme, root?: HTMLElement | null): void {
-  const target =
-    root !== undefined ? root : typeof document !== "undefined" ? document.documentElement : null;
+  const target = root !== undefined ? root : documentRoot();
   if (!target) {
     return;
   }

@@ -3,6 +3,12 @@ import { cn } from "./utils";
 
 export type EmptyStateTone = "default" | "muted" | "destructive";
 
+const TONE_SURFACE: Record<EmptyStateTone, string> = {
+  default: "border-border bg-card text-card-foreground",
+  muted: "border-dashed border-border bg-muted/40 text-foreground",
+  destructive: "border-destructive/30 bg-card text-card-foreground",
+};
+
 export interface EmptyStateProps extends Omit<React.ComponentProps<"div">, "title"> {
   icon?: React.ReactNode;
   badge?: React.ReactNode;
@@ -37,11 +43,7 @@ function EmptyState({
       className={cn(
         "flex flex-col items-center justify-center rounded-xl border text-center",
         compact ? "gap-3 px-5 py-7" : "gap-4 px-6 py-10 sm:px-8 sm:py-12",
-        tone === "destructive"
-          ? "border-destructive/30 bg-card text-card-foreground"
-          : tone === "muted"
-            ? "border-dashed border-border bg-muted/40 text-foreground"
-            : "border-border bg-card text-card-foreground",
+        TONE_SURFACE[tone],
         className,
       )}
       {...props}
