@@ -4,7 +4,7 @@ import * as React from "react";
 import { addThemeLook, useFx } from "@/core/fx";
 import { useTheme as useColorScheme } from "@/core/ui";
 import { fetchThemes } from "../data/themes";
-import { themeColors, type Theme } from "../logic/theme";
+import { displayedThemeId, themeColors, type Theme } from "../logic/theme";
 import { browserClient } from "./browser-client";
 
 type ThemeState = {
@@ -14,12 +14,15 @@ type ThemeState = {
   theme: Theme | null;
   /** The room has a theme, but it is not here yet. */
   loading: boolean;
+  /** Temporarily show another theme's colors, effects and ripple; undefined returns to the room's theme. */
+  previewTheme: (themeId: string | null | undefined) => void;
 };
 
 const ThemeContext = React.createContext<ThemeState>({
   themes: null,
   theme: null,
   loading: false,
+  previewTheme: () => {},
 });
 
 /** The room's theme. Outside a room there is none. */
@@ -54,7 +57,10 @@ function ThemeRipple({ themeId }: { themeId: string | null }) {
 export function ThemeProvider({ themeId, children }: ThemeProviderProps) {
   const [themes, setThemes] = React.useState<readonly Theme[] | null>(null);
   const [failed, setFailed] = React.useState(false);
+  const [previewId, setPreviewId] = React.useState<string | null | undefined>(undefined);
   const theme = themes?.find(({ id }) => id === themeId) ?? null;
+  const shownId = displayedThemeId(themeId, previewId);
+  const shown = themes?.find(({ id }) => id === shownId) ?? null;
   // Also asks again after a failure, once the host chooses a theme.
   const wanted = themes === null && (themeId !== null || !failed);
 
@@ -70,19 +76,24 @@ export function ThemeProvider({ themeId, children }: ThemeProviderProps) {
   }, [wanted]);
 
   const value = React.useMemo(
-    () => ({ themes, theme, loading: themeId !== null && themes === null && !failed }),
+    () => ({
+      themes,
+      theme,
+      loading: themeId !== null && themes === null && !failed,
+      previewTheme: setPreviewId,
+    }),
     [themes, theme, themeId, failed],
   );
   const dark = useColorScheme().theme === "dark";
   const colors = React.useMemo(
     () =>
       Object.fromEntries(
-        Object.entries(themeColors(theme, dark)).map(([name, color]) => [`--${name}`, color]),
+        Object.entries(themeColors(shown, dark)).map(([name, color]) => [`--${name}`, color]),
       ),
-    [theme, dark],
+    [shown, dark],
   );
   const { setAmbient } = useFx();
-  const fx = theme?.manifest.fx;
+  const fx = shown?.manifest.fx;
   React.useEffect(() => (fx ? addThemeLook(fx.look) : undefined), [fx]);
   React.useEffect(() => {
     if (!fx?.ambient) return;
@@ -100,11 +111,11 @@ export function ThemeProvider({ themeId, children }: ThemeProviderProps) {
     <ThemeContext.Provider value={value}>
       <div
         data-slot="theme"
-        data-theme={theme?.name}
+        data-theme={shown?.name}
         style={colors}
         className="flex flex-1 flex-col bg-background text-foreground"
       >
-        <ThemeRipple themeId={themeId} />
+        <ThemeRipple themeId={shownId} />
         {children}
       </div>
     </ThemeContext.Provider>

@@ -226,13 +226,18 @@ export function BoothSetup({ onDone }: { onDone: () => void }) {
   const { info, connection, devices, toggleDevice } = useRoom();
   const { frames, failed, retry } = useFrames();
   const [frameId, setFrameId] = React.useState(info.frameId);
-  const { themes } = useTheme();
+  const { themes, previewTheme } = useTheme();
   const [themeId, setThemeId] = React.useState(info.themeId);
   const theme = themes?.find(({ id }) => id === themeId) ?? null;
   const choices = frames && framesFor(frames, theme, themes ?? []);
 
+  // Leaving setup without saving restores the room's committed theme.
+  React.useEffect(() => () => previewTheme(undefined), [previewTheme]);
+
   function chooseTheme(next: Theme | null) {
-    setThemeId(next?.id ?? null);
+    const nextId = next?.id ?? null;
+    setThemeId(nextId);
+    previewTheme(nextId);
     // A frame of the theme left behind would look odd; the new theme's first one is a start.
     const isPlain = !themes?.some(({ manifest }) => manifest.frames.includes(frameId ?? ""));
     if (next) setFrameId(next.manifest.frames[0] ?? frameId);
