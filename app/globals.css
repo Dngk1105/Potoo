@@ -712,11 +712,31 @@ html:not([data-fx="lite"])
     background: linear-gradient(
       115deg,
       transparent 38%,
-      color-mix(in oklab, var(--card) 48%, transparent) 50%,
+      color-mix(in oklab, var(--primary) 12%, transparent) 50%,
       transparent 62%
     );
     transform: translateX(-110%);
     opacity: 0;
+  }
+  /* A soft light that follows the pointer (--mx/--my set by core/ui/pointer-fx). */
+  &::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    background: radial-gradient(
+      240px circle at var(--mx, 50%) var(--my, 50%),
+      color-mix(in oklab, var(--primary) 14%, transparent),
+      transparent 70%
+    );
+    opacity: 0;
+    transition: opacity 180ms var(--ease-out-soft);
+  }
+  html[data-fx="full"] &:hover::before {
+    opacity: 1;
+  }
+  html[data-fx="full"] &:hover {
+    border-color: color-mix(in oklab, var(--primary) 55%, var(--border));
   }
   .dark &::after {
     background: linear-gradient(

@@ -158,9 +158,9 @@ function FrameGrid({ frames, mode, frameId, onSelect, onDelete }: FrameGridProps
           {frame.isPublic || frame.id === frameId ? null : (
             <Button
               type="button"
-              size="sm"
-              variant="danger-soft"
-              className="absolute bottom-2 left-2 z-10"
+              variant="ghost"
+              data-burst="none"
+              className="absolute bottom-2 left-2.5 z-10 h-7 min-h-7 px-2 text-sm text-destructive before:absolute before:-inset-2 before:content-[''] hover:bg-accent hover:text-destructive"
               aria-label={t("deleteLabel", { name: frame.name })}
               onClick={() => (asking === frame.id ? onDelete(frame.id) : setAsking(frame.id))}
             >
@@ -352,7 +352,10 @@ export function BoothSetup({ onDone }: { onDone: () => void }) {
       {info.members.length > 1 ? (
         <p className="text-sm text-muted-foreground">{t("readyAgain")}</p>
       ) : null}
-      <div className="sticky bottom-0 z-20 -mx-4 flex gap-2 border-t-2 border-border bg-background px-4 pt-3 pb-4 sm:-mx-2 sm:px-2">
+      <div
+        data-slot="setup-dock"
+        className="sticky bottom-0 z-20 -mx-4 flex flex-wrap items-center gap-2 border-t-2 border-border-control bg-card px-4 pt-3 pb-[max(1rem,env(safe-area-inset-bottom))] sm:-mx-2 sm:px-4"
+      >
         <Button
           type="button"
           size="lg"
@@ -365,6 +368,7 @@ export function BoothSetup({ onDone }: { onDone: () => void }) {
         <Button type="button" size="lg" variant="ghost" onClick={onDone}>
           {t("cancel")}
         </Button>
+        <span className="grow" aria-hidden="true" />
         {/* The call goes on, so the camera and mic are still theirs to turn off. */}
         <DeviceButtons status={devices} onToggle={toggleDevice} />
       </div>

@@ -10,6 +10,7 @@ import {
   DialogClose,
   DialogContent,
   DialogDescription,
+  DialogFooter,
   DialogHeader,
   DialogTitle,
   DialogTrigger,
@@ -118,11 +119,13 @@ export function LeaveRoomButton() {
           <DialogDescription>{inSession ? t("inSession") : t("outOfSession")}</DialogDescription>
         </DialogHeader>
         {isHost ? <HostChoices /> : <MemberChoices />}
-        <DialogClose asChild>
-          <Button type="button" variant="mint">
-            {t("stay")}
-          </Button>
-        </DialogClose>
+        <DialogFooter className="mt-2 flex-row justify-end">
+          <DialogClose asChild>
+            <Button type="button" variant="mint">
+              {t("stay")}
+            </Button>
+          </DialogClose>
+        </DialogFooter>
       </DialogContent>
     </Dialog>
   );
