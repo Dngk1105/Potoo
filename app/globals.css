@@ -152,6 +152,11 @@
   --color-primary-deep: var(--primary-deep);
   --color-border-control: var(--border-control);
   --color-border-deep: var(--border-deep);
+  /* Google's own brand colors, for its sign-in "G" only. */
+  --color-google-red: #ea4335;
+  --color-google-blue: #4285f4;
+  --color-google-yellow: #fbbc05;
+  --color-google-green: #34a853;
   --color-mint: var(--mint);
   --color-mint-deep: var(--mint-deep);
   --color-mint-soft: var(--mint-soft);

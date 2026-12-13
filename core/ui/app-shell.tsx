@@ -99,6 +99,14 @@ export function isActiveRoomCapturePath(pathname: string | null | undefined): bo
   return /^\/room\/[^/]+\/(?:lobby|booth|gallery|studio)(?:\/|$)/.test(pathname);
 }
 
+/** Pages that render without header and footer (the visitor is in an in-app web view). */
+export function isBareChromePath(pathname: string | null | undefined): boolean {
+  if (!pathname) {
+    return false;
+  }
+  return pathname === "/open-in-browser" || pathname.startsWith("/open-in-browser/");
+}
+
 export interface AppShellProps {
   children: React.ReactNode;
   user?: AppShellUser | null;
@@ -212,7 +220,7 @@ function RouterChromeGate({
   const effectiveLocked = lockOverridden
     ? captureLocked
     : captureLocked || isActiveRoomCapturePath(pathname);
-  if (effectiveLocked) {
+  if (effectiveLocked || isBareChromePath(pathname)) {
     return null;
   }
   return <>{children}</>;
@@ -636,7 +644,7 @@ function AppShell({
   ) : null;
 
   const chrome = (node: React.ReactNode) => {
-    const shown = isCaptureLocked ? null : node;
+    const shown = isCaptureLocked || isBareChromePath(activePath) ? null : node;
     if (activePath !== undefined) return shown;
     return (
       <React.Suspense fallback={shown}>
