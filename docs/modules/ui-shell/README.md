@@ -48,6 +48,7 @@ Người phụ trách: Quân. Mã checklist: `K5-01` đến `K5-08`.
 | `FolderTabs`, `FolderTabsList`, `FolderTabsTrigger`, `FolderTabsContent` | component | `app/`, toàn bộ `modules/*` |
 | `StepBar`, `DEFAULT_STEP_BAR_ITEMS`, `resolveActiveStepIndex` | component, hằng số, hàm | `app/`, `modules/room/`, `modules/booth/` |
 | `ThemeProvider`, `ThemeToggle`, `useTheme`, `THEME_INIT_SCRIPT`, `THEME_STORAGE_KEY`, `applyThemeToDocument`, `readStoredTheme`, `resolveClientTheme`, `setTheme`, `toggleTheme` | component, hook, hằng số, hàm | `app/`, toàn bộ `modules/*` |
+| `BOOTH_THEMES`, `BOOTH_THEME_ASSET_ID`, `BOOTH_THEME_STORAGE_KEY`, `useBoothTheme`, `setBoothTheme`, `readStoredBoothTheme`, `applyBoothThemeToDocument`, `isBoothThemeKey`, `fireHomeIrisRipple`, `fireHomeShockwave` | hằng số, hook, hàm | `app/`, `core/ui/`, `modules/lobby/` |
 | `AppShell`, `DEFAULT_APP_SHELL_NAV_ITEMS`, `DEFAULT_CAPTURE_LOCK_NOTICE`, `RoomNavigationLockContext`, `RoomNavigationUnlock`, `useRoomNavigationLock`, `isActiveRoomCapturePath`, `getUserInitials`, `isNavHrefActive` | component, context, hook, hằng số, hàm | `app/`, toàn bộ `modules/*` |
 | `EmptyState` | component | `app/`, toàn bộ `modules/*` |
 | `OfflineBanner`, `useNetworkStatus`, `readNavigatorOnline`, `subscribeNetworkStatus` | component, hook, hàm | `app/`, toàn bộ `modules/*` |

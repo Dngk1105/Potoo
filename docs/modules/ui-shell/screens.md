@@ -21,7 +21,16 @@ Mọi route dưới `/room`, `/gallery`, `/studio` cần đăng nhập: `proxy.t
 
 ## Trang chủ
 
-Một nút "Vào chụp" dẫn tới `/room`. User đã đăng nhập thấy thêm strip gần đây.
+| Thành phần | Chức năng | Ghi chú |
+|---|---|---|
+| Nút "Vào chụp" | Dẫn tới `/room` | Giữ nguyên `theme` đã chọn khi tạo `room` mới |
+| Thanh 5 `theme` | Chọn `none`, `winter`, `birthday`, `summer`, `tet` | Lưu vào `potoo-booth-theme` (`localStorage`) và `data-booth-theme`. Ở mức `full`, chạy shockwave từ nút chọn và 14 hạt theo `theme` |
+| Sân khấu máy ảnh 2D | Bấm máy ảnh hoặc nhấn `Enter` / `Space` | Đổi màu máy, hình trang trí trên máy và 2 `strip` nổi theo `theme`; chớp flash và đổi `sticker` Polaroid (không hiện bộ đếm); giữ pill tĩnh "Sẵn sàng · 4 chỗ". Ở mức `full` trên máy tính, ống kính theo con trỏ toàn trang |
+| Đổi Sáng / Tối (`ThemeToggle`) | Đổi `data-mode` (`light` / `dark`) | Ở mức `full`, chạy Iris Ripple từ nút bấm. Giao diện tối bật vòng sáng ring-light và sao ở hai lề ngoài (từ 1280px trở lên) |
+| Strip gần đây (`RecentStrips`) | Xem và mở `strip` đã lưu | Chỉ hiện khi đã đăng nhập |
+| 3 thẻ bước | Tóm tắt 3 bước vào chụp | Có hiệu ứng spotlight theo con trỏ ở mức `full` |
+
+Toàn bộ chuyển động trên Trang chủ chỉ dùng `transform` và `opacity`, giảm dần từ `full` sang `partial` và tắt sạch ở `lite` hoặc `prefers-reduced-motion: reduce`.
 
 ## Đăng nhập
 
@@ -54,7 +63,7 @@ video nhỏ dưới đáy (`CallDock`). `CallGate` thay màn khi user bị đưa
 
 | Thành phần | Ai dùng | Ghi chú |
 |---|---|---|
-| Chọn booth (`BoothSetup`) | host | Theme, kiểu chụp, cách chụp, frame, tải frame của mình. Hiện khi bấm "Đổi booth". Chọn theme xem trước ngay màu, hiệu ứng và vòng chuyển theme (`ThemeRipple`) trên máy host; bấm Huỷ hoàn về theme đang lưu, bấm Xong lưu cho cả room mà không chạy lại vòng. Room mới: máy host tự chọn frame gần 4 slot nhất mà hợp số người |
+| Chọn booth (`BoothSetup`) | host | Theme, kiểu chụp, cách chụp, frame, tải frame của mình. Hiện khi bấm "Đổi booth". Chọn theme xem trước ngay màu, hiệu ứng và vòng chuyển theme (`ThemeRipple`) trên máy host; bấm Huỷ hoàn về theme đang lưu, bấm Xong lưu cho cả room mà không chạy lại vòng. Room mới: máy host tự nhận `theme` vừa chọn từ Trang chủ (nếu khác `none`) và chọn frame gần 4 slot nhất mà hợp số người |
 | Giới thiệu booth (`BoothIntro`) | member | Hộp thoại khi vào lobby. Mỗi lần host đổi booth thì hiện `Toast` |
 | Lưới video hoặc cảnh chung | Mọi người | Mode chung một slot: host kéo chỗ đứng, đổi cảnh |
 | Strip xem trước | Mọi người | Chân strip có tên room và ngày nếu frame còn chỗ. Mỗi slot ghi tên người và round. host đổi chỗ hai slot bằng cách bấm lần lượt hoặc kéo slot này thả lên slot kia. Khi đã chọn một slot, các slot còn lại viền nét đứt nhấp nháy để báo có thể đổi. Viền chọn và viền kéo theo màu `primary` của theme |

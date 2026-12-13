@@ -3,6 +3,7 @@
 import * as React from "react";
 import { Moon, Sun } from "lucide-react";
 import { useTranslations } from "next-intl";
+import { fireHomeIrisRipple } from "./booth-theme";
 import { Button, type ButtonProps } from "./button";
 import { cn } from "./utils";
 
@@ -13,7 +14,7 @@ export const THEME_STORAGE_KEY = "potoo-theme";
 // Light unless the person chose dark, whatever the system says: a light screen lights up the faces
 // in front of it. Inline script placed in <head> to apply the choice
 // before first paint and prevent a light/dark flash.
-export const THEME_INIT_SCRIPT = `(function(){try{var k="${THEME_STORAGE_KEY}";var s=window.localStorage.getItem(k);var t=s==="dark"?"dark":"light";var r=document.documentElement;r.classList.toggle("dark",t==="dark");r.style.colorScheme=t;}catch(e){}})();`;
+export const THEME_INIT_SCRIPT = `(function(){try{var k="${THEME_STORAGE_KEY}";var s=window.localStorage.getItem(k);var t=s==="dark"?"dark":"light";var r=document.documentElement;r.classList.toggle("dark",t==="dark");r.dataset.mode=t;r.style.colorScheme=t;var b=window.localStorage.getItem("potoo-booth-theme");r.dataset.boothTheme=b==="winter"||b==="birthday"||b==="summer"||b==="tet"?b:"none";}catch(e){}})();`;
 
 type ThemeListener = () => void;
 
@@ -72,6 +73,9 @@ export function applyThemeToDocument(theme: Theme, root?: HTMLElement | null): v
     return;
   }
   target.classList.toggle("dark", theme === "dark");
+  if (target.dataset) {
+    target.dataset.mode = theme;
+  }
   target.style.colorScheme = theme;
 }
 
@@ -216,6 +220,7 @@ function ThemeToggle({
       title={label}
       className={cn(showLabel && "justify-start", className)}
       onClick={(event) => {
+        fireHomeIrisRipple(event.currentTarget, !isDark);
         handleToggle();
         onClick?.(event);
       }}
