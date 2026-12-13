@@ -15,6 +15,7 @@ import {
   ThemeToggle,
   toggleTheme,
 } from "./index";
+import { isBareChromePath } from "./app-shell";
 
 afterEach(() => {
   setTheme("light", { persist: false });
@@ -164,6 +165,21 @@ describe("AppShell helpers and layout rendering", () => {
       expect(html).toContain(tr(key));
     }
     expect(html).toContain("<main>Nội dung trang</main>");
+  });
+
+  test("leaves header and footer out on the open-in-browser page only", () => {
+    expect(isBareChromePath("/open-in-browser")).toBe(true);
+    expect(isBareChromePath("/open-in-browser/x")).toBe(true);
+    expect(isBareChromePath("/open-in-browser-x")).toBe(false);
+    expect(isBareChromePath("/room")).toBe(false);
+    expect(isBareChromePath(null)).toBe(false);
+    const html = renderWithIntl(
+      <AppShell activePath="/open-in-browser">
+        <main>page</main>
+      </AppShell>,
+    );
+    expect(html).not.toContain('data-slot="app-shell-header"');
+    expect(html).not.toContain('data-slot="app-shell-footer"');
   });
 
   test("hides entire AppShell header and footer on /room/[id]/lobby during active capture flow", () => {

@@ -2,7 +2,7 @@
 
 import * as React from "react";
 import { useTranslations } from "next-intl";
-import { personFill, useRoom, type RoomMember } from "@/modules/room";
+import { useRoom, type RoomMember } from "@/modules/room";
 import { StripView, type StripSlot } from "@/modules/strip";
 import type { Draft } from "../state/use-draft";
 
@@ -18,12 +18,11 @@ export function useDraftSlotLabel(members: readonly RoomMember[]) {
   };
 }
 
-/** In the color of the person whose photo goes there. */
-export function draftSlotTone(members: readonly RoomMember[]) {
-  return ({ layers }: StripSlot) => {
-    const owner = layers.length === 1 ? layers[0]?.shot?.userId : undefined;
-    return owner === undefined ? undefined : personFill(members, owner);
-  };
+const NEUTRAL = { box: "fill-secondary stroke-none", ink: "fill-muted-foreground" } as const;
+
+/** Empty slots stay a calm warm neutral; the words say whose photo goes there. */
+export function draftSlotTone() {
+  return NEUTRAL;
 }
 
 /** The strip to come: who goes where, in which round. The host taps two slots to swap them. */
@@ -53,10 +52,10 @@ export function DraftStrip({ draft }: { draft: Draft }) {
         doc={doc}
         assetUrl={draft.assetUrl}
         slotLabel={slotLabel}
-        slotTone={draftSlotTone(info.members)}
+        slotTone={draftSlotTone}
         selectedSlot={picked}
         onSlotClick={canSwap ? pick : undefined}
-        className="h-72 w-auto max-w-full rounded-md border-2 border-border-control lg:h-96"
+        className="h-72 w-auto max-w-full rounded-md border-2 border-border lg:h-96"
       />
       <figcaption className="text-center text-sm text-muted-foreground">
         {t("caption", { name: frame.name, rounds: doc.rounds })}

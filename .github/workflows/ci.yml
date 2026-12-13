@@ -16,7 +16,46 @@ permissions:
   contents: read
 
 jobs:
+  # A push to dev that is the merge of a PR whose code CI already passed runs nothing again.
+  # "The same code" means: the pushed commit has the same tree as the PR head, and a CI run of
+  # that head on its pull_request passed. If dev moved on before the merge, the trees differ and
+  # everything runs. Direct pushes to dev always run everything.
+  gate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      pull-requests: read
+      actions: read
+    outputs:
+      skip: ${{ steps.same.outputs.skip }}
+    steps:
+      - id: same
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          SHA: ${{ github.sha }}
+          EVENT: ${{ github.event_name }}
+        run: |
+          skip=false
+          if [ "$EVENT" = push ]; then
+            head=$(gh api "repos/$REPO/commits/$SHA/pulls" \
+              --jq "[.[] | select(.merged_at != null and .base.ref == \"dev\" and .merge_commit_sha == \"$SHA\")][0].head.sha // empty")
+            if [ -n "$head" ]; then
+              pushed_tree=$(gh api "repos/$REPO/git/commits/$SHA" --jq .tree.sha)
+              head_tree=$(gh api "repos/$REPO/git/commits/$head" --jq .tree.sha)
+              passed=$(gh api "repos/$REPO/actions/runs?head_sha=$head&event=pull_request&status=success" \
+                --jq '[.workflow_runs[] | select(.name == "CI")] | length')
+              echo "PR head $head: tree $head_tree, pushed tree $pushed_tree, passed CI runs $passed"
+              if [ "$pushed_tree" = "$head_tree" ] && [ "$passed" -gt 0 ]; then skip=true; fi
+            fi
+          fi
+          echo "skip=$skip" >> "$GITHUB_OUTPUT"
+          echo "skip=$skip"
+
   check:
+    needs: gate
+    if: needs.gate.outputs.skip != 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
@@ -35,6 +74,8 @@ jobs:
 
   # Docs must name real paths; on a pull request, code changes need their docs (or "Docs: none").
   docs:
+    needs: gate
+    if: needs.gate.outputs.skip != 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
@@ -51,6 +92,8 @@ jobs:
 
   # Apply every migration and the seed on a fresh local Supabase, then run the RLS tests (K2-05).
   database:
+    needs: gate
+    if: needs.gate.outputs.skip != 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
@@ -79,7 +122,9 @@ jobs:
   # The main flow in real browsers: enter a room, get ready, take a strip;
   # and the loading, empty and failed states of the screens. The other e2e/ files run
   # on a developer's machine. The web app is the production build, with the sample users to sign in.
+  # Only on PRs into staging and main: the heaviest job runs once on the way to staging.
   e2e:
+    if: github.event_name == 'pull_request' && github.base_ref != 'dev'
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
@@ -116,10 +161,11 @@ jobs:
           npm start > web.log 2>&1 &
           curl --silent --fail --output /dev/null --retry 30 --retry-delay 1 --retry-all-errors http://localhost:3000/login
       - name: Playwright
-        run: npx playwright test e2e/entry.spec.ts e2e/lobby.spec.ts e2e/booth.spec.ts e2e/states.spec.ts --retries=1
+        run: npx playwright test --retries=1
         env:
           # Already on the runner, so no browser download.
           E2E_CHANNEL: chrome
+          E2E_WORKERS: 2
       - name: Keep the traces
         if: failure()
         uses: actions/upload-artifact@v7

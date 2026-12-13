@@ -64,9 +64,9 @@ export function DevicePreview({ preview }: { preview: ReturnType<typeof useDevic
     <div className="flex flex-col gap-3">
       <div
         className={cn(
-          "flex aspect-4/3 items-center justify-center overflow-hidden rounded-2xl",
+          "flex aspect-video items-center justify-center overflow-hidden rounded-[14px]",
           streams.camera
-            ? "border-4 border-sticker bg-muted shadow-md"
+            ? "border-2 border-border-control bg-muted"
             : "border-2 border-dashed border-border-control bg-secondary",
         )}
       >

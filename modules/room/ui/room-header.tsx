@@ -4,7 +4,7 @@ import type * as React from "react";
 import Link from "next/link";
 import { DoorOpen, Images, Pencil } from "lucide-react";
 import { useTranslations } from "next-intl";
-import { Badge, Button, cn, toast } from "@/core/ui";
+import { Button, cn, toast } from "@/core/ui";
 import { formatRoomPinDisplay } from "../logic/join-input";
 import { isReady } from "../logic/presence";
 import type { RoomPlace } from "@/core/contracts";
@@ -35,11 +35,11 @@ export function CallStatus() {
     <span
       data-slot="call-status"
       className={cn(
-        "whitespace-nowrap",
-        // On a phone there is only room for trouble.
-        status === "connected" ? "sr-only sm:not-sr-only" : "font-semibold text-destructive",
+        "inline-flex items-center gap-1.5 whitespace-nowrap",
+        status !== "connected" && "font-semibold text-destructive",
       )}
     >
+      {status === "connected" ? <span aria-hidden="true" className="pb-live-dot" /> : null}
       {labels[status]}
     </span>
   );
@@ -85,9 +85,10 @@ export function RoomHeader({ place, children }: RoomHeaderProps) {
       }
       detail={
         <>
-          <Badge variant="status" className="whitespace-nowrap tabular-nums">
+          <span className="whitespace-nowrap tabular-nums">
             {t("pin", { pin: formatRoomPinDisplay(info.pin) })}
-          </Badge>
+          </span>
+          <span aria-hidden="true">·</span>
           <CallStatus />
         </>
       }
@@ -97,7 +98,7 @@ export function RoomHeader({ place, children }: RoomHeaderProps) {
         // Only the host decorates the strip to come.
         (page) => page.place !== place && (page.place !== "studio" || isHost),
       ).map(({ place: to, Icon }) => (
-        <Button key={to} asChild size="sm" variant="outline" className={ROOM_BAR_BUTTON}>
+        <Button key={to} asChild size="sm" variant="ghost" className={ROOM_BAR_BUTTON}>
           <Link
             href={`/room/${info.id}/${to}`}
             onClick={() => {

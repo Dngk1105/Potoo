@@ -48,7 +48,7 @@ function Worn({ video, names, mirrored }: WornProps) {
       viewBox={`0 0 ${TILE.width} ${TILE.height}`}
       preserveAspectRatio="xMidYMid slice"
       aria-hidden="true"
-      className="pointer-events-none absolute inset-0 size-full overflow-hidden rounded-2xl border-4 border-transparent"
+      className="pointer-events-none absolute inset-0 size-full overflow-hidden rounded-[14px] border-2 border-transparent"
     >
       <g transform={mirrored ? `translate(${TILE.width} 0) scale(-1 1)` : undefined}>
         {wearing(names).map((accessory) => {
@@ -75,10 +75,20 @@ export type LiveLookProps = {
   video: HTMLVideoElement | undefined;
   mirrored: boolean;
   children: React.ReactNode;
+  /** Off where the tile draws `WornLayer` over its own video, below which it shows more. */
+  layer?: boolean;
 };
 
+export type WornLayerProps = Pick<LiveLookProps, "look" | "video" | "mirrored">;
+
+/** The accessories someone wears, laid over their video. */
+export function WornLayer({ look, video, mirrored }: WornLayerProps) {
+  if (!video || !look || look.accessories.length === 0) return null;
+  return <Worn video={video} names={look.accessories} mirrored={mirrored} />;
+}
+
 /** Around a person's video tile: the filter and accessories they chose. */
-export function LiveLook({ look, video, mirrored, children }: LiveLookProps) {
+export function LiveLook({ look, video, mirrored, children, layer = true }: LiveLookProps) {
   const filter = { "--look-filter": canvasFilter(filterOf(look?.filter)) } as React.CSSProperties;
   return (
     <div
@@ -88,9 +98,7 @@ export function LiveLook({ look, video, mirrored, children }: LiveLookProps) {
       className="relative [&_video]:[filter:var(--look-filter)]"
     >
       {children}
-      {video && look && look.accessories.length > 0 ? (
-        <Worn video={video} names={look.accessories} mirrored={mirrored} />
-      ) : null}
+      {layer ? <WornLayer look={look} video={video} mirrored={mirrored} /> : null}
     </div>
   );
 }

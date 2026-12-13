@@ -45,6 +45,34 @@ where u.id in (
   '5eed0001-0000-4000-8000-000000000001', '5eed0001-0000-4000-8000-000000000002',
   '5eed0001-0000-4000-8000-000000000003', '5eed0001-0000-4000-8000-000000000004');
 
+-- 1b. Hidden copies of the four for parallel e2e workers: w1-an@potoo.test ... w7-duy@potoo.test.
+-- Same display names, none of the rooms, friends or shots below, so each worker starts clean.
+-- Not shown on the login page; `/login?sample=<email>` shows one of them (sample sign-in only).
+insert into auth.users (
+  instance_id, id, aud, role, email, encrypted_password, email_confirmed_at,
+  raw_app_meta_data, raw_user_meta_data, created_at, updated_at,
+  confirmation_token, recovery_token, email_change_token_new, email_change
+)
+select
+  '00000000-0000-0000-0000-000000000000',
+  ('5eed0002-0000-4000-8000-0000000000' || lpad((w * 10 + r.n)::text, 2, '0'))::uuid,
+  'authenticated', 'authenticated', 'w' || w || '-' || r.name || '@potoo.test',
+  extensions.crypt('Password123!', extensions.gen_salt('bf')), now(),
+  '{"provider":"email","providers":["email"]}'::jsonb,
+  jsonb_build_object('username', 'w' || w || '_' || r.username, 'display_name', r.display_name),
+  now(), now(), '', '', '', ''
+from generate_series(1, 7) as w,
+  (values (1, 'an', 'an_host', 'An (host)'), (2, 'binh', 'binh_member', 'Binh (member)'),
+          (3, 'chi', 'chi_friend', 'Chi (friend)'), (4, 'duy', 'duy_stranger', 'Duy (stranger)'))
+    as r (n, name, username, display_name);
+
+insert into auth.identities (id, user_id, provider_id, provider, identity_data, last_sign_in_at, created_at, updated_at)
+select gen_random_uuid(), u.id, u.id::text, 'email',
+  jsonb_build_object('sub', u.id::text, 'email', u.email, 'email_verified', true),
+  now(), now(), now()
+from auth.users u
+where u.email like 'w_-%@potoo.test';
+
 -- 2. Friendships: An-Chi accepted; Duy -> An still pending (pending is not a friend).
 insert into public.friendships (requester_id, addressee_id, status) values
   ('5eed0001-0000-4000-8000-000000000001', '5eed0001-0000-4000-8000-000000000003', 'accepted'),
