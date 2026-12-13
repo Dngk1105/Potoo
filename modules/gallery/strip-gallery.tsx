@@ -390,7 +390,7 @@ function Grid({ roomId, empty }: { roomId?: string; empty: React.ReactNode }) {
         title={t("errorTitle")}
         description={t("errorDescription")}
         action={
-          <Button type="button" onClick={retry}>
+          <Button type="button" variant="mint" onClick={retry}>
             {t("retry")}
           </Button>
         }

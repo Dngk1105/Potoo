@@ -5,13 +5,14 @@ import { cn } from "./utils";
 const cardVariants = cva("rounded-xl border-2 border-border bg-card text-card-foreground", {
   variants: {
     variant: {
-      default: "ledge",
-      elevated: "ledge",
+      default: "ledge pb-static-card cursor-default",
+      elevated: "ledge pb-static-card cursor-default",
       // A pickable option: flat until chosen, then coral with a ledge. Pair with aria-pressed.
       interactive:
-        "cursor-pointer border-border-control bg-secondary transition-transform hover:-translate-y-0.5 aria-pressed:ledge aria-pressed:ledge-primary aria-pressed:border-primary aria-pressed:bg-accent motion-reduce:hover:translate-y-0",
+        "pb-interactive-card cursor-pointer border-border-control bg-secondary aria-pressed:ledge aria-pressed:ledge-primary aria-pressed:border-primary aria-pressed:bg-accent",
       // Framed container tailored for photobooth shots, strips, and frame previews.
-      photoFrame: "border-4 border-card bg-card p-3 ring-1 ring-border",
+      photoFrame:
+        "pb-static-card cursor-default border-4 border-card bg-card p-3 ring-1 ring-border",
     },
   },
   defaultVariants: {
@@ -22,10 +23,13 @@ const cardVariants = cva("rounded-xl border-2 border-border bg-card text-card-fo
 export type CardProps = React.ComponentProps<"div"> & VariantProps<typeof cardVariants>;
 
 function Card({ className, variant = "default", ...props }: CardProps) {
+  const interactive = variant === "interactive";
   return (
     <div
       data-slot="card"
       data-variant={variant}
+      data-interactive-surface={interactive ? "" : undefined}
+      data-static-surface={interactive ? undefined : ""}
       className={cn(cardVariants({ variant }), className)}
       {...props}
     />

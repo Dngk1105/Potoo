@@ -4,11 +4,11 @@ import * as React from "react";
 import { fxLevelNow, themeLookNow, type FxShape } from "@/core/fx";
 
 /*
- * Click celebration: particles, a shockwave ring and a squish on the pressed control.
- * Controls opt in with `data-burst` (Button sets it per variant); toggles with `aria-pressed` pop.
- * `data-burst-label` floats a short reaction pill above the click.
- * Everything is decorative: aria-hidden, pointer-events none, off under reduced motion.
- * Follows the FX level (none at lite, half at partial) and the room theme's shapes and colors.
+ * Click celebration & V12 "Bùng Cháy" juice engine:
+ * - Click bursts: particles, shockwave ring, squish, micro-impact shake, combo streak, corner cannons.
+ * - Hover (full mode, non-touch): 4 perimeter sparkles + rAF magnetic CTA pull.
+ * Everything is decorative: aria-hidden, pointer-events none, off under reduced motion and lite mode.
+ * Never calls preventDefault or stopPropagation so links and controls always activate normally.
  */
 
 type Tier = "mega" | "pop" | "tap" | "danger";
@@ -74,6 +74,19 @@ function pick<T>(list: readonly T[]): T {
   return list[Math.floor(Math.random() * list.length)];
 }
 
+function createShapeSvg(shape: FxShape, color: string, size: number) {
+  const svg = document.createElementNS(SVG_NS, "svg");
+  svg.setAttribute("viewBox", "0 0 24 24");
+  svg.setAttribute("width", String(size));
+  svg.setAttribute("height", String(size));
+  const path = document.createElementNS(SVG_NS, "path");
+  path.setAttribute("d", FX_SHAPE_PATHS[shape]);
+  path.setAttribute("fill", color);
+  path.setAttribute("fill-rule", "evenodd");
+  svg.append(path);
+  return svg;
+}
+
 function makeOverlay() {
   const layer = document.createElement("div");
   layer.setAttribute("aria-hidden", "true");
@@ -81,6 +94,10 @@ function makeOverlay() {
   layer.style.cssText = "position:fixed;inset:0;pointer-events:none;z-index:9999;overflow:hidden";
   document.body.append(layer);
   return layer;
+}
+
+function scheduleCleanup(node: Element, ms: number) {
+  setTimeout(() => node.remove(), ms);
 }
 
 function spawnParticle(
@@ -91,16 +108,9 @@ function spawnParticle(
   look: { shapes: readonly FxShape[]; colors: readonly string[] },
 ) {
   const size = 8 + Math.random() * 8;
-  const svg = document.createElementNS(SVG_NS, "svg");
-  svg.setAttribute("viewBox", "0 0 24 24");
-  svg.setAttribute("width", String(size));
-  svg.setAttribute("height", String(size));
+  const svg = createShapeSvg(pick(look.shapes), pick(look.colors), size);
+  svg.setAttribute("class", "pb-fx-particle");
   svg.style.cssText = `position:absolute;left:${x - size / 2}px;top:${y - size / 2}px`;
-  const path = document.createElementNS(SVG_NS, "path");
-  path.setAttribute("d", FX_SHAPE_PATHS[pick(look.shapes)]);
-  path.setAttribute("fill", pick(look.colors));
-  path.setAttribute("fill-rule", "evenodd");
-  svg.append(path);
   layer.append(svg);
 
   const angle = Math.random() * Math.PI * 2;
@@ -121,10 +131,12 @@ function spawnParticle(
     { duration: spec.duration, easing: EASE_BURST },
   );
   motion.onfinish = () => svg.remove();
+  scheduleCleanup(svg, spec.duration + 80);
 }
 
 function spawnRing(layer: HTMLElement, x: number, y: number, color: string, delay: number) {
   const ring = document.createElement("span");
+  ring.className = "pb-fx-shockwave";
   ring.style.cssText = `position:absolute;left:${x - 20}px;top:${y - 20}px;width:40px;height:40px;border-radius:999px;border:3px solid ${color}`;
   layer.append(ring);
   const motion = ring.animate(
@@ -135,10 +147,12 @@ function spawnRing(layer: HTMLElement, x: number, y: number, color: string, dela
     { duration: 520, delay, easing: EASE_BURST, fill: "backwards" },
   );
   motion.onfinish = () => ring.remove();
+  scheduleCleanup(ring, 580 + delay);
 }
 
 function spawnLabel(layer: HTMLElement, x: number, y: number, text: string) {
   const pill = document.createElement("span");
+  pill.className = "pb-fx-float-pop";
   pill.textContent = text;
   pill.style.cssText = `position:absolute;left:${x}px;top:${y - 28}px;translate:-50% 0;padding:4px 12px;border-radius:999px;background:var(--toast);color:var(--toast-ink);font:800 13px/18px var(--font-heading),system-ui,sans-serif;white-space:nowrap`;
   layer.append(pill);
@@ -151,6 +165,7 @@ function spawnLabel(layer: HTMLElement, x: number, y: number, text: string) {
     { duration: 900, easing: EASE_BURST },
   );
   motion.onfinish = () => pill.remove();
+  scheduleCleanup(pill, 960);
 }
 
 function bounce(target: HTMLElement, tier: Tier) {
@@ -201,24 +216,206 @@ export function spawnBurst(x: number, y: number, tier: Tier = "mega", label?: st
   if (label) spawnLabel(layer, x, y, label);
 }
 
+/** Fire dual bottom-corner confetti cannons (full mode only, auto-cleaned < 1.3s). */
+export function spawnCornerCannons() {
+  if (typeof window === "undefined" || reducedMotion() || fxLevelNow() !== "full") return;
+  const layer = document.querySelector<HTMLElement>('[data-slot="click-burst"]') ?? makeOverlay();
+  const look = lookFor(TIERS.mega, "mega");
+  const vw = window.innerWidth;
+  const vh = window.innerHeight;
+  for (const side of [0, 1]) {
+    const ox = side === 0 ? 18 : vw - 18;
+    const oy = vh - 24;
+    const dir = side === 0 ? 1 : -1;
+    for (let i = 0; i < 16; i += 1) {
+      const bit = document.createElement("span");
+      bit.className = "pb-fx-confetti pb-cannon-bit";
+      bit.setAttribute("aria-hidden", "true");
+      bit.style.left = `${ox}px`;
+      bit.style.top = `${oy}px`;
+      const dx1 = dir * (110 + Math.random() * 240);
+      const dy1 = -(200 + Math.random() * 260);
+      bit.style.setProperty("--cx1", `${dx1.toFixed(0)}px`);
+      bit.style.setProperty("--cy1", `${dy1.toFixed(0)}px`);
+      bit.style.setProperty("--cx2", `${(dx1 * 1.35).toFixed(0)}px`);
+      bit.style.setProperty("--cy2", `${(dy1 * 0.45 + 140).toFixed(0)}px`);
+      const delay = i * 14;
+      bit.style.animationDelay = `${delay}ms`;
+      bit.append(
+        createShapeSvg(
+          look.shapes[i % look.shapes.length]!,
+          look.colors[i % look.colors.length]!,
+          13,
+        ),
+      );
+      layer.append(bit);
+      scheduleCleanup(bit, 1020 + delay);
+    }
+  }
+}
+
+let comboCount = 0;
+let comboTimer: ReturnType<typeof setTimeout> | undefined;
+
+function triggerImpactAndCombo(target: HTMLElement) {
+  target.classList.remove("pb-impact-shake");
+  requestAnimationFrame(() => target.classList.add("pb-impact-shake"));
+  setTimeout(() => target.classList.remove("pb-impact-shake"), 280);
+
+  clearTimeout(comboTimer);
+  comboCount = Math.min(comboCount + 1, 9);
+  comboTimer = setTimeout(() => {
+    comboCount = 0;
+  }, 950);
+  if (comboCount < 2) return;
+
+  const layer = document.querySelector<HTMLElement>('[data-slot="click-burst"]') ?? makeOverlay();
+  const rect = target.getBoundingClientRect();
+  const label = comboCount >= 4 ? `COMBO x${comboCount}! 🔥` : `x${comboCount} ✨`;
+  spawnLabel(layer, rect.left + rect.width / 2, Math.max(44, rect.top - 10), label);
+}
+
 function handleClick(event: MouseEvent) {
   if (!(event.target instanceof Element)) return;
   const target = event.target.closest<HTMLElement>("[data-burst], [aria-pressed]");
-  if (!target || target.matches(":disabled") || reducedMotion() || fxLevelNow() === "lite") return;
+  if (!target || target.matches(":disabled") || reducedMotion()) return;
+  const level = fxLevelNow();
+  if (level === "lite") return;
   const tier = tierOf(target);
   if (!tier) return;
   const { x, y } = origin(event, target);
   bounce(target, tier);
   spawnBurst(x, y, tier, target.dataset.burstLabel);
+  if (level === "full" && target.dataset.magnetic === "true") {
+    triggerImpactAndCombo(target);
+  }
+  if (level === "full" && target.hasAttribute("data-celebrate")) {
+    spawnCornerCannons();
+  }
+}
+
+function spawnHoverSparks(el: Element) {
+  const rect = el.getBoundingClientRect();
+  if (rect.width === 0 || rect.height === 0) return;
+  const look = lookFor(TIERS.mega, "mega");
+  for (let i = 0; i < 4; i += 1) {
+    const spark = document.createElement("span");
+    spark.className = "pb-hover-spark";
+    spark.setAttribute("aria-hidden", "true");
+    const isTop = i % 2 === 0;
+    const edgeX = rect.left + rect.width * (0.15 + Math.random() * 0.7);
+    const edgeY = isTop ? rect.top + 2 : rect.bottom - 2;
+    spark.style.left = `${edgeX}px`;
+    spark.style.top = `${edgeY}px`;
+    spark.style.setProperty("--sx", `${((Math.random() - 0.5) * 34).toFixed(1)}px`);
+    spark.style.setProperty(
+      "--sy",
+      `${((isTop ? -1 : 1) * (14 + Math.random() * 18)).toFixed(1)}px`,
+    );
+    spark.append(
+      createShapeSvg(
+        look.shapes[i % look.shapes.length]!,
+        look.colors[i % look.colors.length]!,
+        11,
+      ),
+    );
+    document.body.append(spark);
+    scheduleCleanup(spark, 540);
+  }
+}
+
+function setupHoverSparks(): () => void {
+  let lastSparkTs = 0;
+  const onEnter = (event: PointerEvent) => {
+    if (event.pointerType === "touch" || reducedMotion() || fxLevelNow() !== "full") return;
+    if (!(event.target instanceof Element)) return;
+    const el = event.target.closest("[data-slot='button'], .pb-interactive-card, [aria-pressed]");
+    if (!el || el.matches(":disabled")) return;
+    const now = performance.now();
+    if (now - lastSparkTs < 110) return;
+    lastSparkTs = now;
+    spawnHoverSparks(el);
+  };
+  document.addEventListener("pointerenter", onEnter, true);
+  return () => document.removeEventListener("pointerenter", onEnter, true);
+}
+
+function setupMagneticCta(): () => void {
+  let magEl: HTMLElement | null = null;
+  let magRect: DOMRect | null = null;
+  let magRaf = 0;
+  let mx = 0;
+  let my = 0;
+
+  const clearMagnet = () => {
+    if (magEl) magEl.style.transform = "";
+    magEl = null;
+    magRect = null;
+  };
+
+  const onEnter = (event: PointerEvent) => {
+    if (event.pointerType === "touch" || reducedMotion() || fxLevelNow() !== "full") return;
+    if (!(event.target instanceof HTMLElement)) return;
+    if (!event.target.matches('[data-magnetic="true"]') || event.target.matches(":disabled"))
+      return;
+    magEl = event.target;
+    magRect = magEl.getBoundingClientRect();
+  };
+
+  const onMove = (event: PointerEvent) => {
+    if (!magEl || !magRect) return;
+    if (fxLevelNow() !== "full") {
+      clearMagnet();
+      return;
+    }
+    const halfW = magRect.width / 2 || 1;
+    const halfH = magRect.height / 2 || 1;
+    mx = ((event.clientX - (magRect.left + halfW)) / halfW) * 4;
+    my = ((event.clientY - (magRect.top + halfH)) / halfH) * 3;
+    if (magRaf) return;
+    magRaf = requestAnimationFrame(() => {
+      if (magEl) {
+        magEl.style.transform = `translate3d(${mx.toFixed(1)}px, ${(my - 2).toFixed(1)}px, 0) scale(1.045)`;
+      }
+      magRaf = 0;
+    });
+  };
+
+  const onExit = (event: Event) => {
+    if (magEl && event.target === magEl) clearMagnet();
+  };
+
+  document.addEventListener("pointerenter", onEnter, true);
+  document.addEventListener("pointermove", onMove, { passive: true });
+  document.addEventListener("pointerdown", onExit, true);
+  document.addEventListener("pointerleave", onExit, true);
+  document.addEventListener("pointercancel", onExit, true);
+
+  return () => {
+    clearMagnet();
+    if (magRaf) cancelAnimationFrame(magRaf);
+    document.removeEventListener("pointerenter", onEnter, true);
+    document.removeEventListener("pointermove", onMove);
+    document.removeEventListener("pointerdown", onExit, true);
+    document.removeEventListener("pointerleave", onExit, true);
+    document.removeEventListener("pointercancel", onExit, true);
+  };
 }
 
 /** Mount once near the root. */
 export function ClickBurst() {
   React.useEffect(() => {
-    document.addEventListener("click", handleClick);
+    // Capture phase runs before state toggles (e.g. FxToggle full -> lite) while never blocking navigation.
+    document.addEventListener("click", handleClick, { capture: true });
+    const stopSparks = setupHoverSparks();
+    const stopMagnet = setupMagneticCta();
     return () => {
-      document.removeEventListener("click", handleClick);
+      document.removeEventListener("click", handleClick, { capture: true });
+      stopSparks();
+      stopMagnet();
+      clearTimeout(comboTimer);
       document.querySelector('[data-slot="click-burst"]')?.remove();
+      document.querySelectorAll(".pb-hover-spark").forEach((node) => node.remove());
     };
   }, []);
   return null;

@@ -53,7 +53,7 @@ function Notice({
         action={
           <div className="flex flex-wrap justify-center gap-2">
             {onRetry ? (
-              <Button type="button" size="sm" onClick={onRetry}>
+              <Button type="button" size="sm" variant="mint" onClick={onRetry}>
                 {t("retry")}
               </Button>
             ) : null}

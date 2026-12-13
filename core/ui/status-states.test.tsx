@@ -13,6 +13,7 @@ import {
   readNavigatorOnline,
   subscribeNetworkStatus,
   ThemeProvider,
+  verifyOnlineReachable,
   type CameraPermissionErrorReason,
 } from "./index";
 
@@ -133,6 +134,18 @@ describe("OfflineBanner and network status helpers", () => {
       </ThemeProvider>,
     );
     expect(hiddenShellHtml).not.toContain('data-slot="offline-banner-region"');
+  });
+
+  test("verifyOnlineReachable prevents false offline positives when /api/health responds", async () => {
+    const okFetch = vi.fn().mockResolvedValue({ ok: true, status: 200 });
+    expect(await verifyOnlineReachable(okFetch as unknown as typeof fetch)).toBe(true);
+    expect(okFetch).toHaveBeenCalledWith(
+      "/api/health",
+      expect.objectContaining({ method: "HEAD", cache: "no-store" }),
+    );
+
+    const failFetch = vi.fn().mockRejectedValue(new TypeError("Failed to fetch"));
+    expect(await verifyOnlineReachable(failFetch as unknown as typeof fetch)).toBe(false);
   });
 });
 

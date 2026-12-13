@@ -407,12 +407,14 @@
   }
   @keyframes print {
     from {
-      clip-path: inset(0 0 100% 0);
       translate: 0 -1.5rem;
+      scale: 0.96;
+      opacity: 0;
     }
     to {
-      /* Past the edges, so that the shadow is not cut off. */
-      clip-path: inset(-3rem);
+      translate: 0 0;
+      scale: 1;
+      opacity: 1;
     }
   }
 }
@@ -564,7 +566,7 @@ html[data-fx="lite"] * {
 
 /* The flat ledge under a card; not pressable. */
 @utility ledge {
-  box-shadow: 0 4px 0 var(--ledge-color, var(--border));
+  box-shadow: 0 4px 0 var(--ledge-color, var(--border-control));
 }
 
 @utility ledge-primary {
@@ -584,5 +586,192 @@ html[data-fx="lite"] * {
     background: color-mix(in oklab, var(--mango) 70%, transparent);
     pointer-events: none;
     animation: var(--animate-count-halo);
+  }
+}
+
+/*
+ * V12 "Bùng Cháy" game-feel juice (100% compositor-only transform/opacity keyframes).
+ * Active in full mode; partial keeps calm micro-interactions; lite and reduced-motion turn off FX.
+ */
+@keyframes pb-static-sheen {
+  0% {
+    transform: translateX(-110%);
+    opacity: 0;
+  }
+  20% {
+    opacity: 1;
+  }
+  100% {
+    transform: translateX(115%);
+    opacity: 0;
+  }
+}
+
+@keyframes pb-hover-spark {
+  0% {
+    transform: translate(-50%, -50%) scale(0.3) rotate(0deg);
+    opacity: 1;
+  }
+  65% {
+    transform: translate(calc(-50% + var(--sx)), calc(-50% + var(--sy))) scale(1.15) rotate(110deg);
+    opacity: 0.95;
+  }
+  100% {
+    transform: translate(calc(-50% + var(--sx)), calc(-50% + var(--sy) - 10px)) scale(0.2)
+      rotate(180deg);
+    opacity: 0;
+  }
+}
+
+@keyframes pb-impact-shake {
+  0%,
+  100% {
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+  22% {
+    transform: translate3d(-3px, 1px, 0) scale(1.03);
+  }
+  48% {
+    transform: translate3d(3px, -1px, 0) scale(0.99);
+  }
+  74% {
+    transform: translate3d(-1.5px, 0.5px, 0) scale(1.01);
+  }
+}
+
+@keyframes pb-cannon-arc {
+  0% {
+    transform: translate3d(0, 0, 0) scale(0.4) rotate(0deg);
+    opacity: 1;
+  }
+  45% {
+    transform: translate3d(var(--cx1), var(--cy1), 0) scale(1.15) rotate(190deg);
+    opacity: 1;
+  }
+  100% {
+    transform: translate3d(var(--cx2), var(--cy2), 0) scale(0.75) rotate(420deg);
+    opacity: 0;
+  }
+}
+
+html:not([data-fx="lite"])
+  [data-slot="button"]:is([data-variant="default"], [data-variant="mint"], [data-variant="pill"]) {
+  transition:
+    transform 170ms var(--ease-spring),
+    translate 100ms var(--ease-out-soft),
+    box-shadow 140ms var(--ease-out-soft),
+    background-color 140ms,
+    border-color 140ms;
+}
+
+html:not([data-fx="lite"])
+  [data-slot="button"]:is(
+    [data-variant="default"],
+    [data-variant="mint"],
+    [data-variant="pill"]
+  ):hover:not(:disabled) {
+  transform: translateY(-2px) scale(1.045);
+}
+
+html:not([data-fx="lite"])
+  [data-slot="button"]:is(
+    [data-variant="default"],
+    [data-variant="mint"],
+    [data-variant="pill"]
+  ):active:not(:disabled) {
+  transform: translateY(3px) scaleX(1.06) scaleY(0.91);
+}
+
+@utility pb-interactive-card {
+  html:not([data-fx="lite"]) & {
+    transition:
+      transform 170ms var(--ease-spring),
+      box-shadow 140ms var(--ease-out-soft),
+      border-color 140ms,
+      background-color 140ms;
+    &:hover:not(:disabled) {
+      transform: translateY(-3px) scale(1.025);
+      box-shadow: 0 7px 0 var(--primary);
+    }
+    &:active:not(:disabled) {
+      transform: translateY(2px) scale(0.98);
+      box-shadow: 0 2px 0 var(--primary);
+    }
+  }
+}
+
+@utility pb-static-card {
+  position: relative;
+  overflow: hidden;
+  cursor: default;
+  &::after {
+    content: "";
+    position: absolute;
+    inset: -20% -60%;
+    pointer-events: none;
+    background: linear-gradient(
+      115deg,
+      transparent 38%,
+      color-mix(in oklab, var(--card) 48%, transparent) 50%,
+      transparent 62%
+    );
+    transform: translateX(-110%);
+    opacity: 0;
+  }
+  .dark &::after {
+    background: linear-gradient(
+      115deg,
+      transparent 38%,
+      color-mix(in oklab, var(--foreground) 14%, transparent) 50%,
+      transparent 62%
+    );
+  }
+  html[data-fx="full"] &:hover::after {
+    animation: pb-static-sheen 680ms var(--ease-out-soft) forwards;
+  }
+}
+
+.pb-hover-spark {
+  position: fixed;
+  width: 11px;
+  height: 11px;
+  pointer-events: none;
+  z-index: 9995;
+  animation: pb-hover-spark 520ms var(--ease-out-soft) forwards;
+}
+
+.pb-impact-shake {
+  animation: pb-impact-shake 240ms var(--ease-out-soft);
+}
+
+.pb-cannon-bit {
+  position: fixed;
+  width: 13px;
+  height: 13px;
+  pointer-events: none;
+  z-index: 9996;
+  animation: pb-cannon-arc 980ms cubic-bezier(0.16, 0.85, 0.3, 1) forwards;
+}
+
+html[data-fx="partial"] .pb-hover-spark {
+  display: none !important;
+}
+
+html[data-fx="lite"] :is(.pb-hover-spark, .pb-cannon-bit) {
+  display: none !important;
+}
+
+html[data-fx="lite"] :is(.pb-impact-shake, .pb-static-card:hover::after) {
+  animation: none !important;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pb-hover-spark,
+  .pb-cannon-bit {
+    display: none !important;
+  }
+  .pb-impact-shake,
+  .pb-static-card:hover::after {
+    animation: none !important;
   }
 }

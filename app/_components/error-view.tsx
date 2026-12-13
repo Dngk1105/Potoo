@@ -43,7 +43,7 @@ export function ErrorFallbackView({ digest, onReset }: ErrorFallbackViewProps) {
         description={t("description")}
         action={
           <>
-            <Button data-slot="error-retry-button" variant="pill" onClick={() => onReset()}>
+            <Button data-slot="error-retry-button" variant="mint" onClick={() => onReset()}>
               <RotateCcw className="size-4" aria-hidden="true" />
               <span>{t("retry")}</span>
             </Button>

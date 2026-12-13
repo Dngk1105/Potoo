@@ -59,6 +59,24 @@ export function useNetworkStatus(): { isOnline: boolean } {
   return { isOnline };
 }
 
+// Probe origin health to avoid false offline banners when navigator.onLine is unreliable.
+export async function verifyOnlineReachable(fetchImpl: typeof fetch = fetch): Promise<boolean> {
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), 2500);
+  try {
+    await fetchImpl("/api/health", {
+      method: "HEAD",
+      cache: "no-store",
+      signal: controller.signal,
+    });
+    return true;
+  } catch {
+    return false;
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
 export interface OfflineBannerProps extends React.ComponentProps<"div"> {
   // Force showing the banner while online (useful for /dev/ui previews and tests).
   forceVisible?: boolean;
@@ -79,7 +97,40 @@ function OfflineBanner({
 }: OfflineBannerProps) {
   const t = useTranslations("shell.ui.offlineBanner");
   const { isOnline } = useNetworkStatus();
-  const visible = forceVisible || !isOnline;
+  const [probeOffline, setProbeOffline] = React.useState(false);
+
+  React.useEffect(() => {
+    if (forceVisible) {
+      return;
+    }
+    let active = true;
+    if (isOnline) {
+      const timer = setTimeout(() => {
+        if (active) setProbeOffline(false);
+      }, 0);
+      return () => {
+        active = false;
+        clearTimeout(timer);
+      };
+    }
+    void verifyOnlineReachable().then((reachable) => {
+      if (active) setProbeOffline(!reachable);
+    });
+    return () => {
+      active = false;
+    };
+  }, [forceVisible, isOnline]);
+
+  const handleRetry = () => {
+    onRetry?.();
+    if (!forceVisible) {
+      void verifyOnlineReachable().then((reachable) => {
+        if (reachable) setProbeOffline(false);
+      });
+    }
+  };
+
+  const visible = forceVisible || (!isOnline && probeOffline);
 
   return (
     <div
@@ -121,7 +172,7 @@ function OfflineBanner({
                 data-slot="offline-banner-retry"
                 variant="mint"
                 size="sm"
-                onClick={onRetry}
+                onClick={handleRetry}
                 className="w-full shrink-0 sm:w-auto"
               >
                 <RefreshCw className="size-4" aria-hidden="true" />
