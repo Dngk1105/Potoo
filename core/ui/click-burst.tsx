@@ -74,7 +74,7 @@ function pick<T>(list: readonly T[]): T {
   return list[Math.floor(Math.random() * list.length)];
 }
 
-function createShapeSvg(shape: FxShape, color: string, size: number) {
+export function createShapeSvg(shape: FxShape, color: string, size: number) {
   const svg = document.createElementNS(SVG_NS, "svg");
   svg.setAttribute("viewBox", "0 0 24 24");
   svg.setAttribute("width", String(size));

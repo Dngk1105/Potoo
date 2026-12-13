@@ -3,6 +3,7 @@ import { getTranslations } from "next-intl/server";
 import Link from "next/link";
 import { ArrowRight } from "lucide-react";
 import { useTranslations } from "next-intl";
+import { OutdoorSky } from "@/core/fx";
 import { Button } from "@/core/ui";
 import { RecentStrips } from "@/modules/gallery";
 import { HomeArt } from "./_components/home-art";
@@ -27,6 +28,7 @@ export default function HomePage() {
       data-slot="home-page"
       className="mx-auto flex w-full max-w-6xl flex-1 flex-col gap-14 px-4 py-8 sm:px-6 sm:py-14"
     >
+      <OutdoorSky />
       <section data-slot="home-hero" className="grid items-center gap-8 lg:grid-cols-2 lg:gap-14">
         <div className="flex flex-col items-start gap-5">
           <h1 className="font-display text-[42px] leading-none font-black sm:text-5xl lg:text-7xl">

@@ -358,9 +358,14 @@
     }
   }
   @keyframes seat-pulse {
+    0%,
+    100% {
+      scale: 0.9;
+      opacity: 0.35;
+    }
     50% {
-      scale: 1.35;
-      opacity: 0.45;
+      scale: 1.15;
+      opacity: 0.95;
     }
   }
   @keyframes rec-blink {
@@ -970,4 +975,173 @@ html:not([data-fx="full"]) :is(.pb-micro-spark, .pb-rim-ting, .pb-cam-sparkles) 
 
 html[data-fx="lite"] .pb-lens-gleam {
   display: none;
+}
+
+/* Pointer FX (core/ui/pointer-fx.tsx). */
+@keyframes pb-trail-fade {
+  0% {
+    opacity: 0.78;
+    transform: translate(-50%, -50%) scale(0.95) rotate(0deg);
+  }
+  100% {
+    opacity: 0;
+    transform: translate(-50%, -50%) translate(0, -16px) scale(0.25) rotate(65deg);
+  }
+}
+
+@keyframes pb-touch-ripple {
+  0% {
+    opacity: 0.85;
+    transform: translate(-50%, -50%) scale(0.2);
+  }
+  100% {
+    opacity: 0;
+    transform: translate(-50%, -50%) scale(3.2);
+  }
+}
+
+@keyframes pb-stage-arc {
+  0% {
+    opacity: 0;
+    transform: translateY(14px) scale(0.96);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes pb-sheen-fast {
+  0% {
+    opacity: 0.9;
+    transform: translateX(-160%) skewX(-20deg);
+  }
+  100% {
+    opacity: 0;
+    transform: translateX(300%) skewX(-20deg);
+  }
+}
+
+@keyframes pb-strip-float-a {
+  0%,
+  100% {
+    transform: translateY(0) rotate(0deg);
+  }
+  50% {
+    transform: translateY(-4px) rotate(-0.8deg);
+  }
+}
+
+@keyframes pb-strip-float-b {
+  0%,
+  100% {
+    transform: translateY(0) rotate(0deg);
+  }
+  50% {
+    transform: translateY(-4px) rotate(0.8deg);
+  }
+}
+
+.pb-trail-dot {
+  position: fixed;
+  z-index: 9997;
+  pointer-events: none;
+  animation: pb-trail-fade 520ms var(--ease-out-soft) forwards;
+}
+
+.pb-trail-dot svg {
+  display: block;
+}
+
+.pb-touch-ripple {
+  position: fixed;
+  z-index: 9998;
+  width: 32px;
+  height: 32px;
+  border-radius: 999px;
+  background: color-mix(in oklab, var(--primary) 32%, transparent);
+  pointer-events: none;
+  transform: translate(-50%, -50%) scale(0.2);
+  animation: pb-touch-ripple 420ms var(--ease-out-soft) forwards;
+}
+
+.pb-stage-in {
+  animation: pb-stage-arc 380ms var(--ease-spring) both;
+  animation-delay: var(--stagger, 0ms);
+}
+
+/* Hover for everything else (V12 FX layer 5): lift, tilt, follow-through. */
+html[data-fx="full"] [data-slot="chip"]:hover {
+  transform: translateY(-3px) scale(1.06) rotate(-1deg);
+  box-shadow: 0 4px 0 var(--border-control);
+}
+html[data-fx="partial"] [data-slot="chip"]:hover {
+  transform: translateY(-2px);
+}
+[data-slot="chip"] {
+  transition:
+    transform 200ms var(--ease-spring),
+    background-color 140ms,
+    border-color 140ms,
+    box-shadow 140ms;
+}
+html:not([data-fx="lite"])
+  [data-slot="button"]:is([data-variant="secondary"], [data-variant="outline"]):hover:not(
+    :disabled
+  ) {
+  transform: translateY(-2px);
+  box-shadow: 0 5px 0 var(--lip-color, var(--border-control));
+}
+html[data-fx="full"] :is([data-slot="badge"], [data-slot="stamp"], [data-slot="avatar"]) {
+  transition: transform 240ms var(--ease-spring);
+}
+html[data-fx="full"] :is([data-slot="badge"], [data-slot="stamp"], [data-slot="avatar"]):hover {
+  transform: rotate(-3deg);
+}
+html[data-fx="full"]
+  [data-slot="button"]:is(
+    [data-variant="default"],
+    [data-variant="mint"],
+    [data-variant="pill"]
+  ):hover:not(:disabled)::after {
+  animation: pb-sheen-fast 520ms var(--ease-out-soft) 1;
+}
+html:not([data-fx="lite"]) :is([data-slot="button"], [data-slot="chip"]) svg {
+  transition: transform 260ms var(--ease-spring) 55ms;
+}
+html[data-fx="full"] :is([data-slot="button"], [data-slot="chip"]):hover:not(:disabled) svg {
+  transform: translateY(-1.5px) rotate(-10deg) scale(1.14);
+}
+html[data-fx="full"] .pb-strip-float:nth-child(odd) {
+  animation: pb-strip-float-a 5.2s ease-in-out infinite;
+}
+html[data-fx="full"] .pb-strip-float:nth-child(even) {
+  animation: pb-strip-float-b 5.8s ease-in-out infinite;
+}
+
+html[data-fx="lite"] :is(.pb-trail-dot, .pb-touch-ripple) {
+  display: none;
+}
+html[data-fx="lite"] .pb-stage-in {
+  animation: none;
+}
+html:not([data-fx="full"]) .pb-trail-dot {
+  display: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pb-trail-dot,
+  .pb-touch-ripple,
+  .pb-micro-spark,
+  .pb-rim-ting,
+  .pb-cam-sparkles,
+  .pb-lens-gleam {
+    display: none;
+  }
+  .pb-stage-in,
+  .pb-chip-on,
+  .pb-chip-off,
+  .pb-strip-float {
+    animation: none !important;
+  }
 }

@@ -3,6 +3,7 @@ export { cn } from "./utils";
 
 export { Button, buttonVariants, type ButtonProps } from "./button";
 export { ClickBurst, spawnBurst, spawnCornerCannons } from "./click-burst";
+export { PointerFx, staggerIn } from "./pointer-fx";
 export { chipFeedback, tileGleam, tileTing } from "./item-fx";
 export { Chip, type ChipProps } from "./chip";
 export { Input, type InputProps } from "./input";
