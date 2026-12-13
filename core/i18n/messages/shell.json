@@ -99,6 +99,7 @@
   "ui": {
     "appShell": {
       "brand": "Phô tô bút",
+      "brandRich": "Phô tô <accent>bút</accent>",
       "drawerDescription": "Menu điều hướng chính của Phô tô bút.",
       "openMenu": "Mở menu điều hướng",
       "closeMenu": "Đóng menu điều hướng",

@@ -443,7 +443,7 @@ function AppShell({
   const headerNode = (
     <header
       data-slot="app-shell-header"
-      className="sticky top-0 z-40 w-full border-b border-border bg-background"
+      className="sticky top-0 z-40 w-full border-b-2 border-border-control bg-card"
     >
       <div className="mx-auto flex h-16 w-full max-w-6xl items-center justify-between gap-2 px-3 sm:px-6">
         <div className="flex min-w-0 items-center gap-1.5 sm:gap-3">
@@ -568,10 +568,14 @@ function AppShell({
             data-slot="app-shell-brand"
             className="group inline-flex min-h-11 shrink-0 items-center gap-2 rounded-lg px-1 text-foreground transition-opacity hover:opacity-85 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
           >
-            <span className="hidden size-8 animate-brand-idle items-center justify-center rounded-md bg-primary text-primary-foreground transition-transform group-hover:scale-114 group-hover:-rotate-10 motion-reduce:animate-none motion-reduce:group-hover:scale-100 motion-reduce:group-hover:rotate-0 sm:inline-flex">
-              <Camera className="size-4" aria-hidden="true" />
+            <span className="inline-flex size-9 animate-brand-idle items-center justify-center rounded-[10px] border-2 border-primary-deep bg-primary text-primary-foreground shadow-[0_3px_0_var(--primary-deep)] transition-transform group-hover:scale-114 group-hover:-rotate-10 motion-reduce:animate-none motion-reduce:group-hover:scale-100 motion-reduce:group-hover:rotate-0">
+              <Camera className="size-4.5" aria-hidden="true" />
             </span>
-            <span className="font-display text-lg font-black">{t("brand")}</span>
+            <span className="font-display text-lg font-black">
+              {t.rich("brandRich", {
+                accent: (chunks) => <span className="text-primary">{chunks}</span>,
+              })}
+            </span>
           </Link>
         </div>
 

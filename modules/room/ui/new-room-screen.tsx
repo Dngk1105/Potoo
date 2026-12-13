@@ -183,7 +183,7 @@ function CreateRoom({ onOpen }: { onOpen: (roomId: string) => void }) {
               onChange={(event) => setName(event.target.value)}
             />
           </div>
-          <details className="rounded-xl border border-border px-4 open:pb-4">
+          <details className="open:pb-4">
             <summary className="min-h-11 cursor-pointer py-3 text-sm font-semibold">
               {t("options")}
             </summary>
