@@ -21,12 +21,24 @@ create function pg_temp.id(p text) returns uuid language sql immutable as $$
     when 'F1'   then '5eed0005-0000-4000-8000-000000000001'
     when 'ST1'  then '5eed0005-0000-4000-8000-000000000002'
     when 'ST2'  then '5eed0005-0000-4000-8000-000000000003'
+    when 'FR2'  then '5eed0005-0000-4000-8000-0000000000f2'
+    when 'FR4'  then '5eed0005-0000-4000-8000-0000000000f4'
+    when 'FR5'  then '5eed0005-0000-4000-8000-0000000000f5'
     when 'T1'   then '5eed0006-0000-4000-8000-000000000001'
     when 'T2'   then '5eed0006-0000-4000-8000-000000000002'
     when 'T3'   then '5eed0006-0000-4000-8000-000000000003'
     when 'T4'   then '5eed0006-0000-4000-8000-000000000004'
     when 'T5'   then '5eed0006-0000-4000-8000-000000000005'
   end::uuid;
+$$;
+
+-- Storage path and manifest of a private frame that is_valid_frame (E7) accepts.
+create function pg_temp.frame_path(p_owner text, p_frame text) returns text language sql immutable as $$
+  select 'assets/' || pg_temp.id(p_owner) || '/' || pg_temp.id(p_frame) || '.png';
+$$;
+create function pg_temp.frame_manifest(p_owner text, p_frame text) returns jsonb language sql immutable as $$
+  select jsonb_build_object('version', 1, 'width', 600, 'height', 900, 'overlay', pg_temp.frame_path(p_owner, p_frame),
+    'slots', jsonb_build_array(jsonb_build_object('x', 0, 'y', 0, 'width', 600, 'height', 900, 'radius', 0)));
 $$;
 
 -- Read check: act as p_user, run a select, compare the row count.
@@ -240,12 +252,27 @@ select pg_temp.check_write('E47 comment on a strip one cannot see', 'CHI', $q$de
 select pg_temp.check_write('E48 strip owner deletes comment', 'AN', $q$delete from public.comments where user_id = pg_temp.id('BINH') and strip_id = pg_temp.id('T1')$q$, 2);
 
 -- assets: soft delete only; only the owner edits.
-select pg_temp.check_write('E50 owner edits asset', 'AN', $q$update public.assets set name = 'renamed' where id = pg_temp.id('ST2')$q$, 1);
-select pg_temp.check_write('E51 other edits asset', 'BINH', $q$update public.assets set name = 'hack' where id = pg_temp.id('ST2')$q$, 0);
+-- FR2: a private frame of An, added after the read cases so C11 counts stay as seeded.
+-- Since E7 an owner may only edit own private frames, not stickers.
+reset role;
+insert into public.assets (id, owner_id, kind, name, storage_path, manifest, visibility) values
+  (pg_temp.id('FR2'), pg_temp.id('AN'), 'frame', 'An private frame',
+   pg_temp.frame_path('AN', 'FR2'), pg_temp.frame_manifest('AN', 'FR2'), 'private');
+set local role authenticated;
+select pg_temp.check_write('E50 owner edits own frame', 'AN', $q$update public.assets set name = 'renamed' where id = pg_temp.id('FR2')$q$, 1);
+select pg_temp.check_write('E50b owner cannot edit own sticker', 'AN', $q$update public.assets set name = 'renamed' where id = pg_temp.id('ST2')$q$, 0);
+select pg_temp.check_write('E51 other edits asset', 'BINH', $q$update public.assets set name = 'hack' where id = pg_temp.id('FR2')$q$, 0);
 select pg_temp.check_write('E52 nobody edits system asset', 'AN', $q$update public.assets set name = 'hack' where id = pg_temp.id('F1')$q$, 0);
 select pg_temp.check_write('E53 hard delete not allowed', 'AN', $q$delete from public.assets where id = pg_temp.id('ST2')$q$, 0);
-select pg_temp.check_write('E54 upload own asset', 'DUY', format($q$insert into public.assets (owner_id, kind, name, storage_path) values (%L, 'sticker', 'mine', 'assets/x/y.png')$q$, pg_temp.id('DUY')), 1);
-select pg_temp.check_write('E55 upload as someone else', 'DUY', format($q$insert into public.assets (owner_id, kind, name, storage_path) values (%L, 'sticker', 'fake', 'assets/x/z.png')$q$, pg_temp.id('AN')), 0);
+-- Since E7 people upload only valid private frames stored under their own folder.
+select pg_temp.check_write('E54 upload own frame', 'DUY', format(
+  $q$insert into public.assets (id, owner_id, kind, name, storage_path, manifest) values (%L, %L, 'frame', 'mine', %L, %L)$q$,
+  pg_temp.id('FR4'), pg_temp.id('DUY'), pg_temp.frame_path('DUY', 'FR4'), pg_temp.frame_manifest('DUY', 'FR4')), 1);
+select pg_temp.check_write('E54b upload own sticker', 'DUY', format(
+  $q$insert into public.assets (owner_id, kind, name, storage_path) values (%L, 'sticker', 'mine', 'assets/x/y.png')$q$, pg_temp.id('DUY')), 0);
+select pg_temp.check_write('E55 upload as someone else', 'DUY', format(
+  $q$insert into public.assets (id, owner_id, kind, name, storage_path, manifest) values (%L, %L, 'frame', 'fake', %L, %L)$q$,
+  pg_temp.id('FR5'), pg_temp.id('AN'), pg_temp.frame_path('AN', 'FR5'), pg_temp.frame_manifest('AN', 'FR5')), 0);
 
 -- profiles
 select pg_temp.check_write('E60 edit own profile', 'AN', $q$update public.profiles set display_name = 'An A' where id = pg_temp.id('AN')$q$, 1);

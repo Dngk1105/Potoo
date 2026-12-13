@@ -4,7 +4,7 @@
 import { appendFileSync, existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { homedir } from "node:os";
 import path from "node:path";
-import { usageReport } from "./usage.mjs";
+import { delegationRows, usageReport } from "./usage.mjs";
 import { glossaryHints, movedPath, rewritePath, scanSecrets } from "./scan.mjs";
 import {
   DECISIONS,
@@ -410,19 +410,6 @@ function readEvents() {
     .split("\n")
     .filter(Boolean)
     .map((l) => JSON.parse(l));
-}
-
-function delegationRows(events) {
-  const tasks = events.filter((e) => e.kind === "delegation");
-  const by = (key, value) => tasks.filter((e) => e[key] === value).length;
-  return [
-    ["việc giao", tasks.length],
-    ["việc giao xong", by("trangThai", "xong")],
-    ["việc giao bỏ cuộc", by("trangThai", "bo-cuoc")],
-    ["việc giao báo test sai", by("trangThai", "test-sai")],
-    ["việc rà mức 1", by("mucRa", "1")],
-    ["việc rà mức 2", by("mucRa", "2")],
-  ];
 }
 
 async function cmdReport(opt) {

@@ -1,8 +1,9 @@
 import { describe, expect, it } from "vitest";
-import { normalize } from "./measure.mjs";
+import { measure, normalize } from "./measure.mjs";
 import {
   claudeUsage,
   codexUsage,
+  delegationRows,
   genericUsage,
   parseStatus,
   priceOf,
@@ -154,6 +155,31 @@ describe("normalize", () => {
       hook_event_name: "Stop",
       session_id: "c",
       transcript_path: "/t.jsonl",
+    });
+  });
+});
+
+describe("hidden agents and delegation", () => {
+  const stop = { hook_event_name: "SubagentStop", tool: "claude" };
+
+  it("ignores an unnamed agent without a transcript, not a named one", () => {
+    expect(measure({ ...stop, agent_type: "" }, {})).toBeNull();
+    expect(measure({ ...stop, agent_type: "scout" }, {})?.kind).toBe("unmeasured");
+  });
+
+  it("drops old hidden entries and counts tasks from subagent events", () => {
+    const events = [
+      { kind: "unmeasured", tool: "claude", agent: "", reason: "r" },
+      { kind: "subagent", agent: "worker-ui", status: "xong" },
+      { kind: "subagent", agent: "scout", status: null },
+      { kind: "delegation", mucRa: "1", trangThai: "xong" },
+    ];
+    expect(usageReport(events, PRICES).unmeasured).toEqual([]);
+    expect(Object.fromEntries(delegationRows(events))).toMatchObject({
+      "việc giao": 2,
+      "việc giao xong": 1,
+      "việc giao ghi tay": 1,
+      "việc rà mức 1": 1,
     });
   });
 });

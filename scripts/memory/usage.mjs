@@ -210,6 +210,32 @@ function bump(map, key, event, prices) {
   map.set(key, row);
 }
 
+/** Unnamed Claude agents logged before measure.mjs skipped them. */
+function isHiddenAgent(e) {
+  return e.kind === "unmeasured" && e.tool === "claude" && e.agent === "";
+}
+
+/**
+ * Delegated tasks come from the hook (one per subagent run). Review levels exist only in the
+ * `memory event` entries the orchestrator types. Those entries are also counted on their own row,
+ * because a tool without a SubagentStop hook (Antigravity) has no other record.
+ */
+export function delegationRows(events) {
+  const runs = events.filter((e) => e.kind === "subagent" || (e.kind === "unmeasured" && e.agent));
+  const byStatus = (value) => runs.filter((e) => e.status === value).length;
+  const typed = events.filter((e) => e.kind === "delegation");
+  const byLevel = (value) => typed.filter((e) => e.mucRa === value).length;
+  return [
+    ["việc giao", runs.length],
+    ["việc giao xong", byStatus("xong")],
+    ["việc giao bỏ cuộc", byStatus("bo-cuoc")],
+    ["việc giao báo test sai", byStatus("test-sai")],
+    ["việc giao ghi tay", typed.length],
+    ["việc rà mức 1", byLevel("1")],
+    ["việc rà mức 2", byLevel("2")],
+  ];
+}
+
 /**
  * Rows for `memory report`: main turns by tool and mode (solo or dieu-phoi), subagents by role and model,
  * and turns that could not be measured. Cost is null when a model has no price in prices.json.
@@ -218,7 +244,7 @@ export function usageReport(events, prices) {
   const turns = new Map();
   const subagents = new Map();
   const unmeasured = new Map();
-  for (const e of events) {
+  for (const e of events.filter((x) => !isHiddenAgent(x))) {
     if (e.kind === "turn")
       bump(turns, `${e.tool} / ${e.mode} / ${(e.models ?? []).join("+")}`, e, prices);
     if (e.kind === "subagent")

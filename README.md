@@ -3,6 +3,19 @@
 Photobooth online cho nhóm tối đa 4 người: tạo room, video call, countdown chụp cùng lúc, ghép shot vào frame thành strip,
 lưu vào gallery và chỉnh riêng trong studio. Một bản web chạy trên điện thoại và laptop.
 
+## Có gì
+
+| Phần | Làm được |
+|---|---|
+| Room | Tạo room, vào bằng PIN hoặc QR, host duyệt người vào, đổi camera trước/sau, giữ call qua mọi trang |
+| Lobby, booth | Countdown chụp cùng lúc, chụp lần lượt từng người (turns mode), một slot ghép cả nhóm live, "Chụp tiếp" |
+| Strip | Frame theo theme (sinh nhật, biển, Tết), host upload frame riêng, filter và accessory bám mặt |
+| Gallery, studio | Gallery room và cá nhân, xuất PNG, gửi, xoá, sửa filter, sticker và font riêng |
+| Giao diện | Bộ SnapPop: token, font Nunito, FX theo theme ba mức, ưu tiên điện thoại |
+| Server worker | Worker Python cắt nền, `/cluster` xem máy và job; bật bằng feature flag |
+| Đăng nhập | Chỉ Google; local có 4 tài khoản mẫu |
+| Chữ trên UI | `next-intl`, mọi chữ nằm trong message files; lint chặn chữ viết cứng |
+
 ## Cần cài
 
 | Công cụ | Version | Kiểm tra |
@@ -107,9 +120,15 @@ hotspot từ điện thoại.
 | `npm run format` | Format code bằng Prettier |
 | `npm run format:check` | Kiểm tra format, không sửa file |
 | `npm test` | Chạy test Vitest |
-| `npm run check` | `lint`, `typecheck`, `test` trong một lệnh |
+| `npm run check` | `lint`, `typecheck`, `check:selectors`, `test` trong một lệnh |
 | `npm run test:rls` | Test RLS trên Supabase local |
 | `npm run e2e` | Test Playwright; cần `npm run dev:all` đang chạy |
+| `npm run e2e:local` | Build, chạy web ở cổng 3000, chạy spec khớp thay đổi, rồi tắt |
+| `npm run db:reset` | Dựng lại database local từ migration |
+| `npm run db:new` | Tạo migration mới |
+| `npm run gen:types` | Sinh type Supabase |
+| `npm run docs:check` | Kiểm docs nhắc đúng đường dẫn có thật |
+| `npm run memory -- why <file>` | Xem quyết định đã chốt liên quan tới file |
 
 Lefthook tự cài git hook khi chạy `npm ci`; không có thì chạy `npx lefthook install`.
 
@@ -122,7 +141,7 @@ Lefthook tự cài git hook khi chạy `npm ci`; không có thì chạy `npx lef
 
 1. Rẽ nhánh từ `dev`: `git switch -c feat/<tên-việc>`.
 2. Commit theo dạng `feat(room): ...`, `fix(studio): ...`.
-3. Trước khi merge vào `dev`: `git pull --rebase origin dev`.
+3. Trước khi merge vào `dev`: `git pull --rebase origin dev`, chạy `npm run check`, rồi mở PR vào `dev`.
 4. Không push thẳng `staging`, `main`; không `push --force`.
 5. Bật báo CI đỏ một lần: github.com → Settings → Notifications → Actions, tick Email và "Only notify for failed
    workflows". GitHub báo cho người push hoặc mở PR; thấy run đỏ trên `staging`, `main` thì nhắn vào nhóm.
@@ -135,3 +154,4 @@ Lefthook tự cài git hook khi chạy `npm ci`; không có thì chạy `npx lef
 | Toàn cảnh kiến trúc, gặp vấn đề thì đọc file nào | [`docs/architecture.md`](docs/architecture.md) |
 | Gói việc, người phụ trách, tiến độ | [`docs/modules/README.md`](docs/modules/README.md) |
 | Nhánh, môi trường, CI/CD | [`docs/design/environments.md`](docs/design/environments.md) |
+| Quyết định đã chốt | [`docs/memory/README.md`](docs/memory/README.md) |
