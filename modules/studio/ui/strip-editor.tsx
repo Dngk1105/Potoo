@@ -3,7 +3,7 @@
 import * as React from "react";
 import { useTranslations } from "next-intl";
 import { ArrowLeftRight, Undo2 } from "lucide-react";
-import { Badge, Button, Tabs, TabsContent, TabsList, TabsTrigger } from "@/core/ui";
+import { Badge, Button, staggerIn, Tabs, TabsContent, TabsList, TabsTrigger } from "@/core/ui";
 import { StripView, type StripViewProps } from "@/modules/strip";
 import type { SaveStatus } from "../logic/autosave";
 import type { StripEditor as Editor } from "../state/use-strip-editor";
@@ -139,7 +139,7 @@ export function StripEditor({
             {t("retry")}
           </Button>
         ) : null}
-        <Button type="button" size="sm" variant="outline" disabled={!undo} onClick={() => undo?.()}>
+        <Button type="button" size="sm" variant="ghost" disabled={!undo} onClick={() => undo?.()}>
           <Undo2 aria-hidden="true" />
           {t("undo")}
         </Button>
@@ -174,7 +174,20 @@ export function StripEditor({
             />
           </figcaption>
         </figure>
-        <Tabs value={tab} onValueChange={setTab} className="min-w-0">
+        <Tabs
+          value={tab}
+          onValueChange={(next) => {
+            setTab(next);
+            // The new panel mounts on the next frame; its items then come in one by one.
+            requestAnimationFrame(() =>
+              staggerIn(
+                document.querySelector('[data-slot="tabs-content"][data-state="active"]'),
+                ":scope > * > *",
+              ),
+            );
+          }}
+          className="min-w-0"
+        >
           {all.length > 1 ? (
             <TabsList aria-label={t("tabsLabel")} className="w-full">
               {all.map(({ value, label }) => (
