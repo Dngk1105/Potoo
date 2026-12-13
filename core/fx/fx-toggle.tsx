@@ -23,6 +23,7 @@ export function FxToggle({ showLabel = false, variant = "ghost", size, ...props 
   return (
     <Button
       data-slot="fx-toggle"
+      data-toggle-fx=""
       data-fx={level}
       variant={variant}
       size={size ?? (showLabel ? "default" : "icon")}

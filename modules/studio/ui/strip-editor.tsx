@@ -135,7 +135,7 @@ export function StripEditor({
           {statusLabel[status]}
         </Badge>
         {status === "failed" ? (
-          <Button type="button" size="sm" onClick={retrySave}>
+          <Button type="button" size="sm" variant="mint" onClick={retrySave}>
             {t("retry")}
           </Button>
         ) : null}

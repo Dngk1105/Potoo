@@ -1,7 +1,14 @@
 "use client";
 
 import * as React from "react";
-import { FX_ALLOWS, FX_STORAGE_KEY, nextFxLevel, startingFxLevel, type FxLevel } from "./level";
+import {
+  FX_ALLOWS,
+  FX_STORAGE_KEY,
+  isFxLevel,
+  nextFxLevel,
+  startingFxLevel,
+  type FxLevel,
+} from "./level";
 import type { AmbientSpec, FxLook, ShowerSpec, SkyMessage } from "./sky-messages";
 
 type FxValue = {
@@ -48,7 +55,12 @@ function setLevel(next: FxLevel) {
 }
 
 /** For code outside React, such as a click handler on the whole page. */
-export const fxLevelNow = (): FxLevel => (typeof window === "undefined" ? "full" : readLevel());
+export const fxLevelNow = (): FxLevel => {
+  if (typeof window === "undefined") return "full";
+  const domLevel = document.documentElement.dataset.fx ?? document.body?.dataset.fx;
+  if (isFxLevel(domLevel)) return domLevel;
+  return readLevel();
+};
 
 const themeLooks: FxLook[] = [];
 
@@ -159,8 +171,27 @@ export function FxProvider({ children }: { children: React.ReactNode }) {
 
   React.useEffect(() => {
     document.documentElement.dataset.fx = current;
+    document.body.dataset.fx = current;
     sky.current?.post({ type: "ambient", spec: allows.ambient ? ambient.current : null });
   }, [current, allows]);
+
+  React.useEffect(() => {
+    const mq = window.matchMedia?.("(prefers-reduced-motion: reduce)");
+    if (!mq) return;
+    const onChange = () => {
+      let stored: string | null = null;
+      try {
+        stored = window.localStorage.getItem(FX_STORAGE_KEY);
+      } catch {
+        // Storage can be off in private modes.
+      }
+      if (!isFxLevel(stored) && mq.matches) {
+        setLevel("lite");
+      }
+    };
+    mq.addEventListener("change", onChange);
+    return () => mq.removeEventListener("change", onChange);
+  }, []);
 
   const allowed = React.useRef(allows);
   React.useEffect(() => {

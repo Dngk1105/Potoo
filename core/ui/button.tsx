@@ -70,6 +70,7 @@ function Button({
   children,
   ...props
 }: ButtonProps) {
+  const isMagnetic = variant === "default" || variant === "mint" || variant === "pill";
   if (asChild) {
     return (
       <Slot
@@ -77,6 +78,7 @@ function Button({
         data-variant={variant}
         data-size={size}
         data-burst={BURST[variant ?? "default"]}
+        data-magnetic={isMagnetic ? "true" : undefined}
         className={cn(buttonVariants({ variant, size }), className)}
         {...props}
       >
@@ -91,6 +93,7 @@ function Button({
       data-variant={variant}
       data-size={size}
       data-burst={BURST[variant ?? "default"]}
+      data-magnetic={isMagnetic ? "true" : undefined}
       type={type}
       className={cn(
         buttonVariants({ variant, size }),
