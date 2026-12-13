@@ -124,7 +124,7 @@ export function StripEditor({
   return (
     <main
       data-slot="studio-page"
-      className="mx-auto flex w-full max-w-6xl flex-1 flex-col gap-3 px-4 py-4 sm:gap-5 sm:px-6"
+      className="mx-auto flex w-full max-w-6xl flex-1 flex-col gap-3 px-4 pt-4 pb-28 sm:gap-5 sm:px-6 sm:pb-4"
     >
       <header className="flex flex-wrap items-center gap-2 border-b border-border pb-3">
         <h1 className="mr-auto font-display text-xl sm:text-2xl">{title}</h1>

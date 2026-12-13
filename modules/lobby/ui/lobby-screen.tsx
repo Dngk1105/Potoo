@@ -4,8 +4,7 @@ import * as React from "react";
 import { useTranslations } from "next-intl";
 import { useRouter } from "next/navigation";
 import { Check, LayoutGrid } from "lucide-react";
-import type { FxShape } from "@/core/fx";
-import { Button, cn, ProgressPill, SeatDots, Viewfinder } from "@/core/ui";
+import { Button, cn, ProgressPill, SeatDots } from "@/core/ui";
 import {
   findFace,
   LiveLook,
@@ -204,8 +203,6 @@ export function LobbyScreen() {
   const draft = useDraft();
   const noDefault = useDefaultFrame();
   const isShared = info.mode === "shared";
-  const { theme } = useTheme();
-  const shape: FxShape = theme?.manifest.fx?.look.shapes[0] ?? "star";
 
   // Large to download, and everybody needs it at the first photo at the latest.
   React.useEffect(() => void warmUpFaces(), []);
@@ -252,14 +249,11 @@ export function LobbyScreen() {
                 <ParticipantTile
                   userId={member.userId}
                   media={
-                    <>
-                      <WornLayer
-                        look={presence[member.userId]?.look}
-                        video={connection.video(member.userId)}
-                        mirrored={member.userId === userId && camera.facing === "user"}
-                      />
-                      <Viewfinder shape={shape} />
-                    </>
+                    <WornLayer
+                      look={presence[member.userId]?.look}
+                      video={connection.video(member.userId)}
+                      mirrored={member.userId === userId && camera.facing === "user"}
+                    />
                   }
                 />
               </LiveLook>

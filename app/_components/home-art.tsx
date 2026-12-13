@@ -1,115 +1,151 @@
 import { useTranslations } from "next-intl";
+import { cn } from "@/core/ui";
 
-/** Where each accessory sits on a head. */
-const PROP_Y = { "cat-ears": 0, glasses: 25, "party-hat": -32 } as const;
-
-type SeatProps = {
-  x: number;
-  y: number;
-  tone: string;
-  prop: keyof typeof PROP_Y;
-  mood: "smile" | "wow";
-};
-
-/** A friend in their place on the page, wearing something from the booth. */
-function Seat({ x, y, tone, prop, mood }: SeatProps) {
-  return (
-    <g transform={`translate(${x} ${y})`}>
-      <rect width="150" height="130" rx="18" className="fill-sticker" />
-      <rect x="7" y="7" width="136" height="116" rx="12" className={tone} />
-      <path d="M33 123q0-32 42-32t42 32z" className="fill-sticker" />
-      <circle cx="75" cy="68" r="30" className="fill-sticker" />
-      <g className="fill-strip-light-ink">
-        <circle cx="64" cy="65" r="3.6" />
-        <circle cx="86" cy="65" r="3.6" />
-        {mood === "smile" ? (
-          <path d="M62 75q13 14 26 0z" />
-        ) : (
-          <ellipse cx="75" cy="80" rx="6" ry="7" />
-        )}
-      </g>
-      <image href={`/effects/${prop}.svg`} x="36" y={PROP_Y[prop]} width="78" height="78" />
-    </g>
-  );
-}
-
-/** The home page's picture: a strip with four slots, three taken and one still to come. */
+/** The home hero: an instant camera printing a photo, two strips floating beside it. */
 export function HomeArt({ className }: { className?: string }) {
   const t = useTranslations("shell.home.art");
   return (
-    <svg viewBox="-40 0 480 410" role="img" aria-label={t("label")} className={className}>
-      <g className="animate-float-a motion-reduce:animate-none">
-        <g transform="translate(-34 40) rotate(-9)">
-          <rect
-            width="56"
-            height="130"
-            rx="10"
-            className="fill-card stroke-foreground"
-            strokeWidth="3"
-          />
-          <rect x="7" y="8" width="42" height="32" rx="5" className="fill-mint" />
-          <rect x="7" y="46" width="42" height="32" rx="5" className="fill-primary" />
-          <rect x="7" y="84" width="42" height="32" rx="5" className="fill-violet-soft" />
-        </g>
-      </g>
-      <g className="animate-float-b motion-reduce:animate-none">
-        <g transform="translate(386 230) rotate(8)">
-          <rect
-            width="56"
-            height="120"
-            rx="10"
-            className="fill-mango-soft stroke-foreground"
-            strokeWidth="3"
-          />
-          <rect x="7" y="8" width="42" height="42" rx="5" className="fill-card" />
-          <rect x="7" y="58" width="42" height="42" rx="5" className="fill-cobalt-soft" />
-        </g>
-      </g>
-      <rect x="24" y="14" width="360" height="394" rx="14" className="fill-foreground/10" />
-      <rect x="20" y="8" width="360" height="394" rx="14" className="fill-strip-light-surface" />
-      <text
-        x="200"
-        y="374"
-        textAnchor="middle"
-        fontSize="30"
-        className="fill-strip-light-ink font-display"
-      >
-        {t("title")}
-      </text>
-      <Seat x={40} y={32} tone="fill-person-3" prop="cat-ears" mood="smile" />
-      <Seat x={210} y={32} tone="fill-person-2" prop="glasses" mood="wow" />
-      <Seat x={40} y={180} tone="fill-person-4" prop="party-hat" mood="wow" />
-      <g transform="translate(210 180)">
-        <rect
-          x="4"
-          y="4"
-          width="142"
-          height="122"
-          rx="16"
-          fill="none"
-          strokeWidth="5"
-          strokeDasharray="13 11"
-          className="stroke-person-1"
-        />
-        <text
-          x="75"
-          y="62"
-          textAnchor="middle"
-          fontSize="26"
-          className="fill-person-1 font-display"
-        >
-          {t("waiting1")}
-        </text>
-        <text
-          x="75"
-          y="94"
-          textAnchor="middle"
-          fontSize="26"
-          className="fill-person-1 font-display"
-        >
-          {t("waiting2")}
-        </text>
-      </g>
-    </svg>
+    <figure
+      data-slot="home-art"
+      className={cn(
+        "overflow-hidden rounded-2xl border-2 border-border-control bg-card",
+        className,
+      )}
+    >
+      <div className="flex items-center justify-center border-b-2 border-border-control bg-accent p-4">
+        <svg viewBox="0 0 420 300" role="img" aria-label={t("label")} className="w-full">
+          <circle cx="210" cy="155" r="118" className="fill-mango-soft" />
+          <circle cx="332" cy="72" r="30" className="fill-mint-soft" />
+          <g className="animate-float-a motion-reduce:animate-none">
+            <g transform="translate(28 42) rotate(-9)" className="stroke-foreground">
+              <rect width="74" height="170" rx="12" strokeWidth="3" className="fill-card" />
+              <rect
+                x="9"
+                y="10"
+                width="56"
+                height="42"
+                rx="6"
+                strokeWidth="2.2"
+                className="fill-mint"
+              />
+              <rect
+                x="9"
+                y="60"
+                width="56"
+                height="42"
+                rx="6"
+                strokeWidth="2.2"
+                className="fill-person-2"
+              />
+              <rect
+                x="9"
+                y="110"
+                width="56"
+                height="42"
+                rx="6"
+                strokeWidth="2.2"
+                className="fill-person-4"
+              />
+            </g>
+          </g>
+          <g className="animate-float-b motion-reduce:animate-none">
+            <g transform="translate(318 66) rotate(8)" className="stroke-foreground">
+              <rect width="76" height="156" rx="12" strokeWidth="3" className="fill-sun" />
+              <rect
+                x="9"
+                y="10"
+                width="58"
+                height="56"
+                rx="6"
+                strokeWidth="2.2"
+                className="fill-card"
+              />
+              <rect
+                x="9"
+                y="74"
+                width="58"
+                height="56"
+                rx="6"
+                strokeWidth="2.2"
+                className="fill-cobalt"
+              />
+            </g>
+          </g>
+          <g transform="translate(114 62)" className="stroke-foreground">
+            <rect
+              x="24"
+              y="-12"
+              width="32"
+              height="16"
+              rx="5"
+              strokeWidth="3"
+              className="fill-cobalt"
+            />
+            <path
+              d="M64 0 L75 -22 L117 -22 L128 0 Z"
+              strokeWidth="3"
+              strokeLinejoin="round"
+              className="fill-sun"
+            />
+            <rect width="192" height="138" rx="24" strokeWidth="3.5" className="fill-primary" />
+            <rect
+              x="8"
+              y="40"
+              width="176"
+              height="90"
+              rx="18"
+              strokeWidth="3"
+              className="fill-card"
+            />
+            <rect x="12" y="70" width="168" height="9" className="fill-mint stroke-none" />
+            <rect x="12" y="79" width="168" height="9" className="fill-sun stroke-none" />
+            <rect x="12" y="88" width="168" height="9" className="fill-person-2 stroke-none" />
+            <rect
+              x="142"
+              y="12"
+              width="30"
+              height="16"
+              rx="5"
+              strokeWidth="2.5"
+              className="fill-sun"
+            />
+            <circle cx="96" cy="84" r="42" strokeWidth="3.5" className="fill-card" />
+            <circle cx="96" cy="84" r="30" strokeWidth="3" className="fill-mint-deep" />
+            <circle cx="96" cy="84" r="18" className="fill-foreground stroke-none" />
+            <circle cx="96" cy="84" r="9" className="fill-person-4 stroke-none" />
+            <circle cx="102" cy="77" r="4.5" className="fill-card stroke-none" />
+            <rect
+              x="46"
+              y="134"
+              width="100"
+              height="68"
+              rx="8"
+              strokeWidth="3"
+              className="fill-card"
+            />
+            <rect
+              x="56"
+              y="144"
+              width="80"
+              height="40"
+              rx="5"
+              strokeWidth="2.2"
+              className="fill-sun"
+            />
+            <path
+              d="M96 151 L100 160 L109 160 L102 166 L104 175 L96 169 L88 175 L90 166 L83 160 L92 160 Z"
+              strokeWidth="2"
+              className="fill-card"
+            />
+          </g>
+        </svg>
+      </div>
+      <figcaption className="px-4 py-3">
+        <p className="font-display text-lg">{t("title")}</p>
+        <p className="text-sm text-muted-foreground">
+          {t("waiting1")} {t("waiting2")}
+        </p>
+      </figcaption>
+    </figure>
   );
 }

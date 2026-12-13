@@ -410,7 +410,7 @@ export function BoothStage({ snapshot, onRetry, onCancel }: BoothStageProps) {
       </div>
 
       {/* On a phone the controls sit at the bottom, under the thumb. */}
-      <div className="sticky bottom-0 z-20 -mx-4 mt-auto flex flex-wrap gap-2 border-t-2 border-border bg-background/95 px-4 pt-2 pb-[max(0.5rem,env(safe-area-inset-bottom))] sm:static sm:mx-0 sm:mt-0 sm:border-0 sm:bg-transparent sm:p-0">
+      <div className="-mx-4 mt-auto flex flex-wrap gap-2 border-t-2 border-border-control bg-card px-4 pt-2 pb-[max(0.5rem,env(safe-area-inset-bottom))] sm:mx-0 sm:mt-0 sm:border-0 sm:bg-transparent sm:p-0">
         <DeviceButtons status={devices} onToggle={toggleDevice} />
         {soundBlocked ? (
           <Button
