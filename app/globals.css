@@ -775,3 +775,179 @@ html[data-fx="lite"] :is(.pb-impact-shake, .pb-static-card:hover::after) {
     animation: none !important;
   }
 }
+
+/*
+ * Two-point feedback for accessories and filters (core/ui/item-fx.ts): the chip squishes,
+ * sparks stay near it, and the presser's own tile gets a mint "ting" or a lens gleam.
+ */
+@keyframes pb-chip-on {
+  0% {
+    transform: scale(1);
+  }
+  30% {
+    transform: scaleX(1.09) scaleY(0.88);
+  }
+  70% {
+    transform: scaleX(0.97) scaleY(1.04) translateY(-2px);
+  }
+  100% {
+    transform: scale(1);
+  }
+}
+
+@keyframes pb-chip-off {
+  0% {
+    transform: scale(1);
+  }
+  45% {
+    transform: scale(0.94);
+  }
+  100% {
+    transform: scale(1);
+  }
+}
+
+@keyframes pb-micro-spark {
+  0% {
+    opacity: 0;
+    transform: translate(var(--x0), var(--y0)) scale(0.25) rotate(0deg);
+  }
+  25% {
+    opacity: 1;
+    transform: translate(calc(var(--x0) + var(--dx) * 0.55), calc(var(--y0) + var(--dy) * 0.55))
+      scale(1.1) rotate(var(--r));
+  }
+  100% {
+    opacity: 0;
+    transform: translate(calc(var(--x0) + var(--dx)), calc(var(--y0) + var(--dy))) scale(0.2)
+      rotate(calc(var(--r) * 1.8));
+  }
+}
+
+@keyframes pb-rim-ting {
+  0% {
+    opacity: 0.95;
+    transform: scale(0.985);
+  }
+  45% {
+    opacity: 0.85;
+    transform: scale(1.02);
+  }
+  100% {
+    opacity: 0;
+    transform: scale(1.045);
+  }
+}
+
+@keyframes pb-cam-star {
+  0% {
+    opacity: 0;
+    transform: translate(0, 0) scale(0.2) rotate(-25deg);
+  }
+  35% {
+    opacity: 1;
+    transform: translate(var(--tx), var(--ty)) scale(1.15) rotate(12deg);
+  }
+  100% {
+    opacity: 0;
+    transform: translate(calc(var(--tx) * 1.45), calc(var(--ty) * 1.45)) scale(0.35) rotate(40deg);
+  }
+}
+
+@keyframes pb-lens-gleam {
+  0% {
+    opacity: 0;
+    transform: translateX(-115%) skewX(-12deg);
+  }
+  20% {
+    opacity: 1;
+  }
+  85% {
+    opacity: 0.9;
+  }
+  100% {
+    opacity: 0;
+    transform: translateX(120%) skewX(-12deg);
+  }
+}
+
+.pb-chip-on {
+  animation: pb-chip-on 260ms cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+.pb-chip-off {
+  animation: pb-chip-off 180ms ease-out;
+}
+
+.pb-micro-spark {
+  position: fixed;
+  top: 0;
+  left: 0;
+  z-index: 9999;
+  pointer-events: none;
+  animation: pb-micro-spark 380ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+.pb-rim-ting {
+  position: absolute;
+  inset: 0;
+  z-index: 4;
+  border: 3px solid var(--mint);
+  border-radius: inherit;
+  pointer-events: none;
+  opacity: 0;
+  animation: pb-rim-ting 340ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+.pb-cam-sparkles {
+  position: absolute;
+  inset: 0;
+  z-index: 5;
+  pointer-events: none;
+}
+
+.pb-cam-star {
+  position: absolute;
+  opacity: 0;
+  animation: pb-cam-star 380ms cubic-bezier(0.22, 1, 0.36, 1) var(--d, 0ms) forwards;
+}
+
+.pb-lens-gleam {
+  position: absolute;
+  inset: -20%;
+  z-index: 4;
+  pointer-events: none;
+  opacity: 0;
+  background: linear-gradient(
+    115deg,
+    transparent 34%,
+    rgb(255 255 255 / 0.62) 48%,
+    rgb(255 255 255 / 0.85) 50%,
+    rgb(255 255 255 / 0.18) 54%,
+    transparent 66%
+  );
+  animation: pb-lens-gleam 300ms cubic-bezier(0.25, 0.8, 0.25, 1) forwards;
+}
+
+.dark .pb-lens-gleam {
+  background: linear-gradient(
+    115deg,
+    transparent 34%,
+    rgb(255 255 255 / 0.28) 48%,
+    rgb(255 255 255 / 0.45) 50%,
+    rgb(255 255 255 / 0.1) 54%,
+    transparent 66%
+  );
+}
+
+html[data-fx="lite"] :is(.pb-chip-on, .pb-chip-off) {
+  animation: none;
+}
+
+html:not([data-fx="full"]) :is(.pb-micro-spark, .pb-rim-ting, .pb-cam-sparkles) {
+  display: none;
+}
+
+html[data-fx="lite"] .pb-lens-gleam {
+  display: none;
+}

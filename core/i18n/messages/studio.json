@@ -80,10 +80,10 @@
       "findingFace": "Đang tìm khuôn mặt…"
     },
     "lookPicker": {
-      "accessoryGroup": "Accessory",
+      "accessoryGroup": "Phụ kiện AR",
       "accessoryHint": "(chọn nhiều)",
       "filterHint": "(chọn 1)",
-      "filterGroup": "Filter",
+      "filterGroup": "Bộ lọc màu",
       "original": "Gốc"
     },
     "serverProcessing": {

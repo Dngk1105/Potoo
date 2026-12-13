@@ -128,6 +128,7 @@
     "offline": "Mất kết nối",
     "ready": "READY",
     "noCamera": "Chưa bật cam",
+    "cameraOffTile": "Camera đang tắt",
     "viewingStrip": "Đang xem strip",
     "placeLobby": "Chưa READY",
     "placeBooth": "Đang chụp",

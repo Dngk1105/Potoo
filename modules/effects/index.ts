@@ -5,6 +5,7 @@ export {
   FILTERS,
   filterOf,
   fxOfItem,
+  isFilter,
   lookForStage,
   NO_LOOK,
   wearing,

@@ -190,6 +190,8 @@ function bounce(target: HTMLElement, tier: Tier) {
 
 function tierOf(target: HTMLElement): Tier | null {
   const named = target.dataset.burst;
+  // Controls with their own feedback opt out.
+  if (named === "none") return null;
   if (named && named in TIERS) return named as Tier;
   if (target.hasAttribute("aria-pressed")) return "pop";
   return null;
@@ -355,10 +357,11 @@ function setupMagneticCta(): () => void {
 
   const onEnter = (event: PointerEvent) => {
     if (event.pointerType === "touch" || reducedMotion() || fxLevelNow() !== "full") return;
-    if (!(event.target instanceof HTMLElement)) return;
-    if (!event.target.matches('[data-magnetic="true"]') || event.target.matches(":disabled"))
-      return;
-    magEl = event.target;
+    if (!(event.target instanceof Element)) return;
+    // The pointer is often on a child (icon, span) of the link or button.
+    const target = event.target.closest<HTMLElement>('[data-magnetic="true"]');
+    if (!target || target.matches(":disabled")) return;
+    magEl = target;
     magRect = magEl.getBoundingClientRect();
   };
 
@@ -384,10 +387,14 @@ function setupMagneticCta(): () => void {
   const onExit = (event: Event) => {
     if (magEl && event.target === magEl) clearMagnet();
   };
+  // A press on a child of the button lets go of it too.
+  const onDown = (event: Event) => {
+    if (magEl && event.target instanceof Node && magEl.contains(event.target)) clearMagnet();
+  };
 
   document.addEventListener("pointerenter", onEnter, true);
   document.addEventListener("pointermove", onMove, { passive: true });
-  document.addEventListener("pointerdown", onExit, true);
+  document.addEventListener("pointerdown", onDown, true);
   document.addEventListener("pointerleave", onExit, true);
   document.addEventListener("pointercancel", onExit, true);
 
@@ -396,7 +403,7 @@ function setupMagneticCta(): () => void {
     if (magRaf) cancelAnimationFrame(magRaf);
     document.removeEventListener("pointerenter", onEnter, true);
     document.removeEventListener("pointermove", onMove);
-    document.removeEventListener("pointerdown", onExit, true);
+    document.removeEventListener("pointerdown", onDown, true);
     document.removeEventListener("pointerleave", onExit, true);
     document.removeEventListener("pointercancel", onExit, true);
   };

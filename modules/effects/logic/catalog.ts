@@ -78,3 +78,6 @@ export function chosenItems(before: PersonLook | undefined, after: PersonLook): 
   const filter = after.filter && after.filter !== before?.filter ? [after.filter] : [];
   return [...added, ...filter];
 }
+
+/** Whether a name is a filter (one at a time) rather than an accessory. */
+export const isFilter = (name: string): boolean => FILTERS.some((filter) => filter.name === name);

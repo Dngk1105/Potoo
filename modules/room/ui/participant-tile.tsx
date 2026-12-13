@@ -2,9 +2,9 @@
 
 import * as React from "react";
 import type { RoomPlace } from "@/core/contracts";
-import { Check, CameraOff, WifiOff, Crown } from "lucide-react";
+import { Check, WifiOff } from "lucide-react";
 import { useTranslations } from "next-intl";
-import { Badge, cn, getUserInitials } from "@/core/ui";
+import { Badge, cn } from "@/core/ui";
 import { personTone } from "../logic/person-tone";
 import { isReady, UNKNOWN_PRESENCE } from "../logic/presence";
 import { useRoom } from "../state/room-provider";
@@ -64,24 +64,82 @@ function VideoSlot({ userId }: { userId: string }) {
 }
 
 // Live video, camera off, or dropped out and waiting to come back.
-function tileFrame(hasVideo: boolean, offline: boolean): string {
-  if (offline) return "border-2 border-dashed border-mango-deep bg-mango-soft";
-  if (hasVideo) return "border-4 border-sticker bg-muted shadow-md";
-  return "border-2 border-dashed border-border-control bg-secondary";
+function mediaFrame(hasVideo: boolean, offline: boolean): string {
+  if (offline) return "border-mango-deep bg-mango-soft";
+  if (hasVideo) return "border-border-control bg-muted";
+  return "border-dashed border-border-control bg-secondary";
 }
 
-function TileCorner({ hasVideo, offline }: { hasVideo: boolean; offline: boolean }) {
-  if (offline) {
-    return (
+/** A crossed-out camera in a ring, and the words under it. */
+function CameraOffMark({ compact }: { compact: boolean }) {
+  const t = useTranslations("room.participantTile");
+  return (
+    <div className="absolute inset-0 flex flex-col items-center justify-center gap-1.5">
+      <svg viewBox="0 0 72 72" aria-hidden="true" className={compact ? "size-10" : "size-16"}>
+        <circle
+          cx="36"
+          cy="36"
+          r="33"
+          className="fill-mango-soft stroke-foreground"
+          strokeWidth="3"
+        />
+        <path
+          d="M22 28h20l6 6v12H22z"
+          className="fill-none stroke-foreground"
+          strokeWidth="2.8"
+          strokeLinejoin="round"
+        />
+        <line
+          x1="18"
+          y1="20"
+          x2="54"
+          y2="52"
+          className="stroke-destructive"
+          strokeWidth="3.5"
+          strokeLinecap="round"
+        />
+      </svg>
+      {compact ? null : (
+        <span className="text-sm font-extrabold text-muted-foreground">{t("cameraOffTile")}</span>
+      )}
+    </div>
+  );
+}
+
+function Offline() {
+  return (
+    <div className="absolute inset-0 flex items-center justify-center">
       <WifiOff
         aria-hidden="true"
-        className="absolute top-2 right-2 size-5 animate-pulse text-mango-ink motion-reduce:animate-none"
+        className="size-8 animate-pulse text-mango-ink motion-reduce:animate-none"
       />
-    );
-  }
-  if (hasVideo) return null;
+    </div>
+  );
+}
+
+function TileTags({ userId, ready, label }: { userId: string; ready: boolean; label: string }) {
+  const room = useRoom();
+  const t = useTranslations("room.participantTile");
+  const name =
+    room.info.members.find((member) => member.userId === userId)?.name ?? t("unknownMember");
   return (
-    <CameraOff aria-hidden="true" className="absolute top-2 right-2 size-5 text-muted-foreground" />
+    <div data-slot="tile-tags" className="flex flex-wrap items-center gap-1">
+      <Badge className={cn("max-w-full", personTone(room.info.members, userId))}>
+        <span className="truncate">
+          {name}
+          {userId === room.userId ? t("you") : ""}
+        </span>
+      </Badge>
+      {userId === room.info.hostId ? <Badge variant="secondary">{t("host")}</Badge> : null}
+      <Badge
+        variant="secondary"
+        data-slot="participant-status"
+        className={cn(ready && "bg-ready text-ready-ink")}
+      >
+        {ready ? <Check aria-hidden="true" /> : null}
+        {label}
+      </Badge>
+    </div>
   );
 }
 
@@ -89,70 +147,30 @@ export type ParticipantTileProps = { userId: string; compact?: boolean; classNam
 
 export function ParticipantTile({ userId, compact = false, className }: ParticipantTileProps) {
   const room = useRoom();
-  const t = useTranslations("room.participantTile");
   const { ready, status, label } = useParticipantStatus(userId);
   const hasVideo = room.withVideo.has(userId);
-  const name =
-    room.info.members.find((member) => member.userId === userId)?.name ?? t("unknownMember");
+  const offline = status === "offline";
 
   return (
     <div
       data-slot="participant-tile"
       data-user-id={userId}
       data-ready={ready}
-      className={cn(
-        "relative aspect-4/3 overflow-hidden rounded-xl",
-        tileFrame(hasVideo, status === "offline"),
-        ready && !compact && "ring-4 ring-ready",
-        className,
-      )}
+      className={cn("flex min-w-0 flex-col gap-2", className)}
     >
-      <div className="absolute inset-0 flex items-center justify-center">
-        <span
-          className={cn(
-            "flex items-center justify-center rounded-full font-display",
-            compact ? "size-10 text-base" : "size-16 text-2xl",
-            personTone(room.info.members, userId),
-          )}
-        >
-          {getUserInitials(name)}
-        </span>
+      <div
+        data-slot="participant-media"
+        className={cn(
+          "relative aspect-4/3 overflow-hidden rounded-[14px] border-2",
+          mediaFrame(hasVideo, offline),
+          ready && !compact && "ring-4 ring-ready",
+        )}
+      >
+        {offline ? <Offline /> : null}
+        {!offline && !hasVideo ? <CameraOffMark compact={compact} /> : null}
+        <VideoSlot userId={userId} />
       </div>
-      <TileCorner hasVideo={hasVideo} offline={status === "offline"} />
-      <VideoSlot userId={userId} />
-      {compact ? null : (
-        <div className="absolute inset-x-1.5 bottom-1.5 flex flex-wrap items-center gap-1">
-          <span
-            className={cn(
-              "inline-flex max-w-full items-center gap-1 rounded-full px-2.5 py-1 text-xs font-semibold",
-              personTone(room.info.members, userId),
-            )}
-          >
-            <span className="truncate">
-              {name}
-              {userId === room.userId ? t("you") : ""}
-            </span>
-            {userId === room.info.hostId ? (
-              <>
-                <Crown className="size-3 shrink-0" aria-hidden="true" />
-                <span className="sr-only">{t("host")}</span>
-              </>
-            ) : null}
-          </span>
-          <Badge
-            variant="secondary"
-            data-slot="participant-status"
-            className={cn(
-              ready && "bg-ready text-ready-ink",
-              // Two chips would cover the face on a phone; what is usual goes without saying.
-              (status === "lobby" || status === "booth") && "max-sm:sr-only",
-            )}
-          >
-            {ready ? <Check aria-hidden="true" /> : null}
-            {label}
-          </Badge>
-        </div>
-      )}
+      {compact ? null : <TileTags userId={userId} ready={ready} label={label} />}
     </div>
   );
 }

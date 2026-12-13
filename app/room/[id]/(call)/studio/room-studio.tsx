@@ -36,7 +36,7 @@ function RoomDraft() {
       save={draft.put}
       assetUrl={draft.assetUrl}
       slotLabel={slotLabel}
-      slotTone={draftSlotTone(info.members)}
+      slotTone={draftSlotTone}
       actions={back}
     />
   );
