@@ -5,7 +5,7 @@ trang_thai: de-xuat
 loai: bat-buoc
 do_chac: cung
 nguoi_chot: Dũng
-ap_dung: [.github/workflows/]
+ap_dung: [.github/workflows/promote-staging.yml]
 tags: []
 test_giu: []
 ---
