@@ -9,6 +9,7 @@ import { Button, cn, ProgressPill, SeatDots, Viewfinder } from "@/core/ui";
 import {
   findFace,
   LiveLook,
+  WornLayer,
   LookPicker,
   NO_LOOK,
   ServerProcessing,
@@ -19,7 +20,6 @@ import {
   DeviceButtons,
   InviteSeat,
   isReady,
-  ParticipantTags,
   ParticipantTile,
   RoomHeader,
   useRoom,
@@ -242,19 +242,27 @@ export function LobbyScreen() {
         <div className="flex min-w-0 flex-1 flex-col gap-3">
           <div className={cn("grid gap-2 sm:gap-4", tileColumns(info.members.length, isShared))}>
             {info.members.map((member) => (
-              <div key={member.userId} className="flex min-w-0 flex-col gap-2">
-                <div className="relative">
-                  <LiveLook
-                    look={presence[member.userId]?.look}
-                    video={connection.video(member.userId)}
-                    mirrored={member.userId === userId && camera.facing === "user"}
-                  >
-                    <ParticipantTile userId={member.userId} tags={false} />
-                  </LiveLook>
-                  <Viewfinder shape={shape} />
-                </div>
-                <ParticipantTags userId={member.userId} />
-              </div>
+              <LiveLook
+                key={member.userId}
+                look={presence[member.userId]?.look}
+                video={connection.video(member.userId)}
+                mirrored={member.userId === userId && camera.facing === "user"}
+                layer={false}
+              >
+                <ParticipantTile
+                  userId={member.userId}
+                  media={
+                    <>
+                      <WornLayer
+                        look={presence[member.userId]?.look}
+                        video={connection.video(member.userId)}
+                        mirrored={member.userId === userId && camera.facing === "user"}
+                      />
+                      <Viewfinder shape={shape} />
+                    </>
+                  }
+                />
+              </LiveLook>
             ))}
             {info.members.length === 1 ? <InviteSeat /> : null}
             {info.members.length === 3 ? <EmptySeat /> : null}

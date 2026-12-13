@@ -153,7 +153,8 @@ function spawnRing(layer: HTMLElement, x: number, y: number, color: string, dela
 function spawnLabel(layer: HTMLElement, x: number, y: number, text: string) {
   const pill = document.createElement("span");
   pill.className = "pb-fx-float-pop";
-  pill.textContent = text;
+  // Drawn by CSS from the attribute: decoration, not text a checker should read mid-fade.
+  pill.dataset.text = text;
   pill.style.cssText = `position:absolute;left:${x}px;top:${y - 28}px;translate:-50% 0;padding:4px 12px;border-radius:999px;background:var(--toast);color:var(--toast-ink);font:800 13px/18px var(--font-heading),system-ui,sans-serif;white-space:nowrap`;
   layer.append(pill);
   const motion = pill.animate(

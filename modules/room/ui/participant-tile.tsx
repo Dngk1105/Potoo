@@ -118,7 +118,7 @@ function Offline() {
 }
 
 /** Name, host and status under the video, never over the face. */
-export function ParticipantTags({ userId }: { userId: string }) {
+function ParticipantTags({ userId }: { userId: string }) {
   const room = useRoom();
   const { ready, label } = useParticipantStatus(userId);
   const t = useTranslations("room.participantTile");
@@ -148,15 +148,15 @@ export function ParticipantTags({ userId }: { userId: string }) {
 export type ParticipantTileProps = {
   userId: string;
   compact?: boolean;
-  /** Off where the caller lays something over the video and puts `ParticipantTags` below it. */
-  tags?: boolean;
+  /** Laid over the video only, never over the tags below it. */
+  media?: React.ReactNode;
   className?: string;
 };
 
 export function ParticipantTile({
   userId,
   compact = false,
-  tags = true,
+  media,
   className,
 }: ParticipantTileProps) {
   const room = useRoom();
@@ -182,8 +182,9 @@ export function ParticipantTile({
         {offline ? <Offline /> : null}
         {!offline && !hasVideo ? <CameraOffMark compact={compact} /> : null}
         <VideoSlot userId={userId} />
+        {media}
       </div>
-      {compact || !tags ? null : <ParticipantTags userId={userId} />}
+      {compact ? null : <ParticipantTags userId={userId} />}
     </div>
   );
 }

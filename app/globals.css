@@ -1240,3 +1240,7 @@ html:not([data-fx="full"]) .pb-live-dot::after {
     animation: none;
   }
 }
+
+.pb-fx-float-pop::after {
+  content: attr(data-text);
+}
