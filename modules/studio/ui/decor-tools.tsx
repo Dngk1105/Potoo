@@ -116,7 +116,7 @@ function SelectedTools({ editor, item }: { editor: StripEditor; item: StripDecor
         </Button>
         <Button
           type="button"
-          variant="outline"
+          variant="danger-soft"
           onClick={() => editor.edit({ type: "remove-decor", id })}
         >
           <Trash2 aria-hidden="true" />

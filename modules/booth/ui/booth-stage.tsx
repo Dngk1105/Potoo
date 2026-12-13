@@ -3,7 +3,15 @@
 import * as React from "react";
 import { useTranslations } from "next-intl";
 import { useFx, type FxShape } from "@/core/fx";
-import { Badge, Button, cn, ShapeIcon, spawnBurst, Viewfinder } from "@/core/ui";
+import {
+  Badge,
+  Button,
+  cn,
+  ShapeIcon,
+  spawnBurst,
+  spawnCornerCannons,
+  Viewfinder,
+} from "@/core/ui";
 import { findFace, LiveLook, lookForStage } from "@/modules/effects";
 import { GroupStage } from "@/modules/group-slot";
 import {
@@ -119,6 +127,7 @@ function Shower() {
   React.useEffect(() => {
     shower({ ...fx.look, count: fx.burst });
     spawnBurst(window.innerWidth / 2, window.innerHeight / 2, "mega");
+    spawnCornerCannons();
   }, [fx, shower]);
   return null;
 }

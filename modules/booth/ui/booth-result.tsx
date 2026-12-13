@@ -107,6 +107,7 @@ function SendButton({ doc, name, onSent, ...photos }: SendButtonProps) {
       variant="mint"
       data-slot="send-strip"
       data-burst-label={tBurst("saved")}
+      data-celebrate="true"
       disabled={!picture || busy}
       onClick={() => void send()}
     >
