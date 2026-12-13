@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { createDraft } from "@/modules/strip";
 import {
+  displayedThemeId,
   PLAIN_FX,
   readManifest,
   themeColors,
@@ -78,5 +79,21 @@ describe("readManifest", () => {
       fx: { look: { shapes: ["unicorn"], colors: [] } },
     });
     expect(themeFx({ id: "x", name: "x", manifest })).toBe(PLAIN_FX);
+  });
+});
+
+describe("displayedThemeId", () => {
+  it("follows committed when preview is undefined", () => {
+    expect(displayedThemeId(null, undefined)).toBeNull();
+    expect(displayedThemeId("winter", undefined)).toBe("winter");
+  });
+
+  it("returns null when explicitly previewing no theme", () => {
+    expect(displayedThemeId("winter", null)).toBeNull();
+  });
+
+  it("returns the preview id over committed", () => {
+    expect(displayedThemeId(null, "winter")).toBe("winter");
+    expect(displayedThemeId("summer", "winter")).toBe("winter");
   });
 });

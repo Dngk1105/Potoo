@@ -55,6 +55,7 @@ export function DraftStrip({ draft }: { draft: Draft }) {
         slotTone={draftSlotTone}
         selectedSlot={picked}
         onSlotClick={canSwap ? pick : undefined}
+        onSlotSwap={canSwap && !saving ? (a, b) => void draft.swap(a, b) : undefined}
         className="h-72 w-auto max-w-full rounded-md border-2 border-border lg:h-96"
       />
       <figcaption className="text-center text-sm text-muted-foreground">

@@ -65,6 +65,15 @@ export type Theme = { id: string; name: string; manifest: ThemeManifest };
 /** Safe, save and destroy keep one meaning in every theme, so a theme cannot repaint them. */
 const KEPT = ["ready", "destructive"];
 
+/** What the room shows: the uncommitted preview if set, otherwise the room's committed theme.
+ * `undefined` means no preview (follow committed room theme), while `null` explicitly previews "no theme". */
+export function displayedThemeId(
+  committed: string | null,
+  preview: string | null | undefined,
+): string | null {
+  return preview !== undefined ? preview : committed;
+}
+
 /** The token values a theme sets, for light or dark mode. */
 export function themeColors(theme: Theme | null, dark: boolean): Record<string, string> {
   if (!theme) return {};

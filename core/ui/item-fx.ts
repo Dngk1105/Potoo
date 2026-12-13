@@ -12,7 +12,7 @@ const SPARK_COLORS = ["var(--mint)", "var(--mango)", "var(--primary)", "#ffffff"
 const SPARKS = 7;
 const SPARK_MS = 380;
 const TING_MS = 520;
-const GLEAM_MS = 320;
+const GLEAM_MS = 1450;
 
 type Corner = { left: string; top: string; tx: string; ty: string; size: number; delay: number };
 

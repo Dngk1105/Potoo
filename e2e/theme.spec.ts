@@ -16,6 +16,19 @@ test("the host chooses a theme: everyone's lobby, poses and strip change", async
 
   await host.getByRole("button", { name: t("lobby.lobbyScreen.changeBooth") }).click();
   await host.locator('[data-slot="theme-option"]', { hasText: "Mùa đông" }).click();
+  await expect.poll(() => colorOf(host)).not.toBe(plain);
+  await expect(host.locator('[data-slot="theme"]').filter({ visible: true })).toHaveAttribute(
+    "data-theme",
+    "Mùa đông",
+  );
+  await expect.poll(() => colorOf(binh)).toBe(plain);
+
+  await host.getByRole("button", { name: t("lobby.boothSetup.cancel") }).click();
+  await expect.poll(() => colorOf(host)).toBe(plain);
+
+  await host.getByRole("button", { name: t("lobby.lobbyScreen.changeBooth") }).click();
+  await host.locator('[data-slot="theme-option"]', { hasText: "Mùa đông" }).click();
+  await expect.poll(() => colorOf(host)).not.toBe(plain);
   await host.getByRole("button", { name: t("lobby.boothSetup.done") }).click();
   await expectInLobby(host);
 

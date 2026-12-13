@@ -13,7 +13,7 @@ import {
 import { Button, cn } from "@/core/ui";
 import { findFace, lookForStage } from "@/modules/effects";
 import { GroupStage } from "@/modules/group-slot";
-import { personTone, useRoom } from "@/modules/room";
+import { useRoom } from "@/modules/room";
 import {
   arrange,
   bringForward,
@@ -37,7 +37,6 @@ const ARROWS: Record<string, Spot> = {
 
 type HandleProps = {
   name: string;
-  tone: string;
   x: number;
   selected: boolean;
   onSelect: () => void;
@@ -45,7 +44,7 @@ type HandleProps = {
 };
 
 /** The name of a person, below them. For the keyboard, and to see who can be dragged. */
-function Handle({ name, tone, x, selected, onSelect, onStep }: HandleProps) {
+function Handle({ name, x, selected, onSelect, onStep }: HandleProps) {
   const t = useTranslations("lobby.handle");
   return (
     <button
@@ -56,8 +55,8 @@ function Handle({ name, tone, x, selected, onSelect, onStep }: HandleProps) {
       style={{ left: `${x * 100}%` }}
       className={cn(
         "absolute bottom-0 flex min-h-11 max-w-32 -translate-x-1/2 cursor-grab items-center gap-1 rounded-full px-3 text-xs font-semibold outline-none focus-visible:ring-2 focus-visible:ring-ring",
-        tone,
-        selected && "ring-4 ring-sticker",
+        "border-2 border-primary bg-card text-foreground",
+        selected && "bg-primary text-primary-foreground ring-4 ring-primary/30",
       )}
       onClick={onSelect}
       onKeyDown={(event) => {
@@ -289,7 +288,6 @@ export function StageEditor({ draft, doc }: { draft: Draft; doc: StripDoc }) {
               <Handle
                 key={shot.userId}
                 name={nameOf(shot.userId)}
-                tone={personTone(info.members, shot.userId)}
                 x={placement.x}
                 selected={shot.userId === selected}
                 onSelect={() => setSelected(shot.userId)}

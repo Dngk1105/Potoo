@@ -40,6 +40,12 @@ function usePickedSlot(editor: Editor, onPick: () => void) {
       setPicked(null);
       setSwapping(false);
     },
+    drop(a: number, b: number) {
+      editor.edit({ type: "swap-slots", a, b });
+      setSwapping(false);
+      setPicked(b);
+      onPick();
+    },
     tap(index: number) {
       if (swapping && picked !== null && picked !== index)
         editor.edit({ type: "swap-slots", a: picked, b: index });
@@ -154,6 +160,7 @@ export function StripEditor({
             {...view}
             selectedSlot={slot.picked}
             onSlotClick={slot.tap}
+            onSlotSwap={doc.mode !== "shared" && doc.slots.length > 1 ? slot.drop : undefined}
             decor={{
               selected: selected?.id,
               onSelect: (id) => {
