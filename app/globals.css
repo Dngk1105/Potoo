@@ -1199,3 +1199,39 @@ html:not([data-fx="full"]) .pb-live-dot::after {
     var(--card) 42px 48px
   );
 }
+
+/* Stuck round: a 20s bar that drains while the group waits. */
+@keyframes pb-wait-drain {
+  from {
+    transform: scaleX(1);
+  }
+  to {
+    transform: scaleX(0);
+  }
+}
+
+@utility pb-wait-bar {
+  display: block;
+  max-width: 280px;
+  height: 8px;
+  overflow: hidden;
+  border: 1.5px solid var(--mango-deep);
+  border-radius: 999px;
+  background: color-mix(in oklab, var(--mango) 25%, var(--card));
+}
+
+@utility pb-wait-fill {
+  display: block;
+  width: 100%;
+  height: 100%;
+  border-radius: 999px;
+  background: var(--mango-deep);
+  transform-origin: left center;
+  animation: pb-wait-drain 20s linear infinite;
+  html[data-fx="lite"] & {
+    animation: none;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    animation: none;
+  }
+}

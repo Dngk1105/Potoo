@@ -4,7 +4,7 @@ import * as React from "react";
 import Link from "next/link";
 import { useTranslations } from "next-intl";
 import { Download, Send } from "lucide-react";
-import { Button, EmptyState, toast } from "@/core/ui";
+import { Button, Card, CardContent, EmptyState, toast } from "@/core/ui";
 import { LiveLook } from "@/modules/effects";
 import {
   DeviceButtons,
@@ -150,16 +150,20 @@ function Cancelled({ leftNames, onLeave }: { leftNames: readonly string[]; onLea
     leftNames.length > 0 ? t("leftNote", { names: leftNames.join(", ") }) : t("cancelledNote");
   return (
     <main className="mx-auto flex w-full max-w-2xl flex-1 items-center justify-center px-4 py-8">
-      <EmptyState
-        headingAs="h1"
-        title={t("title")}
-        description={t("description", { why })}
-        action={
-          <Button type="button" variant="mint" data-slot="booth-leave" onClick={onLeave}>
-            {t("leaveButton")}
-          </Button>
-        }
-      />
+      <Card className="w-full max-w-[460px]">
+        <CardContent className="py-2">
+          <EmptyState
+            headingAs="h1"
+            title={t("title")}
+            description={t("description", { why })}
+            action={
+              <Button type="button" variant="mint" data-slot="booth-leave" onClick={onLeave}>
+                {t("leaveButton")}
+              </Button>
+            }
+          />
+        </CardContent>
+      </Card>
     </main>
   );
 }
@@ -210,7 +214,10 @@ export function BoothResult({
         <Friends />
         <div className="flex min-w-0 justify-center lg:flex-1">
           {/* The strip comes out of a printer slot on top. */}
-          <div className="flex flex-col items-center">
+          <div
+            data-slot="strip-reveal"
+            className="flex flex-col items-center rounded-2xl border-2 border-border bg-card px-4 pt-4 ledge"
+          >
             <div
               aria-hidden="true"
               className="relative z-10 h-4 w-[calc(100%+2rem)] rounded-full border-2 border-foreground bg-foreground shadow-[inset_0_-4px_0_var(--primary)]"
@@ -239,20 +246,18 @@ export function BoothResult({
             name={`photobooth-${stripId?.slice(0, 8) ?? "strip"}`}
             onSent={() => void save()}
           />
-          <div className="grid grid-cols-2 items-start gap-2 lg:grid-cols-1">
-            <Button
-              type="button"
-              size="lg"
-              variant="outline"
-              data-slot="save-strip"
-              disabled={state !== "no" || !stripId}
-              onClick={() => void save()}
-            >
-              {saveLabels[state]}
-            </Button>
-            <AgainControls onLeave={onLeave} />
-          </div>
-          <hr className="border-border" />
+          <Button
+            type="button"
+            size="lg"
+            variant="secondary"
+            data-slot="save-strip"
+            disabled={state !== "no" || !stripId}
+            onClick={() => void save()}
+          >
+            {saveLabels[state]}
+          </Button>
+          <hr className="my-1 border-t-2 border-border" />
+          <AgainControls onLeave={onLeave} />
           <p className="text-center text-sm text-muted-foreground lg:text-left">
             {t("retakeNote")}
           </p>
