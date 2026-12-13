@@ -60,7 +60,7 @@ function VideoSlot({ userId }: { userId: string }) {
     void video.play().catch(() => {});
   }, [connection, hasVideo, userId]);
 
-  return <div ref={slot} data-slot="participant-video" className="absolute inset-0" />;
+  return <div ref={slot} data-slot="participant-video" className="absolute inset-0 z-0" />;
 }
 
 // Live video, camera off, or dropped out and waiting to come back.
@@ -174,7 +174,7 @@ export function ParticipantTile({
       <div
         data-slot="participant-media"
         className={cn(
-          "relative aspect-4/3 overflow-hidden rounded-[14px] border-2",
+          "relative isolate aspect-4/3 overflow-hidden rounded-[14px] border-2",
           mediaFrame(hasVideo, offline),
           ready && !compact && "ring-4 ring-ready",
         )}

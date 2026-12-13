@@ -889,11 +889,11 @@ html[data-fx="lite"] :is(.pb-impact-shake, .pb-static-card:hover::after) {
     opacity: 0;
     transform: translateX(-115%) skewX(-12deg);
   }
-  20% {
+  25% {
     opacity: 1;
   }
-  85% {
-    opacity: 0.9;
+  75% {
+    opacity: 0.85;
   }
   100% {
     opacity: 0;
@@ -948,26 +948,35 @@ html[data-fx="lite"] :is(.pb-impact-shake, .pb-static-card:hover::after) {
   z-index: 4;
   pointer-events: none;
   opacity: 0;
+  /* A soft band in the theme's own color, brighter at its core. */
   background: linear-gradient(
     115deg,
-    transparent 34%,
-    rgb(255 255 255 / 0.62) 48%,
-    rgb(255 255 255 / 0.85) 50%,
-    rgb(255 255 255 / 0.18) 54%,
-    transparent 66%
+    transparent 28%,
+    color-mix(in srgb, var(--primary) 22%, transparent) 42%,
+    color-mix(in srgb, var(--primary) 38%, white 40%) 50%,
+    color-mix(in srgb, var(--primary) 22%, transparent) 58%,
+    transparent 72%
   );
-  animation: pb-lens-gleam 300ms cubic-bezier(0.25, 0.8, 0.25, 1) forwards;
+  animation: pb-lens-gleam 1400ms cubic-bezier(0.4, 0, 0.2, 1) forwards;
 }
 
-.dark .pb-lens-gleam {
-  background: linear-gradient(
-    115deg,
-    transparent 34%,
-    rgb(255 255 255 / 0.28) 48%,
-    rgb(255 255 255 / 0.45) 50%,
-    rgb(255 255 255 / 0.1) 54%,
-    transparent 66%
-  );
+.pb-lens-gleam::after {
+  content: "";
+  position: absolute;
+  inset: 20%;
+  background: color-mix(in srgb, var(--primary) 16%, transparent);
+  opacity: 0;
+  animation: pb-lens-wash 1400ms ease-in-out forwards;
+}
+
+@keyframes pb-lens-wash {
+  0%,
+  100% {
+    opacity: 0;
+  }
+  45% {
+    opacity: 1;
+  }
 }
 
 html[data-fx="lite"] :is(.pb-chip-on, .pb-chip-off) {

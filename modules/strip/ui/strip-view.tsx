@@ -9,6 +9,7 @@ import { assetUrlOf } from "./draw-strip";
 import { buildRenderPlan } from "../logic/render";
 import type { ShotRef, StripDoc, StripSlot } from "../logic/types";
 import { CutOutImage, SceneImage, ShotImage } from "./shot-image";
+import { useSlotDrag } from "./use-slot-drag";
 
 /** Where a shot is found in `shotUrls`. */
 export const shotKey = ({ round, userId }: ShotRef): string => `${round}:${userId}`;
@@ -25,6 +26,8 @@ export type StripViewProps = {
   slotTone?: (slot: StripSlot) => { box: string; ink: string } | undefined;
   /** With this, slots are buttons. */
   onSlotClick?: (index: number) => void;
+  /** With this, a slot can be dragged onto another to swap them. */
+  onSlotSwap?: (from: number, to: number) => void;
   selectedSlot?: number | null;
   /** Address of a storage path named in the strip; without it only built-in pictures show. */
   assetUrl?: (path: string) => string | null;
@@ -43,6 +46,26 @@ function fontSizeFor(text: string, slot: FrameSlot): number {
   return Math.min(Math.min(slot.width, slot.height) * 0.14, roomPerLetter);
 }
 
+type RingInput = {
+  picked: number | null;
+  index: number;
+  target: boolean;
+  dragging: boolean;
+  canSwap: boolean;
+};
+
+/**
+ * The outline of a slot: solid on the picked one, dashed on the others while one is picked
+ * (they are where it can go), and bolder on the one a drag would land on.
+ */
+function slotRing({ picked, index, target, dragging, canSwap }: RingInput) {
+  if (picked === index || dragging) return { className: "stroke-primary", dashed: false };
+  if (target) return { className: "stroke-primary", dashed: true };
+  if (canSwap && picked !== null)
+    return { className: "stroke-primary/60 motion-safe:animate-pulse", dashed: true };
+  return { className: "", dashed: false };
+}
+
 /** A strip on screen, drawn from the same plan as the exported image. */
 export function StripView({
   doc,
@@ -51,6 +74,7 @@ export function StripView({
   slotLabel,
   slotTone,
   onSlotClick,
+  onSlotSwap,
   selectedSlot = null,
   assetUrl = noAssets,
   decor,
@@ -62,6 +86,7 @@ export function StripView({
   const id = React.useId();
   const { width, height, commands } = buildRenderPlan(doc);
   const overlay = doc.frame.overlay && assetUrlOf(doc.frame.overlay, assetUrl);
+  const drag = useSlotDrag(onSlotSwap);
   const isFilled = (slot: StripSlot) =>
     slot.layers.every(({ shot }) => shot !== null && shotKey(shot) in shotUrls);
 
@@ -121,6 +146,14 @@ export function StripView({
         const label = slotLabel && !isFilled(slot) ? slotLabel(slot) : null;
         const tone = isFilled(slot) ? undefined : slotTone?.(slot);
         const size = Math.min(box.width, box.height) * 0.14;
+        const marks = drag.marks(slot.index);
+        const ring = slotRing({
+          picked: selectedSlot,
+          index: slot.index,
+          target: marks.target,
+          dragging: marks.dragging,
+          canSwap: Boolean(onSlotClick),
+        });
         const center = { x: box.x + box.width / 2, textAnchor: "middle" } as const;
         const middle = box.y + box.height / 2;
         const press = onSlotClick
@@ -141,8 +174,21 @@ export function StripView({
           <g
             key={slot.index}
             data-slot="strip-slot"
-            className={cn(tone?.ink ?? "fill-strip-muted-ink", onSlotClick && "cursor-pointer")}
+            data-index={slot.index}
+            data-dragging={marks.dragging || undefined}
+            data-drop-target={marks.target || undefined}
+            style={onSlotSwap ? { touchAction: "none" } : undefined}
+            transform={
+              marks.dragging ? `translate(${marks.offset.x} ${marks.offset.y})` : undefined
+            }
+            className={cn(
+              tone?.ink ?? "fill-strip-muted-ink",
+              onSlotClick && "cursor-pointer",
+              onSlotSwap && "cursor-grab",
+              marks.dragging && "opacity-60",
+            )}
             {...press}
+            {...drag.bind(slot.index)}
           >
             <rect
               {...box}
@@ -150,7 +196,8 @@ export function StripView({
               radius={undefined}
               fillOpacity={tone ? 1 : 0}
               strokeWidth={size / 3}
-              className={cn(tone?.box, selectedSlot === slot.index && "stroke-person-1")}
+              className={cn(tone?.box, ring.className)}
+              strokeDasharray={ring.dashed ? size : undefined}
             />
             {label ? (
               <>
