@@ -120,7 +120,7 @@ jobs:
         env:
           # Already on the runner, so no browser download.
           E2E_CHANNEL: chrome
-          E2E_WORKERS: 4
+          E2E_WORKERS: 2
       - name: Keep the traces
         if: failure()
         uses: actions/upload-artifact@v7
