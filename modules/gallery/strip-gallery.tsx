@@ -5,7 +5,16 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
 import { Camera, Download, Images, Lock, Pencil, Save } from "lucide-react";
-import { Badge, Button, Card, CardContent, CardFooter, EmptyState, useToast } from "@/core/ui";
+import {
+  Badge,
+  Button,
+  Card,
+  CardContent,
+  CardFooter,
+  EmptyState,
+  staggerIn,
+  useToast,
+} from "@/core/ui";
 import {
   canvasToPng,
   downloadBlob,
@@ -102,7 +111,12 @@ function StripCard({ strip, roomId, onSaved, onDeleted }: CardsProps & { strip: 
   };
 
   return (
-    <Card data-slot="gallery-strip-card" data-strip-id={strip.id} className="flex flex-col">
+    <Card
+      data-slot="gallery-strip-card"
+      data-strip-id={strip.id}
+      data-tilt
+      className="flex flex-col nth-[3n+1]:bg-accent nth-[3n+2]:bg-mint-soft nth-[3n]:bg-mango-soft"
+    >
       <CardContent className="flex flex-1 flex-col items-center justify-center gap-3 p-3">
         {strip.mine ? (
           <StripOpener
@@ -121,7 +135,12 @@ function StripCard({ strip, roomId, onSaved, onDeleted }: CardsProps & { strip: 
         <div className="flex flex-wrap justify-center gap-1.5">
           {strip.saved && roomId ? <Badge variant="secondary">{t("savedBadge")}</Badge> : null}
           {left ? (
-            <Badge data-tier={tier} variant={TTL_BADGE[tier]}>
+            <Badge
+              data-tier={tier}
+              data-slot="stamp"
+              variant={TTL_BADGE[tier]}
+              className="rounded-[10px]"
+            >
               {t("expiring", { left })}
             </Badge>
           ) : null}
@@ -254,11 +273,15 @@ function StripCards({
   strips,
   ...actions
 }: CardsProps & { label: string; strips: readonly ListedStrip[] }) {
+  const grid = React.useRef<HTMLElement>(null);
+  // Cards come in one after another when the grid first shows.
+  React.useEffect(() => staggerIn(grid.current), []);
   return (
     <section
+      ref={grid}
       aria-label={label}
       data-slot="gallery-grid"
-      className="grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-5 lg:grid-cols-4"
+      className="grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-5 lg:grid-cols-4 2xl:grid-cols-6"
     >
       {strips.map((strip) => (
         <StripCard key={strip.id} strip={strip} {...actions} />
@@ -368,7 +391,7 @@ function CardsLoading() {
     <div
       role="status"
       aria-label={t("label")}
-      className="grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-5 lg:grid-cols-4"
+      className="grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-5 lg:grid-cols-4 2xl:grid-cols-6"
     >
       {[0, 1, 2, 3].map((index) => (
         <div

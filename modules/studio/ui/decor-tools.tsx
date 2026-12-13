@@ -168,7 +168,8 @@ export function DecorTools({ editor, selected, onSelect }: DecorToolsProps) {
             aria-label={t("addSticker", { label })}
             onClick={() => add(newSticker(editor.doc, asset))}
           >
-            <Image unoptimized src={asset} alt="" width={32} height={32} />
+            <Image unoptimized src={asset} alt="" width={14} height={14} className="size-3.5" />
+            <span className="text-[13px] font-extrabold">{label}</span>
           </Button>
         ))}
       </div>

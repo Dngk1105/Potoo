@@ -160,7 +160,7 @@ async function main() {
   const server = holder ? null : startServer();
   try {
     if (!(await waitFor(`${BASE}/login`, 60))) stop("The server did not come up.");
-    const run = sh("npx", ["playwright", "test", ...specs, "--reporter=line"], {
+    const run = sh("npx", ["playwright", "test", ...specs, "--reporter=list"], {
       stdio: "inherit",
       env: { ...process.env, E2E_BASE_URL: BASE },
     });

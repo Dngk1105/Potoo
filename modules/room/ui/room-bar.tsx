@@ -4,8 +4,7 @@ import type * as React from "react";
 import { cn } from "@/core/ui";
 
 /** Its buttons: labelled pills, each one a full touch target. */
-export const ROOM_BAR_BUTTON =
-  "min-h-11 shrink-0 gap-2 rounded-full border-2 border-border-control px-3.5";
+export const ROOM_BAR_BUTTON = "min-h-11 shrink-0 gap-2 rounded-full px-3.5";
 export const ROOM_BAR_LABEL = "text-sm";
 
 export type RoomBarProps = {
@@ -23,7 +22,7 @@ export function RoomBar({ title, detail, children, trailing }: RoomBarProps) {
   return (
     <div
       data-slot="room-bar"
-      className="flex flex-wrap items-center gap-x-3 gap-y-2 sm:flex-nowrap"
+      className="flex flex-wrap items-center gap-x-3 gap-y-2 rounded-xl border-2 border-border-control bg-card px-3 py-2 sm:flex-nowrap sm:px-4"
     >
       <div className="order-1 min-w-0 flex-1">
         {title}

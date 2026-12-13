@@ -120,7 +120,7 @@ export function PeopleDialog() {
   return (
     <Dialog>
       <DialogTrigger asChild>
-        <Button type="button" size="sm" variant="outline" className={ROOM_BAR_BUTTON}>
+        <Button type="button" size="sm" variant="secondary" className={ROOM_BAR_BUTTON}>
           <Users aria-hidden="true" />
           <span className={ROOM_BAR_LABEL}>{t("count", { count: info.members.length })}</span>
         </Button>

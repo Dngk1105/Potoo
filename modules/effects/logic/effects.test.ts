@@ -1,6 +1,14 @@
 import { describe, expect, it } from "vitest";
 import { placeAccessory } from "@/modules/strip";
-import { ACCESSORIES, chosenItems, FILTERS, filterOf, fxOfItem, wearing } from "./catalog";
+import {
+  ACCESSORIES,
+  chosenItems,
+  FILTERS,
+  filterOf,
+  fxOfItem,
+  isFilter,
+  wearing,
+} from "./catalog";
 import { faceBoxOf } from "./face";
 
 const picture = { width: 200, height: 100 };
@@ -64,5 +72,9 @@ describe("item effects", () => {
   it("has an effect for every accessory and filter", () => {
     for (const { name } of [...ACCESSORIES, ...FILTERS]) expect(fxOfItem(name)).not.toBeNull();
     expect(fxOfItem("unknown")).toBeNull();
+  });
+  it("tells filters from accessories", () => {
+    for (const { name } of FILTERS) expect(isFilter(name)).toBe(true);
+    for (const { name } of ACCESSORIES) expect(isFilter(name)).toBe(false);
   });
 });

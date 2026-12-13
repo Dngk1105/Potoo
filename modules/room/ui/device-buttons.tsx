@@ -25,7 +25,7 @@ export function DeviceButtons({ status, onToggle, flip }: DeviceButtonsProps) {
     <>
       <Button
         type="button"
-        variant={cameraOn ? "outline" : "destructive"}
+        variant={cameraOn ? "secondary" : "mint"}
         disabled={status.camera === "starting"}
         data-slot="camera-toggle"
         className="min-w-12 px-3 sm:px-5"
@@ -37,7 +37,7 @@ export function DeviceButtons({ status, onToggle, flip }: DeviceButtonsProps) {
       {flip && flip.cameras > 1 && cameraOn ? (
         <Button
           type="button"
-          variant="outline"
+          variant="secondary"
           data-slot="camera-flip"
           className="min-w-12 px-3 sm:px-5"
           onClick={flip.onFlip}
@@ -48,7 +48,7 @@ export function DeviceButtons({ status, onToggle, flip }: DeviceButtonsProps) {
       ) : null}
       <Button
         type="button"
-        variant={micOn ? "outline" : "destructive"}
+        variant="secondary"
         disabled={status.mic === "starting"}
         data-slot="mic-toggle"
         className="min-w-12 px-3 sm:px-5"

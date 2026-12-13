@@ -7,6 +7,7 @@ import {
   Dialog,
   DialogContent,
   DialogDescription,
+  DialogFooter,
   DialogHeader,
   DialogTitle,
   toast,
@@ -80,9 +81,11 @@ export function BoothIntro() {
           </div>
         ) : null}
         {info.frameId ? <IntroFrame frameId={info.frameId} /> : null}
-        <Button type="button" onClick={close}>
-          {t("understood")}
-        </Button>
+        <DialogFooter className="mt-2 flex-row justify-end">
+          <Button type="button" variant="mint" onClick={close}>
+            {t("understood")}
+          </Button>
+        </DialogFooter>
       </DialogContent>
     </Dialog>
   );
