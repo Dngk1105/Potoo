@@ -303,6 +303,7 @@ export function BoothStage({ snapshot, onRetry, onCancel }: BoothStageProps) {
     >
       <Flash stage={stage} />
       <RoomBar
+        trailing={<LeaveRoomButton />}
         title={
           <h1 aria-live="polite" className="font-display text-xl leading-tight sm:text-4xl">
             {headline(
@@ -318,7 +319,7 @@ export function BoothStage({ snapshot, onRetry, onCancel }: BoothStageProps) {
         }
         detail={
           <>
-            {session && session.rounds > 1 && "round" in stage ? (
+            {session && "round" in stage ? (
               <Filmstrip round={stage.round} rounds={session.rounds} shape={shape} />
             ) : null}
             {status === "connected" ? null : <CallStatus />}
@@ -332,7 +333,6 @@ export function BoothStage({ snapshot, onRetry, onCancel }: BoothStageProps) {
         ) : null}
         <RejoinButton />
         <CancelSession running={session !== null && "round" in stage} onCancel={onCancel} />
-        <LeaveRoomButton />
       </RoomBar>
       <p role="status" aria-live="assertive" className="sr-only">
         {spoken(stage, t("spokenCollected"))}
@@ -395,9 +395,12 @@ export function BoothStage({ snapshot, onRetry, onCancel }: BoothStageProps) {
                   video={connection.video(userId)}
                   mirrored={userId === self && camera.facing === "user"}
                 >
-                  <ParticipantTile userId={userId} compact={slot !== null} />
+                  <ParticipantTile
+                    userId={userId}
+                    compact={slot !== null}
+                    media={<Viewfinder shape={shape} live={"round" in stage} />}
+                  />
                 </LiveLook>
-                <Viewfinder shape={shape} live={"round" in stage} />
               </div>
             ))}
             {slot ? null : countdown}

@@ -12,6 +12,7 @@ import {
   readyUp,
   signInAs,
   startSession,
+  type User,
 } from "../../e2e/helpers";
 import { t } from "../../e2e/vi";
 
@@ -25,6 +26,15 @@ const SIZES = [
   { name: "qhd", width: 2560, height: 1440, touch: false },
 ] as const;
 type Size = (typeof SIZES)[number];
+type Pair = readonly [User, User];
+
+// Two workers at most: each takes its own pair of the four sample accounts, because one account
+// signing in on a second device takes over from the first.
+const PAIRS: readonly Pair[] = [
+  ["an", "binh"],
+  ["chi", "duy"],
+];
+const pairOf = (index: number): Pair => PAIRS[index % PAIRS.length]!;
 
 const options = (size: Size) => ({
   viewport: { width: size.width, height: size.height },
@@ -39,17 +49,17 @@ async function shoot(page: Page, size: Size, id: string) {
   await page.screenshot({ path: path.join(dir, `${id}.png`), fullPage: true });
 }
 
-async function outside(browser: Browser, size: Size) {
-  const guest = await browser.newPage(options(size));
-  await guest.goto("/");
-  await shoot(guest, size, "scr-home");
-  await guest.goto("/login");
-  await shoot(guest, size, "scr-login");
-  await guest.goto("/open-in-browser?next=/room");
-  await shoot(guest, size, "scr-open");
-  await guest.close();
+async function outside(browser: Browser, size: Size, [host, guest2]: Pair) {
+  const anon = await browser.newPage(options(size));
+  await anon.goto("/");
+  await shoot(anon, size, "scr-home");
+  await anon.goto("/login");
+  await shoot(anon, size, "scr-login");
+  await anon.goto("/open-in-browser?next=/room");
+  await shoot(anon, size, "scr-open");
+  await anon.close();
 
-  const an = await signInAs(browser, "an", "/gallery", options(size));
+  const an = await signInAs(browser, host, "/gallery", options(size));
   await shoot(an, size, "scr-gallery");
   await an.goto("/room");
   await shoot(an, size, "scr-room");
@@ -62,7 +72,7 @@ async function outside(browser: Browser, size: Size) {
   await shoot(an, size, "scr-lobby-phone");
   const pin = await readPin(an);
 
-  const chi = await signInAs(browser, "chi", "/room", options(size));
+  const chi = await signInAs(browser, guest2, "/room", options(size));
   await chi.getByLabel(t("room.findRoom.label")).fill(pin);
   await chi.locator('[data-slot="find-room"]').click();
   await chi.waitForURL(`**/room/${roomId}`);
@@ -95,13 +105,8 @@ async function openSetup(page: Page, size: Size) {
   await shoot(page, size, "scr-booth-setup");
 }
 
-async function together(browser: Browser, size: Size) {
-  const { roomId, host, members, everyone } = await gather(
-    browser,
-    ["an", "binh"],
-    "2 ảnh",
-    options(size),
-  );
+async function together(browser: Browser, size: Size, pair: Pair) {
+  const { roomId, host, members, everyone } = await gather(browser, pair, "2 ảnh", options(size));
   const binh = members[0]!;
   await shoot(host, size, "scr-lobby-host");
   await shoot(binh, size, "scr-lobby-member");
@@ -147,10 +152,12 @@ async function together(browser: Browser, size: Size) {
   await shoot(host, size, "scr-cancelled");
 }
 
+test.describe.configure({ mode: "parallel", timeout: 300_000 });
 for (const size of SIZES) {
-  test.describe(size.name, () => {
-    test.describe.configure({ timeout: 300_000 });
-    test(`outside and lobby alone, ${size.name}`, async ({ browser }) => outside(browser, size));
-    test(`together in the booth, ${size.name}`, async ({ browser }) => together(browser, size));
+  // One test per size, so a worker never runs two flows with the same accounts at once.
+  test(size.name, async ({ browser }) => {
+    const pair = pairOf(test.info().parallelIndex);
+    await outside(browser, size, pair);
+    await together(browser, size, pair);
   });
 }

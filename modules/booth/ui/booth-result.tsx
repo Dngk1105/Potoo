@@ -157,7 +157,7 @@ function Cancelled({ leftNames, onLeave }: { leftNames: readonly string[]; onLea
             title={t("title")}
             description={t("description", { why })}
             action={
-              <Button type="button" variant="mint" data-slot="booth-leave" onClick={onLeave}>
+              <Button type="button" data-slot="booth-leave" onClick={onLeave}>
                 {t("leaveButton")}
               </Button>
             }

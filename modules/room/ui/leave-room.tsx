@@ -2,7 +2,7 @@
 
 import * as React from "react";
 import { useRouter } from "next/navigation";
-import { LogOut } from "lucide-react";
+import { LogOut, TriangleAlert } from "lucide-react";
 import { useTranslations } from "next-intl";
 import {
   Button,
@@ -88,6 +88,7 @@ function HostChoices() {
         disabled={busy}
         onClick={() => void close()}
       >
+        <TriangleAlert aria-hidden="true" />
         {t("close")}
       </Button>
       <p className="text-sm text-muted-foreground">{t("closeNote")}</p>

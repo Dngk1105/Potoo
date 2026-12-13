@@ -122,7 +122,7 @@ function FrameCard({
       <FrameThumbnail
         manifest={frame.manifest}
         overlayUrl={frame.overlayUrl}
-        className="size-auto h-32"
+        className="size-auto h-24"
       />
       <span className="font-semibold">{frame.name}</span>
       <span className="text-xs text-muted-foreground">
@@ -187,7 +187,7 @@ function ThemeCard({ theme, selected, onSelect }: ThemeCardProps) {
       style={{ backgroundColor: colors.background, color: colors.foreground }}
       className={cn(
         cardVariants({ variant: "interactive" }),
-        "flex w-56 shrink-0 flex-col overflow-hidden text-left text-sm",
+        "flex w-[168px] shrink-0 snap-start flex-col overflow-hidden text-left text-sm sm:w-52",
       )}
       onClick={onSelect}
     >
@@ -198,11 +198,11 @@ function ThemeCard({ theme, selected, onSelect }: ThemeCardProps) {
           alt=""
           width={224}
           height={112}
-          className="h-28 w-full object-cover"
+          className="h-20 w-full object-cover"
         />
       ) : null}
       <span className="px-3 pt-2 font-display text-lg">{theme.name}</span>
-      <span className="px-3 pb-3">{pitch}</span>
+      <span className="line-clamp-2 px-3 pb-3 text-xs">{pitch}</span>
     </button>
   );
 }
