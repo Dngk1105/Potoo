@@ -10,6 +10,29 @@
     "heroTitle": "Phô tô bút",
     "heroDescription": "Mỗi đứa một nơi, vẫn chụp chung một strip. Gọi video, đếm ngược, tách!",
     "enterRoom": "Vào chụp",
+    "themeBarLabel": "Thử đổi không khí Booth ngay tại đây:",
+    "themeGroupLabel": "Chọn chủ đề Booth",
+    "themes": {
+      "none": "Mặc định",
+      "winter": "Mùa đông",
+      "birthday": "Sinh nhật",
+      "summer": "Biển hè",
+      "tet": "Tết"
+    },
+    "themeBadges": {
+      "none": "Không theme",
+      "winter": "Mùa đông",
+      "birthday": "Sinh nhật",
+      "summer": "Biển hè",
+      "tet": "Tết"
+    },
+    "themeTags": {
+      "none": "SnapPop · Photobooth nhóm tối đa 4 người",
+      "winter": "Mùa đông · Tuyết rơi, mũ len và những cái mũi đỏ",
+      "birthday": "Sinh nhật · Bóng bay, bánh kem và một điều ước",
+      "summer": "Biển hè · Nắng, cát và không ai phải lội nước",
+      "tet": "Tết · Hoa mai, hoa đào, áo mới và lì xì"
+    },
     "step1Title": "Rủ bạn",
     "step1Text": "Gửi link hoặc mã PIN. Một room có tối đa 4 người.",
     "step2Title": "Tạo dáng",
@@ -20,7 +43,10 @@
       "label": "Một strip có bốn người bạn",
       "title": "Hội bạn thân",
       "waiting1": "Còn bạn",
-      "waiting2": "nữa thôi"
+      "waiting2": "nữa thôi",
+      "clickHint": "Bấm máy ảnh để tách!",
+      "clickAria": "Bấm vào máy ảnh 2D để chụp thử Polaroid",
+      "readyPill": "Sẵn sàng · 4 chỗ"
     }
   },
   "roomDoor": {

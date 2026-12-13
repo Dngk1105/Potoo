@@ -82,6 +82,19 @@ export {
 } from "./folder-tabs";
 export { resolveActiveStepIndex, StepBar, type StepBarItem, type StepBarProps } from "./step-bar";
 export {
+  applyBoothThemeToDocument,
+  BOOTH_THEMES,
+  BOOTH_THEME_ASSET_ID,
+  BOOTH_THEME_STORAGE_KEY,
+  fireHomeIrisRipple,
+  fireHomeShockwave,
+  isBoothThemeKey,
+  readStoredBoothTheme,
+  setBoothTheme,
+  useBoothTheme,
+  type BoothThemeKey,
+} from "./booth-theme";
+export {
   applyThemeToDocument,
   readStoredTheme,
   resolveClientTheme,
