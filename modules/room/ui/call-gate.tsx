@@ -2,9 +2,9 @@
 
 import * as React from "react";
 import Link from "next/link";
-import { MonitorSmartphone, ShieldAlert } from "lucide-react";
+import { LogOut, MonitorSmartphone } from "lucide-react";
 import { useTranslations } from "next-intl";
-import { Button, EmptyState } from "@/core/ui";
+import { Button, Card, CardContent, EmptyState } from "@/core/ui";
 import { useRoom } from "../state/room-provider";
 
 function Replaced() {
@@ -35,12 +35,20 @@ export function CallGate({ children }: { children: React.ReactNode }) {
   const ended = info.status === "ended";
   return (
     <main className="mx-auto flex w-full max-w-2xl flex-1 items-center justify-center px-4 py-12">
-      <EmptyState
-        headingAs="h1"
-        icon={<ShieldAlert className="size-6" aria-hidden="true" />}
-        title={ended ? t("endedTitle") : t("leftTitle")}
-        description={ended ? t("endedDescription") : t("leftDescription")}
-        action={
+      <Card className="w-full max-w-[460px]">
+        <CardContent className="flex flex-col items-center gap-4 pt-6 text-center">
+          <span
+            aria-hidden="true"
+            className="inline-flex size-12 items-center justify-center rounded-xl border-2 border-primary bg-accent text-primary"
+          >
+            <LogOut className="size-6" />
+          </span>
+          <h1 className="font-display text-2xl font-bold text-foreground">
+            {ended ? t("endedTitle") : t("leftTitle")}
+          </h1>
+          <p className="text-sm leading-relaxed text-muted-foreground">
+            {ended ? t("endedDescription") : t("leftDescription")}
+          </p>
           <div className="flex flex-wrap justify-center gap-2">
             {ended ? null : (
               <Button asChild variant="outline">
@@ -55,8 +63,8 @@ export function CallGate({ children }: { children: React.ReactNode }) {
               <Link href="/room">{t("enterOtherRoom")}</Link>
             </Button>
           </div>
-        }
-      />
+        </CardContent>
+      </Card>
     </main>
   );
 }

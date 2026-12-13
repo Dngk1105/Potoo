@@ -56,7 +56,7 @@ function Refused({ reason, onRetry }: { reason: string; onRetry: () => void }) {
   return (
     <Centered>
       <Card className="w-full">
-        <CardContent className="flex flex-col gap-4">
+        <CardContent className="flex flex-col gap-4 pt-6">
           <h1 className="font-display text-2xl">{t("title")}</h1>
           <div
             role="alert"
@@ -121,26 +121,32 @@ function WaitingForHost({
 
   return (
     <Centered>
-      <section data-slot="waiting-for-host" className="flex w-full flex-col gap-4">
-        <div role="status" className="flex items-start gap-3">
-          <span
-            aria-hidden="true"
-            className="flex size-11 shrink-0 count-halo items-center justify-center rounded-full border-2 border-mango-deep bg-mango-soft text-mango-ink motion-reduce:animate-none"
-          >
-            <Hourglass className="size-5" />
-          </span>
-          <div>
-            <h1 className="font-display text-2xl">{t("title")}</h1>
-            <p className="mt-1 text-muted-foreground">
-              {offline ? t("offline") : t("waiting", { host: room.hostName ?? t("hostFallback") })}
-            </p>
-          </div>
-        </div>
-        <DevicePreview preview={preview} />
-        <Button type="button" variant="secondary" onClick={onGiveUp}>
-          {t("giveUp")}
-        </Button>
-      </section>
+      <Card className="w-full">
+        <CardContent className="pt-6">
+          <section data-slot="waiting-for-host" className="flex w-full flex-col gap-4">
+            <div role="status" className="flex items-start gap-3">
+              <span
+                aria-hidden="true"
+                className="flex size-11 shrink-0 count-halo items-center justify-center rounded-full border-2 border-mango-deep bg-mango-soft text-mango-ink motion-reduce:animate-none"
+              >
+                <Hourglass className="size-5" />
+              </span>
+              <div>
+                <h1 className="font-display text-2xl">{t("title")}</h1>
+                <p className="mt-1 text-muted-foreground">
+                  {offline
+                    ? t("offline")
+                    : t("waiting", { host: room.hostName ?? t("hostFallback") })}
+                </p>
+              </div>
+            </div>
+            <DevicePreview preview={preview} />
+            <Button type="button" variant="secondary" onClick={onGiveUp}>
+              {t("giveUp")}
+            </Button>
+          </section>
+        </CardContent>
+      </Card>
     </Centered>
   );
 }

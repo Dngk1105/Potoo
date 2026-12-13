@@ -19,7 +19,7 @@ function RoomDraft() {
   );
   if (!isHost || !draft.frame || !draft.doc)
     return (
-      <main className="mx-auto flex w-full max-w-6xl flex-1 flex-col px-4 py-5 sm:px-6">
+      <main className="mx-auto flex w-full max-w-6xl flex-1 flex-col px-4 pt-5 pb-28 sm:px-6 sm:pb-5">
         <EmptyState
           headingAs="h1"
           title={t("title")}
@@ -36,7 +36,7 @@ function RoomDraft() {
       save={draft.put}
       assetUrl={draft.assetUrl}
       slotLabel={slotLabel}
-      slotTone={draftSlotTone(info.members)}
+      slotTone={draftSlotTone}
       actions={back}
     />
   );

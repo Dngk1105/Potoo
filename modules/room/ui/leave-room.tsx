@@ -2,7 +2,7 @@
 
 import * as React from "react";
 import { useRouter } from "next/navigation";
-import { LogOut } from "lucide-react";
+import { LogOut, TriangleAlert } from "lucide-react";
 import { useTranslations } from "next-intl";
 import {
   Button,
@@ -10,6 +10,7 @@ import {
   DialogClose,
   DialogContent,
   DialogDescription,
+  DialogFooter,
   DialogHeader,
   DialogTitle,
   DialogTrigger,
@@ -87,6 +88,7 @@ function HostChoices() {
         disabled={busy}
         onClick={() => void close()}
       >
+        <TriangleAlert aria-hidden="true" />
         {t("close")}
       </Button>
       <p className="text-sm text-muted-foreground">{t("closeNote")}</p>
@@ -118,11 +120,13 @@ export function LeaveRoomButton() {
           <DialogDescription>{inSession ? t("inSession") : t("outOfSession")}</DialogDescription>
         </DialogHeader>
         {isHost ? <HostChoices /> : <MemberChoices />}
-        <DialogClose asChild>
-          <Button type="button" variant="mint">
-            {t("stay")}
-          </Button>
-        </DialogClose>
+        <DialogFooter className="mt-2 flex-row justify-end">
+          <DialogClose asChild>
+            <Button type="button" variant="mint">
+              {t("stay")}
+            </Button>
+          </DialogClose>
+        </DialogFooter>
       </DialogContent>
     </Dialog>
   );

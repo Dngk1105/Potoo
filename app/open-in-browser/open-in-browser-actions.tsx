@@ -55,12 +55,16 @@ export function OpenInBrowserActions({ next }: { next: string }) {
       <p className="text-xs break-all text-muted-foreground" data-slot="open-in-browser-url">
         {target?.href}
       </p>
-      <ol className="list-decimal space-y-1 pl-5 text-sm text-muted-foreground">
-        {chrome ? <li>{t("openChromeStep")}</li> : null}
-        <li>
+      <ol className="flex flex-col divide-y divide-border rounded-xl border border-border">
+        {chrome ? <li className="px-3 py-2.5 text-sm">1. {t("openChromeStep")}</li> : null}
+        <li className="px-3 py-2.5 text-sm">
+          {chrome ? "2. " : "1. "}
           {chrome ? t("menuStepFallbackWithChrome") : t("menuStepFallback")} {t("menuStepRest")}
         </li>
-        <li>{t("copyFallbackStep")}</li>
+        <li className="px-3 py-2.5 text-sm">
+          {chrome ? "3. " : "2. "}
+          {t("copyFallbackStep")}
+        </li>
       </ol>
     </div>
   );

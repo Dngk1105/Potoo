@@ -10,3 +10,14 @@ export const SAMPLE_ACCOUNTS = [
   { label: "Chi", email: "chi@potoo.test", password: "Password123!" },
   { label: "Duy", email: "duy@potoo.test", password: "Password123!" },
 ] as const;
+
+export type SampleAccount = { label: string; email: string; password: string };
+
+/**
+ * The hidden copy `/login?sample=<email>` asks for, if there is one: e2e workers each sign in
+ * as their own `w<n>-<name>@potoo.test` so that tests run side by side.
+ */
+export function hiddenSampleAccount(email: string | null): SampleAccount | null {
+  if (!email || !/^w[1-7]-(?:an|binh|chi|duy)@potoo\.test$/.test(email)) return null;
+  return { label: email, email, password: SAMPLE_ACCOUNTS[0].password };
+}

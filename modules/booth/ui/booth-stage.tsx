@@ -7,6 +7,7 @@ import {
   Badge,
   Button,
   cn,
+  ProgressPill,
   ShapeIcon,
   spawnBurst,
   spawnCornerCannons,
@@ -20,7 +21,6 @@ import {
   DeviceButtons,
   LeaveRoomButton,
   ParticipantTile,
-  personFill,
   RejoinButton,
   RoomBar,
   useRoom,
@@ -107,7 +107,7 @@ function Countdown({ stage, bounce, place }: { stage: Stage; bounce: boolean; pl
         />
         <span
           className={cn(
-            "relative flex size-24 animate-count-stamp items-center justify-center rounded-full border-4 border-sticker bg-sun font-display text-6xl font-black text-sun-ink tabular-nums shadow-xl motion-reduce:animate-none sm:size-36 sm:border-8 sm:text-8xl",
+            "relative flex size-[92px] animate-count-stamp items-center justify-center rounded-full border-[3.5px] border-toast bg-sun font-display text-6xl font-black text-sun-ink tabular-nums shadow-[0_5px_0_var(--toast)] motion-reduce:animate-none",
             bounce && "bg-primary text-primary-foreground",
           )}
         >
@@ -148,37 +148,45 @@ function Flash({ stage }: { stage: Stage }) {
 
 /** Frame state of one filmstrip cell. */
 function cellClass(index: number, round: number): string {
-  if (index + 1 < round) return "border-primary-deep bg-primary text-primary-foreground";
-  if (index + 1 === round) return "border-primary bg-card text-primary";
-  return "border-dashed border-border-control bg-card text-muted-foreground";
+  if (index + 1 < round) return "border-mint bg-mint-soft text-mint-ink";
+  if (index + 1 === round) return "border-primary bg-accent text-foreground";
+  return "border-dashed border-border-control bg-secondary text-muted-foreground";
 }
 
-/** A short roll of film, one cell per round: taken rounds get a stamp. */
+/** Round x/y with dots, and a short roll of film, one numbered cell per round. */
 function Filmstrip({ round, rounds, shape }: { round: number; rounds: number; shape: FxShape }) {
   const t = useTranslations("booth.roundDots");
   return (
-    <div data-slot="filmstrip" className="flex items-center gap-2">
+    <div data-slot="filmstrip" className="mt-1 flex flex-wrap items-center gap-2">
+      <ProgressPill
+        done={round - 1}
+        now={round - 1}
+        total={rounds}
+        label={t("roundOf", { round, rounds })}
+      />
       <div
         aria-hidden="true"
-        className="flex items-center gap-1 rounded-md border-2 border-foreground bg-foreground px-1 py-0.5"
+        className="inline-flex items-center gap-1.5 rounded-xl border-2 border-border-control bg-card px-2.5 py-1 shadow-[0_2px_0_var(--border-control)]"
       >
         {Array.from({ length: rounds }, (_, index) => (
           <span
             key={index}
             className={cn(
-              "flex size-6 items-center justify-center rounded-sm border-2 sm:size-7",
+              "flex h-[18px] w-6 items-center justify-center rounded-[5px] border-[1.5px] text-[10px] font-extrabold tabular-nums",
               cellClass(index, round),
             )}
           >
             {index + 1 < round ? (
-              <ShapeIcon shape={shape} className="animate-film-stamp motion-reduce:animate-none" />
-            ) : null}
+              <ShapeIcon
+                shape={shape}
+                className="size-3 animate-film-stamp motion-reduce:animate-none"
+              />
+            ) : (
+              index + 1
+            )}
           </span>
         ))}
       </div>
-      <span className="text-sm font-black whitespace-nowrap tabular-nums">
-        {t("roundOf", { round, rounds })}
-      </span>
     </div>
   );
 }
@@ -211,6 +219,8 @@ function countdownPlace(): string {
   return "items-start justify-center px-2 pt-12";
 }
 
+const NEUTRAL_SLOT = { box: "fill-secondary stroke-none", ink: "fill-muted-foreground" } as const;
+
 /** The strip so far. */
 function HalfStrip({ snapshot }: { snapshot: BoothSnapshot }) {
   const t = useTranslations("booth.halfStrip");
@@ -233,10 +243,7 @@ function HalfStrip({ snapshot }: { snapshot: BoothSnapshot }) {
         maskUrls={maskUrls}
         assetUrl={assetUrl}
         slotLabel={label}
-        slotTone={({ layers }) => {
-          const owner = layers.length === 1 ? layers[0]?.shot?.userId : undefined;
-          return owner === undefined ? undefined : personFill(info.members, owner);
-        }}
+        slotTone={() => NEUTRAL_SLOT}
         className="mx-auto h-40 w-auto max-w-full rounded-md shadow-md lg:h-auto lg:max-h-[70dvh] lg:w-full"
       />
     </aside>
@@ -296,6 +303,7 @@ export function BoothStage({ snapshot, onRetry, onCancel }: BoothStageProps) {
     >
       <Flash stage={stage} />
       <RoomBar
+        trailing={<LeaveRoomButton />}
         title={
           <h1 aria-live="polite" className="font-display text-xl leading-tight sm:text-4xl">
             {headline(
@@ -311,7 +319,7 @@ export function BoothStage({ snapshot, onRetry, onCancel }: BoothStageProps) {
         }
         detail={
           <>
-            {session && session.rounds > 1 && "round" in stage ? (
+            {session && "round" in stage ? (
               <Filmstrip round={stage.round} rounds={session.rounds} shape={shape} />
             ) : null}
             {status === "connected" ? null : <CallStatus />}
@@ -325,7 +333,6 @@ export function BoothStage({ snapshot, onRetry, onCancel }: BoothStageProps) {
         ) : null}
         <RejoinButton />
         <CancelSession running={session !== null && "round" in stage} onCancel={onCancel} />
-        <LeaveRoomButton />
       </RoomBar>
       <p role="status" aria-live="assertive" className="sr-only">
         {spoken(stage, t("spokenCollected"))}
@@ -388,9 +395,12 @@ export function BoothStage({ snapshot, onRetry, onCancel }: BoothStageProps) {
                   video={connection.video(userId)}
                   mirrored={userId === self && camera.facing === "user"}
                 >
-                  <ParticipantTile userId={userId} compact={slot !== null} />
+                  <ParticipantTile
+                    userId={userId}
+                    compact={slot !== null}
+                    media={<Viewfinder shape={shape} live={"round" in stage} />}
+                  />
                 </LiveLook>
-                <Viewfinder shape={shape} live={"round" in stage} />
               </div>
             ))}
             {slot ? null : countdown}
@@ -400,7 +410,7 @@ export function BoothStage({ snapshot, onRetry, onCancel }: BoothStageProps) {
       </div>
 
       {/* On a phone the controls sit at the bottom, under the thumb. */}
-      <div className="sticky bottom-0 z-20 -mx-4 mt-auto flex flex-wrap gap-2 border-t-2 border-border bg-background/95 px-4 pt-2 pb-[max(0.5rem,env(safe-area-inset-bottom))] sm:static sm:mx-0 sm:mt-0 sm:border-0 sm:bg-transparent sm:p-0">
+      <div className="-mx-4 mt-auto flex flex-wrap gap-2 border-t-2 border-border-control bg-card px-4 pt-2 pb-[max(0.5rem,env(safe-area-inset-bottom))] sm:mx-0 sm:mt-0 sm:border-0 sm:bg-transparent sm:p-0">
         <DeviceButtons status={devices} onToggle={toggleDevice} />
         {soundBlocked ? (
           <Button

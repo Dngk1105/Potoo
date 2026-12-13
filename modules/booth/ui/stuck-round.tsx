@@ -33,15 +33,17 @@ export function StuckRound({ missing, retrying, onRetry, onCancel }: StuckRoundP
   return (
     <section
       data-slot="round-stuck"
-      className="flex flex-col gap-3 rounded-xl border-2 border-destructive bg-accent p-4 text-accent-foreground"
+      className="flex flex-col gap-3 rounded-xl border-2 border-mango-deep bg-mango-soft p-4 text-mango-ink"
     >
       <p className="font-display text-lg">{t("missing", { names: names(missing) })}</p>
+      <span aria-hidden="true" className="pb-wait-bar">
+        <span className="pb-wait-fill" />
+      </span>
       {away.length > 0 ? <p className="text-sm">{t("away", { names: names(away) })}</p> : null}
       {isHost ? (
         <div className="flex flex-wrap gap-2">
           <Button
             type="button"
-            variant="mint"
             data-slot="retry-round"
             disabled={retrying || away.length > 0}
             onClick={() => void run(onRetry, failedTitle)}
