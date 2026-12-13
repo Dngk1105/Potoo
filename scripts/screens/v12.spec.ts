@@ -47,6 +47,9 @@ async function shoot(page: Page, size: Size, id: string) {
   // Particles are caught mid-flight otherwise.
   await expect(page.locator(".pb-fx-particle, .pb-micro-spark, .pb-touch-ripple")).toHaveCount(0);
   await page.screenshot({ path: path.join(dir, `${id}.png`), fullPage: true });
+  // A full-page shot draws fixed docks where the viewport was; this one shows the real bottom.
+  await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
+  await page.screenshot({ path: path.join(dir, `${id}__bottom.png`) });
 }
 
 async function outside(browser: Browser, size: Size, [host, guest2]: Pair) {
