@@ -85,6 +85,7 @@ Lệnh local:
 | Trước khi push | Máy dev, Lefthook | lint, typecheck, format, test; `db:check` khi có file migration |
 | PR vào `dev`, `staging`, `main` | GitHub Actions | Job `check`: lint, typecheck, format, Vitest, build. Job `database`: `db:check`, `supabase db reset`, test RLS. Job `e2e`: Playwright chạy `entry`, `lobby`, `booth`, `states` trên bản build, với Supabase và LiveKit trong runner; test đỏ cả khi trang có lỗi console, lỗi JS hoặc vi phạm WCAG A, AA |
 | Push thẳng lên `dev` | GitHub Actions | Như PR; `db:check` so với commit trước lần push |
+| Push lên `dev` | GitHub Actions, workflow `promote-staging.yml` | Mở hoặc dùng lại PR `dev` → `staging`, bật auto-merge kiểu merge commit; CI xanh thì GitHub tự merge. Token của GitHub App (secret `PROMOTE_APP_ID`, `PROMOTE_APP_PRIVATE_KEY`). Tắt: biến repo `PROMOTE_STAGING=off` |
 | Merge vào `staging` | GitHub Actions, Vercel | Chạy migration lên project staging, kiểm drift; Vercel deploy preview |
 | Merge vào `main` | GitHub Actions, Vercel | Chạy migration lên project main, kiểm drift; Vercel deploy production |
 | Một job đỏ | GitHub | Email và GitHub Mobile cho người push hoặc mở PR; job `e2e` đỏ thì tải trace trong artifact `e2e-traces`; job theo lịch báo cho người sửa `cron` gần nhất |
