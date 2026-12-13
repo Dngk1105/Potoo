@@ -17,7 +17,12 @@ import {
 import { getBrowserAuthPort } from "@/app/auth-port";
 import { startGoogleSignIn, submitEmailSignIn } from "../_lib/auth-actions";
 import { sanitizeAuthNextPath } from "../_lib/auth-validation";
-import { SAMPLE_ACCOUNTS, SAMPLE_LOGIN_ENABLED } from "../_lib/sample-accounts";
+import {
+  hiddenSampleAccount,
+  SAMPLE_ACCOUNTS,
+  SAMPLE_LOGIN_ENABLED,
+  type SampleAccount,
+} from "../_lib/sample-accounts";
 
 /** The four-color Google "G", as the sign-in button needs it. */
 function GoogleMark() {
@@ -45,6 +50,8 @@ function GoogleMark() {
 
 export interface LoginFormViewProps {
   nextPath?: string;
+  /** A hidden sample account to offer as well (e2e workers). */
+  extraSample?: SampleAccount | null;
   authCallbackError?: boolean;
   authPort?: AuthPort | null;
   onNavigate?: (path: string) => void;
@@ -53,6 +60,7 @@ export interface LoginFormViewProps {
 
 export function LoginFormView({
   nextPath = "/",
+  extraSample = null,
   authCallbackError = false,
   authPort,
   onNavigate,
@@ -73,7 +81,7 @@ export function LoginFormView({
     [authPort],
   );
 
-  const handleSampleSignIn = async (account: (typeof SAMPLE_ACCOUNTS)[number]) => {
+  const handleSampleSignIn = async (account: SampleAccount) => {
     setPendingSample(account.email);
     try {
       const outcome = await submitEmailSignIn(
@@ -169,7 +177,7 @@ export function LoginFormView({
               {t("sampleAccounts")}
             </p>
             <div className="grid grid-cols-2 gap-2">
-              {SAMPLE_ACCOUNTS.map((account) => (
+              {[...SAMPLE_ACCOUNTS, ...(extraSample ? [extraSample] : [])].map((account) => (
                 <Button
                   key={account.email}
                   type="button"
@@ -211,6 +219,7 @@ export function LoginForm() {
   return (
     <LoginFormView
       nextPath={nextPath}
+      extraSample={SAMPLE_LOGIN_ENABLED ? hiddenSampleAccount(searchParams.get("sample")) : null}
       authCallbackError={authCallbackError}
       onNavigate={handleNavigate}
     />

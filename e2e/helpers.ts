@@ -44,9 +44,27 @@ export async function newPage(
   return context.newPage();
 }
 
+/**
+ * Worker 0 uses the four sample accounts; worker n uses its hidden copies `wn-<name>@potoo.test`
+ * (supabase/seed.sql), so that workers never share an account and can run side by side.
+ */
+function workerEmail(user: User): string | null {
+  const index = test.info().parallelIndex;
+  return index === 0 ? null : `w${index}-${user}@potoo.test`;
+}
+
 /** On the login page already. */
 export async function pickUser(page: Page, user: User) {
-  await page.locator('[data-slot="sample-signin-button"]', { hasText: USERS[user] }).click();
+  const email = workerEmail(user);
+  if (email) {
+    // Arriving from a redirect, the page may still be on its way to /login.
+    await page.waitForURL((url) => url.pathname === "/login");
+    const url = new URL(page.url());
+    url.searchParams.set("sample", email);
+    await page.goto(url.toString());
+  }
+  const label = email ?? USERS[user];
+  await page.locator('[data-slot="sample-signin-button"]', { hasText: label }).click();
 }
 
 export async function signInAs(
@@ -56,8 +74,12 @@ export async function signInAs(
   options: BrowserContextOptions = {},
 ) {
   const page = await newPage(browser, options);
-  await page.goto(`/login?next=${landOn}`);
-  await pickUser(page, user);
+  const email = workerEmail(user);
+  const sample = email ? `&sample=${email}` : "";
+  await page.goto(`/login?next=${landOn}${sample}`);
+  await page
+    .locator('[data-slot="sample-signin-button"]', { hasText: email ?? USERS[user] })
+    .click();
   // A glob would also match /login?next=...
   await page.waitForURL((url) => url.pathname === landOn);
   return page;

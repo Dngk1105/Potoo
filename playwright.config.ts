@@ -5,8 +5,10 @@ import { defineConfig } from "@playwright/test";
 export default defineConfig({
   testDir: "./e2e",
   timeout: 90_000,
-  fullyParallel: false,
-  workers: 1,
+  // Each worker signs in as its own hidden copy of the sample accounts (e2e/helpers.ts),
+  // at most 8 of them: the four accounts and seven hidden copies in supabase/seed.sql.
+  fullyParallel: true,
+  workers: Math.min(8, Number(process.env.E2E_WORKERS ?? 4)),
   reporter: [["list"]],
   use: {
     baseURL: process.env.E2E_BASE_URL ?? "http://localhost:3000",
