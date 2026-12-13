@@ -16,6 +16,7 @@ export { NewRoomScreen } from "./ui/new-room-screen";
 export { PrejoinScreen } from "./ui/prejoin-screen";
 export { CallGate } from "./ui/call-gate";
 export {
+  ParticipantTags,
   ParticipantTile,
   useParticipantLabel,
   type ParticipantTileProps,

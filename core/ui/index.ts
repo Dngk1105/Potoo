@@ -6,6 +6,7 @@ export { ClickBurst, spawnBurst, spawnCornerCannons } from "./click-burst";
 export { PointerFx, staggerIn } from "./pointer-fx";
 export { chipFeedback, tileGleam, tileTing } from "./item-fx";
 export { Chip, type ChipProps } from "./chip";
+export { ProgressPill, type ProgressPillProps } from "./progress-pill";
 export { Input, type InputProps } from "./input";
 export { Loading, type LoadingProps } from "./loading";
 export {

@@ -62,7 +62,8 @@
   "lobbyScreen": {
     "sessionRunning": "Nhóm đang chụp. Chờ xong session này rồi READY nhé.",
     "stripHeading": "Strip sắp chụp",
-    "changeBooth": "Đổi booth"
+    "changeBooth": "Đổi booth",
+    "readyCount": "{ready}/{total} READY"
   },
   "readyButton": {
     "cameraStarting": "Đang mở cam…",

@@ -1145,3 +1145,57 @@ html:not([data-fx="full"]) .pb-trail-dot {
     animation: none !important;
   }
 }
+
+/* Live call dot next to "Đã kết nối". */
+@keyframes pb-pulse-dot {
+  0% {
+    opacity: 0.7;
+    transform: scale(1);
+  }
+  100% {
+    opacity: 0;
+    transform: scale(2.4);
+  }
+}
+
+@utility pb-live-dot {
+  position: relative;
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  border-radius: 999px;
+  background: var(--mint);
+  &::after {
+    content: "";
+    position: absolute;
+    inset: -2px;
+    border: 2px solid var(--mint);
+    border-radius: 999px;
+    pointer-events: none;
+    animation: pb-pulse-dot 1.9s var(--ease-out-soft) infinite;
+  }
+}
+
+html:not([data-fx="full"]) .pb-live-dot::after {
+  animation: none;
+  opacity: 0;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pb-live-dot::after {
+    animation: none;
+    opacity: 0;
+  }
+}
+
+/* Viewfinder ribbon along the top of a camera tile, in the theme's own colors. */
+@utility pb-vf-ribbon {
+  opacity: 0.92;
+  background: repeating-linear-gradient(
+    90deg,
+    var(--primary) 0 18px,
+    var(--card) 18px 24px,
+    var(--mango) 24px 42px,
+    var(--card) 42px 48px
+  );
+}

@@ -48,7 +48,7 @@ function Worn({ video, names, mirrored }: WornProps) {
       viewBox={`0 0 ${TILE.width} ${TILE.height}`}
       preserveAspectRatio="xMidYMid slice"
       aria-hidden="true"
-      className="pointer-events-none absolute inset-0 size-full overflow-hidden rounded-2xl border-4 border-transparent"
+      className="pointer-events-none absolute inset-0 size-full overflow-hidden rounded-[14px] border-2 border-transparent"
     >
       <g transform={mirrored ? `translate(${TILE.width} 0) scale(-1 1)` : undefined}>
         {wearing(names).map((accessory) => {

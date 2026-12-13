@@ -117,8 +117,10 @@ function Offline() {
   );
 }
 
-function TileTags({ userId, ready, label }: { userId: string; ready: boolean; label: string }) {
+/** Name, host and status under the video, never over the face. */
+export function ParticipantTags({ userId }: { userId: string }) {
   const room = useRoom();
+  const { ready, label } = useParticipantStatus(userId);
   const t = useTranslations("room.participantTile");
   const name =
     room.info.members.find((member) => member.userId === userId)?.name ?? t("unknownMember");
@@ -143,11 +145,22 @@ function TileTags({ userId, ready, label }: { userId: string; ready: boolean; la
   );
 }
 
-export type ParticipantTileProps = { userId: string; compact?: boolean; className?: string };
+export type ParticipantTileProps = {
+  userId: string;
+  compact?: boolean;
+  /** Off where the caller lays something over the video and puts `ParticipantTags` below it. */
+  tags?: boolean;
+  className?: string;
+};
 
-export function ParticipantTile({ userId, compact = false, className }: ParticipantTileProps) {
+export function ParticipantTile({
+  userId,
+  compact = false,
+  tags = true,
+  className,
+}: ParticipantTileProps) {
   const room = useRoom();
-  const { ready, status, label } = useParticipantStatus(userId);
+  const { ready, status } = useParticipantStatus(userId);
   const hasVideo = room.withVideo.has(userId);
   const offline = status === "offline";
 
@@ -170,7 +183,7 @@ export function ParticipantTile({ userId, compact = false, className }: Particip
         {!offline && !hasVideo ? <CameraOffMark compact={compact} /> : null}
         <VideoSlot userId={userId} />
       </div>
-      {compact ? null : <TileTags userId={userId} ready={ready} label={label} />}
+      {compact || !tags ? null : <ParticipantTags userId={userId} />}
     </div>
   );
 }

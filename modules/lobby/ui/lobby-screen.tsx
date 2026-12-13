@@ -5,7 +5,7 @@ import { useTranslations } from "next-intl";
 import { useRouter } from "next/navigation";
 import { Check, LayoutGrid } from "lucide-react";
 import type { FxShape } from "@/core/fx";
-import { Button, cn, SeatDots, Viewfinder } from "@/core/ui";
+import { Button, cn, ProgressPill, SeatDots, Viewfinder } from "@/core/ui";
 import {
   findFace,
   LiveLook,
@@ -19,6 +19,7 @@ import {
   DeviceButtons,
   InviteSeat,
   isReady,
+  ParticipantTags,
   ParticipantTile,
   RoomHeader,
   useRoom,
@@ -95,6 +96,24 @@ function ReadyButton() {
   );
 }
 
+/** How many of the group pressed READY. */
+function ReadyPill() {
+  const t = useTranslations("lobby.lobbyScreen");
+  const { info, presence, online } = useRoom();
+  const total = info.members.length;
+  const ready = info.members.filter(
+    ({ userId }) => online.has(userId) && isReady(presence[userId], info.boothVersion),
+  ).length;
+  return (
+    <ProgressPill
+      done={ready}
+      total={total}
+      label={t("readyCount", { ready, total })}
+      className="max-sm:hidden"
+    />
+  );
+}
+
 /** Who the group is waiting for; without it READY is a button into silence. */
 function ReadyStatus() {
   const t = useTranslations("lobby.readyStatus");
@@ -150,7 +169,7 @@ function EmptySeat() {
       className="relative flex aspect-4/3 flex-col items-center justify-center gap-2 rounded-xl border-2 border-dashed border-border-control font-display text-4xl text-border-control"
     >
       4
-      <SeatDots />
+      <SeatDots taken={3} />
     </div>
   );
 }
@@ -223,15 +242,18 @@ export function LobbyScreen() {
         <div className="flex min-w-0 flex-1 flex-col gap-3">
           <div className={cn("grid gap-2 sm:gap-4", tileColumns(info.members.length, isShared))}>
             {info.members.map((member) => (
-              <div key={member.userId} className="relative">
-                <LiveLook
-                  look={presence[member.userId]?.look}
-                  video={connection.video(member.userId)}
-                  mirrored={member.userId === userId && camera.facing === "user"}
-                >
-                  <ParticipantTile userId={member.userId} />
-                </LiveLook>
-                <Viewfinder shape={shape} />
+              <div key={member.userId} className="flex min-w-0 flex-col gap-2">
+                <div className="relative">
+                  <LiveLook
+                    look={presence[member.userId]?.look}
+                    video={connection.video(member.userId)}
+                    mirrored={member.userId === userId && camera.facing === "user"}
+                  >
+                    <ParticipantTile userId={member.userId} tags={false} />
+                  </LiveLook>
+                  <Viewfinder shape={shape} />
+                </div>
+                <ParticipantTags userId={member.userId} />
               </div>
             ))}
             {info.members.length === 1 ? <InviteSeat /> : null}
@@ -253,7 +275,10 @@ export function LobbyScreen() {
         </aside>
       </div>
 
-      <div className="sticky bottom-0 z-20 -mx-4 mt-auto flex items-center gap-2 border-t-2 border-border bg-background px-4 pt-3 pb-4 sm:mx-0 sm:px-0">
+      <div
+        data-slot="lobby-dock"
+        className="sticky bottom-0 z-20 -mx-4 mt-auto flex flex-wrap items-center gap-2 border-t-2 border-border-control bg-card px-4 pt-3 pb-[max(1rem,env(safe-area-inset-bottom))] sm:-mx-6 sm:flex-nowrap sm:px-6"
+      >
         <DeviceButtons
           status={devices}
           onToggle={room.toggleDevice}
@@ -261,7 +286,9 @@ export function LobbyScreen() {
             called ? undefined : { cameras: camera.cameras, onFlip: () => void room.flipCamera() }
           }
         />
-        <div className="flex min-w-0 flex-1 gap-2 sm:justify-end">
+        <span className="hidden grow sm:block" aria-hidden="true" />
+        <ReadyPill />
+        <div className="flex min-w-0 basis-full gap-2 sm:basis-auto">
           <ReadyButton />
           {isHost ? <StartDialog draft={draft} /> : null}
         </div>
