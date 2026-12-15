@@ -10,7 +10,7 @@ export const DECISIONS = path.join(MEMORY, "decisions");
 export const JOURNAL = path.join(MEMORY, "journal");
 export const MISTAKES = path.join(MEMORY, "mistakes");
 export const INDEX_FILE = path.join(MEMORY, ".index.sqlite");
-export const EVENTS_FILE = path.join(MEMORY, ".events.jsonl");
+export const EVENTS_FILE = process.env.MEMORY_EVENTS_FILE ?? path.join(MEMORY, ".events.jsonl");
 
 export const ENUMS = {
   trang_thai: ["de-xuat", "hieu-luc"],

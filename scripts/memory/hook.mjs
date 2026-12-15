@@ -76,6 +76,13 @@ function targets(input) {
   return [...named, ...patched];
 }
 
+// Antigravity gives PostToolUse no command output, so `memory show <id>` itself counts as reading it.
+function shownIds(e) {
+  if (e.tool !== "antigravity" || !SHELL_TOOLS.test(e.tool_name ?? "")) return [];
+  const command = String(e.tool_input?.CommandLine ?? "");
+  return /\bmemory\b.*\bshow\b/.test(command) ? (command.match(ID_RE) ?? []) : [];
+}
+
 function onRead(e, state) {
   const files = targets(e.tool_input).map(slashes);
   const fromFiles = files
@@ -84,7 +91,7 @@ function onRead(e, state) {
   const output = SHELL_TOOLS.test(e.tool_name ?? "") ? JSON.stringify(e.tool_response ?? "") : "";
   const fromOutput =
     output.includes("memory") || output.includes("Luật:") ? (output.match(ID_RE) ?? []) : [];
-  state.read = [...new Set([...state.read, ...fromFiles, ...fromOutput])];
+  state.read = [...new Set([...state.read, ...fromFiles, ...fromOutput, ...shownIds(e)])];
 }
 
 // Skipping git hooks hides lint, test and decision checks; CI would only catch it after push.
@@ -156,10 +163,35 @@ async function onEdit(e, state) {
 
 const DECIDED = /\b(chốt|đổi ý|giữ nguyên|bỏ đi|không dùng|mặc định)\b/iu;
 
+function blockText(content) {
+  if (typeof content === "string") return content;
+  return (Array.isArray(content) ? content : [])
+    .filter((b) => b?.type === "text" || b?.type === "input_text")
+    .map((b) => b.text)
+    .join("\n");
+}
+
+// What the person typed in one transcript line: not tool results, hook feedback or app metadata.
+function userText(line) {
+  let entry;
+  try {
+    entry = JSON.parse(line);
+  } catch {
+    return "";
+  }
+  if (entry.isMeta || entry.isCompactSummary) return "";
+  if (entry.type === "USER_INPUT") {
+    const content = String(entry.content ?? "");
+    return /<USER_REQUEST>([\s\S]*?)<\/USER_REQUEST>/.exec(content)?.[1] ?? content;
+  }
+  const message = entry.message ?? entry.payload ?? entry;
+  return message.role === "user" ? blockText(message.content) : "";
+}
+
 function userSaidDecision(transcript) {
   if (!transcript || !existsSync(transcript)) return false;
   const tail = readFileSync(transcript, "utf8").split("\n").slice(-400);
-  return tail.some((line) => line.includes('"role":"user"') && DECIDED.test(line));
+  return tail.some((line) => DECIDED.test(userText(line)));
 }
 
 function onStop(e, state) {
@@ -180,6 +212,12 @@ async function handle(e, state) {
     return {};
   }
   if (event === "Stop") return onStop(e, state);
+  // Antigravity takes no context from PreToolUse: it is queued and injected before the next model call.
+  if (event === "PreInvocation") {
+    const inject = (state.pending ?? []).join("\n\n");
+    state.pending = [];
+    return inject ? { inject } : {};
+  }
   if (event === "PostToolUse") {
     if (READ_TOOLS.test(e.tool_name) || SHELL_TOOLS.test(e.tool_name)) onRead(e, state);
     return {};
@@ -189,7 +227,20 @@ async function handle(e, state) {
   return {};
 }
 
+// Antigravity reads a JSON decision from stdout with exit 0. No output lets a tool run as usual:
+// answering "allow" would skip the user's permission prompt.
+function emitAntigravity(result) {
+  if (result.deny) console.log(JSON.stringify({ decision: "deny", reason: result.deny }));
+  else if (result.block)
+    console.log(JSON.stringify({ decision: "continue", reason: result.block }));
+  else if (result.inject) {
+    const step = { systemMessage: { systemMessage: result.inject } };
+    console.log(JSON.stringify({ injectSteps: [step] }));
+  }
+}
+
 function emit(e, result) {
+  if (e.tool === "antigravity") return emitAntigravity(result);
   if (result.deny) {
     console.error(result.deny);
     process.exitCode = 2;
@@ -215,6 +266,9 @@ try {
     log("measure-error", { message: String(error?.message ?? error), tool: event.tool });
   }
   const result = await handle(event, state);
+  if (event.tool === "antigravity" && result.context) {
+    state.pending = [...(state.pending ?? []), result.context];
+  }
   saveState(event, state);
   emit(event, result);
 } catch (error) {
