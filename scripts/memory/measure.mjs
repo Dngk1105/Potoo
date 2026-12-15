@@ -11,6 +11,19 @@ import {
   subagentTranscript,
 } from "./usage.mjs";
 
+// Antigravity may send tool arguments as JSON-encoded strings ('"E:\\a.ts"').
+function unquote(value) {
+  if (typeof value !== "string" || !/^".*"$/s.test(value)) return value;
+  try {
+    return JSON.parse(value);
+  } catch {
+    return value;
+  }
+}
+
+const unquoteArgs = (args) =>
+  args && Object.fromEntries(Object.entries(args).map(([k, v]) => [k, unquote(v)]));
+
 /** Antigravity sends camelCase fields; Claude Code and Codex send snake_case. */
 export function normalize(raw) {
   if (!raw.hookEventName)
@@ -25,8 +38,9 @@ export function normalize(raw) {
     session_id: raw.conversationId,
     transcript_path: raw.transcriptPath,
     model: raw.modelName,
-    tool_name: raw.toolName ?? raw.tool_name,
-    tool_input: raw.toolInput ?? raw.tool_input,
+    tool_name: raw.toolCall?.name,
+    tool_input: unquoteArgs(raw.toolCall?.args),
+    stop_hook_active: raw.continuationActive,
     cwd: raw.cwd ?? raw.workspacePaths?.[0],
   };
 }
