@@ -9,7 +9,7 @@ Ghi **vì sao** code được làm như vậy, để AI không sửa ngược đ
 | `mistakes/YYYY-MM/` | Lỗi AI từng mắc, để đếm lỗi lặp | AI |
 | `people.yaml` | Tên, git `user.name`, tài khoản GitHub | Mỗi người tự thêm mình |
 
-`.index.sqlite` và `.events.jsonl` sinh trên máy, không đẩy lên git.
+`.index.sqlite` và `.events.jsonl` sinh trên máy, không đẩy lên git. Bản rút gọn để gom cả nhóm nằm ở `telemetry/<slug>.jsonl`, có commit.
 
 ## Lệnh
 
@@ -22,7 +22,8 @@ npm run memory -- add --chu-de room/so-nguoi --slug toi-da-4 --ap-dung modules/a
 npm run memory -- supersede <id> --nhan doi-y|bo-sung|loi-thoi|bo --slug ...
 npm run memory -- revert <id bị bỏ> --to <id khôi phục> --slug ...
 npm run memory -- log-task --task <id> --tool claude|codex|antigravity --tier 1|2|3 --check pass|fail [--role reviewer]
-npm run memory -- report --md [--out file]   git + eslint-suppressions.json + .events.jsonl ra Markdown
+npm run memory -- export   ghi sự kiện máy này vào telemetry/<slug>.jsonl, rồi commit
+npm run memory -- report --md [--out file]   git + eslint-suppressions.json + telemetry cả nhóm ra Markdown
 npm run memory -- check | report | doctor
 ```
 

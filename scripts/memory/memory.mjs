@@ -2,7 +2,14 @@
 // `npm run memory -- <command>`: read and write the decision store in docs/memory/.
 // Output stays short on purpose: an agent reads it, and every character costs context.
 import { execFileSync } from "node:child_process";
-import { appendFileSync, existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import {
+  appendFileSync,
+  existsSync,
+  mkdirSync,
+  readdirSync,
+  readFileSync,
+  writeFileSync,
+} from "node:fs";
 import { homedir } from "node:os";
 import path from "node:path";
 import {
@@ -25,6 +32,7 @@ import {
 } from "./lib.mjs";
 import { glossaryHints, movedPath, rewritePath, scanSecrets } from "./scan.mjs";
 import { gitStats, markdownReport, suppressionStats, taskEvent } from "./tasks.mjs";
+import { exportEvents, mergeEvents } from "./team.mjs";
 import { delegationRows, usageReport } from "./usage.mjs";
 
 const HELP = `npm run memory -- <lệnh>
@@ -41,6 +49,7 @@ const HELP = `npm run memory -- <lệnh>
   event --vai v --model m --muc-ra 0|1|2 --trang-thai xong|bo-cuoc|test-sai [--co a,b]
   log-task --task id --tool claude|codex|antigravity --tier 1|2|3 --check pass|fail
            [--role builder|scout|worker-ui|worker-logic|reviewer] [--model m] [--files a,b]
+  export                    ghi sự kiện máy này vào docs/memory/telemetry/<slug>.jsonl để commit
   reindex | report [--csv] | report --md [--out file] [--commits 50] | doctor`;
 
 const FLAGS = new Set(["--fix", "--staged", "--all", "--full", "--csv", "--journal", "--md"]);
@@ -431,11 +440,55 @@ function suppressionHistory() {
     });
 }
 
+const TELEMETRY = path.join(REPO, "docs/memory/telemetry");
+
+function readJsonl(file) {
+  if (!existsSync(file)) return [];
+  return readFileSync(file, "utf8")
+    .split("\n")
+    .filter(Boolean)
+    .map((line) => JSON.parse(line));
+}
+
+// The person running the command, from people.yaml by git user.name.
+function mySlug() {
+  const me = people().find((p) => p.git && p.git === gitUserName());
+  if (!me?.slug)
+    throw new Error(
+      `Không thấy "${gitUserName()}" trong docs/memory/people.yaml: thêm mình (ten, slug, git) trước.`,
+    );
+  return me.slug;
+}
+
+// Local events (tagged with this person) plus every committed export of the team.
+function teamEvents() {
+  const shared = existsSync(TELEMETRY)
+    ? readdirSync(TELEMETRY)
+        .filter((name) => name.endsWith(".jsonl"))
+        .map((name) => readJsonl(path.join(TELEMETRY, name)))
+    : [];
+  const who = people().find((p) => p.git && p.git === gitUserName())?.slug;
+  return mergeEvents(...shared, exportEvents(readEvents(), [], who ?? "chưa rõ"));
+}
+
+// Appends this machine's new events to docs/memory/telemetry/<slug>.jsonl, to be committed.
+function cmdExport() {
+  const slug = mySlug();
+  const file = path.join(TELEMETRY, `${slug}.jsonl`);
+  const before = readJsonl(file);
+  const after = exportEvents(readEvents(), before, slug);
+  mkdirSync(TELEMETRY, { recursive: true });
+  writeFileSync(file, after.map((e) => `${JSON.stringify(e)}\n`).join(""));
+  console.log(
+    `Xuất ${after.length - before.length} sự kiện mới vào ${repoRelative(file)}. Commit file này.`,
+  );
+}
+
 function markdownToFile(opt) {
   const commits = typeof opt.commits === "string" ? opt.commits : "50";
   const log = git("log", "-n", commits, "--format=%h|%an|%ad|%s", "--date=short");
   const report = markdownReport({
-    events: readEvents(),
+    events: teamEvents(),
     generatedAt: new Date().toISOString().slice(0, 16).replace("T", " "),
     git: gitStats(log.split("\n")),
     suppressionHistory: suppressionHistory(),
@@ -569,6 +622,7 @@ const COMMANDS = {
   doctor: () => cmdDoctor(),
   event: (p, o) => cmdEvent(o),
   "log-task": (p, o) => cmdLogTask(o),
+  export: () => cmdExport(),
   "commit-msg": (p) => cmdCommitMsg(p[0]),
 };
 
