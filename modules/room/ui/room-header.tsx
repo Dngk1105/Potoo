@@ -1,13 +1,13 @@
 "use client";
 
 import type * as React from "react";
-import Link from "next/link";
 import { DoorOpen, Images, Pencil } from "lucide-react";
 import { useTranslations } from "next-intl";
+import Link from "next/link";
+import type { RoomPlace } from "@/core/contracts";
 import { Button, cn, toast } from "@/core/ui";
 import { formatRoomPinDisplay } from "../logic/join-input";
 import { isReady } from "../logic/presence";
-import type { RoomPlace } from "@/core/contracts";
 import { useRoom } from "../state/room-provider";
 import { InviteDialog } from "./invite-dialog";
 import { LeaveRoomButton } from "./leave-room";

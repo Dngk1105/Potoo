@@ -1,7 +1,7 @@
+import type { SkyMessage } from "./sky-messages";
 /// <reference lib="webworker" />
 // Draws the effect layer off the main thread, so particles never take frames from the call.
 import { drawShape } from "./shapes";
-import type { SkyMessage } from "./sky-messages";
 import {
   ambientParticles,
   capped,

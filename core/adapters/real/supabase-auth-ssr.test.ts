@@ -1,6 +1,6 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
-import { beforeEach, describe, expect, test, vi } from "vitest";
 import { createBrowserClient, createServerClient } from "@supabase/ssr";
+import { beforeEach, describe, expect, test, vi } from "vitest";
 import {
   createSupabaseBrowserAuthClient,
   createSupabaseServerAuthClient,

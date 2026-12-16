@@ -1,6 +1,7 @@
 "use client";
 
 import * as React from "react";
+import { toast } from "@/core/ui";
 import { roomClient, useRoom } from "@/modules/room";
 import { fitDraft, swapSlots, swapTurns, type StripDoc } from "@/modules/strip";
 import {
@@ -11,7 +12,6 @@ import {
   withTheme,
   type Frame,
 } from "@/modules/theme";
-import { toast } from "@/core/ui";
 
 export type Draft = {
   /** Null while loading or when the host has not chosen one. */

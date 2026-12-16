@@ -1,11 +1,11 @@
 "use client";
 
-import * as React from "react";
-import Image from "next/image";
 import { useTranslations } from "next-intl";
+import Image from "next/image";
+import * as React from "react";
 import { Button } from "@/core/ui";
-import { stripAlt } from "./when";
 import { drawStrip, type ListedStrip, type StripImageSource } from "@/modules/strip";
+import { stripAlt } from "./when";
 
 export function sourceOf(strip: ListedStrip): StripImageSource {
   return {

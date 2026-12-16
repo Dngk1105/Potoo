@@ -3,8 +3,8 @@
 import { Sparkle, Sparkles, WandSparkles } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { Button, type ButtonProps } from "@/core/ui/button";
-import { useFx } from "./fx-provider";
 import type { FxLevel } from "./level";
+import { useFx } from "./fx-provider";
 
 const ICON: Record<FxLevel, typeof Sparkle> = {
   lite: Sparkle,

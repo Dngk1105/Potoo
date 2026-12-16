@@ -1,6 +1,6 @@
 import type { Db } from "@/core/db";
-import type { LiveKitRole, LiveKitRoomService } from "./room-service";
 import { WORKER_IDENTITY_PREFIX } from "@/core/contracts";
+import type { LiveKitRole, LiveKitRoomService } from "./room-service";
 import { isAnswer, nullable } from "../db";
 import { uuid } from "../http";
 

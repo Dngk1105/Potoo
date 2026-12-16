@@ -1,5 +1,5 @@
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { NextRequest } from "next/server";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 const rpc = vi.fn();
 const lk = vi.hoisted(() => ({
   remove: vi.fn(),
@@ -16,9 +16,9 @@ vi.mock("@/server/http/route-auth", () => ({
   withRouteAuth: (_request: NextRequest, handler: (context: unknown) => Promise<Response>) =>
     handler({ user: { id: "actor" }, createAdminClient: () => ({ rpc }) }),
 }));
-import { POST as kick } from "./[roomId]/kick/route";
 import { POST as block } from "./[roomId]/block/route";
 import { POST as host } from "./[roomId]/host/route";
+import { POST as kick } from "./[roomId]/kick/route";
 const roomId = "12345678-1234-4234-8234-123456789abc";
 const userId = "aaaaaaaa-1234-4234-8234-123456789abc";
 const context = { params: Promise.resolve({ roomId }) };

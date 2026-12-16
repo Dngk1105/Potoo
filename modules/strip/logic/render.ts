@@ -1,7 +1,7 @@
 import type { FrameSlot } from "@/core/contracts";
 import type { Box } from "./shot";
-import { placePerson } from "./stage";
 import type { ShotRef, StripDecor, StripDoc, StripLayer } from "./types";
+import { placePerson } from "./stage";
 
 /** x, y, width, height is where the image goes; anything outside `clip` is cut off. */
 export type DrawImage = {

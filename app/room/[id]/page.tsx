@@ -1,9 +1,9 @@
-import * as React from "react";
 import type { Metadata } from "next";
+import { useTranslations } from "next-intl";
 import { getTranslations } from "next-intl/server";
 import { io } from "next/cache";
 import { notFound } from "next/navigation";
-import { useTranslations } from "next-intl";
+import * as React from "react";
 import { readAdapterConfig } from "@/core/config";
 import { Loading } from "@/core/ui";
 import { isRoomUuid, PrejoinScreen } from "@/modules/room";

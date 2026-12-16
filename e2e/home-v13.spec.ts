@@ -1,6 +1,6 @@
+import { expect, type Page } from "@playwright/test";
 import { mkdirSync } from "node:fs";
 import path from "node:path";
-import { expect, type Page } from "@playwright/test";
 import { createRoom, enterFromPrejoin, expectInLobby, signInAs, test } from "./helpers";
 import { expectAccessible } from "./page-health";
 import { t } from "./vi";

@@ -1,9 +1,9 @@
 "use client";
 
-import * as React from "react";
-import Link from "next/link";
-import { useTranslations } from "next-intl";
 import { Download, Send } from "lucide-react";
+import { useTranslations } from "next-intl";
+import Link from "next/link";
+import * as React from "react";
 import { Button, Card, CardContent, EmptyState, toast } from "@/core/ui";
 import { LiveLook } from "@/modules/effects";
 import {
@@ -14,7 +14,6 @@ import {
   RoomBar,
   useRoom,
 } from "@/modules/room";
-import { useOverlayUrl } from "@/modules/theme";
 import {
   canSharePictures,
   saveStrip,
@@ -24,6 +23,7 @@ import {
   StripView,
   type StripDoc,
 } from "@/modules/strip";
+import { useOverlayUrl } from "@/modules/theme";
 import { AgainControls } from "./again-controls";
 
 type SaveState = "no" | "busy" | "saved";

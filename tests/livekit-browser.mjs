@@ -1,12 +1,12 @@
-import http from "node:http";
-import fs from "node:fs";
-import os from "node:os";
-import path from "node:path";
+import nextEnv from "@next/env";
+import { AccessToken } from "livekit-server-sdk";
 import { spawn } from "node:child_process";
 import { randomUUID } from "node:crypto";
+import fs from "node:fs";
+import http from "node:http";
+import os from "node:os";
+import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { AccessToken } from "livekit-server-sdk";
-import nextEnv from "@next/env";
 import ts from "typescript";
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");

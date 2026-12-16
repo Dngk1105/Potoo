@@ -1,3 +1,5 @@
+import { RoomServiceClient } from "livekit-server-sdk";
+import { spawn } from "node:child_process";
 // K4-08: sign in -> create room -> token from the route -> join LiveKit, with the real adapter
 // factories (createRealAdapterFactories) running in two headless Edge browsers.
 // Needs: npx supabase start, npm run db:reset (seed users), npm run livekit.
@@ -6,9 +8,7 @@ import fs from "node:fs";
 import http from "node:http";
 import os from "node:os";
 import path from "node:path";
-import { spawn } from "node:child_process";
 import ts from "typescript";
-import { RoomServiceClient } from "livekit-server-sdk";
 import {
   api,
   check,

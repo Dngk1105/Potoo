@@ -1,9 +1,9 @@
 "use client";
 
-import * as React from "react";
-import Link from "next/link";
 import { ArrowRight } from "lucide-react";
 import { useTranslations } from "next-intl";
+import Link from "next/link";
+import * as React from "react";
 import {
   BOOTH_THEMES,
   type BoothThemeKey,

@@ -1,9 +1,9 @@
 "use client";
 
-import * as React from "react";
-import Link from "next/link";
 import { ArrowLeft, Check, ChevronRight, Copy, LogOut } from "lucide-react";
 import { useTranslations } from "next-intl";
+import Link from "next/link";
+import * as React from "react";
 import { Button } from "./button";
 import { cn } from "./utils";
 

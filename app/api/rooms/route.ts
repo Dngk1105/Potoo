@@ -1,12 +1,12 @@
-import { randomInt } from "node:crypto";
 import type { NextRequest } from "next/server";
 import { NextResponse } from "next/server";
+import { randomInt } from "node:crypto";
 import { z } from "zod";
 import type { Db, Json } from "@/core/db";
 import { readRoomCapacity } from "@/core/config";
 import { nullable } from "@/server/db";
-import { liveRoomIds } from "@/server/livekit";
 import { error, jsonObject, withRouteAuth } from "@/server/http";
+import { liveRoomIds } from "@/server/livekit";
 
 const createRoom = z.strictObject({
   name: z.string().trim().max(60).optional(),

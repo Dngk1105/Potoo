@@ -2,6 +2,9 @@
 # Hooks install on `npm ci`; if not, run `npx lefthook install`.
 
 pre-commit:
+  # Parallel keeps the hook near 9 s. ESLint spends about 6 s loading its config before it reads
+  # any file, so prettier (about 2 s) has finished writing by then.
+  parallel: true
   jobs:
     - name: prettier
       glob: "*.{js,mjs,cjs,ts,tsx,css,json}"

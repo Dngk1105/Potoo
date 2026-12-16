@@ -1,10 +1,10 @@
 import "server-only";
 
+import type { NextRequest } from "next/server";
 import { createServerClient, type CookieOptions } from "@supabase/ssr";
 import { createClient, type User } from "@supabase/supabase-js";
-import type { Database, Db } from "@/core/db";
-import type { NextRequest } from "next/server";
 import { NextResponse } from "next/server";
+import type { Database, Db } from "@/core/db";
 import { createAdminClient } from "../db";
 import { error as errorResponse } from "./respond";
 

@@ -1,5 +1,5 @@
-import { beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { EventEmitter } from "node:events";
+import { beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 let createRealRealtime: typeof import("./realtime").createRealRealtime;
 import { encodeSignedStartShot } from "./room-packet";
 

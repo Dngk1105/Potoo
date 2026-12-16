@@ -4,8 +4,6 @@
 import { appendFileSync, existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { homedir } from "node:os";
 import path from "node:path";
-import { delegationRows, usageReport } from "./usage.mjs";
-import { glossaryHints, movedPath, rewritePath, scanSecrets } from "./scan.mjs";
 import {
   DECISIONS,
   ENUMS,
@@ -24,6 +22,8 @@ import {
   repoRelative,
   section,
 } from "./lib.mjs";
+import { glossaryHints, movedPath, rewritePath, scanSecrets } from "./scan.mjs";
+import { delegationRows, usageReport } from "./usage.mjs";
 
 const HELP = `npm run memory -- <lệnh>
   why <file> [--all]        luật đang hiệu lực của file

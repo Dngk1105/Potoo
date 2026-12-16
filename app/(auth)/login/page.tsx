@@ -1,6 +1,6 @@
-import * as React from "react";
 import type { Metadata } from "next";
 import { getTranslations } from "next-intl/server";
+import * as React from "react";
 import { Card, CardContent, CardHeader } from "@/core/ui";
 import { LoginForm } from "../_components/login-form";
 

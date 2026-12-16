@@ -1,5 +1,5 @@
-import { describe, expect, test, vi } from "vitest";
 import { generateKeyPairSync, createHash, sign } from "node:crypto";
+import { describe, expect, test, vi } from "vitest";
 import { createStartShotHttp } from "./start-shot-http";
 
 const roomId = "abcdef00-0000-4000-8000-000000000001";

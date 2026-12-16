@@ -1,5 +1,5 @@
-import { beforeEach, describe, expect, it, vi } from "vitest";
 import { NextRequest } from "next/server";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 const rpc = vi.fn();
 vi.mock("@/server/http/route-auth", () => ({
   withRouteAuth: (_request: NextRequest, handler: (context: unknown) => Promise<Response>) =>

@@ -1,18 +1,18 @@
 "use client";
 
-import * as React from "react";
-import { useSelectedLayoutSegment } from "next/navigation";
 import { useTranslations } from "next-intl";
+import { useSelectedLayoutSegment } from "next/navigation";
+import * as React from "react";
+import type { MediaSource, PersonLook, RoomPlace } from "@/core/contracts";
 import {
   createMockMediaSource,
   createRealAdapterFactories,
   createSupabaseBrowserAuthClient,
 } from "@/core/adapters";
-import type { MediaSource, PersonLook, RoomPlace } from "@/core/contracts";
 import { toast } from "@/core/ui";
+import type { Device } from "./devices";
 import { fetchRoomInfo, type RoomInfo } from "../data/room-info";
 import { readDeviceChoice, saveDeviceChoice } from "./device-choice";
-import type { Device } from "./devices";
 import { readLookChoice, saveLookChoice } from "./look-choice";
 import { createMediaElements } from "./media-elements";
 import { createRoomConnection, type RoomConnection, type RoomSnapshot } from "./room-connection";

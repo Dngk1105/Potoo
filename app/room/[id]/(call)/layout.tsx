@@ -1,11 +1,11 @@
-import * as React from "react";
+import { ShieldAlert } from "lucide-react";
+import { useTranslations } from "next-intl";
+import { getTranslations } from "next-intl/server";
 import { io } from "next/cache";
 import { cookies } from "next/headers";
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
-import { ShieldAlert } from "lucide-react";
-import { useTranslations } from "next-intl";
-import { getTranslations } from "next-intl/server";
+import * as React from "react";
 import { createSupabaseServerAuthClient } from "@/core/adapters";
 import { readAdapterConfig } from "@/core/config";
 import { Button, EmptyState, Loading } from "@/core/ui";

@@ -1,5 +1,5 @@
-import { beforeEach, expect, it, vi } from "vitest";
 import { NextRequest } from "next/server";
+import { beforeEach, expect, it, vi } from "vitest";
 
 type Call = { table: string; action: string; filters: Record<string, unknown> };
 

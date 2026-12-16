@@ -1,5 +1,5 @@
-import type { Db } from "@/core/db";
 import type { FrameManifest } from "@/core/contracts";
+import type { Db } from "@/core/db";
 
 export type Frame = {
   id: string;

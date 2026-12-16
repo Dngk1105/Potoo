@@ -1,5 +1,5 @@
-import { randomUUID } from "node:crypto";
 import { createClient } from "@supabase/supabase-js";
+import { randomUUID } from "node:crypto";
 import { describe, expect, test } from "vitest";
 import { createSupabaseAuth } from "./supabase-auth";
 

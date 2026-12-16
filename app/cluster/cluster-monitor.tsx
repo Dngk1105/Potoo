@@ -1,8 +1,8 @@
 "use client";
 
+import { useTranslations } from "next-intl";
 import * as React from "react";
 import { Badge, Card, CardContent, CardHeader, CardTitle, EmptyState } from "@/core/ui";
-import { useTranslations } from "next-intl";
 import type { ClusterJob, ClusterMachine, ClusterView } from "../api/cluster/cluster-view";
 
 const REFRESH_MS = 2000;

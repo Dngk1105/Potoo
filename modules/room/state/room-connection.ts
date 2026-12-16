@@ -10,6 +10,7 @@ import type {
   Unsubscribe,
 } from "@/core/contracts";
 import type { RoomInfo } from "../data/room-info";
+import type { MediaElements } from "./media-elements";
 import { moveTo, UNKNOWN_PRESENCE, withAgain, withReady } from "../logic/presence";
 import {
   createDevices,
@@ -19,7 +20,6 @@ import {
   type DevicesState,
   type DeviceStatus,
 } from "./devices";
-import type { MediaElements } from "./media-elements";
 
 /**
  * `lost`: LiveKit gave up; tried again every few seconds. `replaced`: the same person joined from

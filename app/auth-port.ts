@@ -1,5 +1,5 @@
-import { createSupabaseAuth, createSupabaseBrowserAuthClient } from "@/core/adapters";
 import type { AuthPort } from "@/core/contracts";
+import { createSupabaseAuth, createSupabaseBrowserAuthClient } from "@/core/adapters";
 
 let cachedBrowserAuthPort: AuthPort | null = null;
 

@@ -1,9 +1,9 @@
-import * as React from "react";
 import type { Metadata } from "next";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/core/ui";
 import { getTranslations } from "next-intl/server";
-import { OpenInBrowserActions } from "./open-in-browser-actions";
+import * as React from "react";
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/core/ui";
 import { safeNextPath } from "./in-app-browser";
+import { OpenInBrowserActions } from "./open-in-browser-actions";
 
 export async function generateMetadata(): Promise<Metadata> {
   const t = await getTranslations("shell.metadata.openInBrowser");

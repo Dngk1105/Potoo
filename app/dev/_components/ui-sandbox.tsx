@@ -1,6 +1,5 @@
 "use client";
 
-import * as React from "react";
 import {
   Bell,
   Camera,
@@ -18,6 +17,7 @@ import {
   Trash2,
   WifiOff,
 } from "lucide-react";
+import * as React from "react";
 import {
   Badge,
   Button,

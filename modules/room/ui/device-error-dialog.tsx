@@ -1,7 +1,7 @@
 "use client";
 
-import { CameraPermissionDialog } from "../camera-permission-dialog";
 import type { Device, DeviceErrors, DeviceStatus } from "../state/devices";
+import { CameraPermissionDialog } from "../camera-permission-dialog";
 import { useRoom } from "../state/room-provider";
 
 export type DeviceErrorsDialogProps = {

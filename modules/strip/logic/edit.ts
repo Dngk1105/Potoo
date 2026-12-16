@@ -1,6 +1,6 @@
 import type { FrameManifest } from "@/core/contracts";
-import { swapSlots, swapTurns } from "./doc";
 import type { StripDecor, StripDoc, StripLayer } from "./types";
+import { swapSlots, swapTurns } from "./doc";
 
 type TextChange = Partial<Omit<Extract<StripDecor, { kind: "text" }>, "id" | "kind">>;
 type StickerChange = Partial<Omit<Extract<StripDecor, { kind: "sticker" }>, "id" | "kind">>;

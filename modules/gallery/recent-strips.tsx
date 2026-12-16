@@ -1,10 +1,10 @@
 "use client";
 
-import * as React from "react";
-import Link from "next/link";
-import { useRouter } from "next/navigation";
 import { Images } from "lucide-react";
 import { useTranslations } from "next-intl";
+import Link from "next/link";
+import { useRouter } from "next/navigation";
+import * as React from "react";
 import { Button } from "@/core/ui";
 import { fetchOwnStrips, type ListedStrip } from "@/modules/strip";
 import { StripDialog } from "./strip-dialog";

@@ -1,8 +1,8 @@
 "use client";
 
-import * as React from "react";
-import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
+import { useRouter } from "next/navigation";
+import * as React from "react";
 import {
   Button,
   Card,
@@ -14,13 +14,13 @@ import {
   cn,
 } from "@/core/ui";
 import { roomClient } from "../data/room-client";
+import { parseRoomJoinInput } from "../logic/join-input";
 import {
   COUNTDOWN_OPTIONS,
   DEFAULT_SETTINGS,
   MAX_SESSIONS_OPTIONS,
   type RoomSettings,
 } from "../logic/settings";
-import { parseRoomJoinInput } from "../logic/join-input";
 
 function Choice<T>({
   label,

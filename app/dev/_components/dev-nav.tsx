@@ -1,9 +1,9 @@
 "use client";
 
-import * as React from "react";
+import { Eye, FlaskConical, LayoutGrid, Palette, SlidersHorizontal, Sparkles } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { Eye, FlaskConical, LayoutGrid, Palette, SlidersHorizontal, Sparkles } from "lucide-react";
+import * as React from "react";
 import { Badge, Button, cn, ThemeToggle } from "@/core/ui";
 import { DEV_MODULE_CATALOG, type DevModuleId } from "../_lib/dev-modules";
 

@@ -1,10 +1,10 @@
 "use client";
 
-import { useTranslations } from "next-intl";
 import { FlipHorizontal2 } from "lucide-react";
+import { useTranslations } from "next-intl";
+import type { StripLayer } from "@/modules/strip";
 import { Button } from "@/core/ui";
 import { filterOf, LookPicker, wearing } from "@/modules/effects";
-import type { StripLayer } from "@/modules/strip";
 import type { StripEditor } from "../state/use-strip-editor";
 
 function LayerTools({ editor, layer }: { editor: StripEditor; layer: StripLayer }) {

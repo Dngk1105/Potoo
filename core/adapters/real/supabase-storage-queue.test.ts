@@ -1,7 +1,7 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { beforeEach, describe, expect, test, vi } from "vitest";
-import { createSupabaseStorage } from "./supabase-storage";
 import { shotQueue, type PendingShot } from "./storage-queue";
+import { createSupabaseStorage } from "./supabase-storage";
 
 vi.mock("./storage-queue", () => ({ shotQueue: { add: vi.fn(), list: vi.fn(), remove: vi.fn() } }));
 

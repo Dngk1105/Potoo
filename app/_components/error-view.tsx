@@ -1,10 +1,10 @@
 "use client";
 
-import * as React from "react";
-import Link from "next/link";
 import { AlertTriangle, Home, RotateCcw } from "lucide-react";
-import { Badge, Button, EmptyState } from "@/core/ui";
 import { useTranslations } from "next-intl";
+import Link from "next/link";
+import * as React from "react";
+import { Badge, Button, EmptyState } from "@/core/ui";
 
 const SAFE_DIGEST_PATTERN = /^[a-zA-Z0-9_-]{4,64}$/;
 

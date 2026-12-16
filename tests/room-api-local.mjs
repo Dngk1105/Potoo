@@ -1,8 +1,8 @@
+import { AccessToken } from "livekit-server-sdk";
 // K4-05: room API against local Supabase and LiveKit, replacing the Postman checklist.
 // Needs: npx supabase start, npm run db:reset (seed users), npm run livekit.
 // Run: node tests/room-api-local.mjs
 import { createHash } from "node:crypto";
-import { AccessToken } from "livekit-server-sdk";
 import {
   admin,
   api,

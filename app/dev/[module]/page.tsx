@@ -2,8 +2,8 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { CanvasSandbox } from "../_components/canvas-sandbox";
 import { FilterSandbox } from "../_components/filter-sandbox";
-import { VisionSandbox } from "../_components/vision-sandbox";
 import { UiSandbox } from "../_components/ui-sandbox";
+import { VisionSandbox } from "../_components/vision-sandbox";
 import { getDevModuleMeta, isDevModuleId } from "../_lib/dev-modules";
 
 // Inherit request-time evaluation from app/dev/layout.tsx so production always returns 404.

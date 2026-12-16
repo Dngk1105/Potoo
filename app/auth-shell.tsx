@@ -1,12 +1,12 @@
 "use client";
 
-import * as React from "react";
-import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
+import { useRouter } from "next/navigation";
+import * as React from "react";
 import type { AuthUser } from "@/core/contracts";
+import { createSupabaseBrowserAuthClient } from "@/core/adapters";
 import { translate } from "@/core/i18n/translate";
 import { AppShell, type AppShellUser, useToast } from "@/core/ui";
-import { createSupabaseBrowserAuthClient } from "@/core/adapters";
 import { getBrowserAuthPort } from "./auth-port";
 
 function toAppShellUser(user: AuthUser | null): AppShellUser | null {

@@ -1,7 +1,7 @@
 import type { PersonLook } from "@/core/contracts";
 import type { FxLook } from "@/core/fx";
-import { translate } from "@/core/i18n/translate";
 import type { StripAccessory, StripFilter } from "@/modules/strip";
+import { translate } from "@/core/i18n/translate";
 
 /** Names `canvasFilter` in modules/strip knows. */
 export const FILTERS = [

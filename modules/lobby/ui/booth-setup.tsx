@@ -1,10 +1,9 @@
 "use client";
 
-import * as React from "react";
-import Image from "next/image";
 import { useTranslations } from "next-intl";
+import Image from "next/image";
+import * as React from "react";
 import { Button, cardVariants, cn, toast } from "@/core/ui";
-import { framesFor } from "../logic/frames";
 import { DeviceButtons, RoomHeader, roomClient, useRoom } from "@/modules/room";
 import { isFrameValid, MAX_ROOM_MEMBERS, type StripMode } from "@/modules/strip";
 import {
@@ -16,6 +15,7 @@ import {
   type Frame,
   type Theme,
 } from "@/modules/theme";
+import { framesFor } from "../logic/frames";
 
 type Person = { x: number; y: number; className: string };
 

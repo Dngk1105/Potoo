@@ -1,8 +1,8 @@
 "use client";
 
-import * as React from "react";
 import { Moon, Sun } from "lucide-react";
 import { useTranslations } from "next-intl";
+import * as React from "react";
 import { fireHomeIrisRipple } from "./booth-theme";
 import { Button, type ButtonProps } from "./button";
 import { cn } from "./utils";

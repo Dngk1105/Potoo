@@ -1,13 +1,14 @@
-import { defineConfig, globalIgnores } from "eslint/config";
 import nextVitals from "eslint-config-next/core-web-vitals";
 import nextTs from "eslint-config-next/typescript";
-import boundaries from "eslint-plugin-boundaries";
 import prettier from "eslint-config-prettier/flat";
-import jsxA11y from "eslint-plugin-jsx-a11y";
-import sonarjs from "eslint-plugin-sonarjs";
 import betterTailwind from "eslint-plugin-better-tailwindcss";
-import youMightNotNeedAnEffect from "eslint-plugin-react-you-might-not-need-an-effect";
+import boundaries from "eslint-plugin-boundaries";
 import i18next from "eslint-plugin-i18next";
+import jsxA11y from "eslint-plugin-jsx-a11y";
+import perfectionist from "eslint-plugin-perfectionist";
+import youMightNotNeedAnEffect from "eslint-plugin-react-you-might-not-need-an-effect";
+import sonarjs from "eslint-plugin-sonarjs";
+import { defineConfig, globalIgnores } from "eslint/config";
 
 // Folder boundaries: see the "Thư mục" table in docs/architecture.md.
 // Another element may be imported only through its index.ts.
@@ -35,6 +36,16 @@ const eslintConfig = defineConfig([
       "@typescript-eslint/ban-ts-comment": [
         "error",
         { "ts-expect-error": "allow-with-description", minimumDescriptionLength: 10 },
+      ],
+    },
+  },
+  {
+    // One import order everywhere, fixed by `eslint --fix`: packages, then @/ paths, then relative.
+    plugins: { perfectionist },
+    rules: {
+      "perfectionist/sort-imports": [
+        "error",
+        { type: "natural", internalPattern: ["^@/.+"], newlinesBetween: "ignore" },
       ],
     },
   },

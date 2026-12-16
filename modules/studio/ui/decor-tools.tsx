@@ -1,11 +1,12 @@
 "use client";
 
-import Image from "next/image";
-import { useTranslations } from "next-intl";
 import { Minus, Plus, RotateCcw, RotateCw, Trash2, Type } from "lucide-react";
+import { useTranslations } from "next-intl";
+import Image from "next/image";
+import type { StripDecor } from "@/modules/strip";
 import { Button, Input } from "@/core/ui";
 import { useTheme } from "@/modules/theme";
-import type { StripDecor } from "@/modules/strip";
+import type { StripEditor } from "../state/use-strip-editor";
 import {
   FONTS,
   MAX_TEXT_LENGTH,
@@ -15,7 +16,6 @@ import {
   STICKERS,
   TEXT_COLORS,
 } from "../logic/catalog";
-import type { StripEditor } from "../state/use-strip-editor";
 
 const CHIP = "min-h-11 rounded-full border-2 border-border-control";
 

@@ -72,6 +72,9 @@ jobs:
       - run: npm run format:check
       - run: npm test
       - run: npm run build
+      # Report only for now: unused files, exports and dependencies. Turn into a gate once the list is clean.
+      - run: npm run knip
+        continue-on-error: true
 
   # Docs must name real paths; on a pull request, code changes need their docs (or "Docs: none").
   docs:

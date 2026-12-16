@@ -1,6 +1,6 @@
 import { isAuthSessionMissingError, type User } from "@supabase/supabase-js";
-import type { Db } from "@/core/db";
 import type { AuthPort, AuthUser } from "@/core/contracts";
+import type { Db } from "@/core/db";
 
 function toAuthUser(user: User): AuthUser {
   return { id: user.id, email: user.email ?? null };

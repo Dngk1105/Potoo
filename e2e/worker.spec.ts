@@ -1,5 +1,5 @@
-import { spawn, spawnSync, type ChildProcess } from "node:child_process";
 import { expect, type Page, type TestInfo } from "@playwright/test";
+import { spawn, spawnSync, type ChildProcess } from "node:child_process";
 import {
   expectBoothChanged,
   expectInLobby,

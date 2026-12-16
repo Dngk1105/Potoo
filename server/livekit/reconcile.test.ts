@@ -1,5 +1,5 @@
-import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { SupabaseClient } from "@supabase/supabase-js";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 import { absentMembers, dropAbsent, reconcileFinished, reconcileJoined } from "./reconcile";
 
 const roomId = "00000000-0000-4000-8000-000000000001";

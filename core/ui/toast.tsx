@@ -1,9 +1,9 @@
 "use client";
 
-import * as React from "react";
 import { cva, type VariantProps } from "class-variance-authority";
 import { X } from "lucide-react";
 import { useTranslations } from "next-intl";
+import * as React from "react";
 import { cn } from "./utils";
 
 const MAX_VISIBLE_TOASTS = 5;

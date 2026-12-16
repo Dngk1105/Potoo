@@ -1,9 +1,9 @@
 "use client";
 
-import * as React from "react";
-import { useRouter } from "next/navigation";
 import { LogOut, TriangleAlert } from "lucide-react";
 import { useTranslations } from "next-intl";
+import { useRouter } from "next/navigation";
+import * as React from "react";
 import {
   Button,
   Dialog,
@@ -17,8 +17,8 @@ import {
   toast,
 } from "@/core/ui";
 import { roomClient, type RoomResult } from "../data/room-client";
-import { ROOM_BAR_BUTTON, ROOM_BAR_LABEL } from "./room-bar";
 import { useRoom } from "../state/room-provider";
+import { ROOM_BAR_BUTTON, ROOM_BAR_LABEL } from "./room-bar";
 
 /** Run one step; on failure say why. */
 async function succeeded(step: Promise<RoomResult<unknown>>): Promise<boolean> {

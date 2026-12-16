@@ -1,9 +1,9 @@
 import * as React from "react";
-import { renderWithIntl, tr } from "@/core/i18n/test-utils";
 import { describe, expect, test, vi } from "vitest";
+import { renderWithIntl, tr } from "@/core/i18n/test-utils";
+import { ErrorFallbackView, readSafeErrorDigest } from "./_components/error-view";
 import AppError from "./error";
 import NotFound from "./not-found";
-import { ErrorFallbackView, readSafeErrorDigest } from "./_components/error-view";
 
 function findReactElementByDataSlot(
   node: React.ReactNode,

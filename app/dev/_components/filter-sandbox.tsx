@@ -1,6 +1,5 @@
 "use client";
 
-import * as React from "react";
 import {
   Camera,
   CameraOff,
@@ -9,8 +8,9 @@ import {
   SlidersHorizontal,
   Sparkles,
 } from "lucide-react";
-import { createMockMediaSource } from "@/core/adapters";
+import * as React from "react";
 import type { EffectParams } from "@/core/contracts";
+import { createMockMediaSource } from "@/core/adapters";
 import {
   Badge,
   Button,

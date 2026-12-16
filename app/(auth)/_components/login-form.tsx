@@ -1,10 +1,11 @@
 "use client";
 
-import * as React from "react";
-import { useRouter, useSearchParams } from "next/navigation";
 import { AlertCircle, Loader2 } from "lucide-react";
 import { useTranslations } from "next-intl";
+import { useRouter, useSearchParams } from "next/navigation";
+import * as React from "react";
 import type { AuthPort } from "@/core/contracts";
+import { getBrowserAuthPort } from "@/app/auth-port";
 import {
   Button,
   Card,
@@ -14,7 +15,6 @@ import {
   CardTitle,
   useToast,
 } from "@/core/ui";
-import { getBrowserAuthPort } from "@/app/auth-port";
 import { startGoogleSignIn, submitEmailSignIn } from "../_lib/auth-actions";
 import { sanitizeAuthNextPath } from "../_lib/auth-validation";
 import {

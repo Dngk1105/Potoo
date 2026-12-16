@@ -1,7 +1,7 @@
 import "server-only";
-import type { Db } from "@/core/db";
 import type { NextRequest } from "next/server";
 import { NextResponse } from "next/server";
+import type { Db } from "@/core/db";
 import { isAnswer } from "../db";
 import { error, uuid, withRouteAuth } from "../http";
 import {

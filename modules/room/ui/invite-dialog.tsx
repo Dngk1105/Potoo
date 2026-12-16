@@ -12,11 +12,11 @@ import {
   DialogTitle,
   DialogTrigger,
 } from "@/core/ui";
-import { RoomQrCode } from "../qr-code-svg";
 import { formatRoomPinDisplay } from "../logic/join-input";
+import { RoomQrCode } from "../qr-code-svg";
 import { useRoom } from "../state/room-provider";
-import { ROOM_BAR_BUTTON, ROOM_BAR_LABEL } from "./room-bar";
 import { useInvite } from "../state/use-invite";
+import { ROOM_BAR_BUTTON, ROOM_BAR_LABEL } from "./room-bar";
 
 function ShareButton() {
   const { canShare, share } = useInvite();

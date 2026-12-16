@@ -1,7 +1,7 @@
 "use client";
 
-import * as React from "react";
 import { useTranslations } from "next-intl";
+import * as React from "react";
 import { BOOTH_THEMES, type BoothThemeKey, cn, useBoothTheme } from "@/core/ui";
 import { fireHomeBurst } from "./home-burst";
 

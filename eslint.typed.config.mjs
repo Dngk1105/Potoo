@@ -1,8 +1,8 @@
+import nextTs from "eslint-config-next/typescript";
 // Type-aware lint, too slow for pre-commit, so it runs only in CI and pre-push (npm run lint:typed).
 // It holds just the rules that need type information; everything else is in eslint.config.mjs.
 // Run with --no-inline-config: disable comments name plugins this config does not load.
 import { defineConfig } from "eslint/config";
-import nextTs from "eslint-config-next/typescript";
 import baseConfig from "./eslint.config.mjs";
 
 const tsBase = nextTs.find((config) => config.name === "typescript-eslint/base");

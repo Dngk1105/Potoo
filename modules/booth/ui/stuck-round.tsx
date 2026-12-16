@@ -1,7 +1,7 @@
 "use client";
 
-import * as React from "react";
 import { useTranslations } from "next-intl";
+import * as React from "react";
 import { Button, toast } from "@/core/ui";
 import { useRoom } from "@/modules/room";
 
