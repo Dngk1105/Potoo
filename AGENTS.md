@@ -22,6 +22,10 @@ Không đọc hết `docs/`. Bắt đầu từ `docs/architecture.md`: toàn c�
 - Làm việc trong một gói hoặc module: đọc `docs/modules/<tên>/README.md` trước khi sửa.
 - Tiến độ nằm ở Google Sheet checklist (link cuối file). Lịch sử thay đổi xem bằng `git log`.
 - Gói hoặc module mới: copy `docs/modules/_template/`, thêm một dòng vào `docs/modules/README.md`.
+- Gói đã có nhưng thiếu `screens.md` (khi có màn hình) hoặc `api.md` (khi có Route Handler): copy file tương ứng từ `_template/`.
+- Chốt xong một ý tưởng (`/idea-refine`): ghi vào `docs/ideas/<tên>.md` (Problem Statement, Recommended Direction, Key
+  Assumptions, MVP Scope, Not Doing); ảnh hưởng màn hình thì cập nhật `docs/modules/<tên>/screens.md`.
+- Trước khi code một gói: đọc `docs/ideas/` liên quan và chạy `npm run memory -- find <chủ đề>`.
 
 ## Quyết định đã chốt
 
@@ -32,6 +36,14 @@ Không đọc hết `docs/`. Bắt đầu từ `docs/architecture.md`: toàn c�
 ## Chia việc cho agent con
 
 Khuyến nghị, không bắt buộc. Chi tiết: `.agents/skills/photobooth-orchestrate/SKILL.md`. Chỉ gọi agent con cùng họ model với công cụ đang dùng.
+
+| Mức | Khi nào                                          | Cách làm                                                       |
+| ---- | ------------------------------------------------- | ---------------------------------------------------------------- |
+| 1    | Sửa nhỏ hoặc vừa, một vùng                  | 1 agent, nạp skill theo bảng dưới, pass `npm run check`    |
+| 2    | Feature phức tạp, đổi kiến trúc, PR rủi ro | Builder sửa, `reviewer` độc lập rà                        |
+| 3    | Tách rõ UI và logic, không trùng file        | `worker-ui` và `worker-logic` song song, `reviewer` chốt |
+
+Antigravity và Codex chưa có đủ 4 vai: mức 2, 3 thì orchestrator tự đóng từng vai theo thứ tự.
 
 - Tự làm khi vài tool call là xong, hoặc chưa rõ đường đi (debug tìm gốc lỗi, kiến trúc, bảo mật).
 - Việc đọc nhiều file: giao scout, chạy ngay. Việc sửa: xếp hàng, mỗi lúc một worker, hỏi người làm chọn model trước khi chạy.
@@ -50,19 +62,24 @@ Khuyến nghị, không bắt buộc. Chi tiết: `.agents/skills/photobooth-orc
 - Không sửa migration đã push; muốn đổi thì tạo migration mới.
 - Không in, commit hoặc dán vào chat giá trị secret (`.env`, key Supabase, secret LiveKit).
 
-## Viết comment, docs, chat
+## Chọn skill
 
-| Việc                                           | Đọc trước            |
-| ----------------------------------------------- | ------------------------ |
-| Docs (tiếng Việt, thuật ngữ tiếng Anh, 5C) | `docs/writing-docs.md` |
-| Thuật ngữ                                     | `docs/glossary.yaml`   |
-| Giọng văn tiếng Việt (chat, docs)           | skill `photobooth-vn`  |
+Skill nằm ở `.agents/skills/` (nguồn). `.claude/skills/` là bản sao: sửa nguồn rồi chạy `node scripts/sync-agents.mjs`.
 
-- Viết hoặc sửa file trong `docs/`, trả lời về kiến trúc: nạp skill `photobooth-vn` trước.
+| Loại việc                                           | Skill cần nạp                                                        | Lệnh kiểm                                                    |
+| ----------------------------------------------------- | ---------------------------------------------------------------------- | -------------------------------------------------------------- |
+| Code `.ts`, `.tsx`, `.mjs`, `.css`, migration | `photobooth-code`                                                    | `npx eslint --max-warnings=0 <file>`, rồi `npm run check` |
+| Chia việc cho agent con                              | `photobooth-orchestrate`                                             | như mức đã chọn                                           |
+| Docs trong `docs/`, trả lời về kiến trúc       | `photobooth-vn` (+ `docs/writing-docs.md`, `docs/glossary.yaml`) | `npm run docs:check`                                         |
+| Test e2e Playwright                                   | `ui-test-playwright`                                                 | `npm run e2e:local`                                          |
+| Chuyển động, hiệu ứng                            | `motion-design`, `game-feel`                                       | `npm run check`                                              |
+
+## Viết comment, chat
+
 - Chat với người làm: tiếng Việt, câu ngắn, thuật ngữ viết đúng `term` trong `docs/glossary.yaml`.
 - Comment trong code viết tiếng Anh.
 - Repo: [github.com/Dngk1105/Potoo](https://github.com/Dngk1105/Potoo). Nhánh mặc định `dev`.
-- Checklist tiến độ: [docs.google.com/spreadsheets/d/1vT9GY4fO8CvbNJsM6i5-yVfQ2SiD8umE0ywD-h5S3XU/edit?usp=sharing](https://docs.google.com/spreadsheets/d/1vT9GY4fO8CvbNJsM6i5-yVfQ2SiD8umE0ywD-h5S3XU/edit?usp=sharing)
+- Checklist tiến độ: [docs.google.com](https://docs.google.com/spreadsheets/d/1vT9GY4fO8CvbNJsM6i5-yVfQ2SiD8umE0ywD-h5S3XU/edit?gid=1289457770#gid=1289457770)
 
 <!-- BEGIN:nextjs-agent-rules -->
 
