@@ -5,7 +5,7 @@ import Image from "next/image";
 import * as React from "react";
 import { Button } from "@/core/ui";
 import { drawStrip, type ListedStrip, type StripImageSource } from "@/modules/strip";
-import { stripAlt } from "./when";
+import { stripAlt } from "../logic/when";
 
 export function sourceOf(strip: ListedStrip): StripImageSource {
   return {

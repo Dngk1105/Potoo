@@ -1,7 +1,7 @@
 # Component giao diện
 
 Mẫu nhỏ: `modules/booth/ui/again-controls.tsx`, test `modules/booth/ui/again-controls.test.tsx`.
-Mẫu đủ bốn trạng thái: `modules/gallery/strip-gallery.tsx`. Mẫu bọc nút đúng: `modules/gallery/strip-thumbnail.tsx`.
+Mẫu đủ bốn trạng thái: `modules/gallery/ui/strip-gallery.tsx`. Mẫu bọc nút đúng: `modules/gallery/ui/strip-thumbnail.tsx`.
 
 ## Hợp đồng
 

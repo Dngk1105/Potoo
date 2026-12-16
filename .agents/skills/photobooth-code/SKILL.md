@@ -105,7 +105,7 @@ Luật lấy từ chuẩn HTML, WCAG và Vercel Web Interface Guidelines. Dấu 
 
 1. Không đặt `<button>`, `<Link>`, `<a>`, `<input>` trong một `<button>` hoặc `<Link>`. (máy)
 2. Trước khi bọc component bằng nút hoặc link: mở file của nó, xem mọi trạng thái (đang tải, lỗi, rỗng). Trạng thái lỗi hay có
-   nút "Thử lại". Bên trong có nút thì phủ nút lên trên như `StripOpener` trong `modules/gallery/strip-thumbnail.tsx`.
+   nút "Thử lại". Bên trong có nút thì phủ nút lên trên như `StripOpener` trong `modules/gallery/ui/strip-thumbnail.tsx`.
 3. Thêm nút hoặc link vào component dùng chung: grep mọi nơi đang dùng nó, xem có nơi nào đã bọc bằng nút.
 4. Một `Button` trông như link: `<Button asChild><Link/></Button>`, không lồng hai cái.
 5. Bấm để làm việc thì `<button>`, để sang trang thì `<Link>`. Không `onClick` trên `<div>`, `<span>`. (máy)

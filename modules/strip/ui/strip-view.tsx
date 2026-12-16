@@ -6,10 +6,10 @@ import type { FrameSlot } from "@/core/contracts";
 import { cn } from "@/core/ui";
 import type { ShotRef, StripDoc, StripSlot } from "../logic/types";
 import { buildRenderPlan } from "../logic/render";
+import { useSlotDrag } from "../state/use-slot-drag";
 import { DecorLayer, type DecorLayerProps } from "./decor-layer";
 import { assetUrlOf } from "./draw-strip";
 import { CutOutImage, SceneImage, ShotImage } from "./shot-image";
-import { useSlotDrag } from "./use-slot-drag";
 
 /** Where a shot is found in `shotUrls`. */
 export const shotKey = ({ round, userId }: ShotRef): string => `${round}:${userId}`;

@@ -49,6 +49,26 @@ const eslintConfig = defineConfig([
       ],
     },
   },
+  // Layers inside a module: ui -> state -> data, logic. A lower layer never imports a higher one,
+  // and logic stays pure. See "Trong module" in docs/architecture.md.
+  ...[
+    { layer: "logic", banned: ["ui", "state", "data"] },
+    { layer: "data", banned: ["ui", "state"] },
+    { layer: "state", banned: ["ui"] },
+  ].map(({ layer, banned }) => ({
+    files: [`modules/*/${layer}/**/*.{ts,tsx}`],
+    rules: {
+      "no-restricted-imports": [
+        "error",
+        {
+          patterns: banned.map((name) => ({
+            regex: `^\\.\\./(\\.\\./)*${name}/`,
+            message: `${layer}/ must not import ${name}/: modules import downward only (ui -> state -> data, logic).`,
+          })),
+        },
+      ],
+    },
+  })),
   {
     // Dev scripts run git, npx and docker from PATH on purpose, on developer machines and in CI.
     files: ["scripts/**"],
@@ -94,6 +114,22 @@ const eslintConfig = defineConfig([
         {
           selector: `TemplateElement[value.cooked=/${VIETNAMESE_LETTER}/i]`,
           message: "Put Vietnamese text in core/i18n/messages and read it with t() or translate().",
+        },
+      ],
+    },
+  },
+  {
+    // A module root holds only index.ts; code goes in logic/, data/, state/ or ui/.
+    // After the Vietnamese-text rule on purpose: this one replaces it for such files.
+    files: ["modules/*/*.{ts,tsx}"],
+    ignores: ["modules/*/index.ts"],
+    rules: {
+      "no-restricted-syntax": [
+        "error",
+        {
+          selector: "Program",
+          message:
+            "Only index.ts may sit at a module root. Move this file into logic/, data/, state/ or ui/.",
         },
       ],
     },

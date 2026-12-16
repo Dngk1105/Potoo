@@ -65,12 +65,12 @@
       "count": 1
     }
   },
-  "modules/gallery/strip-gallery.tsx": {
+  "modules/gallery/ui/strip-gallery.tsx": {
     "max-lines": {
       "count": 1
     }
   },
-  "modules/room/qr-code.ts": {
+  "modules/room/logic/qr-code.ts": {
     "max-lines": {
       "count": 1
     }

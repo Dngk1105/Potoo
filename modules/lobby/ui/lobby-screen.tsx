@@ -27,6 +27,7 @@ import { unlockSound, useTheme } from "@/modules/theme";
 import { lobbyWaitingFor } from "../logic/again-invite";
 import { useDefaultFrame } from "../state/use-default-frame";
 import { useDraft } from "../state/use-draft";
+import { useItemFx } from "../state/use-item-fx";
 import { AgainInviteDialog } from "./again-invite-dialog";
 import { BoothIntro } from "./booth-intro";
 import { BoothSetup } from "./booth-setup";
@@ -35,7 +36,6 @@ import { FrameMismatch } from "./frame-mismatch";
 import { PeopleDialog } from "./people-dialog";
 import { StageEditor } from "./stage-editor";
 import { StartDialog } from "./start-dialog";
-import { useItemFx } from "./use-item-fx";
 
 function readyVariant(ready: boolean, isHost: boolean): "mint" | "outline" | "default" {
   if (ready) return "mint";
