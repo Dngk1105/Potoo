@@ -118,3 +118,10 @@ Số việc giao và trạng thái hook tự đếm. Mức rà và cờ không �
 ```text
 npm run memory -- event --vai worker-ui --model haiku --muc-ra 1 --trang-thai xong --co cung,nhieu-file
 ```
+
+Mọi công cụ ghi thêm một dòng `log-task` sau mỗi bước của task: builder sau `npm run check`, reviewer sau lệnh kiểm hẹp. Cùng một `--task` cho mọi bước, để báo cáo tính pass lần đầu, vòng sửa lại và task mức 2–3 có reviewer.
+
+```text
+npm run memory -- log-task --task lobby-ripple --tool claude --tier 2 --check pass --role builder --files modules/lobby/ui/a.tsx
+npm run memory -- report --md --out bao-cao.md
+```

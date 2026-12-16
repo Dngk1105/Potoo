@@ -1,6 +1,7 @@
 #!/usr/bin/env node
 // `npm run memory -- <command>`: read and write the decision store in docs/memory/.
 // Output stays short on purpose: an agent reads it, and every character costs context.
+import { execFileSync } from "node:child_process";
 import { appendFileSync, existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { homedir } from "node:os";
 import path from "node:path";
@@ -23,6 +24,7 @@ import {
   section,
 } from "./lib.mjs";
 import { glossaryHints, movedPath, rewritePath, scanSecrets } from "./scan.mjs";
+import { gitStats, markdownReport, suppressionStats, taskEvent } from "./tasks.mjs";
 import { delegationRows, usageReport } from "./usage.mjs";
 
 const HELP = `npm run memory -- <lệnh>
@@ -37,9 +39,11 @@ const HELP = `npm run memory -- <lệnh>
   revert <id-bị-bỏ> --to <id-khôi-phục> --slug y
   mistake --slug y --mo-ta "..."
   event --vai v --model m --muc-ra 0|1|2 --trang-thai xong|bo-cuoc|test-sai [--co a,b]
-  reindex | report [--csv] | doctor`;
+  log-task --task id --tool claude|codex|antigravity --tier 1|2|3 --check pass|fail
+           [--role builder|scout|worker-ui|worker-logic|reviewer] [--model m] [--files a,b]
+  reindex | report [--csv] | report --md [--out file] [--commits 50] | doctor`;
 
-const FLAGS = new Set(["--fix", "--staged", "--all", "--full", "--csv", "--journal"]);
+const FLAGS = new Set(["--fix", "--staged", "--all", "--full", "--csv", "--journal", "--md"]);
 
 function parseArgs(argv) {
   const pos = [];
@@ -412,7 +416,46 @@ function readEvents() {
     .map((l) => JSON.parse(l));
 }
 
+const SUPPRESSIONS = "eslint-suppressions.json";
+const git = (...args) => execFileSync("git", args, { cwd: REPO, encoding: "utf8" });
+
+// Total suppressed violations after each of the last commits that changed eslint-suppressions.json.
+function suppressionHistory() {
+  const lines = git("log", "-n", "10", "--format=%h|%ad", "--date=short", "--", SUPPRESSIONS);
+  return lines
+    .split("\n")
+    .filter(Boolean)
+    .map((line) => {
+      const [hash, date] = line.split("|");
+      return [`${date} (${hash})`, suppressionStats(git("show", `${hash}:${SUPPRESSIONS}`)).total];
+    });
+}
+
+function markdownToFile(opt) {
+  const commits = typeof opt.commits === "string" ? opt.commits : "50";
+  const log = git("log", "-n", commits, "--format=%h|%an|%ad|%s", "--date=short");
+  const report = markdownReport({
+    events: readEvents(),
+    generatedAt: new Date().toISOString().slice(0, 16).replace("T", " "),
+    git: gitStats(log.split("\n")),
+    suppressionHistory: suppressionHistory(),
+    suppressions: suppressionStats(readFileSync(path.join(REPO, SUPPRESSIONS), "utf8")),
+  });
+  if (typeof opt.out !== "string") return console.log(report);
+  writeFileSync(opt.out, `${report}\n`);
+  console.log(`Ghi báo cáo: ${opt.out}`);
+}
+
+// One task step from any of the three tools, so the report counts the same fields for all of them.
+function cmdLogTask(opt) {
+  const event = taskEvent(opt);
+  mkdirSync(path.dirname(EVENTS_FILE), { recursive: true });
+  appendFileSync(EVENTS_FILE, `${JSON.stringify(event)}\n`);
+  console.log(`Ghi task: ${event.task_id} / ${event.role} / mức ${event.tier} -> ${opt.check}`);
+}
+
 async function cmdReport(opt) {
+  if (opt.md) return markdownToFile(opt);
   const records = await loadRecords();
   const g = buildGraph(records);
   const events = readEvents();
@@ -525,6 +568,7 @@ const COMMANDS = {
   report: (p, o) => cmdReport(o),
   doctor: () => cmdDoctor(),
   event: (p, o) => cmdEvent(o),
+  "log-task": (p, o) => cmdLogTask(o),
   "commit-msg": (p) => cmdCommitMsg(p[0]),
 };
 
