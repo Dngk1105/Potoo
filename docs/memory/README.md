@@ -21,6 +21,8 @@ npm run memory -- history <id>
 npm run memory -- add --chu-de room/so-nguoi --slug toi-da-4 --ap-dung modules/a.ts --do-chac cung
 npm run memory -- supersede <id> --nhan doi-y|bo-sung|loi-thoi|bo --slug ...
 npm run memory -- revert <id bị bỏ> --to <id khôi phục> --slug ...
+npm run memory -- log-task --task <id> --tool claude|codex|antigravity --tier 1|2|3 --check pass|fail [--role reviewer]
+npm run memory -- report --md [--out file]   git + eslint-suppressions.json + .events.jsonl ra Markdown
 npm run memory -- check | report | doctor
 ```
 

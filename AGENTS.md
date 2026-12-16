@@ -44,6 +44,7 @@ Khuyến nghị, không bắt buộc. Chi tiết: `.agents/skills/photobooth-orc
 | 3    | Tách rõ UI và logic, không trùng file        | `worker-ui` và `worker-logic` song song, `reviewer` chốt |
 
 Antigravity và Codex chưa có đủ 4 vai: mức 2, 3 thì orchestrator tự đóng từng vai theo thứ tự.
+Xong mỗi bước (build, review): `npm run memory -- log-task` (cú pháp trong skill `photobooth-orchestrate`).
 
 - Tự làm khi vài tool call là xong, hoặc chưa rõ đường đi (debug tìm gốc lỗi, kiến trúc, bảo mật).
 - Việc đọc nhiều file: giao scout, chạy ngay. Việc sửa: xếp hàng, mỗi lúc một worker, hỏi người làm chọn model trước khi chạy.
