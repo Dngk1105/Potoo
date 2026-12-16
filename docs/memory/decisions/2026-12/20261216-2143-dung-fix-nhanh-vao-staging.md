@@ -1,7 +1,7 @@
 ---
 id: 20261216-2143-dung-fix-nhanh-vao-staging
 chu_de: nhanh/fix-vao-staging
-trang_thai: de-xuat
+trang_thai: hieu-luc
 loai: bat-buoc
 do_chac: mem
 nguoi_chot: Dũng
