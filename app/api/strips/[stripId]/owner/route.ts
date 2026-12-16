@@ -1,4 +1,4 @@
-import { NextRequest } from "next/server";
+import type { NextRequest } from "next/server";
 import { error, uuid, withRouteAuth } from "@/server/http";
 
 const visibilityValues = ["private", "session", "friends", "link"];

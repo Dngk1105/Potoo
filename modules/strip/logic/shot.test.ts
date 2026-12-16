@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
+import type { FaceBox } from "./types";
 import { canvasFilter, colorMatrix, recolor } from "./filter";
 import { placeAccessory, placeShot } from "./shot";
-import type { FaceBox } from "./types";
 
 const face = (x: number, y: number, rotation = 0): FaceBox => ({
   x,

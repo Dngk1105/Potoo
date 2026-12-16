@@ -1,10 +1,10 @@
+import { createClient } from "@supabase/supabase-js";
 // Creates a worker machine and prints its key ONCE. Only the SHA-256 hash goes to the database.
 // Usage: node scripts/create-worker-key.mjs <machine name>
 // Needs NEXT_PUBLIC_SUPABASE_URL and SUPABASE_SECRET_KEY in .env.local (local Supabase by default).
 // Revoke a machine: update public.worker_machines set revoked_at = now() where name = '<name>';
 import { createHash, randomBytes } from "node:crypto";
 import { readFileSync } from "node:fs";
-import { createClient } from "@supabase/supabase-js";
 
 function loadEnv(file) {
   try {

@@ -1,10 +1,10 @@
+import nextEnv from "@next/env";
+import { createClient } from "@supabase/supabase-js";
+import { spawn } from "node:child_process";
 // Shared helpers for local integration scripts: seed users, a Next.js dev server, assertions.
 import net from "node:net";
 import path from "node:path";
-import { spawn } from "node:child_process";
 import { fileURLToPath } from "node:url";
-import { createClient } from "@supabase/supabase-js";
-import nextEnv from "@next/env";
 
 export const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 nextEnv.loadEnvConfig(root);

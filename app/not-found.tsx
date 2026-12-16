@@ -1,8 +1,8 @@
 import type { Metadata } from "next";
+import { Camera, Compass, Home } from "lucide-react";
+import { useTranslations } from "next-intl";
 import { getTranslations } from "next-intl/server";
 import Link from "next/link";
-import { useTranslations } from "next-intl";
-import { Camera, Compass, Home } from "lucide-react";
 import { Badge, Button, EmptyState } from "@/core/ui";
 
 export async function generateMetadata(): Promise<Metadata> {

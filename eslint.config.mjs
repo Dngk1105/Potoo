@@ -1,13 +1,14 @@
-import { defineConfig, globalIgnores } from "eslint/config";
 import nextVitals from "eslint-config-next/core-web-vitals";
 import nextTs from "eslint-config-next/typescript";
-import boundaries from "eslint-plugin-boundaries";
 import prettier from "eslint-config-prettier/flat";
-import jsxA11y from "eslint-plugin-jsx-a11y";
-import sonarjs from "eslint-plugin-sonarjs";
 import betterTailwind from "eslint-plugin-better-tailwindcss";
-import youMightNotNeedAnEffect from "eslint-plugin-react-you-might-not-need-an-effect";
+import boundaries from "eslint-plugin-boundaries";
 import i18next from "eslint-plugin-i18next";
+import jsxA11y from "eslint-plugin-jsx-a11y";
+import perfectionist from "eslint-plugin-perfectionist";
+import youMightNotNeedAnEffect from "eslint-plugin-react-you-might-not-need-an-effect";
+import sonarjs from "eslint-plugin-sonarjs";
+import { defineConfig, globalIgnores } from "eslint/config";
 
 // Folder boundaries: see the "Thư mục" table in docs/architecture.md.
 // Another element may be imported only through its index.ts.
@@ -25,6 +26,42 @@ const eslintConfig = defineConfig([
   ...nextTs,
   sonarjs.configs.recommended,
   youMightNotNeedAnEffect.configs.recommended,
+  {
+    // Floating promises are caught by the type-aware no-floating-promises in CI (eslint.typed.config.mjs),
+    // which accepts an intentional `void`, so sonarjs/void-use would only fight it.
+    rules: {
+      "sonarjs/void-use": "off",
+      // disallowTypeAnnotations off: vitest mocks need `typeof import("...")`.
+      "@typescript-eslint/consistent-type-imports": ["error", { disallowTypeAnnotations: false }],
+      "@typescript-eslint/ban-ts-comment": [
+        "error",
+        { "ts-expect-error": "allow-with-description", minimumDescriptionLength: 10 },
+      ],
+    },
+  },
+  {
+    // One import order everywhere, fixed by `eslint --fix`: packages, then @/ paths, then relative.
+    plugins: { perfectionist },
+    rules: {
+      "perfectionist/sort-imports": [
+        "error",
+        { type: "natural", internalPattern: ["^@/.+"], newlinesBetween: "ignore" },
+      ],
+    },
+  },
+  {
+    // Dev scripts run git, npx and docker from PATH on purpose, on developer machines and in CI.
+    files: ["scripts/**"],
+    rules: { "sonarjs/no-os-command-from-path": "off" },
+  },
+  {
+    // Caps file size so new code is split early. Tests, generated types and the dev sandbox are exempt.
+    files: ["**/*.{ts,tsx}"],
+    ignores: ["**/*.test.{ts,tsx}", "core/db/types.ts", "app/dev/**"],
+    rules: {
+      "max-lines": ["error", { max: 400, skipBlankLines: true, skipComments: true }],
+    },
+  },
   {
     // All the recommended accessibility rules; eslint-config-next registers the plugin with only six.
     files: ["**/*.tsx"],

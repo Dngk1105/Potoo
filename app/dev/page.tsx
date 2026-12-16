@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
-import Link from "next/link";
 import { ArrowRight, CheckCircle2, Info } from "lucide-react";
+import Link from "next/link";
 import {
   Badge,
   Button,

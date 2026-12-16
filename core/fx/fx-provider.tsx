@@ -1,6 +1,7 @@
 "use client";
 
 import * as React from "react";
+import type { AmbientSpec, FxLook, ShowerSpec, SkyMessage } from "./sky-messages";
 import {
   FX_ALLOWS,
   FX_STORAGE_KEY,
@@ -9,7 +10,6 @@ import {
   startingFxLevel,
   type FxLevel,
 } from "./level";
-import type { AmbientSpec, FxLook, ShowerSpec, SkyMessage } from "./sky-messages";
 
 type FxValue = {
   level: FxLevel;

@@ -1,13 +1,13 @@
 "use client";
 
-import * as React from "react";
 import { useTranslations } from "next-intl";
+import * as React from "react";
 import type { FrameSlot } from "@/core/contracts";
 import { cn } from "@/core/ui";
+import type { ShotRef, StripDoc, StripSlot } from "../logic/types";
+import { buildRenderPlan } from "../logic/render";
 import { DecorLayer, type DecorLayerProps } from "./decor-layer";
 import { assetUrlOf } from "./draw-strip";
-import { buildRenderPlan } from "../logic/render";
-import type { ShotRef, StripDoc, StripSlot } from "../logic/types";
 import { CutOutImage, SceneImage, ShotImage } from "./shot-image";
 import { useSlotDrag } from "./use-slot-drag";
 

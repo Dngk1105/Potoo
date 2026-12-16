@@ -1,5 +1,5 @@
-import { createFaceDetector } from "@/core/vision";
 import type { FaceBox } from "@/modules/strip";
+import { createFaceDetector } from "@/core/vision";
 import { faceBoxOf } from "../logic/face";
 
 type Picture = HTMLVideoElement | HTMLCanvasElement;

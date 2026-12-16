@@ -1,7 +1,7 @@
 "use client";
 
-import * as React from "react";
 import { useTranslations } from "next-intl";
+import * as React from "react";
 import { useRoom, type RoomMember } from "@/modules/room";
 import { StripView, type StripSlot } from "@/modules/strip";
 import type { Draft } from "../state/use-draft";

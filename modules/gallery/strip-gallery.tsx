@@ -1,10 +1,10 @@
 "use client";
 
-import * as React from "react";
+import { Camera, Download, Images, Lock, Pencil, Save } from "lucide-react";
+import { useTranslations } from "next-intl";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useTranslations } from "next-intl";
-import { Camera, Download, Images, Lock, Pencil, Save } from "lucide-react";
+import * as React from "react";
 import {
   Badge,
   Button,
@@ -15,6 +15,7 @@ import {
   staggerIn,
   useToast,
 } from "@/core/ui";
+import { RoomHeader } from "@/modules/room";
 import {
   canvasToPng,
   downloadBlob,
@@ -25,7 +26,6 @@ import {
   saveStrip,
   type ListedStrip,
 } from "@/modules/strip";
-import { RoomHeader } from "@/modules/room";
 import { StripDialog } from "./strip-dialog";
 import { sourceOf, StripOpener, StripThumbnail } from "./strip-thumbnail";
 import { timeLeft, ttlTier, type TtlTier } from "./time-left";

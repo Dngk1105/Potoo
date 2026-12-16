@@ -1,6 +1,8 @@
-import { error, uuid } from "@/server/http";
 import { after } from "next/server";
 import type { Db } from "@/core/db";
+import { isWorkerIdentity } from "@/core/contracts";
+import { createAdminClient } from "@/server/db";
+import { error, uuid } from "@/server/http";
 import {
   absentMembers,
   dropAbsent,
@@ -12,8 +14,6 @@ import {
   reconcileWorkerJoined,
   verifyLiveKitWebhook,
 } from "@/server/livekit";
-import { createAdminClient } from "@/server/db";
-import { isWorkerIdentity } from "@/core/contracts";
 
 /** How long someone may be gone (F5, bad network) before they count as having left. */
 const GRACE_MS = 20_000;

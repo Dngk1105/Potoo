@@ -1,6 +1,6 @@
+import type { FrameManifest } from "@/core/contracts";
 import type { Db } from "@/core/db";
 import { translate } from "@/core/i18n/translate";
-import type { FrameManifest } from "@/core/contracts";
 import { findSlots } from "../logic/find-slots";
 
 const MAX_BYTES = 10 * 1024 * 1024;

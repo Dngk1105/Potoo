@@ -1,9 +1,9 @@
 "use client";
 
-import * as React from "react";
-import type { RoomPlace } from "@/core/contracts";
 import { Check, WifiOff } from "lucide-react";
 import { useTranslations } from "next-intl";
+import * as React from "react";
+import type { RoomPlace } from "@/core/contracts";
 import { Badge, cn } from "@/core/ui";
 import { personTone } from "../logic/person-tone";
 import { isReady, UNKNOWN_PRESENCE } from "../logic/presence";

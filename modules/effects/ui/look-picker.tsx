@@ -1,7 +1,7 @@
 "use client";
 
-import * as React from "react";
 import { useTranslations } from "next-intl";
+import * as React from "react";
 import type { PersonLook } from "@/core/contracts";
 import { Chip, chipFeedback } from "@/core/ui";
 import { ACCESSORIES, FILTERS, NO_LOOK } from "../logic/catalog";

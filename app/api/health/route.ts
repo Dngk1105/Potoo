@@ -1,5 +1,5 @@
-import { createHmac } from "node:crypto";
 import { connection } from "next/server";
+import { createHmac } from "node:crypto";
 
 // Deployment health check: verifies that each environment variable is set, points at the
 // right project for this environment, and is accepted by the service. Never returns values.

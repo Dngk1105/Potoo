@@ -1,9 +1,9 @@
 "use client";
 
-import * as React from "react";
 import { useTranslations } from "next-intl";
-import { assetUrlOf, STICKER_SIZE } from "./draw-strip";
+import * as React from "react";
 import type { StripDecor } from "../logic/types";
+import { assetUrlOf, STICKER_SIZE } from "./draw-strip";
 
 export type DecorLayerProps = {
   decor: readonly StripDecor[];

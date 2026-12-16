@@ -1,5 +1,5 @@
-import { translate } from "@/core/i18n/translate";
 import type { StripDoc } from "@/modules/strip";
+import { translate } from "@/core/i18n/translate";
 import type { RoomSettings } from "../logic/settings";
 
 export type RoomResult<T> = { ok: true; data: T } | { ok: false; code: string; message: string };

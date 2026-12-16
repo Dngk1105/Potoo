@@ -1,4 +1,4 @@
-import { NextRequest } from "next/server";
+import type { NextRequest } from "next/server";
 import { withRouteAuth } from "@/server/http";
 import { workerEnabled, workerError as fail } from "@/server/worker";
 import { buildClusterView, type JobRow, type MachineRow } from "./cluster-view";

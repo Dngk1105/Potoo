@@ -1,8 +1,8 @@
 "use client";
 
-import * as React from "react";
 import { Copy, ExternalLink } from "lucide-react";
 import { useTranslations } from "next-intl";
+import * as React from "react";
 import { Button, useToast } from "@/core/ui";
 import { chromeLink, mobileOs, safeNextPath } from "./in-app-browser";
 

@@ -1,7 +1,5 @@
 "use client";
 
-import * as React from "react";
-import { useTranslations } from "next-intl";
 import {
   ArrowUpToLine,
   Image as ImageIcon,
@@ -10,6 +8,8 @@ import {
   Plus,
   Rows2,
 } from "lucide-react";
+import { useTranslations } from "next-intl";
+import * as React from "react";
 import { Button, cn } from "@/core/ui";
 import { findFace, lookForStage } from "@/modules/effects";
 import { GroupStage } from "@/modules/group-slot";

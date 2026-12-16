@@ -1,7 +1,7 @@
 "use client";
 
-import * as React from "react";
 import { useTranslations } from "next-intl";
+import * as React from "react";
 import { toast } from "@/core/ui";
 import { saveDeviceChoice } from "./device-choice";
 import { createDevices, DEVICES_OFF, type Device } from "./devices";

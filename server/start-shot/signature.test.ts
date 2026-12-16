@@ -1,5 +1,5 @@
-import { describe, expect, test, vi } from "vitest";
 import { createHash, createPublicKey, generateKeyPairSync, verify } from "node:crypto";
+import { describe, expect, test, vi } from "vitest";
 vi.mock("server-only", () => ({}));
 import {
   signStartShot,

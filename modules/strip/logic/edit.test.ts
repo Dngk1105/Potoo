@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
+import type { StripDecor } from "./types";
 import { createDraft } from "./doc";
 import { applyEdit } from "./edit";
-import type { StripDecor } from "./types";
 
 const slot = { x: 0, y: 0, width: 100, height: 100, radius: 0 };
 const frame = { version: 1 as const, width: 200, height: 400, overlay: "", slots: [slot, slot] };

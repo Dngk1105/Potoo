@@ -1,5 +1,5 @@
-import { translate } from "@/core/i18n/translate";
 import type { StripDecor, StripDoc } from "@/modules/strip";
+import { translate } from "@/core/i18n/translate";
 
 /** Built-in stickers, in public/stickers. Themes bring their own. */
 export const STICKERS = [

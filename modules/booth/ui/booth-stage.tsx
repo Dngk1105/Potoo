@@ -1,7 +1,7 @@
 "use client";
 
-import * as React from "react";
 import { useTranslations } from "next-intl";
+import * as React from "react";
 import { useFx, type FxShape } from "@/core/fx";
 import {
   Badge,
@@ -34,9 +34,9 @@ import {
   useOverlayUrl,
   useTheme,
 } from "@/modules/theme";
-import { poseOf } from "../logic/poses";
 import type { Stage } from "../logic/stage";
 import type { BoothSnapshot } from "../state/booth-run";
+import { poseOf } from "../logic/poses";
 import { StuckRound } from "./stuck-round";
 
 /** The translated lines for each stage; the caller looks them up, this file stays free of copy. */

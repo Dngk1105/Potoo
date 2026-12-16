@@ -1,8 +1,8 @@
 "use client";
 
-import * as React from "react";
 import { CameraOff } from "lucide-react";
 import { useTranslations } from "next-intl";
+import * as React from "react";
 import { cn } from "@/core/ui";
 import type { useDevicePreview } from "../state/use-device-preview";
 import { DeviceButtons } from "./device-buttons";

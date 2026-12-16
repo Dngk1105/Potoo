@@ -1,9 +1,5 @@
 "use client";
 
-import * as React from "react";
-import Link from "next/link";
-import { usePathname } from "next/navigation";
-import { useTranslations } from "next-intl";
 import * as DialogPrimitive from "@radix-ui/react-dialog";
 import {
   Camera,
@@ -17,6 +13,11 @@ import {
   SlidersHorizontal,
   X,
 } from "lucide-react";
+import { useTranslations } from "next-intl";
+import Link from "next/link";
+import { usePathname } from "next/navigation";
+import * as React from "react";
+import { FxToggle } from "@/core/fx/fx-toggle";
 import { Button } from "./button";
 import {
   DropdownMenu,
@@ -28,7 +29,6 @@ import {
 } from "./dropdown-menu";
 import { OfflineBanner } from "./offline-banner";
 import { ThemeToggle } from "./theme";
-import { FxToggle } from "@/core/fx/fx-toggle";
 import { cn } from "./utils";
 
 export type AppShellNavIcon = "home" | "room" | "gallery" | "studio";

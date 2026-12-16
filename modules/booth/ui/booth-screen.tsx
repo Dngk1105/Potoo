@@ -1,17 +1,17 @@
 "use client";
 
-import * as React from "react";
 import { useRouter } from "next/navigation";
+import * as React from "react";
 import { createSupabaseBrowserAuthClient, createSupabaseStorage } from "@/core/adapters";
 import { lookOfShot, warmUpFaces } from "@/modules/effects";
 import { shotMask } from "@/modules/group-slot";
 import { useRoom, type RoomConnection } from "@/modules/room";
 import { PLAIN_SOUND, useTheme } from "@/modules/theme";
-import { cancelSession, fetchSession, fetchShotUrls } from "../data/session";
 import { sendMask, sendShot } from "../data/send-shot";
+import { cancelSession, fetchSession, fetchShotUrls } from "../data/session";
 import { createBoothRun } from "../state/booth-run";
-import { playCues } from "../state/cues";
 import { captureFrame, toJpeg } from "../state/capture";
+import { playCues } from "../state/cues";
 import { BoothResult } from "./booth-result";
 import { BoothStage } from "./booth-stage";
 

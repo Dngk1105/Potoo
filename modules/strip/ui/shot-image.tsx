@@ -1,7 +1,7 @@
 import * as React from "react";
 import type { FrameSlot } from "@/core/contracts";
-import { canvasFilter } from "../logic/filter";
 import type { DrawImage } from "../logic/render";
+import { canvasFilter } from "../logic/filter";
 import { placeAccessory, placeShot, type Box } from "../logic/shot";
 import { useCutOut } from "./cut-out";
 import { assetUrlOf } from "./draw-strip";

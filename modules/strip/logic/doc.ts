@@ -1,7 +1,7 @@
 import type { FrameManifest } from "@/core/contracts";
-import { spotsFor } from "./stage";
-import { isFrameValid, roundCount } from "./frame";
 import type { LayerPlacement, ShotRef, StripDoc, StripLayer, StripSlot } from "./types";
+import { isFrameValid, roundCount } from "./frame";
+import { spotsFor } from "./stage";
 
 function layerId(slotIndex: number, layerIndex: number): string {
   return `slot-${slotIndex}-layer-${layerIndex}`;

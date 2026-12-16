@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
+import { useTranslations } from "next-intl";
 import { getTranslations } from "next-intl/server";
 import * as React from "react";
-import { useTranslations } from "next-intl";
 import { Loading } from "@/core/ui";
 import { RoomStudio } from "./room-studio";
 

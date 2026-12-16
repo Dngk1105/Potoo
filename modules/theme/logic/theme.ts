@@ -1,5 +1,5 @@
-import { isFxShape, type FxLook } from "@/core/fx";
 import type { SlotScene, StripDecor, StripDoc } from "@/modules/strip";
+import { isFxShape, type FxLook } from "@/core/fx";
 
 /** A short sound: oscillator shape and pitches in hertz. */
 export type ThemeSound = {

@@ -1,6 +1,6 @@
 import type { Db } from "@/core/db";
-import { translate } from "@/core/i18n/translate";
 import type { StripDoc, StripMode } from "@/modules/strip";
+import { translate } from "@/core/i18n/translate";
 import { parseSettings, type RoomSettings } from "../logic/settings";
 
 export type RoomMember = { userId: string; name: string };

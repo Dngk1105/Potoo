@@ -1,11 +1,11 @@
+import type { FrameSlot } from "@/core/contracts";
+import type { ShotRef, StripDoc, StripFilter } from "../logic/types";
+import { canvasFilter, colorMatrix, recolor } from "../logic/filter";
+import { buildRenderPlan, type DrawCommand, type DrawImage } from "../logic/render";
+import { placeAccessory, placeShot } from "../logic/shot";
+import { MAX_CANVAS_AREA, MAX_CANVAS_SIDE } from "../logic/validate";
 import { cutOut } from "./cut-out";
 import { loadImage, type Picture } from "./picture";
-import type { FrameSlot } from "@/core/contracts";
-import { buildRenderPlan, type DrawCommand, type DrawImage } from "../logic/render";
-import { canvasFilter, colorMatrix, recolor } from "../logic/filter";
-import { placeAccessory, placeShot } from "../logic/shot";
-import type { ShotRef, StripDoc, StripFilter } from "../logic/types";
-import { MAX_CANVAS_AREA, MAX_CANVAS_SIDE } from "../logic/validate";
 
 /** Servers add the shot row id to every shot, so a strip still draws after an account is deleted. */
 export type ResolvedShotRef = ShotRef & { shotId?: string };

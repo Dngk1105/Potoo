@@ -29,8 +29,8 @@ vi.mock("livekit-server-sdk", async (original) => ({
   },
 }));
 import { POST as claim } from "./claim/route";
-import { POST as renew } from "./jobs/[id]/renew/route";
 import { POST as release } from "./jobs/[id]/release/route";
+import { POST as renew } from "./jobs/[id]/renew/route";
 
 const jobId = "00000000-0000-4000-8000-0000000000e1";
 const post = (url: string, body: unknown, key: string | null = "wk_test") =>

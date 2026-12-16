@@ -1,7 +1,7 @@
+import { expect, test, type Page } from "@playwright/test";
 import { existsSync, mkdirSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
-import { expect, test, type Page } from "@playwright/test";
 import { chooseFrame, createRoom, enterFromPrejoin, signInAs } from "../../e2e/helpers";
 
 // SCREENS_OUT: folder for this run, e.g. a "before" and an "after" folder to compare.

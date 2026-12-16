@@ -1,6 +1,6 @@
-import { beforeEach, describe, expect, test, vi } from "vitest";
 import { NextRequest } from "next/server";
 import { generateKeyPairSync } from "node:crypto";
+import { beforeEach, describe, expect, test, vi } from "vitest";
 
 const state = vi.hoisted(() => ({
   selected: false,
@@ -110,12 +110,12 @@ async function rpc(name: string, args: Record<string, unknown>) {
   return { data: null, error: new Error("Unexpected RPC") };
 }
 
+import { createRealRealtime } from "@/core/adapters";
+import { createStartShotHttp } from "@/core/adapters";
 import { PUT as selectSession } from "./rooms/[roomId]/shot-session/route";
 import { POST as issue } from "./rooms/[roomId]/start-shot/route";
 import { POST as verify } from "./rooms/[roomId]/start-shot/verify/route";
 import { GET as publicKey } from "./start-shot-public-key/route";
-import { createRealRealtime } from "@/core/adapters";
-import { createStartShotHttp } from "@/core/adapters";
 
 function fetcher(actor: string): typeof fetch {
   return (async (input, init) => {

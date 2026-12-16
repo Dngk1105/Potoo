@@ -1,6 +1,6 @@
-import * as React from "react";
 import type { Metadata } from "next";
 import { getTranslations } from "next-intl/server";
+import * as React from "react";
 import { SavedStripStudio } from "@/modules/studio";
 
 export async function generateMetadata(): Promise<Metadata> {

@@ -1,6 +1,7 @@
 import * as React from "react";
 import { afterEach, describe, expect, test, vi } from "vitest";
 import { renderWithIntl, tr } from "@/core/i18n/test-utils";
+import { isBareChromePath } from "./app-shell";
 import {
   AppShell,
   applyThemeToDocument,
@@ -15,7 +16,6 @@ import {
   ThemeToggle,
   toggleTheme,
 } from "./index";
-import { isBareChromePath } from "./app-shell";
 
 afterEach(() => {
   setTheme("light", { persist: false });

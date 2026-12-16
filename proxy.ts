@@ -1,6 +1,7 @@
-import { NextRequest, NextResponse } from "next/server";
-import { createSupabaseServerAuthClient } from "@/core/adapters";
+import type { NextRequest } from "next/server";
+import { NextResponse } from "next/server";
 import { isInAppBrowser } from "@/app/open-in-browser/in-app-browser";
+import { createSupabaseServerAuthClient } from "@/core/adapters";
 
 const PROTECTED_ROUTE_PREFIXES = ["/room", "/gallery", "/studio", "/profile", "/account"] as const;
 const AUTH_ROUTE_PREFIXES = ["/login", "/register"] as const;

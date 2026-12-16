@@ -1,4 +1,5 @@
-import { NextRequest, NextResponse } from "next/server";
+import type { NextRequest } from "next/server";
+import { NextResponse } from "next/server";
 import { z } from "zod";
 import { isAnswer, nullable } from "@/server/db";
 import { error, jsonObject, uuid, withRouteAuth } from "@/server/http";

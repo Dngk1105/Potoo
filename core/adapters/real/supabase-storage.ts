@@ -1,4 +1,3 @@
-import type { Db } from "@/core/db";
 import type {
   StorageError,
   StoragePort,
@@ -6,6 +5,7 @@ import type {
   StorageUploadInput,
   StorageUploadResult,
 } from "@/core/contracts";
+import type { Db } from "@/core/db";
 import { shotQueue, type PendingShot } from "./storage-queue";
 
 const MAX_QUEUE_AGE_MS = 60 * 60 * 1000;

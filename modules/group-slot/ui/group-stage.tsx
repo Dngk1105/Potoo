@@ -1,7 +1,7 @@
 "use client";
 
-import * as React from "react";
 import { useTranslations } from "next-intl";
+import * as React from "react";
 import { cn } from "@/core/ui";
 import {
   buildRenderPlan,

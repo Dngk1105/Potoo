@@ -1,7 +1,7 @@
 "use client";
 
-import Link from "next/link";
 import { useTranslations } from "next-intl";
+import Link from "next/link";
 import { Button, EmptyState } from "@/core/ui";
 import { draftSlotTone, useDraft, useDraftSlotLabel } from "@/modules/lobby";
 import { RoomHeader, useRoom } from "@/modules/room";

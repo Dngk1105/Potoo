@@ -1,5 +1,5 @@
-import { nearestValidFrame, type StripMode } from "@/modules/strip";
 import type { Frame, Theme } from "@/modules/theme";
+import { nearestValidFrame, type StripMode } from "@/modules/strip";
 
 /** The theme's frames first. Frames made for other themes are left out. */
 export function framesFor(

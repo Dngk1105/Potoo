@@ -1,7 +1,7 @@
 "use client";
 
-import * as React from "react";
 import { Image as ImageIcon, Layers, Sparkles, Sticker, Type } from "lucide-react";
+import * as React from "react";
 import type { FrameManifest } from "@/core/contracts";
 import {
   Badge,

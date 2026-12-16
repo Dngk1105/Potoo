@@ -1,6 +1,6 @@
 import { canvasOf } from "@/modules/strip";
-import { maskToRgba, onlyConnected, ovalMask, type FaceFraction } from "../logic/mask";
 import type { SegmentReply, SegmentRequest } from "./segment-messages";
+import { maskToRgba, onlyConnected, ovalMask, type FaceFraction } from "../logic/mask";
 import { segmenterIn, type Found } from "./segmenter";
 
 // Where no worker can start (old browser, tests), the page runs the model itself.

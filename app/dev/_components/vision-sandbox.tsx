@@ -1,7 +1,7 @@
 "use client";
 
-import * as React from "react";
 import { Copy, Play } from "lucide-react";
+import * as React from "react";
 import { Badge, Button, Card, CardContent, CardHeader, CardTitle, useToast } from "@/core/ui";
 import { runVision, type VisionDelegate, type VisionResult } from "@/modules/group-slot";
 

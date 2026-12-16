@@ -1,4 +1,5 @@
-import { NextRequest, NextResponse } from "next/server";
+import type { NextRequest } from "next/server";
+import { NextResponse } from "next/server";
 import { createSupabaseServerAuthClient, exchangeSupabaseOAuthCode } from "@/core/adapters";
 
 /** Back to the sign-in page, which says what happened, without losing where the visitor was going. */

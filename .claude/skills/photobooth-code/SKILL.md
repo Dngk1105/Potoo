@@ -92,6 +92,11 @@ bị dọn rồi chạy lại.
 Bảng màu mặc định đã xoá: `bg-red-500`, `text-white` đều sai. Chỉ dùng token ở `app/globals.css` (`bg-primary`,
 `text-muted-foreground`, `border-border`...). Tìm class đã có trong màn gần giống trước khi viết class mới.
 
+## Thứ tự trong file `.tsx`
+
+Viết theo thứ tự: import → type của props → hằng số → component (state → hook khác → effect → hàm xử lý → JSX) → component con
+và hàm phụ. Import tự sắp bằng `eslint --fix` (`perfectionist/sort-imports`), không sắp tay.
+
 ## Viết giao diện
 
 Luật lấy từ chuẩn HTML, WCAG và Vercel Web Interface Guidelines. Dấu (máy): ESLint hoặc e2e tự bắt.

@@ -1,13 +1,13 @@
-import http from "node:http";
-import net from "node:net";
-import fs from "node:fs";
-import os from "node:os";
-import path from "node:path";
+import nextEnv from "@next/env";
+import { createClient } from "@supabase/supabase-js";
 import { spawn } from "node:child_process";
 import { generateKeyPairSync, randomBytes, randomInt, randomUUID } from "node:crypto";
+import fs from "node:fs";
+import http from "node:http";
+import net from "node:net";
+import os from "node:os";
+import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { createClient } from "@supabase/supabase-js";
-import nextEnv from "@next/env";
 import ts from "typescript";
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");

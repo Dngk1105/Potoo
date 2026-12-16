@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
+import type { FaceBox, LayerPlacement } from "./types";
 import { createDraft, fitDraft } from "./doc";
 import { arrange, bringForward, placePerson, setScene, soloSlot, standsAt } from "./stage";
-import type { FaceBox, LayerPlacement } from "./types";
 
 const slot = { x: 100, y: 0, width: 400, height: 400, radius: 0 };
 const placement: LayerPlacement = { x: 0.5, y: 0.5, scale: 1, row: "front", mirrored: false };

@@ -1,8 +1,8 @@
 "use client";
 
-import * as React from "react";
-import { useTranslations } from "next-intl";
 import { Upload } from "lucide-react";
+import { useTranslations } from "next-intl";
+import * as React from "react";
 import { Button } from "@/core/ui";
 import { FrameFileError, uploadFrame } from "../data/upload-frame";
 import { browserClient } from "../state/browser-client";

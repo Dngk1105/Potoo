@@ -1,93 +1,11 @@
 {
-  ".github/skills/impeccable/scripts/live-browser-dom.js": {
-    "sonarjs/cognitive-complexity": {
-      "count": 1
-    },
-    "sonarjs/pseudo-random": {
-      "count": 1
-    }
-  },
-  ".github/skills/impeccable/scripts/live-browser-ignores.js": {
-    "sonarjs/cognitive-complexity": {
-      "count": 3
-    }
-  },
-  ".github/skills/impeccable/scripts/live-browser-session.js": {
-    "sonarjs/pseudo-random": {
-      "count": 1
-    }
-  },
-  ".github/skills/impeccable/scripts/live-browser.js": {
-    "sonarjs/cognitive-complexity": {
-      "count": 36
-    },
-    "sonarjs/no-dead-store": {
-      "count": 3
-    },
-    "sonarjs/no-duplicated-branches": {
-      "count": 1
-    },
-    "sonarjs/no-gratuitous-expressions": {
-      "count": 1
-    },
-    "sonarjs/no-identical-functions": {
-      "count": 1
-    },
-    "sonarjs/no-nested-conditional": {
-      "count": 21
-    },
-    "sonarjs/no-nested-template-literals": {
-      "count": 1
-    },
-    "sonarjs/no-unused-vars": {
-      "count": 7
-    },
-    "sonarjs/super-linear-regex": {
-      "count": 8
-    },
-    "sonarjs/todo-tag": {
-      "count": 1
-    },
-    "sonarjs/void-use": {
-      "count": 3
-    }
-  },
-  ".github/skills/impeccable/scripts/modern-screenshot.umd.js": {
-    "sonarjs/cognitive-complexity": {
-      "count": 3
-    },
-    "sonarjs/generator-without-yield": {
-      "count": 2
-    },
-    "sonarjs/no-nested-assignment": {
-      "count": 11
-    },
-    "sonarjs/no-nested-conditional": {
-      "count": 27
-    },
-    "sonarjs/no-nested-functions": {
-      "count": 3
-    },
-    "sonarjs/no-nested-template-literals": {
-      "count": 1
-    },
-    "sonarjs/regex-complexity": {
-      "count": 1
-    },
-    "sonarjs/single-character-alternation": {
-      "count": 1
-    },
-    "sonarjs/super-linear-regex": {
-      "count": 2
-    }
-  },
   "app/(auth)/_lib/auth-validation.ts": {
     "sonarjs/no-nested-conditional": {
       "count": 1
     }
   },
-  "server/rooms/host-command.ts": {
-    "sonarjs/cognitive-complexity": {
+  "app/_components/home-art.tsx": {
+    "max-lines": {
       "count": 1
     }
   },
@@ -102,11 +20,6 @@
     },
     "sonarjs/no-clear-text-protocols": {
       "count": 4
-    }
-  },
-  "server/start-shot/route.ts": {
-    "sonarjs/cognitive-complexity": {
-      "count": 1
     }
   },
   "app/api/strips/[stripId]/route.ts": {
@@ -125,6 +38,9 @@
     }
   },
   "core/adapters/real/realtime.ts": {
+    "max-lines": {
+      "count": 1
+    },
     "sonarjs/cognitive-complexity": {
       "count": 2
     }
@@ -139,33 +55,33 @@
       "count": 1
     }
   },
+  "core/ui/app-shell.tsx": {
+    "max-lines": {
+      "count": 1
+    }
+  },
   "core/ui/index.test.tsx": {
     "sonarjs/no-redundant-boolean": {
       "count": 1
     }
   },
-  "scripts/check-docs.mjs": {
-    "sonarjs/no-os-command-from-path": {
+  "modules/gallery/strip-gallery.tsx": {
+    "max-lines": {
       "count": 1
     }
   },
-  "scripts/check-migrations.mjs": {
-    "sonarjs/no-os-command-from-path": {
+  "modules/room/qr-code.ts": {
+    "max-lines": {
       "count": 1
     }
   },
-  "scripts/dev-all.mjs": {
-    "sonarjs/no-os-command-from-path": {
+  "server/rooms/host-command.ts": {
+    "sonarjs/cognitive-complexity": {
       "count": 1
     }
   },
-  "scripts/generate-types.mjs": {
-    "sonarjs/no-os-command-from-path": {
-      "count": 2
-    }
-  },
-  "scripts/run-rls-tests.mjs": {
-    "sonarjs/no-os-command-from-path": {
+  "server/start-shot/route.ts": {
+    "sonarjs/cognitive-complexity": {
       "count": 1
     }
   },

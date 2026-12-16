@@ -20,14 +20,14 @@ vi.mock("next/server", () => ({
   connection: mockConnection,
 }));
 
-import DevLayout from "./layout";
-import DevIndexPage from "./page";
 import DevModulePage from "./[module]/page";
 import { CanvasSandbox } from "./_components/canvas-sandbox";
 import { FilterSandbox } from "./_components/filter-sandbox";
 import { UiSandbox } from "./_components/ui-sandbox";
 import { assertDevSandboxEnabled, isDevSandboxEnabled } from "./_lib/dev-guard";
 import { DEV_MODULE_CATALOG, isDevModuleId } from "./_lib/dev-modules";
+import DevLayout from "./layout";
+import DevIndexPage from "./page";
 
 afterEach(() => {
   vi.clearAllMocks();

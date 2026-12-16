@@ -1,9 +1,9 @@
-import { randomUUID } from "node:crypto";
 import { createClient } from "@supabase/supabase-js";
 import { IDBFactory } from "fake-indexeddb";
+import { randomUUID } from "node:crypto";
 import { describe, expect, test, vi } from "vitest";
-import { createSupabaseStorage } from "./supabase-storage";
 import { shotQueue } from "./storage-queue";
+import { createSupabaseStorage } from "./supabase-storage";
 
 const enabled = process.env.LOCAL_SUPABASE_STORAGE_TEST === "1";
 

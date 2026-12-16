@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
-import { Nunito, Nunito_Sans } from "next/font/google";
 import { NextIntlClientProvider } from "next-intl";
 import { getTranslations } from "next-intl/server";
+import { Nunito, Nunito_Sans } from "next/font/google";
 import { FxProvider } from "@/core/fx";
 import { ClickBurst, PointerFx, ThemeProvider, Toaster, ToastProvider } from "@/core/ui";
 import { AuthShell } from "./auth-shell";

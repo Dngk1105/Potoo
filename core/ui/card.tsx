@@ -1,5 +1,5 @@
-import * as React from "react";
 import { cva, type VariantProps } from "class-variance-authority";
+import * as React from "react";
 import { cn } from "./utils";
 
 const cardVariants = cva("rounded-xl border-2 border-border bg-card text-card-foreground", {

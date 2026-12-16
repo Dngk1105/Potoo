@@ -1,7 +1,7 @@
 "use client";
 
-import * as React from "react";
 import { useTranslations } from "next-intl";
+import * as React from "react";
 import type { PersonLook } from "@/core/contracts";
 import { canvasFilter, placeAccessory, placeShot, type FaceBox } from "@/modules/strip";
 import { filterOf, wearing } from "../logic/catalog";

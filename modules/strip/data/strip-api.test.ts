@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { fetchOwnStrips, fetchRoomStrips, fetchStrip, saveStrip, saveStripDoc } from "./strip-api";
 import type { StripDoc } from "../logic/types";
+import { fetchOwnStrips, fetchRoomStrips, fetchStrip, saveStrip, saveStripDoc } from "./strip-api";
 
 const answer = (status: number, body: unknown = {}) => {
   const fetcher = vi.fn<typeof fetch>(async () => Response.json(body, { status }));

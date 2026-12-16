@@ -1,9 +1,9 @@
-import { describe, expect, it, vi } from "vitest";
 import { TokenVerifier } from "livekit-server-sdk";
+import { describe, expect, it, vi } from "vitest";
 
 vi.mock("server-only", () => ({}));
-import { issueWorkerToken } from "./room-service";
 import { isWorkerIdentity } from "@/core/contracts";
+import { issueWorkerToken } from "./room-service";
 
 const config = {
   wsUrl: "wss://x.test",

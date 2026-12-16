@@ -1,6 +1,6 @@
-import { beforeEach, afterEach, describe, expect, test, vi } from "vitest";
 import { NextRequest, NextResponse } from "next/server";
 import { generateKeyPairSync } from "node:crypto";
+import { beforeEach, afterEach, describe, expect, test, vi } from "vitest";
 vi.mock("server-only", () => ({}));
 const mocks = vi.hoisted(() => ({ rpc: vi.fn(), auth: true }));
 vi.mock("@/server/http/route-auth", () => ({
@@ -19,10 +19,10 @@ vi.mock("@/server/http/route-auth", () => ({
   },
 }));
 import { loadStartShotEd25519Key, signStartShot, wrapStartShotEnvelope } from "@/server/start-shot";
-import { GET as publicKey } from "./start-shot-public-key/route";
 import { PUT } from "./rooms/[roomId]/shot-session/route";
 import { POST as issue } from "./rooms/[roomId]/start-shot/route";
 import { POST as verify } from "./rooms/[roomId]/start-shot/verify/route";
+import { GET as publicKey } from "./start-shot-public-key/route";
 
 const roomId = "10000000-0000-4000-8000-000000000003";
 const sessionId = "10000000-0000-4000-8000-000000000004";

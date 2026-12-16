@@ -1,8 +1,8 @@
 "use client";
 
-import * as React from "react";
-import { useTranslations } from "next-intl";
 import { ArrowLeftRight, Undo2 } from "lucide-react";
+import { useTranslations } from "next-intl";
+import * as React from "react";
 import { Badge, Button, staggerIn, Tabs, TabsContent, TabsList, TabsTrigger } from "@/core/ui";
 import { StripView, type StripViewProps } from "@/modules/strip";
 import type { SaveStatus } from "../logic/autosave";

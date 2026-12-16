@@ -1,5 +1,5 @@
-import { beforeEach, describe, expect, it, vi } from "vitest";
 import { NextRequest } from "next/server";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const rpc = vi.fn();
 const db = vi.hoisted(() => ({ settings: {} as object, hostId: "actor", done: 0 }));

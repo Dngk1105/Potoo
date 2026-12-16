@@ -1,9 +1,9 @@
 "use client";
 
-import * as React from "react";
+import { Check, LayoutGrid } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { useRouter } from "next/navigation";
-import { Check, LayoutGrid } from "lucide-react";
+import * as React from "react";
 import { Button, cn, ProgressPill, SeatDots } from "@/core/ui";
 import {
   findFace,
@@ -24,16 +24,16 @@ import {
   useRoom,
 } from "@/modules/room";
 import { unlockSound, useTheme } from "@/modules/theme";
-import { BoothIntro } from "./booth-intro";
-import { AgainInviteDialog } from "./again-invite-dialog";
 import { lobbyWaitingFor } from "../logic/again-invite";
 import { useDefaultFrame } from "../state/use-default-frame";
 import { useDraft } from "../state/use-draft";
+import { AgainInviteDialog } from "./again-invite-dialog";
+import { BoothIntro } from "./booth-intro";
 import { BoothSetup } from "./booth-setup";
 import { DraftStrip } from "./draft-strip";
 import { FrameMismatch } from "./frame-mismatch";
-import { StageEditor } from "./stage-editor";
 import { PeopleDialog } from "./people-dialog";
+import { StageEditor } from "./stage-editor";
 import { StartDialog } from "./start-dialog";
 import { useItemFx } from "./use-item-fx";
 

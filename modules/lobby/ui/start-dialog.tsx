@@ -1,7 +1,7 @@
 "use client";
 
-import * as React from "react";
 import { useTranslations } from "next-intl";
+import * as React from "react";
 import {
   Badge,
   Button,
@@ -14,8 +14,8 @@ import {
 } from "@/core/ui";
 import { roomClient, useParticipantLabel, useRoom, type RoomMember } from "@/modules/room";
 import { unlockSound } from "@/modules/theme";
-import { lobbyWaitingFor } from "../logic/again-invite";
 import type { Draft } from "../state/use-draft";
+import { lobbyWaitingFor } from "../logic/again-invite";
 
 function NotReady({ member }: { member: RoomMember }) {
   const t = useTranslations("lobby.notReady");

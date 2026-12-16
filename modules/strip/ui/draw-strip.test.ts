@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
-import { canvasFilter } from "../logic/filter";
 import type { DrawCommand } from "../logic/render";
+import { canvasFilter } from "../logic/filter";
 import { paint, safeCanvasSize, type Pictures } from "./draw-strip";
 
 describe("canvasFilter", () => {

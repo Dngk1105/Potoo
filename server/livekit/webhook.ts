@@ -1,5 +1,4 @@
 import "server-only";
-
 import { WebhookReceiver } from "livekit-server-sdk";
 
 // Pass the unmodified request body and Authorization header; verification must not be skipped.
