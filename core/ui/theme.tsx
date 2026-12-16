@@ -56,7 +56,7 @@ export function readStoredTheme(storage?: Pick<Storage, "getItem"> | null): Them
   }
 }
 
-export function resolveClientTheme(defaultTheme: Theme = "light"): Theme {
+function resolveClientTheme(defaultTheme: Theme = "light"): Theme {
   const stored = readStoredTheme();
   if (stored) {
     return stored;

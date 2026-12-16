@@ -50,7 +50,7 @@ function getServerNetworkSnapshot(): boolean {
 }
 
 // Reactive hook reflecting navigator.onLine via useSyncExternalStore without hydration drift.
-export function useNetworkStatus(): { isOnline: boolean } {
+function useNetworkStatus(): { isOnline: boolean } {
   const isOnline = React.useSyncExternalStore(
     subscribeNetworkStatus,
     getClientNetworkSnapshot,

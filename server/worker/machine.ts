@@ -14,7 +14,7 @@ export const WORKER_IDLE_RETRY_SECONDS = 10;
 /** The same while anyone's video is being processed: the wait adds to how long a lost one is gone. */
 export const WORKER_BUSY_RETRY_SECONDS = 1;
 
-export const hashWorkerKey = (key: string) => createHash("sha256").update(key).digest("hex");
+const hashWorkerKey = (key: string) => createHash("sha256").update(key).digest("hex");
 
 export const workerError = (status: number, code: string, message: string) =>
   Response.json({ error: { code, message } }, { status, headers: { "Cache-Control": "no-store" } });

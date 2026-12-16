@@ -22,7 +22,7 @@ function newLayer(id: string, shot: ShotRef, placement: Partial<LayerPlacement>)
  * Plans who fills which slot. Per-person mode: slot i belongs to member `i % n` in
  * round `floor(i / n) + 1`, so every round uses every member exactly once.
  */
-export function planShots(slotCount: number, members: readonly string[]): ShotRef[] {
+function planShots(slotCount: number, members: readonly string[]): ShotRef[] {
   return Array.from({ length: slotCount }, (_, index) => ({
     userId: members[index % members.length]!,
     round: Math.floor(index / members.length) + 1,

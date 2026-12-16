@@ -1,9 +1,7 @@
 // Public API of modules/theme. Other modules import only from this file.
 export type { Frame } from "./data/frames";
 export {
-  PLAIN_FX,
   PLAIN_SOUND,
-  themeColors,
   themeFx,
   withCaption,
   withTheme,

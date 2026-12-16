@@ -66,27 +66,8 @@ const NOOP_LOCK_CONTEXT: RoomNavigationLockContextValue = {
   resetLockConfig: () => {},
 };
 
-export const RoomNavigationLockContext =
+const RoomNavigationLockContext =
   React.createContext<RoomNavigationLockContextValue>(NOOP_LOCK_CONTEXT);
-
-export function useRoomNavigationLock(): RoomNavigationLockContextValue {
-  return React.useContext(RoomNavigationLockContext);
-}
-
-/**
- * Helper mounted by server-rendered error states on `/room/[id]/lobby` so AppShell
- * immediately unlocks navigation when no active capture flow is running.
- */
-export function RoomNavigationUnlock(): null {
-  const { setLockConfig, resetLockConfig } = useRoomNavigationLock();
-  React.useEffect(() => {
-    setLockConfig({ locked: false });
-    return () => {
-      resetLockConfig();
-    };
-  }, [resetLockConfig, setLockConfig]);
-  return null;
-}
 
 /**
  * Whether the page belongs to a call (`/room/[id]/lobby`, `/booth`, `/gallery`, `/studio`). The

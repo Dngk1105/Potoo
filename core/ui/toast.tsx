@@ -303,4 +303,4 @@ function Toaster() {
   );
 }
 
-export { Toast, Toaster, ToastProvider, ToastViewport, toastVariants, useToast };
+export { Toast, Toaster, ToastProvider, useToast };

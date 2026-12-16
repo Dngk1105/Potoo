@@ -1,5 +1,5 @@
 /** Shapes the effect layer can draw. Themes, accessories and filters name them. */
-export const FX_SHAPES = [
+const FX_SHAPES = [
   "star",
   "heart",
   "ribbon",
