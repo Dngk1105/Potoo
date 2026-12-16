@@ -26,6 +26,32 @@ const eslintConfig = defineConfig([
   sonarjs.configs.recommended,
   youMightNotNeedAnEffect.configs.recommended,
   {
+    // Floating promises are caught by the type-aware no-floating-promises in CI (eslint.typed.config.mjs),
+    // which accepts an intentional `void`, so sonarjs/void-use would only fight it.
+    rules: {
+      "sonarjs/void-use": "off",
+      // disallowTypeAnnotations off: vitest mocks need `typeof import("...")`.
+      "@typescript-eslint/consistent-type-imports": ["error", { disallowTypeAnnotations: false }],
+      "@typescript-eslint/ban-ts-comment": [
+        "error",
+        { "ts-expect-error": "allow-with-description", minimumDescriptionLength: 10 },
+      ],
+    },
+  },
+  {
+    // Dev scripts run git, npx and docker from PATH on purpose, on developer machines and in CI.
+    files: ["scripts/**"],
+    rules: { "sonarjs/no-os-command-from-path": "off" },
+  },
+  {
+    // Caps file size so new code is split early. Tests, generated types and the dev sandbox are exempt.
+    files: ["**/*.{ts,tsx}"],
+    ignores: ["**/*.test.{ts,tsx}", "core/db/types.ts", "app/dev/**"],
+    rules: {
+      "max-lines": ["error", { max: 400, skipBlankLines: true, skipComments: true }],
+    },
+  },
+  {
     // All the recommended accessibility rules; eslint-config-next registers the plugin with only six.
     files: ["**/*.tsx"],
     settings: {

@@ -1,4 +1,4 @@
-import { NextRequest } from "next/server";
+import type { NextRequest } from "next/server";
 import { isAnswer } from "@/server/db";
 import { error as fail, uuid, withRouteAuth } from "@/server/http";
 

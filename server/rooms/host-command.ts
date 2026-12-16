@@ -1,4 +1,5 @@
-import { NextRequest, NextResponse } from "next/server";
+import type { NextRequest } from "next/server";
+import { NextResponse } from "next/server";
 import { isAnswer } from "../db";
 import { error, jsonObject, uuid, withRouteAuth } from "../http";
 import { liveKitRoomService } from "../livekit";

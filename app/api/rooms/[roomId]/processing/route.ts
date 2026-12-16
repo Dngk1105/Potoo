@@ -1,4 +1,4 @@
-import { NextRequest } from "next/server";
+import type { NextRequest } from "next/server";
 import { liveKitRoomService } from "@/server/livekit";
 import { error, uuid, withRouteAuth } from "@/server/http";
 import { WORKER_IDENTITY_PREFIX } from "@/core/contracts";

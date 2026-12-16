@@ -1,4 +1,4 @@
-import { NextRequest } from "next/server";
+import type { NextRequest } from "next/server";
 import { error, uuid, withRouteAuth } from "@/server/http";
 import { issueLiveKitToken, liveKitConfig } from "@/server/livekit";
 
