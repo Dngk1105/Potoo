@@ -1,6 +1,6 @@
 ---
 id: 20261216-2143-dung-ci-moi-quy-trinh-mot-lan
-trang_thai: de-xuat
+trang_thai: hieu-luc
 nguoi_chot: Dũng
 de_len: 20261214-0301-dung-ci-bo-chay-lai-sau-merge-pr
 nhan: doi-y
