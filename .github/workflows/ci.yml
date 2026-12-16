@@ -16,42 +16,52 @@ permissions:
   contents: read
 
 jobs:
-  # A push to dev that is the merge of a PR whose code CI already passed runs nothing again.
-  # "The same code" means: the pushed commit has the same tree as the PR head, and a CI run of
-  # that head on its pull_request passed. If dev moved on before the merge, the trees differ and
-  # everything runs. Direct pushes to dev always run everything.
+  # Each tree of code is checked once on the whole way feat/* -> dev -> staging -> main.
+  # Skip a job when the tree CI is about to test equals the tree of a commit that already has a
+  # green CI run (for e2e: a run whose e2e job passed). Commits looked at: the tested commit, its
+  # parents and grandparents. That covers a push to dev that merges a green PR, the PR dev -> staging
+  # on the commit the push to dev just checked, and the PR staging -> main after staging passed.
+  # On a pull request the tested commit is GitHub's test merge, so a base with other commits
+  # (a fix/* merged into staging) gives a new tree and everything runs.
   gate:
     runs-on: ubuntu-latest
     timeout-minutes: 5
     permissions:
       contents: read
-      pull-requests: read
       actions: read
     outputs:
       skip: ${{ steps.same.outputs.skip }}
+      skip_e2e: ${{ steps.same.outputs.skip_e2e }}
     steps:
       - id: same
         env:
           GH_TOKEN: ${{ github.token }}
           REPO: ${{ github.repository }}
           SHA: ${{ github.sha }}
-          EVENT: ${{ github.event_name }}
+          RUN_ID: ${{ github.run_id }}
         run: |
+          tree_of() { gh api "repos/$REPO/git/commits/$1" --jq .tree.sha; }
+          parents_of() { gh api "repos/$REPO/git/commits/$1" --jq '.parents[].sha'; }
+          target_tree=$(tree_of "$SHA")
+          level1=$(parents_of "$SHA")
+          level2=$(for c in $level1; do parents_of "$c"; done)
           skip=false
-          if [ "$EVENT" = push ]; then
-            head=$(gh api "repos/$REPO/commits/$SHA/pulls" \
-              --jq "[.[] | select(.merged_at != null and .base.ref == \"dev\" and .merge_commit_sha == \"$SHA\")][0].head.sha // empty")
-            if [ -n "$head" ]; then
-              pushed_tree=$(gh api "repos/$REPO/git/commits/$SHA" --jq .tree.sha)
-              head_tree=$(gh api "repos/$REPO/git/commits/$head" --jq .tree.sha)
-              passed=$(gh api "repos/$REPO/actions/runs?head_sha=$head&event=pull_request&status=success" \
-                --jq '[.workflow_runs[] | select(.name == "CI")] | length')
-              echo "PR head $head: tree $head_tree, pushed tree $pushed_tree, passed CI runs $passed"
-              if [ "$pushed_tree" = "$head_tree" ] && [ "$passed" -gt 0 ]; then skip=true; fi
-            fi
-          fi
+          skip_e2e=false
+          for c in $(printf '%s\n' "$SHA" $level1 $level2 | sort -u); do
+            [ "$(tree_of "$c")" = "$target_tree" ] || continue
+            runs=$(gh api "repos/$REPO/actions/runs?head_sha=$c&status=success" \
+              --jq "[.workflow_runs[] | select(.name == \"CI\" and .id != $RUN_ID) | .id] | .[]")
+            for run in $runs; do
+              echo "Commit $c has the same tree and a green CI run $run"
+              skip=true
+              e2e=$(gh api "repos/$REPO/actions/runs/$run/jobs" \
+                --jq '[.jobs[] | select(.name == "e2e" and .conclusion == "success")] | length')
+              if [ "$e2e" -gt 0 ]; then skip_e2e=true; fi
+            done
+          done
           echo "skip=$skip" >> "$GITHUB_OUTPUT"
-          echo "skip=$skip"
+          echo "skip_e2e=$skip_e2e" >> "$GITHUB_OUTPUT"
+          echo "skip=$skip skip_e2e=$skip_e2e"
 
   check:
     needs: gate
@@ -130,9 +140,10 @@ jobs:
   # The main flow in real browsers: enter a room, get ready, take a strip;
   # and the loading, empty and failed states of the screens. The other e2e/ files run
   # on a developer's machine. The web app is the production build, with the sample users to sign in.
-  # Only on PRs into staging and main: the heaviest job runs once on the way to staging.
+  # Only on PRs into staging and main, and skipped when the same tree already passed e2e.
   e2e:
-    if: github.event_name == 'pull_request' && github.base_ref != 'dev'
+    needs: gate
+    if: github.event_name == 'pull_request' && github.base_ref != 'dev' && needs.gate.outputs.skip_e2e != 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
