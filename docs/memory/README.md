@@ -39,4 +39,4 @@ Một file `scripts/memory/hook.mjs` cho cả ba công cụ. Kiểm đã bật c
 
 - Claude: `.claude/settings.json`, có sẵn.
 - Codex: `.codex/hooks.json`. Mỗi người phải bấm tin cậy hook một lần.
-- Antigravity: `.agents/hooks.json`, nhóm `memory`. Nhóm `impeccable` cùng file chỉ chạy khi máy có cài skill đó.
+- Antigravity: `.agents/hooks.json`, nhóm `memory`.
