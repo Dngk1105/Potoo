@@ -20,7 +20,7 @@ export {
   cardVariants,
   type CardProps,
 } from "./card";
-export { Badge, badgeVariants, type BadgeProps } from "./badge";
+export { Badge, type BadgeProps } from "./badge";
 export {
   Dialog,
   DialogClose,
@@ -28,8 +28,6 @@ export {
   DialogDescription,
   DialogFooter,
   DialogHeader,
-  DialogOverlay,
-  DialogPortal,
   DialogTitle,
   DialogTrigger,
   type DialogContentProps,
@@ -41,8 +39,6 @@ export {
   toast,
   Toaster,
   ToastProvider,
-  ToastViewport,
-  toastVariants,
   useToast,
   type ToastContextValue,
   type ToastInput,
@@ -57,14 +53,10 @@ export {
   DropdownMenuGroup,
   DropdownMenuItem,
   DropdownMenuLabel,
-  DropdownMenuPortal,
   DropdownMenuRadioGroup,
   DropdownMenuRadioItem,
   DropdownMenuSeparator,
   DropdownMenuShortcut,
-  DropdownMenuSub,
-  DropdownMenuSubContent,
-  DropdownMenuSubTrigger,
   DropdownMenuTrigger,
   type DropdownMenuItemProps,
 } from "./dropdown-menu";
@@ -82,14 +74,9 @@ export {
 } from "./folder-tabs";
 export { resolveActiveStepIndex, StepBar, type StepBarItem, type StepBarProps } from "./step-bar";
 export {
-  applyBoothThemeToDocument,
   BOOTH_THEMES,
   BOOTH_THEME_ASSET_ID,
-  BOOTH_THEME_STORAGE_KEY,
-  fireHomeIrisRipple,
   fireHomeShockwave,
-  isBoothThemeKey,
-  readStoredBoothTheme,
   setBoothTheme,
   useBoothTheme,
   type BoothThemeKey,
@@ -97,7 +84,6 @@ export {
 export {
   applyThemeToDocument,
   readStoredTheme,
-  resolveClientTheme,
   setTheme,
   THEME_INIT_SCRIPT,
   THEME_STORAGE_KEY,
@@ -112,12 +98,9 @@ export {
 } from "./theme";
 export {
   AppShell,
-  RoomNavigationLockContext,
-  RoomNavigationUnlock,
   getUserInitials,
   isActiveRoomCapturePath,
   isNavHrefActive,
-  useRoomNavigationLock,
   type AppShellNavIcon,
   type AppShellNavItem,
   type AppShellProps,
@@ -130,7 +113,6 @@ export {
   OfflineBanner,
   readNavigatorOnline,
   subscribeNetworkStatus,
-  useNetworkStatus,
   verifyOnlineReachable,
   type NetworkNavigatorLike,
   type NetworkWindowLike,

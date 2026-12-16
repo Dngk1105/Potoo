@@ -2,9 +2,7 @@
 # Hooks install on `npm ci`; if not, run `npx lefthook install`.
 
 pre-commit:
-  # Parallel keeps the hook near 9 s. ESLint spends about 6 s loading its config before it reads
-  # any file, so prettier (about 2 s) has finished writing by then.
-  parallel: true
+  # Sequential on purpose: prettier rewrites the staged files, so eslint must read them after it.
   jobs:
     - name: prettier
       glob: "*.{js,mjs,cjs,ts,tsx,css,json}"
@@ -43,6 +41,8 @@ pre-push:
       run: npm run lint:typed
     - name: suppressions
       run: npm run check:suppressions
+    - name: knip
+      run: npm run knip
     - name: typecheck
       run: npm run typecheck
     - name: e2e selectors

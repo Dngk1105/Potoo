@@ -27,7 +27,7 @@ export type DrawStripOptions = {
   complete?: boolean;
 };
 
-export class IncompleteStripError extends Error {}
+class IncompleteStripError extends Error {}
 
 function clipPath(ctx: CanvasRenderingContext2D, clip: FrameSlot) {
   ctx.beginPath();

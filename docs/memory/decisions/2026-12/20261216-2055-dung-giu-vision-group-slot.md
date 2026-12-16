@@ -5,7 +5,7 @@ trang_thai: hieu-luc
 loai: bat-buoc
 do_chac: mem
 nguoi_chot: Dũng
-ap_dung: [modules/group-slot]
+ap_dung: [modules/group-slot/AGENTS.md, docs/architecture.md]
 tags: []
 test_giu: []
 ---

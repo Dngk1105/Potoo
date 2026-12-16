@@ -31,7 +31,7 @@ const LIMITS = {
 const clamp = (value: number, [min, max]: readonly [number, number]) =>
   Math.min(max, Math.max(min, value));
 
-export function keepOnStage(placement: LayerPlacement): LayerPlacement {
+function keepOnStage(placement: LayerPlacement): LayerPlacement {
   return {
     ...placement,
     x: clamp(placement.x, LIMITS.x),

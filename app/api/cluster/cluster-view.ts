@@ -1,4 +1,4 @@
-export const ONLINE_WINDOW_MS = 15_000;
+const ONLINE_WINDOW_MS = 15_000;
 
 export type MachineRow = {
   id: string;

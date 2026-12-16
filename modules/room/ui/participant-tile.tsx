@@ -13,7 +13,7 @@ import { useRoom } from "../state/room-provider";
 type ParticipantStatus = "offline" | "ready" | "noCamera" | "viewingStrip" | RoomPlace;
 
 /** Where someone is, or READY, as a key and as its words. */
-export function useParticipantStatus(userId: string): {
+function useParticipantStatus(userId: string): {
   ready: boolean;
   status: ParticipantStatus;
   label: string;

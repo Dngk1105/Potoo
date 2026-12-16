@@ -1,4 +1,4 @@
-export const DEV_MODULES = ["ui", "canvas", "filter", "vision"] as const;
+const DEV_MODULES = ["ui", "canvas", "filter", "vision"] as const;
 
 export type DevModuleId = (typeof DEV_MODULES)[number];
 

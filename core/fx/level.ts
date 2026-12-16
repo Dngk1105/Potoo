@@ -1,7 +1,7 @@
 /** How much decoration this device shows. Each person chooses for their own device. */
 export type FxLevel = "lite" | "partial" | "full";
 
-export const FX_LEVELS: readonly FxLevel[] = ["lite", "partial", "full"];
+const FX_LEVELS: readonly FxLevel[] = ["lite", "partial", "full"];
 
 export const FX_STORAGE_KEY = "potoo-fx";
 
