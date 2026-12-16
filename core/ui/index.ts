@@ -129,3 +129,11 @@ export {
 } from "./camera-permission-guide";
 export { ShapeIcon, Viewfinder, type ViewfinderProps } from "./viewfinder";
 export { SeatDots } from "./seat-dots";
+export {
+  /** @public Capture lock of the ui-shell package, see docs/modules/ui-shell/README.md. */
+  RoomNavigationLockContext,
+  /** @public */
+  RoomNavigationUnlock,
+  /** @public */
+  useRoomNavigationLock,
+} from "./app-shell";

@@ -11,7 +11,7 @@ import {
   DialogTitle,
   type CameraPermissionErrorReason,
 } from "@/core/ui";
-import type { Device } from "./state/devices";
+import type { Device } from "../state/devices";
 
 export interface CameraPermissionDialogProps {
   device: Device;

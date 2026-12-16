@@ -26,15 +26,15 @@ import {
   saveStrip,
   type ListedStrip,
 } from "@/modules/strip";
+import { timeLeft, ttlTier, type TtlTier } from "../logic/time-left";
 import { StripDialog } from "./strip-dialog";
 import { sourceOf, StripOpener, StripThumbnail } from "./strip-thumbnail";
-import { timeLeft, ttlTier, type TtlTier } from "./time-left";
 
 const TTL_BADGE = { ok: "outline", warn: "stamp", urgent: "urgent" } as const satisfies Record<
   TtlTier,
   string
 >;
-import { byDay, stripAlt } from "./when";
+import { byDay, stripAlt } from "../logic/when";
 
 type CardsProps = {
   roomId?: string;

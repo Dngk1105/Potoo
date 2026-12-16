@@ -13,9 +13,9 @@ import {
   DialogTrigger,
 } from "@/core/ui";
 import { formatRoomPinDisplay } from "../logic/join-input";
-import { RoomQrCode } from "../qr-code-svg";
 import { useRoom } from "../state/room-provider";
 import { useInvite } from "../state/use-invite";
+import { RoomQrCode } from "./qr-code-svg";
 import { ROOM_BAR_BUTTON, ROOM_BAR_LABEL } from "./room-bar";
 
 function ShareButton() {

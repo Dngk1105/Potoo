@@ -21,8 +21,8 @@ import {
   stripPng,
   type ListedStrip,
 } from "@/modules/strip";
+import { dayLabel, stripAlt } from "../logic/when";
 import { sourceOf } from "./strip-thumbnail";
-import { dayLabel, stripAlt } from "./when";
 
 type Picture = { file: File; url: string; width: number; height: number };
 

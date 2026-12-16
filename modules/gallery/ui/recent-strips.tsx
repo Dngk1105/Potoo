@@ -7,9 +7,9 @@ import { useRouter } from "next/navigation";
 import * as React from "react";
 import { Button } from "@/core/ui";
 import { fetchOwnStrips, type ListedStrip } from "@/modules/strip";
+import { stripAlt } from "../logic/when";
 import { StripDialog } from "./strip-dialog";
 import { StripOpener, StripThumbnail } from "./strip-thumbnail";
-import { stripAlt } from "./when";
 
 /**
  * Home page strip row. Renders nothing for a visitor who is not signed in (the API says 401),

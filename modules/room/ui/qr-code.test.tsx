@@ -1,7 +1,7 @@
 import { createHash } from "node:crypto";
 import { describe, expect, test } from "vitest";
 import { renderWithIntl } from "@/core/i18n/test-utils";
-import { computeQrFormatBits, encodeQrMatrix, qrMatrixToSvgPath } from "./qr-code";
+import { computeQrFormatBits, encodeQrMatrix, qrMatrixToSvgPath } from "../logic/qr-code";
 import { MIN_QR_QUIET_ZONE, RoomQrCode } from "./qr-code-svg";
 
 const SAMPLE_ROOM_ID = "12345678-1234-4234-8234-123456789abc";
