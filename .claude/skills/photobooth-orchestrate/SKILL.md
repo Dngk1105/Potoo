@@ -125,3 +125,5 @@ Mọi công cụ ghi thêm một dòng `log-task` sau mỗi bước của task: 
 npm run memory -- log-task --task lobby-ripple --tool claude --tier 2 --check pass --role builder --files modules/lobby/ui/a.tsx
 npm run memory -- report --md --out bao-cao.md
 ```
+
+Trước khi mở PR: `npm run memory -- export`, rồi commit `docs/memory/telemetry/<slug>.jsonl` cùng PR. Báo cáo gộp file của cả nhóm; ai chưa xuất thì không có số.

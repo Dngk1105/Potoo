@@ -185,6 +185,20 @@ function turnSection(events) {
     .join("\n\n");
 }
 
+function peopleSection(events) {
+  const rows = [...groupBy(events, (e) => e.who ?? "chưa rõ").entries()].map(([who, items]) => [
+    who,
+    new Set(items.filter((e) => e.kind === "task").map((e) => e.task_id)).size,
+    items.filter((e) => e.kind === "turn").length,
+    [...new Set(items.map((e) => e.tool).filter((tool) => TOOLS.has(tool)))].join(", ") || "—",
+  ]);
+  return [
+    "## Theo người",
+    rows.length > 0 ? table(["Người", "Task", "Lượt", "Công cụ"], rows) : "Chưa có telemetry.",
+    "Người chưa có dòng nào: chưa chạy `npm run memory -- export` và commit file của mình.",
+  ].join("\n\n");
+}
+
 /** The whole Markdown report. `range` names the period of the events file. */
 export function markdownReport({ events, git, suppressions, suppressionHistory, generatedAt }) {
   const times = events
@@ -195,10 +209,11 @@ export function markdownReport({ events, git, suppressions, suppressionHistory, 
     times.length > 0 ? `${times[0].slice(0, 10)} → ${times.at(-1).slice(0, 10)}` : "chưa có";
   return [
     "# Báo cáo quy trình làm việc với AI",
-    `Sinh lúc ${generatedAt}. Telemetry (\`docs/memory/.events.jsonl\`, máy này): ${range}, ${events.length} sự kiện.`,
+    `Sinh lúc ${generatedAt}. Telemetry (\`docs/memory/telemetry/*.jsonl\` của cả nhóm và \`.events.jsonl\` máy này): ${range}, ${events.length} sự kiện.`,
     gitSection(git),
     suppressionSection(suppressions, suppressionHistory),
     taskSection(taskStats(events)),
     turnSection(events),
+    peopleSection(events),
   ].join("\n\n");
 }
