@@ -5,6 +5,7 @@ import { drawShape } from "./shapes";
 import {
   ambientParticles,
   capped,
+  MAX_PARTICLES,
   opacityOf,
   showerParticles,
   step,
@@ -16,6 +17,7 @@ let canvas: OffscreenCanvas | null = null;
 let width = 0;
 let height = 0;
 let ratio = 1;
+let maxParticles = MAX_PARTICLES;
 let particles: Particle[] = [];
 let paused = false;
 let running = false;
@@ -73,13 +75,20 @@ addEventListener("message", ({ data }: MessageEvent<SkyMessage>) => {
       resize(data.width, data.height, data.ratio);
       break;
     case "ambient":
-      particles = [
-        ...particles.filter((p) => !p.ambient),
-        ...(data.spec ? ambientParticles(data.spec, width, height) : []),
-      ];
+      particles = capped(
+        [
+          ...particles.filter((p) => !p.ambient),
+          ...(data.spec ? ambientParticles(data.spec, width, height) : []),
+        ],
+        maxParticles,
+      );
       break;
     case "shower":
-      particles = capped([...particles, ...showerParticles(data.spec, width)]);
+      particles = capped([...particles, ...showerParticles(data.spec, width)], maxParticles);
+      break;
+    case "limit":
+      maxParticles = data.maxParticles;
+      particles = capped(particles, maxParticles);
       break;
     case "pause":
       paused = data.paused;

@@ -19,7 +19,10 @@ export const startingFxLevel = (stored: unknown, reducedMotion: boolean): FxLeve
 
 /** What each level draws. */
 export const FX_ALLOWS = {
-  lite: { ambient: false, showers: false, share: 0 },
-  partial: { ambient: false, showers: true, share: 0.5 },
-  full: { ambient: true, showers: true, share: 1 },
-} as const satisfies Record<FxLevel, { ambient: boolean; showers: boolean; share: number }>;
+  lite: { ambient: false, showers: false, share: 0, maxParticles: 0 },
+  partial: { ambient: false, showers: true, share: 0.5, maxParticles: 80 },
+  full: { ambient: true, showers: true, share: 1, maxParticles: 260 },
+} as const satisfies Record<
+  FxLevel,
+  { ambient: boolean; showers: boolean; share: number; maxParticles: number }
+>;

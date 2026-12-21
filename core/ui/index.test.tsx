@@ -82,7 +82,7 @@ describe("Button", () => {
 
 describe("Input, Card, and Badge", () => {
   test("renders Input with semantic tokens and error state", () => {
-    const html = renderWithIntl(<Input placeholder="Nhập mã PIN" aria-invalid={true} />);
+    const html = renderWithIntl(<Input placeholder="Nhập mã PIN" aria-invalid />);
     expect(html).toContain('data-slot="input"');
     expect(html).toContain("min-h-11");
     expect(html).toContain('aria-invalid="true"');

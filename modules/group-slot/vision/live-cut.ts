@@ -1,4 +1,4 @@
-import { canvasOf, maskToAlpha, paintCutOut, type FaceBox } from "@/modules/strip";
+import { maskToAlpha, paintCutOut, type FaceBox } from "@/modules/strip";
 import { keepConnectedRgba } from "../logic/mask";
 import {
   isFrozen,
@@ -7,6 +7,7 @@ import {
   processedLayout,
   type Pulse,
 } from "../logic/processed";
+import { pooledCanvas } from "./canvas-pool";
 import { personMask } from "./segment";
 
 /** Someone in the call and what their picture should look like. */
@@ -27,9 +28,13 @@ export type LiveCut = { canvas: HTMLCanvasElement; face: FaceBox | null; fromWor
 const WIDTH = 480;
 const MASK_WIDTH = 224;
 
-function frameOf(video: HTMLVideoElement): HTMLCanvasElement | null {
+function frameOf(video: HTMLVideoElement, poolKey: string): HTMLCanvasElement | null {
   if (!video.videoWidth || !video.videoHeight) return null;
-  const frame = canvasOf(WIDTH, Math.round((WIDTH * video.videoHeight) / video.videoWidth));
+  const frame = pooledCanvas(
+    `${poolKey}:frame`,
+    WIDTH,
+    Math.round((WIDTH * video.videoHeight) / video.videoWidth),
+  );
   frame.getContext("2d")?.drawImage(video, 0, 0, frame.width, frame.height);
   return frame;
 }
@@ -37,7 +42,7 @@ function frameOf(video: HTMLVideoElement): HTMLCanvasElement | null {
 const pulses = new WeakMap<HTMLVideoElement, Pulse>();
 
 /** Picture and mask from a worker's video, or null when it is missing, frozen or the wrong shape. */
-function fromWorker(video: HTMLVideoElement | undefined) {
+function fromWorker(video: HTMLVideoElement | undefined, poolKey: string) {
   if (!video || video.readyState < 2) return null;
   const layout = processedLayout(video.videoWidth, video.videoHeight);
   if (!layout) return null;
@@ -48,7 +53,11 @@ function fromWorker(video: HTMLVideoElement | undefined) {
   pulses.set(video, pulse);
   if (isFrozen(pulse, now)) return null;
   const { picture, mask } = layout;
-  const frame = canvasOf(WIDTH, Math.round((WIDTH * picture.height) / picture.width));
+  const frame = pooledCanvas(
+    `${poolKey}:frame`,
+    WIDTH,
+    Math.round((WIDTH * picture.height) / picture.width),
+  );
   frame
     .getContext("2d")
     ?.drawImage(
@@ -62,7 +71,11 @@ function fromWorker(video: HTMLVideoElement | undefined) {
       frame.width,
       frame.height,
     );
-  const small = canvasOf(MASK_WIDTH, Math.round((MASK_WIDTH * mask.height) / mask.width));
+  const small = pooledCanvas(
+    `${poolKey}:mask`,
+    MASK_WIDTH,
+    Math.round((MASK_WIDTH * mask.height) / mask.width),
+  );
   const context = small.getContext("2d", { willReadFrequently: true });
   context?.drawImage(
     video,
@@ -84,8 +97,9 @@ export async function cutLive(
   person: StagePerson,
   findFace: (picture: HTMLCanvasElement) => Promise<FaceBox | null>,
 ): Promise<LiveCut | null> {
-  const worked = fromWorker(person.processed);
-  const frame = worked?.frame ?? (person.video && frameOf(person.video));
+  const poolKey = person.userId;
+  const worked = fromWorker(person.processed, poolKey);
+  const frame = worked?.frame ?? (person.video && frameOf(person.video, poolKey));
   if (!frame) return null;
   let mask: ImageData;
   if (worked) {
@@ -100,9 +114,9 @@ export async function cutLive(
   } else {
     mask = await personMask(frame, { width: MASK_WIDTH, face: person.anchor, alone: person.alone });
   }
-  const alpha = canvasOf(mask.width, mask.height);
+  const alpha = pooledCanvas(`${poolKey}:alpha`, mask.width, mask.height);
   alpha.getContext("2d")?.putImageData(maskToAlpha(mask), 0, 0);
-  const canvas = canvasOf(frame.width, frame.height);
+  const canvas = pooledCanvas(`${poolKey}:out`, frame.width, frame.height);
   paintCutOut(canvas, frame, alpha);
   return {
     canvas,

@@ -70,6 +70,10 @@ function reducedMotion() {
   return window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 }
 
+export function isBoothRoute(): boolean {
+  return typeof window !== "undefined" && /\/booth(?:\/|$)/.test(window.location.pathname);
+}
+
 function pick<T>(list: readonly T[]): T {
   return list[Math.floor(Math.random() * list.length)];
 }
@@ -207,7 +211,7 @@ function origin(event: MouseEvent, target: HTMLElement) {
 
 /** Fire one burst at a point; screens call it for moments that are not clicks (shutter, result). */
 export function spawnBurst(x: number, y: number, tier: Tier = "mega", label?: string) {
-  if (typeof window === "undefined" || reducedMotion()) return;
+  if (typeof window === "undefined" || reducedMotion() || isBoothRoute()) return;
   const level = fxLevelNow();
   if (level === "lite") return;
   const layer = document.querySelector<HTMLElement>('[data-slot="click-burst"]') ?? makeOverlay();
@@ -221,7 +225,8 @@ export function spawnBurst(x: number, y: number, tier: Tier = "mega", label?: st
 
 /** Fire dual bottom-corner confetti cannons (full mode only, auto-cleaned < 1.3s). */
 export function spawnCornerCannons() {
-  if (typeof window === "undefined" || reducedMotion() || fxLevelNow() !== "full") return;
+  if (typeof window === "undefined" || reducedMotion() || isBoothRoute() || fxLevelNow() !== "full")
+    return;
   const layer = document.querySelector<HTMLElement>('[data-slot="click-burst"]') ?? makeOverlay();
   const look = lookFor(TIERS.mega, "mega");
   const vw = window.innerWidth;
@@ -281,7 +286,7 @@ function triggerImpactAndCombo(target: HTMLElement) {
 function handleClick(event: MouseEvent) {
   if (!(event.target instanceof Element)) return;
   const target = event.target.closest<HTMLElement>("[data-burst], [aria-pressed]");
-  if (!target || target.matches(":disabled") || reducedMotion()) return;
+  if (!target || target.matches(":disabled") || reducedMotion() || isBoothRoute()) return;
   const level = fxLevelNow();
   if (level === "lite") return;
   const tier = tierOf(target);
@@ -330,7 +335,13 @@ function spawnHoverSparks(el: Element) {
 function setupHoverSparks(): () => void {
   let lastSparkTs = 0;
   const onEnter = (event: PointerEvent) => {
-    if (event.pointerType === "touch" || reducedMotion() || fxLevelNow() !== "full") return;
+    if (
+      event.pointerType === "touch" ||
+      reducedMotion() ||
+      isBoothRoute() ||
+      fxLevelNow() !== "full"
+    )
+      return;
     if (!(event.target instanceof Element)) return;
     const el = event.target.closest("[data-slot='button'], .pb-interactive-card, [aria-pressed]");
     if (!el || el.matches(":disabled")) return;
@@ -357,7 +368,13 @@ function setupMagneticCta(): () => void {
   };
 
   const onEnter = (event: PointerEvent) => {
-    if (event.pointerType === "touch" || reducedMotion() || fxLevelNow() !== "full") return;
+    if (
+      event.pointerType === "touch" ||
+      reducedMotion() ||
+      isBoothRoute() ||
+      fxLevelNow() !== "full"
+    )
+      return;
     if (!(event.target instanceof Element)) return;
     // The pointer is often on a child (icon, span) of the link or button.
     const target = event.target.closest<HTMLElement>('[data-magnetic="true"]');

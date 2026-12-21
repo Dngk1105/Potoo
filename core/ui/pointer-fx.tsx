@@ -2,7 +2,7 @@
 
 import * as React from "react";
 import { fxLevelNow, themeLookNow, type FxShape } from "@/core/fx";
-import { createShapeSvg } from "./click-burst";
+import { createShapeSvg, isBoothRoute } from "./click-burst";
 
 /*
  * Pointer-driven FX from the V12 wireframe: a themed trail behind the mouse, a soft spotlight on
@@ -26,7 +26,7 @@ function still(): boolean {
 }
 
 function fullFx(): boolean {
-  return !still() && fxLevelNow() === "full";
+  return !still() && !isBoothRoute() && fxLevelNow() === "full";
 }
 
 function pick<T>(list: readonly T[]): T {
@@ -130,7 +130,8 @@ function setupPointerFx(): () => void {
     spawnTrail(event.clientX, event.clientY);
   };
   const onDown = (event: PointerEvent) => {
-    if (event.pointerType !== "touch" || still() || fxLevelNow() === "lite") return;
+    if (event.pointerType !== "touch" || still() || isBoothRoute() || fxLevelNow() === "lite")
+      return;
     if (!(event.target instanceof Element)) return;
     const target = event.target.closest(TOUCH);
     if (!target || target.matches(":disabled")) return;
@@ -160,7 +161,7 @@ export function PointerFx() {
 
 /** Items of a list come in one after another, 45ms apart. Not at lite or with reduced motion. */
 export function staggerIn(container: Element | null, selector = ":scope > *") {
-  if (!container || still() || fxLevelNow() === "lite") return;
+  if (!container || still() || isBoothRoute() || fxLevelNow() === "lite") return;
   const items = Array.from(container.querySelectorAll<HTMLElement>(selector)).slice(0, 8);
   items.forEach((item, index) => {
     item.style.setProperty("--stagger", `${index * 45}ms`);

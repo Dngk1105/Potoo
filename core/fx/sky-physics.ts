@@ -92,11 +92,15 @@ export function step(particles: Particle[], dt: number, width: number, height: n
 }
 
 /** Newest showers push the oldest out once there are too many. */
-export function capped(particles: Particle[]): Particle[] {
-  if (particles.length <= MAX_PARTICLES) return particles;
+export function capped(particles: Particle[], limit = MAX_PARTICLES): Particle[] {
+  if (limit <= 0) return [];
+  if (particles.length <= limit) return particles;
   const ambient = particles.filter((p) => p.ambient);
   const showers = particles.filter((p) => !p.ambient);
-  return [...ambient, ...showers.slice(showers.length - (MAX_PARTICLES - ambient.length))];
+  return [
+    ...ambient.slice(0, limit),
+    ...showers.slice(Math.max(0, showers.length - Math.max(0, limit - ambient.length))),
+  ];
 }
 
 /** Fades out over the last half second. */

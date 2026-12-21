@@ -59,7 +59,6 @@ Lobby, booth, gallery, studio của room dùng chung một layout giữ kết n�
 | `core/adapters/` | Adapter của từng port: `real/`, `mock/` | `core/contracts/`, `core/db/`, `core/config/` |
 | `core/ui/` | Token, component dùng chung | `core/contracts/` |
 | `core/i18n/` | Toàn bộ chữ UI tiếng Việt: một file `messages/<màn hình>.json` cho mỗi module, gộp trong `messages.ts`; `request.ts` chọn locale. ESLint chặn chữ cứng: `i18next/no-literal-string` cho chữ giữa thẻ, `no-restricted-syntax` cho chuỗi có dấu tiếng Việt trong prop, `toast` và hàm. Code không phải component dùng `translate.ts` | Không import gì trong repo |
-| `core/auth/` | Hàm `can()`, chưa màn nào gọi | `core/contracts/` |
 | `core/config/` | Đọc biến môi trường trên server | `core/contracts/` |
 | `core/db/` | Type sinh từ DB, type `Db` của Supabase client | `core/contracts/` |
 | `core/vision/` | Nạp MediaPipe | Không import gì trong repo |

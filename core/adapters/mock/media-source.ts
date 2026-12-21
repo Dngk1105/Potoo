@@ -25,10 +25,10 @@ function videoSetting(
   const dimension = name !== "frameRate";
   const lower = Math.max(1, dimension ? Math.ceil(min) : min);
   const upper = Math.min(limit, dimension ? Math.floor(max) : max);
-  if (!(lower <= upper)) throw overconstrained(name);
+  if (lower > upper) throw overconstrained(name);
 
   if (exact !== undefined) {
-    if (!(exact >= lower && exact <= upper) || (dimension && !Number.isInteger(exact))) {
+    if (exact < lower || exact > upper || (dimension && !Number.isInteger(exact))) {
       throw overconstrained(name);
     }
     return exact;

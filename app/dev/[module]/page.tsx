@@ -1,10 +1,18 @@
 import type { Metadata } from "next";
+import dynamic from "next/dynamic";
 import { notFound } from "next/navigation";
-import { CanvasSandbox } from "../_components/canvas-sandbox";
-import { FilterSandbox } from "../_components/filter-sandbox";
-import { UiSandbox } from "../_components/ui-sandbox";
-import { VisionSandbox } from "../_components/vision-sandbox";
 import { getDevModuleMeta, isDevModuleId } from "../_lib/dev-modules";
+
+const CanvasSandbox = dynamic(() =>
+  import("../_components/canvas-sandbox").then((m) => m.CanvasSandbox),
+);
+const FilterSandbox = dynamic(() =>
+  import("../_components/filter-sandbox").then((m) => m.FilterSandbox),
+);
+const UiSandbox = dynamic(() => import("../_components/ui-sandbox").then((m) => m.UiSandbox));
+const VisionSandbox = dynamic(() =>
+  import("../_components/vision-sandbox").then((m) => m.VisionSandbox),
+);
 
 // Inherit request-time evaluation from app/dev/layout.tsx so production always returns 404.
 export const instant = false;

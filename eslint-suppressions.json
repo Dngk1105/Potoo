@@ -1,9 +1,4 @@
 {
-  "app/(auth)/_lib/auth-validation.ts": {
-    "sonarjs/no-nested-conditional": {
-      "count": 1
-    }
-  },
   "app/_components/home-art.tsx": {
     "max-lines": {
       "count": 1
@@ -32,22 +27,12 @@
       "count": 1
     }
   },
-  "core/adapters/mock/media-source.ts": {
-    "sonarjs/no-inverted-boolean-check": {
-      "count": 1
-    }
-  },
   "core/adapters/real/realtime.ts": {
     "max-lines": {
       "count": 1
     },
     "sonarjs/cognitive-complexity": {
       "count": 2
-    }
-  },
-  "core/adapters/real/start-shot-http.ts": {
-    "sonarjs/super-linear-regex": {
-      "count": 1
     }
   },
   "core/adapters/real/supabase-storage-local.integration.test.ts": {

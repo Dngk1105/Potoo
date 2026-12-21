@@ -1,0 +1,140 @@
+/* A glossy stripe that sweeps across a primary button now and then. */
+@utility sheen {
+  position: relative;
+  overflow: hidden;
+  isolation: isolate;
+  &::after {
+    content: "";
+    position: absolute;
+    inset: -20% auto -20% 0;
+    width: 40%;
+    z-index: -1;
+    pointer-events: none;
+    background: linear-gradient(
+      100deg,
+      transparent,
+      color-mix(in oklab, var(--card) 45%, transparent),
+      transparent
+    );
+    animation: var(--animate-sheen);
+  }
+}
+
+/* The press lip under a button: it sinks when pressed. */
+@utility lip {
+  box-shadow: 0 4px 0 var(--lip-color, var(--border-control));
+  transition:
+    translate 100ms var(--ease-out-soft),
+    box-shadow 100ms var(--ease-out-soft);
+  &:active:not(:disabled) {
+    translate: 0 2px;
+    box-shadow: 0 1px 0 var(--lip-color, var(--border-control));
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 1ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 1ms !important;
+  }
+}
+
+/*
+ * FX levels (core/fx). "partial" drops the idle loops, "lite" every decorative loop and the sheen;
+ * state changes stay quick. Animations that carry meaning (countdown, flash, urgent stamp) stay.
+ */
+html[data-fx="partial"]
+  :is(
+    .animate-float-a,
+    .animate-float-b,
+    .animate-breathe,
+    .animate-wobble,
+    .animate-brand-idle,
+    .animate-seat-pulse
+  ),
+html[data-fx="lite"]
+  :is(
+    .animate-float-a,
+    .animate-float-b,
+    .animate-breathe,
+    .animate-wobble,
+    .animate-brand-idle,
+    .animate-seat-pulse,
+    .animate-rec-blink
+  ) {
+  animation: none;
+}
+
+html[data-fx="lite"] .count-halo::after,
+html[data-fx="lite"] [data-slot="theme-ripple"] {
+  display: none;
+}
+
+html[data-fx="lite"] .sheen::after {
+  display: none;
+}
+
+html[data-fx="lite"] * {
+  transition-duration: 80ms !important;
+}
+
+/* A room with a theme: the bar on top takes the theme's color. */
+[data-slot="theme"][data-theme] [data-slot="room-bar"] {
+  border-bottom: 2px solid var(--primary);
+  border-radius: var(--radius-xl);
+  background: linear-gradient(
+    90deg,
+    var(--card) 0%,
+    color-mix(in oklab, var(--primary) 14%, var(--card)) 100%
+  );
+  padding: 0.5rem 0.75rem;
+}
+
+/* A row that slides sideways under the thumb. */
+@utility scroll-row {
+  overflow-x: auto;
+  scrollbar-width: none;
+  &::-webkit-scrollbar {
+    display: none;
+  }
+}
+
+@utility lip-primary {
+  --lip-color: var(--primary-deep);
+}
+
+@utility lip-mint {
+  --lip-color: var(--mint-deep);
+}
+
+@utility lip-destructive {
+  --lip-color: var(--destructive);
+}
+
+/* The flat ledge under a card; not pressable. */
+@utility ledge {
+  box-shadow: 0 4px 0 var(--ledge-color, var(--border-control));
+}
+
+@utility ledge-primary {
+  --ledge-color: var(--primary);
+}
+
+/* A soft ring that grows out of a badge, behind it. Only transform and opacity move. */
+@utility count-halo {
+  position: relative;
+  isolation: isolate;
+  &::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    border-radius: inherit;
+    background: color-mix(in oklab, var(--mango) 70%, transparent);
+    pointer-events: none;
+    animation: var(--animate-count-halo);
+  }
+}

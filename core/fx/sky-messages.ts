@@ -14,4 +14,5 @@ export type SkyMessage =
   | { type: "size"; width: number; height: number; ratio: number }
   | { type: "ambient"; spec: AmbientSpec | null }
   | { type: "shower"; spec: ShowerSpec }
+  | { type: "limit"; maxParticles: number }
   | { type: "pause"; paused: boolean };

@@ -172,6 +172,7 @@ export function FxProvider({ children }: { children: React.ReactNode }) {
   React.useEffect(() => {
     document.documentElement.dataset.fx = current;
     document.body.dataset.fx = current;
+    sky.current?.post({ type: "limit", maxParticles: allows.maxParticles });
     sky.current?.post({ type: "ambient", spec: allows.ambient ? ambient.current : null });
   }, [current, allows]);
 

@@ -1,6 +1,7 @@
 import { canvasOf } from "@/modules/strip";
 import type { SegmentReply, SegmentRequest } from "./segment-messages";
 import { maskToRgba, onlyConnected, ovalMask, type FaceFraction } from "../logic/mask";
+import { pooledCanvas } from "./canvas-pool";
 import { segmenterIn, type Found } from "./segmenter";
 
 // Where no worker can start (old browser, tests), the page runs the model itself.
@@ -83,7 +84,11 @@ export async function personMask(
   picture: HTMLCanvasElement,
   { width, face, alone }: PersonMaskOptions,
 ): Promise<ImageData> {
-  const small = canvasOf(width, Math.round((width * picture.height) / picture.width));
+  const small = pooledCanvas(
+    "segment:small",
+    width,
+    Math.round((width * picture.height) / picture.width),
+  );
   // Read back on every frame, so keep it on the CPU.
   small
     .getContext("2d", { willReadFrequently: true })

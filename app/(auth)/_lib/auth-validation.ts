@@ -51,10 +51,15 @@ export function buildAuthCallbackUrl(origin: string, nextPath: string): string {
   return callbackUrl.toString();
 }
 
+function errorMessageOf(error: unknown): string {
+  if (error instanceof Error) return error.message;
+  if (typeof error === "string") return error;
+  return "";
+}
+
 /** Map common auth provider errors into clear Vietnamese feedback for Toast notifications. */
 export function formatAuthError(error: unknown, fallback: string): string {
-  const rawMessage =
-    error instanceof Error ? error.message : typeof error === "string" ? error : "";
+  const rawMessage = errorMessageOf(error);
   const normalized = rawMessage.toLowerCase();
 
   if (normalized.includes("invalid login credentials")) {

@@ -24,10 +24,13 @@ function decodeBase64Url(value: string): Uint8Array<ArrayBuffer> {
 }
 
 function encodeBase64Url(bytes: Uint8Array): string {
-  return btoa(Array.from(bytes, (byte) => String.fromCharCode(byte)).join(""))
+  let encoded = btoa(Array.from(bytes, (byte) => String.fromCharCode(byte)).join(""))
     .replace(/\+/g, "-")
-    .replace(/\//g, "_")
-    .replace(/=+$/, "");
+    .replace(/\//g, "_");
+  while (encoded.endsWith("=")) {
+    encoded = encoded.slice(0, -1);
+  }
+  return encoded;
 }
 
 function record(value: unknown): value is Record<string, unknown> {

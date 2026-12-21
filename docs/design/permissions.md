@@ -71,5 +71,4 @@ Bảng `friendships`, `reactions`, `comments` có RLS nhưng chưa có màn hìn
 | Giao diện | `isHost` của `useRoom()` (so `rooms.host_id`) và `mine` của strip để ẩn hoặc hiện nút |
 
 - Client không ghi thẳng room, member, strip; phải qua Route Handler.
-- Bảng luật `can()` trong `core/auth/` chưa màn nào gọi.
 - Đổi luật quyền thì chạy lại `npm run test:rls`. CI chạy ở mọi PR vào `dev`.

@@ -13,7 +13,7 @@ import { defineConfig, globalIgnores } from "eslint/config";
 // Folder boundaries: see the "Thư mục" table in docs/architecture.md.
 // Another element may be imported only through its index.ts.
 const ENTRY = "index.{ts,tsx}";
-const CORE_SHARED = ["core-ui", "core-auth", "core-config", "core-db"];
+const CORE_SHARED = ["core-ui", "core-config", "core-db"];
 const CORE_ALL = ["core-contracts", "core-adapters", "core-vision", ...CORE_SHARED];
 
 const viaEntry = (types) => ({ to: { element: { types, fileInternalPath: ENTRY } } });
@@ -151,7 +151,6 @@ const eslintConfig = defineConfig([
         { type: "core-contracts", pattern: "core/contracts" },
         { type: "core-adapters", pattern: "core/adapters" },
         { type: "core-ui", pattern: "core/ui" },
-        { type: "core-auth", pattern: "core/auth" },
         { type: "core-config", pattern: "core/config" },
         { type: "core-db", pattern: "core/db" },
         { type: "core-vision", pattern: "core/vision" },

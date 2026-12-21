@@ -16,7 +16,8 @@ describe("FX level", () => {
     expect(startingFxLevel("loud", false)).toBe("full");
   });
   it("draws no drifting shapes below full and nothing at lite", () => {
-    expect(FX_ALLOWS.partial).toMatchObject({ ambient: false, showers: true });
-    expect(FX_ALLOWS.lite).toMatchObject({ ambient: false, showers: false });
+    expect(FX_ALLOWS.partial).toMatchObject({ ambient: false, showers: true, maxParticles: 80 });
+    expect(FX_ALLOWS.lite).toMatchObject({ ambient: false, showers: false, maxParticles: 0 });
+    expect(FX_ALLOWS.full).toMatchObject({ ambient: true, showers: true, maxParticles: 260 });
   });
 });
