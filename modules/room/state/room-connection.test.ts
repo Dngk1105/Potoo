@@ -5,6 +5,9 @@ import { isReady } from "../logic/presence";
 import { DEFAULT_SETTINGS } from "../logic/settings";
 import { createRoomConnection } from "./room-connection";
 
+const report = vi.hoisted(() => vi.fn());
+vi.mock("@/core/adapters", () => ({ reportPerformance: report }));
+
 const info = (change: Partial<RoomInfo> = {}): RoomInfo => ({
   id: "room",
   name: "",
@@ -109,12 +112,18 @@ const settle = () => new Promise((resolve) => setTimeout(resolve, 0));
 let t: ReturnType<typeof setup>;
 let stop: () => void;
 beforeEach(async () => {
+  report.mockReset();
   t = setup();
   stop = t.connection.start();
   await settle();
 });
 
 describe("joining", () => {
+  test("measures the connection attempt", () => {
+    expect(report).toHaveBeenCalledWith("room_connect_result", 1);
+    expect(report).toHaveBeenCalledWith("room_connect_ms", expect.any(Number));
+  });
+
   test("connects and asks everyone where they are", () => {
     expect(t.get().status).toBe("connected");
     expect(t.presences().at(-1)?.payload).toEqual({

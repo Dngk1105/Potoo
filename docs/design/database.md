@@ -35,6 +35,12 @@ Bảng nội bộ, client không đọc, không ghi:
 |---|---|
 | `k407_shot_state`, `k407_shot_events`, `k407_shot_claims` | Session đang chọn, event `START_SHOT` đã cấp và claim, để chống replay |
 | `k405_pin_failures` | Lần nhập PIN sai, để chặn đoán PIN |
+| `performance_metrics` | Số đo hiệu năng theo tên và môi trường, không lưu ID user, room hoặc session |
+| `performance_request_timings` | Thời gian và kết quả của request thuộc luồng đã chọn, không lưu ID user, room hoặc session |
+| `performance_metric_quotas` | ID user và số lần gửi trong cửa sổ giới hạn tần suất, giữ riêng khỏi số đo |
+| `performance_rounds` | Mã giả danh để tránh đếm trùng round, cùng trạng thái quan sát và đối soát; quản trị có dữ liệu gốc có thể đối chiếu mã |
+
+Số đo chi tiết và mã giả danh được dọn sau 7 ngày. Workflow dọn chạy mỗi giờ; nếu workflow lỗi hoặc trễ, dữ liệu có thể bị giữ lâu hơn. Client không được ghi trực tiếp; server và hàm database ghi số đo. Chỉ quản trị được xem dữ liệu hiệu năng lưu tập trung.
 
 ## 2. Luật chung của schema
 

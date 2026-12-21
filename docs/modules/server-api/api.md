@@ -52,6 +52,15 @@ Luật quyền: `docs/design/permissions.md`. Luồng realtime: `docs/design/rea
 
 Không có route tạo strip: database tạo strip khi nhận đủ shot.
 
+## Hiệu năng
+
+| Method, path | Ai được gọi | Body | Ghi chú |
+|---|---|---|---|
+| `POST /api/performance` | user | `name`, `value` | Ghi một số đo được phép. Tối đa 512 byte; 204 khi đã ghi |
+| `POST /api/performance/request` | user | `operation`, `outcome`, `clientTotalMs` và thời gian các phần được đo nếu có | Ghi thời gian của request thuộc luồng đã chọn. Tối đa 1024 byte; 204 khi đã ghi |
+
+Hai route kiểm tra tên và giá trị, lấy môi trường từ server và dùng chung giới hạn 120 số đo mỗi user mỗi phút; vượt giới hạn trả 429 `RATE_LIMITED`. Body không nhận ID user, room hoặc session, URL, IP hay nội dung lỗi. Số đo do client gửi không phải bằng chứng kiểm toán phía server. Client gửi best-effort: lỗi gửi không chặn thao tác chính.
+
 ## Strip
 
 | Method, path | Ai được gọi | Ghi chú |

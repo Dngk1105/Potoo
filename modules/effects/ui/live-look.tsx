@@ -5,6 +5,7 @@ import * as React from "react";
 import type { PersonLook } from "@/core/contracts";
 import { canvasFilter, placeAccessory, placeShot, type FaceBox } from "@/modules/strip";
 import { filterOf, wearing } from "../logic/catalog";
+import { createEffectSampler } from "../state/effect-sampling";
 import { findFace } from "../state/find-face";
 
 /** Video tiles are 4:3. */
@@ -19,9 +20,12 @@ function Worn({ video, names, mirrored }: WornProps) {
   React.useEffect(() => {
     let timer: ReturnType<typeof setTimeout>;
     let stopped = false;
+    const sample = createEffectSampler(performance.now());
     async function look() {
       const start = performance.now();
-      const found = await findFace(video);
+      const found = await findFace(video, (at, duration) => {
+        if (!stopped) sample(at, duration);
+      });
       if (stopped) return;
       setFace(found);
       // A slow phone spends at most a third of its time on this.

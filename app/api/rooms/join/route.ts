@@ -3,6 +3,7 @@ import { NextResponse } from "next/server";
 import { z } from "zod";
 import { isAnswer, nullable } from "@/server/db";
 import { error, jsonObject, uuid, withRouteAuth } from "@/server/http";
+import { createServerTiming } from "@/server/performance";
 
 const displayName = z.string().trim().min(1).max(40).optional();
 const join = z.union([
@@ -19,15 +20,18 @@ const FAILURES: Record<string, [status: number, message: string]> = {
 };
 
 export async function POST(request: NextRequest) {
-  return withRouteAuth(request, async ({ user, createAdminClient }) => {
+  const timing = createServerTiming();
+  const response = await withRouteAuth(request, async ({ user, createAdminClient }) => {
     const body = join.safeParse(await jsonObject(request));
     if (!body.success) return error(400, "INVALID_REQUEST", "Invalid request");
-    const { data, error: dbError } = await createAdminClient().rpc("k405_join_room", {
-      p_actor: user.id,
-      p_room_id: nullable("roomId" in body.data ? body.data.roomId : null),
-      p_pin: nullable("pin" in body.data ? body.data.pin : null),
-      ...(body.data.displayName && { p_display_name: body.data.displayName }),
-    });
+    const { data, error: dbError } = await timing.database(() =>
+      createAdminClient().rpc("k405_join_room", {
+        p_actor: user.id,
+        p_room_id: nullable("roomId" in body.data ? body.data.roomId : null),
+        p_pin: nullable("pin" in body.data ? body.data.pin : null),
+        ...(body.data.displayName && { p_display_name: body.data.displayName }),
+      }),
+    );
     if (dbError || !isAnswer(data)) {
       return error(503, "SERVICE_UNAVAILABLE", "Service unavailable");
     }
@@ -39,4 +43,5 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ roomId: data.roomId, pending: true }, { status: 202 });
     return NextResponse.json({ roomId: data.roomId });
   });
+  return timing.finish(response);
 }

@@ -1,6 +1,9 @@
 import { beforeEach, expect, test, vi } from "vitest";
 import { createDevices, type DevicesState } from "./devices";
 
+const report = vi.hoisted(() => vi.fn());
+vi.mock("@/core/adapters", () => ({ reportPerformance: report }));
+
 function fakeStream(label: string) {
   const track = Object.assign(new EventTarget(), { stop: vi.fn(), label });
   return { label, track, getTracks: () => [track] } as unknown as MediaStream & {
@@ -25,6 +28,7 @@ function setup(hasBack: boolean) {
 }
 
 beforeEach(() => {
+  report.mockReset();
   vi.stubGlobal("sessionStorage", {
     getItem: () => null,
     setItem: vi.fn(),
@@ -34,6 +38,22 @@ beforeEach(() => {
       enumerateDevices: async () => [{ kind: "videoinput" }, { kind: "videoinput" }],
     },
   });
+});
+
+test("measures camera success and failure without recording microphone events", async () => {
+  const { devices } = setup(true);
+  await devices.start("camera");
+  expect(report).toHaveBeenCalledWith("camera_open_result", 1);
+  expect(report).toHaveBeenCalledWith("camera_open_ms", expect.any(Number));
+  report.mockReset();
+  const blocked = createDevices({
+    mediaSource: { getStream: vi.fn().mockRejectedValue(new Error("denied")) },
+    onState: vi.fn(),
+    onStream: vi.fn(),
+  });
+  await blocked.start("camera");
+  await blocked.start("mic");
+  expect(report.mock.calls).toEqual([["camera_open_result", 0]]);
 });
 
 test("switching opens the other camera and reports it", async () => {

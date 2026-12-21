@@ -1,6 +1,8 @@
 import type { RoomEventPayloads, Unsubscribe } from "@/core/contracts";
+import { reportPerformance } from "@/core/adapters";
 import { shootersOfRound, shotKey, type ShotLook } from "@/modules/strip";
 import { maskPath, type LoadedSession } from "../data/session";
+import { roundWaitMs } from "../logic/round-wait";
 import { BETWEEN_MS, POSE_MS, stageOf, type ShotCommand, type Stage } from "../logic/stage";
 
 type StartShot = RoomEventPayloads["START_SHOT"];
@@ -64,6 +66,7 @@ export function createBoothRun(options: BoothRunOptions) {
   const { sessionId, countdownSeconds } = options;
   let session: LoadedSession | null = null;
   let command: ShotCommand | null = null;
+  let waiting: { round: number; attempt: number; expectedAt: number } | null = null;
   let failedRound: number | null = null;
   let failedStart: { round: number; requestId: string } | null = null;
   let starting = false;
@@ -138,8 +141,27 @@ export function createBoothRun(options: BoothRunOptions) {
     // Without addresses the slots stay empty a little longer; the rounds go on.
     Object.assign(urlByPath, await options.fetchShotUrls(unknown).catch(() => ({})));
   }
+  function measureWait(loaded: LoadedSession) {
+    if (!waiting) return;
+    const duration = roundWaitMs({
+      doc: loaded.doc,
+      shots: loaded.shots,
+      paths: loaded.paths,
+      status: loaded.status,
+      ...waiting,
+      observedAt: performance.now(),
+    });
+    if (duration === null) return;
+    // The final session read includes the finished strip; this is not server-only build time.
+    if (waiting.round === loaded.rounds && loaded.status === "done" && loaded.stripId !== null) {
+      reportPerformance("strip_ready_ms", duration);
+    }
+    waiting = null;
+    reportPerformance("round_wait_ms", duration);
+  }
   async function load() {
     const loaded = await options.fetchSession();
+    measureWait(loaded);
     const ended = loaded.status !== "running" && session?.status !== loaded.status;
     const isShared = loaded.doc.mode === "shared";
     await loadUrls([...loaded.paths, ...(isShared ? loaded.paths.map(maskPath) : [])]);
@@ -198,6 +220,7 @@ export function createBoothRun(options: BoothRunOptions) {
     if (command?.round === payload.round && command.attempt === attempt) return;
     const next = { round: payload.round, attempt, shootAt: Date.now() + payload.delayMs };
     command = next;
+    waiting = { round: payload.round, attempt, expectedAt: performance.now() + payload.delayMs };
     failedRound = null;
     failedStart = null;
     current.abort();
@@ -231,6 +254,7 @@ export function createBoothRun(options: BoothRunOptions) {
         clearInterval(ticker);
         clearInterval(poll);
         clearTimeout(shotTimer);
+        waiting = null;
         current.abort();
         // Not taken yet: when started again, the same command counts as new.
         if (command && command.shootAt > Date.now()) command = null;

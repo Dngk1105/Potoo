@@ -1,6 +1,13 @@
 import type { StoragePort } from "@/core/contracts";
 import type { Db } from "@/core/db";
 import type { ShotLook } from "@/modules/strip";
+import {
+  elapsedPerformanceTime,
+  performanceTime,
+  reportPerformance,
+  responseOutcome,
+  startRequestTiming,
+} from "@/core/adapters";
 
 import { maskPath } from "./session";
 
@@ -18,17 +25,49 @@ export type ShotToSend = {
   look: ShotLook;
 };
 
+async function observeRecordBody(
+  response: Response,
+  finish: ReturnType<typeof startRequestTiming>,
+) {
+  try {
+    const reader = response.body?.getReader();
+    let size = 0;
+    if (reader) {
+      for (;;) {
+        const chunk = await reader.read();
+        if (chunk.done) break;
+        size += chunk.value.length;
+        if (size > 65_536) {
+          void reader.cancel().catch(() => {});
+          finish("response_error", response);
+          return;
+        }
+      }
+    }
+    finish(responseOutcome(response.status), response);
+  } catch {
+    finish("network_error", response);
+  }
+}
+
 async function record(shot: ShotToSend): Promise<"recorded" | "too-late" | "not-yet"> {
+  const finish = startRequestTiming("shot_record");
   const response = await fetch(`/api/sessions/${shot.sessionId}/shots`, {
     method: "POST",
     headers: { "content-type": "application/json" },
     body: JSON.stringify({ round: shot.round, attempt: shot.attempt, look: shot.look }),
   }).catch(() => null);
-  if (response?.ok) return "recorded";
+  if (!response) {
+    finish("network_error");
+    return "not-yet";
+  }
+  if (response.status !== 409) void observeRecordBody(response, finish);
+  if (response.ok) return "recorded";
   // 400 would only be refused again.
-  if (response?.status === 403 || response?.status === 400) return "too-late";
-  if (response?.status !== 409) return "not-yet";
+  if (response.status === 403 || response.status === 400) return "too-late";
+  if (response.status !== 409) return "not-yet";
   const body = await response.json().catch(() => null);
+  finish(responseOutcome(response.status), response);
   return body?.error?.code === "STALE" ? "too-late" : "not-yet";
 }
 
@@ -42,7 +81,19 @@ export async function sendShot(
   signal: AbortSignal,
 ): Promise<boolean> {
   const path = pathOf(shot);
-  const upload = () => storage.upload({ bucket: "media", path, body: shot.image });
+  reportPerformance("shot_upload_bytes", shot.image.size);
+  const upload = async () => {
+    const started = performanceTime();
+    const result = await storage.upload({ bucket: "media", path, body: shot.image });
+    if (!result.ok) reportPerformance("shot_upload_result", 0);
+    else if (result.data.status === "queued") reportPerformance("shot_upload_result", 2);
+    else {
+      reportPerformance("shot_upload_result", 1);
+      const duration = elapsedPerformanceTime(started);
+      if (duration !== null) reportPerformance("shot_upload_ms", duration);
+    }
+    return result;
+  };
   let kept = (await upload()).ok;
   while (!signal.aborted) {
     const result = await record(shot);

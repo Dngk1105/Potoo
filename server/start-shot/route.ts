@@ -4,6 +4,7 @@ import { NextResponse } from "next/server";
 import type { Db } from "@/core/db";
 import { isAnswer } from "../db";
 import { error, uuid, withRouteAuth } from "../http";
+import { createServerTiming } from "../performance";
 import {
   signStartShot,
   loadStartShotEd25519Key,
@@ -120,7 +121,8 @@ function callDatabase(
 }
 
 export async function startShotRoute(kind: Kind, request: NextRequest, context: RouteContext) {
-  return withRouteAuth(request, async ({ user, createAdminClient }) => {
+  const timing = kind === "issue" ? createServerTiming() : undefined;
+  const response = await withRouteAuth(request, async ({ user, createAdminClient }) => {
     const { roomId } = await context.params;
     const body = await bodyObject(request);
     if (!uuid(roomId) || !body) return invalid();
@@ -167,13 +169,15 @@ export async function startShotRoute(kind: Kind, request: NextRequest, context: 
     }
     try {
       const admin = createAdminClient();
-      const result = await callDatabase(
-        kind,
-        admin,
-        { p_actor: user.id, p_room: roomId },
-        body as ShotRequest,
-        signed,
-      );
+      const call = () =>
+        callDatabase(
+          kind,
+          admin,
+          { p_actor: user.id, p_room: roomId },
+          body as ShotRequest,
+          signed,
+        );
+      const result = timing ? await timing.database(call) : await call();
       const data = result.data;
       if (result.error || !isAnswer(data)) return unavailable();
       if (data.code !== "OK") return rpcError(data.code);
@@ -234,4 +238,5 @@ export async function startShotRoute(kind: Kind, request: NextRequest, context: 
       return unavailable();
     }
   });
+  return timing ? timing.finish(response) : response;
 }

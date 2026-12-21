@@ -1,0 +1,35 @@
+name: Performance retention
+
+on:
+  schedule:
+    - cron: "17 * * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  dispatch:
+    if: github.event_name == 'schedule'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      actions: write
+    steps:
+      - run: |
+          gh workflow run performance-retention.yml --ref staging
+          gh workflow run performance-retention.yml --ref main
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+
+  cleanup:
+    if: github.event_name == 'workflow_dispatch' && (github.ref_name == 'staging' || github.ref_name == 'main')
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    environment: ${{ github.ref_name }}
+    steps:
+      - name: Clean up performance measurements
+        run: psql "$SUPABASE_DB_URL" -v ON_ERROR_STOP=1 -c 'select public.cleanup_performance_metrics();'
+        env:
+          SUPABASE_DB_URL: ${{ secrets.SUPABASE_DB_URL }}

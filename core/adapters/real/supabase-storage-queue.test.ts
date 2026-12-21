@@ -3,6 +3,8 @@ import { beforeEach, describe, expect, test, vi } from "vitest";
 import { shotQueue, type PendingShot } from "./storage-queue";
 import { createSupabaseStorage } from "./supabase-storage";
 
+const report = vi.hoisted(() => vi.fn());
+vi.mock("../performance", () => ({ reportPerformance: report }));
 vi.mock("./storage-queue", () => ({ shotQueue: { add: vi.fn(), list: vi.fn(), remove: vi.fn() } }));
 
 const userA = "11111111-1111-4111-8111-111111111111";
@@ -81,10 +83,52 @@ describe("shot queue orchestration", () => {
       data: { uploaded: 1, failed: 0 },
     });
     expect(records).toHaveLength(0);
+    expect(report).toHaveBeenCalledWith("shot_upload_result", 3);
+    expect(report).toHaveBeenCalledWith("shot_upload_ms", expect.any(Number));
     expect(upload).toHaveBeenLastCalledWith(path, body, {
       contentType: "image/jpeg",
       headers: { Authorization: `Bearer token-${userA}` },
     });
+  });
+
+  test("reports queued success once after a failed removal and duplicate retry", async () => {
+    const { client, upload, download } = setup();
+    await createSupabaseStorage(client).upload({ bucket: "media", path, body: new Blob(["same"]) });
+    upload.mockResolvedValueOnce({ error: null });
+    upload.mockResolvedValueOnce({ error: { statusCode: "409", message: "duplicate" } });
+    download.mockResolvedValueOnce({ data: new Blob(["same"]), error: null });
+    vi.mocked(shotQueue.remove).mockRejectedValueOnce(new Error("storage unavailable"));
+    const adapter = createSupabaseStorage(client);
+    await adapter.flushPending();
+    expect(report).not.toHaveBeenCalledWith("shot_upload_result", 3);
+    await adapter.flushPending();
+    expect(
+      report.mock.calls.filter(([name, value]) => name === "shot_upload_result" && value === 3),
+    ).toHaveLength(1);
+    expect(records).toHaveLength(0);
+  });
+
+  test.each([400, 403, 404])("records a permanent queue failure (%i)", async (status) => {
+    const { client, upload } = setup();
+    await createSupabaseStorage(client).upload({ bucket: "media", path, body: new Blob(["a"]) });
+    upload.mockResolvedValueOnce({ error: { status, message: "rejected" } });
+    await createSupabaseStorage(client).flushPending();
+    expect(records).toHaveLength(0);
+    expect(report).toHaveBeenCalledWith("shot_upload_result", 4);
+  });
+
+  test("does not report a dropped shot until removing it succeeds", async () => {
+    const { client, upload } = setup();
+    await createSupabaseStorage(client).upload({ bucket: "media", path, body: new Blob(["a"]) });
+    upload.mockResolvedValue({ error: { status: 400, message: "rejected" } });
+    vi.mocked(shotQueue.remove).mockRejectedValueOnce(new Error("storage unavailable"));
+    const adapter = createSupabaseStorage(client);
+    await adapter.flushPending();
+    expect(report).not.toHaveBeenCalledWith("shot_upload_result", 4);
+    expect(records).toHaveLength(1);
+    await adapter.flushPending();
+    expect(report).toHaveBeenCalledWith("shot_upload_result", 4);
+    expect(records).toHaveLength(0);
   });
 
   test("does not retry another user's shot", async () => {

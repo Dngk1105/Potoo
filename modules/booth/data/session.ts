@@ -1,4 +1,5 @@
 import type { Db } from "@/core/db";
+import { responseOutcome, startRequestTiming, type RequestOperation } from "@/core/adapters";
 import { applyLooks, shotKey, type ShotLook, type StripDoc } from "@/modules/strip";
 import type { BoothSession } from "../logic/stage";
 
@@ -23,27 +24,49 @@ type Row = {
   shots: { user_id: string; round: number; storage_path: string; look: ShotLook | null }[];
 };
 
+async function observeQuery<T extends { data: unknown; error: unknown; status: number }>(
+  operation: RequestOperation,
+  query: () => PromiseLike<T>,
+): Promise<T> {
+  const finish = startRequestTiming(operation);
+  try {
+    const result = await query();
+    if (result.status === 0) finish("network_error");
+    else if ((result.error || result.data == null) && result.status >= 200 && result.status < 300)
+      finish("response_error");
+    else finish(responseOutcome(result.status));
+    return result;
+  } catch (cause) {
+    finish(cause instanceof Error && cause.name === "AbortError" ? "cancelled" : "network_error");
+    throw cause;
+  }
+}
+
 async function fetchFinished(client: Db, sessionId: string) {
-  const { data, error } = await client
-    .from("strips")
-    .select("id,canvas_json")
-    .eq("session_id", sessionId)
-    .eq("kind", "shared")
-    .single();
+  const { data, error } = await observeQuery("strip_read", () =>
+    client
+      .from("strips")
+      .select("id,canvas_json")
+      .eq("session_id", sessionId)
+      .eq("kind", "shared")
+      .single(),
+  );
   if (error) throw error;
   return { stripId: data.id as string, doc: data.canvas_json as StripDoc };
 }
 
 /** Throws when the server does not answer or the session is not visible to the user. */
 export async function fetchSession(client: Db, id: string): Promise<LoadedSession> {
-  const { data, error } = await client
-    .from("sessions")
-    .select(
-      "id,status,rounds,strip_draft,session_members(user_id),shots(user_id,round,storage_path,look)",
-    )
-    .eq("id", id)
-    .single()
-    .overrideTypes<Row, { merge: false }>();
+  const { data, error } = await observeQuery("session_read", () =>
+    client
+      .from("sessions")
+      .select(
+        "id,status,rounds,strip_draft,session_members(user_id),shots(user_id,round,storage_path,look)",
+      )
+      .eq("id", id)
+      .single()
+      .overrideTypes<Row, { merge: false }>(),
+  );
   if (error) throw error;
   const finished = data.status === "done" ? await fetchFinished(client, id) : null;
   const looks = new Map(

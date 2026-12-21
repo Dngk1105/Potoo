@@ -75,6 +75,9 @@ describe("START_SHOT routes", () => {
     mocks.rpc.mockResolvedValue({ data: { code: "OK", ...event }, error: null });
     const issued = await issue(req({ ...input, retry: true }), context);
     expect(mocks.rpc.mock.calls[0]?.[0]).toBe("k407_retry_start_shot");
+    expect(issued.headers.get("server-timing")).toMatch(
+      /^server;dur=\d+\.\d{2}, db;dur=\d+\.\d{2}$/,
+    );
     const verified = await verify(req({ envelope: (await issued.json()).envelope }), context);
     expect((await verified.json()).payload).toEqual({ ...input, attempt: 2 });
 

@@ -96,6 +96,68 @@ afterEach(() => {
   vi.useRealTimers();
 });
 
+describe("round wait measurements", () => {
+  test("reports the finished strip once after the last countdown", async () => {
+    const fetch = vi.fn().mockResolvedValue(new Response(null, { status: 204 }));
+    vi.stubGlobal("fetch", fetch);
+    try {
+      const session = makeSession("shared", "me");
+      const t = setup(async () => ({ ...session }));
+      await vi.advanceTimersByTimeAsync(0);
+      t.trigger(100);
+      await vi.advanceTimersByTimeAsync(100);
+      session.status = "done";
+      session.stripId = "strip-1";
+      session.shots = [
+        { userId: "me", round: 1 },
+        { userId: "other", round: 1 },
+      ];
+      session.paths = ["sessions/ses-1/1-1/me.jpg", "sessions/ses-1/1-1/other.jpg"];
+      await vi.advanceTimersByTimeAsync(3_000);
+      expect(fetch).toHaveBeenCalledWith(
+        "/api/performance",
+        expect.objectContaining({
+          body: JSON.stringify({ name: "strip_ready_ms", value: 2_900 }),
+        }),
+      );
+      await vi.advanceTimersByTimeAsync(3_000);
+      expect(fetch).toHaveBeenCalledTimes(2);
+      t.stop();
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
+
+  test("reports once when all current-attempt shots are observed", async () => {
+    const fetch = vi.fn().mockResolvedValue(new Response(null, { status: 204 }));
+    vi.stubGlobal("fetch", fetch);
+    try {
+      const session = makeSession("shared", "me");
+      const t = setup(async () => session);
+      await vi.advanceTimersByTimeAsync(0);
+      t.trigger(100);
+      await vi.advanceTimersByTimeAsync(100);
+      session.shots = [
+        { userId: "me", round: 1 },
+        { userId: "other", round: 1 },
+      ];
+      session.paths = ["sessions/ses-1/1-1/me.jpg", "sessions/ses-1/1-1/other.jpg"];
+      await vi.advanceTimersByTimeAsync(3_000);
+      expect(fetch).toHaveBeenCalledWith(
+        "/api/performance",
+        expect.objectContaining({
+          body: JSON.stringify({ name: "round_wait_ms", value: 2_900 }),
+        }),
+      );
+      await vi.advanceTimersByTimeAsync(3_000);
+      expect(fetch).toHaveBeenCalledTimes(1);
+      t.stop();
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
+});
+
 describe("booth-run shoot waits for session (G20)", () => {
   test("waits for pending fetchSession in shared mode so the mask is captured", async () => {
     const pending = deferred<LoadedSession>();

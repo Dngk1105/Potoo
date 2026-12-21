@@ -9,6 +9,7 @@ import type {
   RoomPresence,
   Unsubscribe,
 } from "@/core/contracts";
+import { reportPerformance } from "@/core/adapters";
 import type { RoomInfo } from "../data/room-info";
 import type { MediaElements } from "./media-elements";
 import { moveTo, UNKNOWN_PRESENCE, withAgain, withReady } from "../logic/presence";
@@ -237,10 +238,16 @@ export function createRoomConnection({
   // Connection ---------------------------------------------------------------------------------
   async function connect() {
     const currentRun = run;
+    const started = performance.now();
+    let joined = false;
     set({ status: "connecting" });
     try {
       await room.join({ roomId: initialInfo.id });
       if (run !== currentRun) return;
+      joined = true;
+      const connectedAt = performance.now();
+      reportPerformance("room_connect_result", 1);
+      reportPerformance("room_connect_ms", connectedAt - started);
       set({ status: "connected" });
       onParticipants();
       onTracks();
@@ -249,6 +256,7 @@ export function createRoomConnection({
       sendPresence(true);
     } catch {
       if (run !== currentRun) return;
+      if (!joined) reportPerformance("room_connect_result", 0);
       set({ status: "lost" });
       // Blocked, kicked or room closed look the same as no network here; the database knows.
       await reload();

@@ -20,12 +20,25 @@ const sizeOf = (picture: Picture) =>
     : { width: picture.width, height: picture.height };
 
 /** The largest face, or null: nobody there, no picture yet, or the device cannot look for it. */
-export async function findFace(picture: Picture): Promise<FaceBox | null> {
+export async function findFace(
+  picture: Picture,
+  onDetection?: (finishedAt: number, duration: number) => void,
+): Promise<FaceBox | null> {
   const ready = await warmUpFaces();
   const size = sizeOf(picture);
   if (!ready || !size.width || !size.height) return null;
   try {
-    const faces = ready.detect(picture).detections.flatMap(({ boundingBox, keypoints }) => {
+    const started = onDetection ? performance.now() : 0;
+    const result = ready.detect(picture);
+    if (onDetection) {
+      const finished = performance.now();
+      try {
+        onDetection(finished, finished - started);
+      } catch {
+        // Observability must not affect face detection.
+      }
+    }
+    const faces = result.detections.flatMap(({ boundingBox, keypoints }) => {
       if (!boundingBox) return [];
       const [first, second] = keypoints;
       return [{ box: boundingBox, eyes: first && second ? ([first, second] as const) : null }];
