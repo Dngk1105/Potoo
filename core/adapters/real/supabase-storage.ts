@@ -6,6 +6,9 @@ import type {
   StorageUploadResult,
 } from "@/core/contracts";
 import type { Db } from "@/core/db";
+import { elapsedPerformanceTime, performanceTime } from "../clock";
+import { reportPerformance } from "../performance";
+import { responseOutcome, startRequestTiming, type RequestOutcome } from "../request-timing";
 import { shotQueue, type PendingShot } from "./storage-queue";
 
 const MAX_QUEUE_AGE_MS = 60 * 60 * 1000;
@@ -22,6 +25,20 @@ function isPermanentError(error: {
   if (SIGN_IN_PROBLEM.test(error.message ?? "")) return false;
   const code = Number(error.statusCode ?? error.status);
   return PERMANENT_STATUS.has(code);
+}
+
+function uploadFailureOutcome(error: {
+  status?: number;
+  statusCode?: string | number;
+}): RequestOutcome | null {
+  for (const raw of [error.status, error.statusCode]) {
+    const status = Number(raw);
+    if (Number.isInteger(status) && status >= 400 && status < 600) return responseOutcome(status);
+  }
+  const cause = "originalError" in error ? error.originalError : null;
+  if (cause instanceof Error && cause.name === "AbortError") return "cancelled";
+  if (cause instanceof TypeError) return "network_error";
+  return null;
 }
 
 function storageError(error: unknown): StorageError {
@@ -68,10 +85,23 @@ export function createSupabaseStorage(client: Db): StoragePort {
 
   async function uploadShot(input: StorageUploadInput, userId: string) {
     const current = await requireSameUser(userId);
-    return client.storage.from(input.bucket).upload(input.path, input.body, {
-      ...(input.body.type ? { contentType: input.body.type } : {}),
-      headers: { Authorization: `Bearer ${current.access_token}` },
-    });
+    const finish = startRequestTiming("shot_upload");
+    try {
+      const result = await client.storage.from(input.bucket).upload(input.path, input.body, {
+        ...(input.body.type ? { contentType: input.body.type } : {}),
+        headers: { Authorization: `Bearer ${current.access_token}` },
+      });
+      if (!result.error) finish("ok");
+      else {
+        const outcome = uploadFailureOutcome(result.error);
+        if (outcome) finish(outcome);
+      }
+      return result;
+    } catch (cause) {
+      if (cause instanceof Error && cause.name === "AbortError") finish("cancelled");
+      else if (cause instanceof TypeError) finish("network_error");
+      throw cause;
+    }
   }
 
   async function matchesRemote(shot: PendingShot): Promise<boolean> {
@@ -99,9 +129,14 @@ export function createSupabaseStorage(client: Db): StoragePort {
     if (shot.bucket !== "media" || shot.userId !== userId || !isShot(shot.path, userId)) {
       return "keep";
     }
+    const started = performanceTime();
     const result = await uploadShot(shot, userId);
     await requireSameUser(userId);
-    if (!result.error) return "uploaded";
+    if (!result.error) {
+      const duration = elapsedPerformanceTime(started);
+      if (duration !== null) reportPerformance("shot_upload_ms", duration);
+      return "uploaded";
+    }
     if (
       result.error.statusCode === "409" ||
       result.error.status === 409 ||
@@ -192,8 +227,13 @@ export function createSupabaseStorage(client: Db): StoragePort {
           }
           try {
             await shotQueue.remove(shot.id);
-            if (outcome === "uploaded") uploaded++;
-            else failed++;
+            if (outcome === "uploaded") {
+              uploaded++;
+              reportPerformance("shot_upload_result", 3);
+            } else {
+              failed++;
+              reportPerformance("shot_upload_result", 4);
+            }
           } catch {
             failed++;
           }

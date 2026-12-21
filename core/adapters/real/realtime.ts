@@ -18,6 +18,8 @@ import {
   type RoomParticipant,
   type RoomPort,
 } from "@/core/contracts";
+import { reportPerformance } from "../performance";
+import { startVideoStats } from "./network-stats";
 import {
   decodeRoomPacket,
   encodeRoomPacket,
@@ -282,6 +284,7 @@ export function createRealRealtime({
   const deliveries = new EventTarget();
   const localTrackWatchers = new WeakMap<Room, Map<MediaStreamTrack, () => void>>();
   const desiredLocalTracks = new WeakMap<Room, Map<TrackKindName, MediaStreamTrack>>();
+  const statsByRoom = new WeakMap<Room, ReturnType<typeof startVideoStats>>();
   const notify = () => changes.forEach((listener) => listener());
   const notifyTracks = () => trackChanges.forEach((listener) => listener());
   const enqueue = (operation: () => Promise<void>) => {
@@ -477,6 +480,8 @@ export function createRealRealtime({
     return active;
   }
   function bind(connection: Room) {
+    let reconnectStarted: number | null = null;
+    let signalReconnectStarted: number | null = null;
     let preverifyTail: Promise<void> = Promise.resolve();
     let claimTail: Promise<void> = Promise.resolve();
     let queuedClaims = 0;
@@ -498,9 +503,27 @@ export function createRealRealtime({
       onTracksChanged();
     });
     connection.on(LiveKitEvent.ParticipantAttributesChanged, changed);
+    connection.on(LiveKitEvent.SignalReconnecting, () => {
+      if (active !== connection || signalReconnectStarted !== null) return;
+      signalReconnectStarted = performance.now();
+      reportPerformance("room_signal_interrupt", 1);
+    });
+    connection.on(LiveKitEvent.Reconnecting, () => {
+      if (active !== connection || reconnectStarted !== null) return;
+      reconnectStarted = performance.now();
+      reportPerformance("room_disconnect", 1);
+    });
     connection.on(LiveKitEvent.Reconnected, () => {
       changed();
       if (active !== connection) return;
+      if (reconnectStarted !== null) {
+        reportPerformance("room_reconnect_ms", performance.now() - reconnectStarted);
+        reconnectStarted = null;
+      }
+      if (signalReconnectStarted !== null) {
+        reportPerformance("room_signal_reconnect_ms", performance.now() - signalReconnectStarted);
+        signalReconnectStarted = null;
+      }
       notifyTracks();
       const desired = desiredLocalTracks.get(connection);
       if (desired && desired.size > 0) {
@@ -516,8 +539,9 @@ export function createRealRealtime({
       }
     });
     if (LiveKitEvent.TrackSubscribed) {
-      connection.on(LiveKitEvent.TrackSubscribed, (_track, publication, participant) => {
+      connection.on(LiveKitEvent.TrackSubscribed, (track, publication, participant) => {
         capCallQuality(publication, participant);
+        if (track?.kind === Track.Kind.Video) statsByRoom.get(connection)?.prime(track);
         onTracksChanged();
       });
     }
@@ -543,6 +567,8 @@ export function createRealRealtime({
       connection.on(LiveKitEvent.LocalTrackUnpublished, onTracksChanged);
     }
     connection.on(LiveKitEvent.Disconnected, (reason) => {
+      statsByRoom.get(connection)?.stop();
+      statsByRoom.delete(connection);
       releaseLocalTrackWatchers(connection);
       if (active !== connection) return;
       replaced = reason === DisconnectReason.DUPLICATE_IDENTITY;
@@ -649,8 +675,14 @@ export function createRealRealtime({
         const previous = active;
         active = connection;
         activeRoomId = roomId;
+        statsByRoom.set(
+          connection,
+          startVideoStats(connection, () => active === connection),
+        );
         try {
           if (previous) {
+            statsByRoom.get(previous)?.stop();
+            statsByRoom.delete(previous);
             releaseLocalTrackWatchers(previous);
             await previous.disconnect(false);
           }
@@ -671,6 +703,8 @@ export function createRealRealtime({
         if (!connection) return;
         active = undefined;
         activeRoomId = undefined;
+        statsByRoom.get(connection)?.stop();
+        statsByRoom.delete(connection);
         releaseLocalTrackWatchers(connection);
         try {
           await connection.disconnect(false);

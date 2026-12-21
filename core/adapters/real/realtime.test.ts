@@ -3,6 +3,11 @@ import { beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 let createRealRealtime: typeof import("./realtime").createRealRealtime;
 import { encodeSignedStartShot } from "./room-packet";
 
+const report = vi.hoisted(() => vi.fn());
+const stats = vi.hoisted(() => ({ start: vi.fn(), stop: vi.fn(), prime: vi.fn() }));
+vi.mock("../performance", () => ({ reportPerformance: report }));
+vi.mock("./network-stats", () => ({ startVideoStats: stats.start }));
+
 const sdk = vi.hoisted(() => ({
   rooms: [] as MockRoom[],
   connectError: undefined as Error | undefined,
@@ -65,6 +70,8 @@ vi.doMock("livekit-client", () => ({
     TrackUnmuted: "trackUnmuted",
     LocalTrackPublished: "localTrackPublished",
     LocalTrackUnpublished: "localTrackUnpublished",
+    Reconnecting: "reconnecting",
+    SignalReconnecting: "signalReconnecting",
     Reconnected: "reconnected",
     Disconnected: "disconnected",
     DataReceived: "dataReceived",
@@ -76,11 +83,80 @@ beforeAll(async () => {
 });
 
 beforeEach(() => {
+  report.mockReset();
+  stats.start.mockReset().mockReturnValue({ stop: stats.stop, prime: stats.prime });
+  stats.stop.mockReset();
+  stats.prime.mockReset();
   sdk.rooms.length = 0;
   sdk.connectError = undefined;
 });
 
 describe("real realtime", () => {
+  it("measures one reconnect without counting intentional leave", async () => {
+    const { room } = createRealRealtime({
+      getCredentials: async () => ({ url: "url", token: "token" }),
+    });
+    await room.join({ roomId: "one" });
+    const connection = sdk.rooms[0];
+    connection.emit("reconnecting");
+    connection.emit("reconnecting");
+    connection.emit("reconnected");
+    connection.emit("reconnected");
+    await room.leave();
+    expect(report.mock.calls.filter(([name]) => name === "room_disconnect")).toEqual([
+      ["room_disconnect", 1],
+    ]);
+    expect(report.mock.calls.filter(([name]) => name === "room_reconnect_ms")).toEqual([
+      ["room_reconnect_ms", expect.any(Number)],
+    ]);
+  });
+
+  it("distinguishes signaling interruptions from media reconnects", async () => {
+    const { room } = createRealRealtime({
+      getCredentials: async () => ({ url: "url", token: "token" }),
+    });
+    await room.join({ roomId: "one" });
+    const connection = sdk.rooms[0];
+    connection.emit("signalReconnecting");
+    connection.emit("signalReconnecting");
+    connection.emit("reconnected");
+    expect(report).toHaveBeenCalledWith("room_signal_interrupt", 1);
+    expect(report).toHaveBeenCalledWith("room_signal_reconnect_ms", expect.any(Number));
+    expect(report).not.toHaveBeenCalledWith("room_disconnect", 1);
+    report.mockClear();
+    connection.emit("signalReconnecting");
+    connection.emit("reconnecting");
+    connection.emit("reconnected");
+    expect(report.mock.calls.filter(([name]) => name === "room_signal_interrupt")).toHaveLength(1);
+    expect(report.mock.calls.filter(([name]) => name === "room_disconnect")).toHaveLength(1);
+    expect(report).toHaveBeenCalledWith("room_signal_reconnect_ms", expect.any(Number));
+    expect(report).toHaveBeenCalledWith("room_reconnect_ms", expect.any(Number));
+    await room.leave();
+  });
+
+  it("primes video stats when a track subscribes", async () => {
+    const { room } = createRealRealtime({
+      getCredentials: async () => ({ url: "url", token: "token" }),
+    });
+    await room.join({ roomId: "one" });
+    const track = { kind: "video", getRTCStatsReport: vi.fn() };
+    sdk.rooms[0].emit("trackSubscribed", track);
+    expect(stats.prime).toHaveBeenCalledWith(track);
+    await room.leave();
+  });
+
+  it("ignores reconnect events from a departed connection", async () => {
+    const { room } = createRealRealtime({
+      getCredentials: async () => ({ url: "url", token: "token" }),
+    });
+    await room.join({ roomId: "one" });
+    const connection = sdk.rooms[0];
+    await room.leave();
+    connection.emit("reconnecting");
+    connection.emit("reconnected");
+    expect(report).not.toHaveBeenCalled();
+  });
+
   it("connects once, shares reliable data and preserves caller-owned tracks", async () => {
     const getCredentials = vi.fn().mockResolvedValue({ url: "wss://example.test", token: "token" });
     const { room, bus } = createRealRealtime({ getCredentials });
@@ -102,7 +178,9 @@ describe("real realtime", () => {
     expect(connection.localParticipant.publishData).toHaveBeenCalledWith(expect.any(Uint8Array), {
       reliable: true,
     });
+    expect(stats.start).toHaveBeenCalledTimes(1);
     await room.leave();
+    expect(stats.stop).toHaveBeenCalled();
     expect(connection.disconnect).toHaveBeenCalledWith(false);
     expect(room.participants()).toEqual([]);
   });

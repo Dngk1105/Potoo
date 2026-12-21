@@ -40,7 +40,7 @@ export default function PrivacyPage() {
   return (
     <main className="mx-auto max-w-2xl px-4 py-10 leading-relaxed">
       <h1 className="mb-2 font-display text-3xl">Chính sách quyền riêng tư</h1>
-      <p className="mb-8 text-sm text-muted-foreground">Cập nhật ngày 11/12/2026</p>
+      <p className="mb-8 text-sm text-muted-foreground">Cập nhật ngày 21/12/2026</p>
 
       <p className="mb-6">
         Phô tô bút (tên cũ: Potoo) là photobooth online cho nhóm bạn, do một nhóm 5 sinh viên làm
@@ -55,12 +55,22 @@ export default function PrivacyPage() {
           Ảnh bạn chụp trong room (shot), strip ghép từ các shot đó, vị trí khuôn mặt trong ảnh.
         </li>
         <li>Frame bạn tự tải lên.</li>
+        <li>
+          Số liệu hiệu năng khi bạn đăng nhập, như thời gian tải trang, kết nối và upload. Số liệu
+          không chứa ảnh, video, âm thanh hoặc ID tài khoản, room và session.
+        </li>
+        <li>ID tài khoản được giữ riêng để giới hạn số lần gửi số liệu hiệu năng.</li>
+        <li>
+          Mã giả danh tạo từ session và round được dùng để không đếm trùng. Người có quyền quản trị
+          và dữ liệu gốc có thể đối chiếu mã này với session.
+        </li>
       </ul>
 
       <h2 className={H2}>2. Dùng vào việc gì</h2>
       <ul className={LIST}>
         <li>Đăng nhập và hiện tên của bạn cho người cùng room.</li>
         <li>Ghép ảnh thành strip, gắn phụ kiện theo khuôn mặt, tách nền.</li>
+        <li>Đo tốc độ và độ ổn định của app để tìm và sửa lỗi hiệu năng.</li>
         <li>Không bán dữ liệu, không chạy quảng cáo, không dùng vào việc khác.</li>
       </ul>
 
@@ -76,6 +86,11 @@ export default function PrivacyPage() {
         <li>
           Dữ liệu và ảnh lưu trên Supabase, máy chủ ở Singapore, trong kho riêng tư. Web chạy trên
           Vercel.
+        </li>
+        <li>
+          Số liệu hiệu năng và mã giả danh được dọn khi đủ 7 ngày. Job chạy mỗi giờ; nếu job trễ
+          hoặc lỗi, dữ liệu có thể được xoá muộn hơn. ID tài khoản dùng để giới hạn tần suất gửi
+          được dọn khi không còn cần thiết. Chỉ quản trị có thể xem dữ liệu này.
         </li>
         <li>Strip chưa lưu bị xoá sau khi room kết thúc 24 giờ, cùng các shot của nó.</li>
         <li>

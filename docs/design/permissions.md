@@ -5,6 +5,7 @@
 **Vấn đề:** cùng một người có quyền khác nhau tuỳ đang ở room nào và đang xem strip nào.
 
 **Cách xử lý:** không có vai trò hệ thống; mọi tài khoản là user. Quyền tính theo quan hệ với room, strip hoặc asset.
+Số liệu hiệu năng lưu tập trung chỉ dành cho quản trị. Quản trị dùng truy vấn SQL trên project Supabase; quyền truy cập thực tế phải được kiểm tra trước staging.
 
 | Phạm vi | Vai trò | Xác định bằng |
 |---|---|---|
@@ -52,6 +53,7 @@ Route Handler kiểm tra cùng luật trên `strip_owners`.
 | Upload frame | Mọi user; frame là `private` |
 | Dùng asset | Asset `public`; owner của asset; member của room hoặc session đang dùng asset đó làm frame |
 | Bật xử lý ảnh trên server | Từng người, chỉ cho video của mình |
+| Xem số liệu hiệu năng tập trung | Quản trị qua project Supabase |
 | Xem trang `/cluster` | Mọi user đã đăng nhập, khi tính năng worker bật |
 
 Host rời room phải giao host cho người khác hoặc đóng room. Member rời giữa session thì session bị huỷ.

@@ -1,12 +1,14 @@
 import type { NextRequest } from "next/server";
 import type { Json } from "@/core/db";
 import { error as fail, uuid, withRouteAuth } from "@/server/http";
+import { createServerTiming } from "@/server/performance";
 
 export async function POST(
   request: NextRequest,
   { params }: { params: Promise<{ sessionId: string }> },
 ) {
-  return withRouteAuth(request, async ({ user, supabase, createAdminClient }) => {
+  const timing = createServerTiming();
+  const response = await withRouteAuth(request, async ({ user, supabase, createAdminClient }) => {
     const { sessionId } = await params;
     if (
       !uuid(sessionId) ||
@@ -37,54 +39,62 @@ export async function POST(
       ("look" in body && (!body.look || typeof body.look !== "object"))
     )
       return fail(400, "INVALID_REQUEST", "Invalid request");
-    const membership = await supabase.rpc("is_session_member", { p_session_id: sessionId });
+    const membership = await timing.database(() =>
+      supabase.rpc("is_session_member", { p_session_id: sessionId }),
+    );
     if (membership.error) return fail(503, "SERVICE_UNAVAILABLE", "Service unavailable");
     if (membership.data !== true) return fail(403, "FORBIDDEN", "Forbidden");
     // Without an attempt: the old screens (until C11).
     const attempt = "attempt" in body ? (body.attempt as number) : 1;
     const folder = "attempt" in body ? `${body.round}-${attempt}` : `${body.round}`;
     const path = `sessions/${sessionId.toLowerCase()}/${folder}/${user.id}.jpg`;
-    const object = await createAdminClient().storage.from("media").info(path);
+    const object = await timing.storage(() => createAdminClient().storage.from("media").info(path));
     if (object.error) {
       if (object.error.statusCode === "404" || object.error.status === 404)
         return fail(409, "CONFLICT", "Object not found");
       return fail(503, "SERVICE_UNAVAILABLE", "Service unavailable");
     }
-    const existing = await supabase
-      .from("shots")
-      .select("id,storage_path")
-      .eq("session_id", sessionId)
-      .eq("round", body.round)
-      .eq("attempt", attempt)
-      .eq("user_id", user.id)
-      .maybeSingle();
+    const existing = await timing.database(() =>
+      supabase
+        .from("shots")
+        .select("id,storage_path")
+        .eq("session_id", sessionId)
+        .eq("round", body.round as number)
+        .eq("attempt", attempt)
+        .eq("user_id", user.id)
+        .maybeSingle(),
+    );
     if (existing.error) return fail(503, "SERVICE_UNAVAILABLE", "Service unavailable");
     if (existing.data)
       return existing.data.storage_path === path
         ? Response.json({ shotId: existing.data.id, storagePath: path })
         : fail(409, "CONFLICT", "Conflict");
-    const inserted = await supabase
-      .from("shots")
-      .insert({
-        session_id: sessionId,
-        user_id: user.id,
-        round: body.round,
-        attempt,
-        storage_path: path,
-        ...("look" in body && { look: body.look as Json }),
-      })
-      .select("id")
-      .single();
+    const inserted = await timing.database(() =>
+      supabase
+        .from("shots")
+        .insert({
+          session_id: sessionId,
+          user_id: user.id,
+          round: body.round as number,
+          attempt,
+          storage_path: path,
+          ...("look" in body && { look: body.look as Json }),
+        })
+        .select("id")
+        .single(),
+    );
     if (inserted.error) {
       if (inserted.error.code === "23505") {
-        const retry = await supabase
-          .from("shots")
-          .select("id,storage_path")
-          .eq("session_id", sessionId)
-          .eq("round", body.round)
-          .eq("attempt", attempt)
-          .eq("user_id", user.id)
-          .maybeSingle();
+        const retry = await timing.database(() =>
+          supabase
+            .from("shots")
+            .select("id,storage_path")
+            .eq("session_id", sessionId)
+            .eq("round", body.round as number)
+            .eq("attempt", attempt)
+            .eq("user_id", user.id)
+            .maybeSingle(),
+        );
         if (retry.error) return fail(503, "SERVICE_UNAVAILABLE", "Service unavailable");
         if (retry.data?.storage_path === path)
           return Response.json({ shotId: retry.data.id, storagePath: path });
@@ -98,4 +108,5 @@ export async function POST(
     }
     return Response.json({ shotId: inserted.data.id, storagePath: path }, { status: 201 });
   });
+  return timing.finish(response);
 }

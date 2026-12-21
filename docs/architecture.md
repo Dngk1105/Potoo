@@ -73,6 +73,7 @@ Lobby, booth, gallery, studio của room dùng chung một layout giữ kết n�
 | `db` | Nơi duy nhất tạo Supabase client dùng secret key |
 | `livekit` | Cấp token, gọi LiveKit server API, xử lý webhook |
 | `start-shot` | Cấp, ký, xác minh `START_SHOT` |
+| `performance` | Xác định môi trường và đo thời gian xử lý, database, Storage cho request được chọn |
 | `rooms`, `strips` | Lệnh kick, block, chuyển host; danh sách strip |
 | `worker` | Xác thực máy worker |
 

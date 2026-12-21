@@ -48,6 +48,12 @@ describe("record shot", () => {
       storage_path: `sessions/${id}/0/${id}.jpg`,
     });
   });
+  it("returns only numeric timings for the same shot record request", async () => {
+    const response = await POST(req({ round: 0 }), context);
+    expect(response.headers.get("server-timing")).toMatch(
+      /^server;dur=\d+\.\d{2}, db;dur=\d+\.\d{2}, storage;dur=\d+\.\d{2}$/,
+    );
+  });
   it("keeps each try of a round under its own path", async () => {
     expect((await POST(req({ round: 1, attempt: 2 }), context)).status).toBe(201);
     expect(mocks.insert.mock.calls[0]?.[0]).toMatchObject({
