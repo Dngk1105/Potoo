@@ -221,6 +221,7 @@ const eslintConfig = defineConfig([
     ".codex/**",
     ".gemini/**",
     ".impeccable/**",
+    ".github/modernize/**",
   ]),
 ]);
 
