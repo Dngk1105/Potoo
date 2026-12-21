@@ -1,4 +1,6 @@
+import { z } from "zod";
 import type { StripDoc } from "@/modules/strip";
+import { responseOutcome, startRequestTiming, type RequestOperation } from "@/core/adapters";
 import { translate } from "@/core/i18n/translate";
 import type { RoomSettings } from "../logic/settings";
 
@@ -40,17 +42,47 @@ function failure(code: string): { ok: false; code: string; message: string } {
   return { ok: false, code, message: messageFor(code) };
 }
 
-async function send<T>(method: "POST" | "PATCH", url: string, body: unknown) {
+const JOIN_RESPONSE = z.object({ roomId: z.guid(), pending: z.boolean().optional() });
+const SESSION_RESPONSE = z.object({ sessionId: z.guid() });
+
+function validResponse(operation: RequestOperation | undefined, value: unknown): boolean {
+  if (operation === "room_join") return JOIN_RESPONSE.safeParse(value).success;
+  if (operation === "session_start") return SESSION_RESPONSE.safeParse(value).success;
+  return true;
+}
+
+async function send<T>(
+  method: "POST" | "PATCH",
+  url: string,
+  body: unknown,
+  operation?: RequestOperation,
+) {
+  const finishTiming = operation ? startRequestTiming(operation) : undefined;
+  let response: Response | undefined;
   try {
-    const response = await fetch(url, {
+    response = await fetch(url, {
       method,
       headers: { "content-type": "application/json" },
       body: JSON.stringify(body),
     });
     const json = await response.json();
+    if (response.ok && !validResponse(operation, json)) {
+      finishTiming?.("response_error", response);
+      return failure("");
+    }
+    finishTiming?.(responseOutcome(response.status), response);
     if (response.ok) return { ok: true, data: json as T } satisfies RoomResult<T>;
     return failure(String(json?.error?.code ?? ""));
-  } catch {
+  } catch (cause) {
+    if (cause instanceof Error && cause.name === "AbortError") {
+      finishTiming?.("cancelled", response);
+    } else if (response && !response.ok) {
+      finishTiming?.(responseOutcome(response.status), response);
+    } else if (!response || cause instanceof TypeError) {
+      finishTiming?.("network_error", response);
+    } else {
+      finishTiming?.("response_error", response);
+    }
     return failure("");
   }
 }
@@ -71,7 +103,7 @@ export const roomClient = {
     roomId: string,
     displayName: string,
   ): Promise<RoomResult<{ roomId: string; pending?: boolean }>> =>
-    send("POST", "/api/rooms/join", { roomId, displayName }),
+    send("POST", "/api/rooms/join", { roomId, displayName }, "room_join"),
   /** For members; a host hands the room over first. */
   leave: (roomId: string): Promise<RoomResult<unknown>> =>
     send("POST", `/api/rooms/${roomId}/leave`, {}),
@@ -100,5 +132,5 @@ export const roomClient = {
     roomId: string,
     seen: { boothVersion: number; memberIds: string[] },
   ): Promise<RoomResult<{ sessionId: string }>> =>
-    send("POST", `/api/rooms/${roomId}/sessions`, seen),
+    send("POST", `/api/rooms/${roomId}/sessions`, seen, "session_start"),
 };

@@ -1,4 +1,5 @@
 import type { RoomEventPayloads, RoomEventSender } from "@/core/contracts";
+import { responseOutcome, startRequestTiming } from "../request-timing";
 
 type StartShotPayload = RoomEventPayloads["START_SHOT"];
 type VerifiedStartShot = { payload: StartShotPayload; sender: RoomEventSender };
@@ -115,12 +116,15 @@ export function createStartShotHttp(fetcher: Fetch = globalThis.fetch) {
     method: "POST" | "PUT",
     body: object,
     timeoutMs = 8000,
+    measureRound = false,
   ): Promise<unknown> {
     if (!uuid.test(roomId)) throw new Error("Invalid room ID");
+    const finish = measureRound ? startRequestTiming("round_start") : undefined;
     const controller = new AbortController();
     const timer = setTimeout(() => controller.abort(), timeoutMs);
+    let response: Response | undefined;
     try {
-      const response = await fetcher(`/api/rooms/${encodeURIComponent(roomId)}/${suffix}`, {
+      response = await fetcher(`/api/rooms/${encodeURIComponent(roomId)}/${suffix}`, {
         method,
         headers: { "Content-Type": "application/json" },
         credentials: "same-origin",
@@ -128,8 +132,29 @@ export function createStartShotHttp(fetcher: Fetch = globalThis.fetch) {
         signal: controller.signal,
         body: JSON.stringify(body),
       });
-      if (!response.ok) throw new RequestError(response.status);
-      return (await response.json()) as unknown;
+      if (!response.ok) {
+        finish?.(responseOutcome(response.status), response);
+        throw new RequestError(response.status);
+      }
+      const value: unknown = await response.json();
+      if (
+        measureRound &&
+        (!record(value) ||
+          typeof value.envelope !== "string" ||
+          !value.envelope ||
+          value.envelope.length > 4096)
+      ) {
+        finish?.("response_error", response);
+      } else {
+        finish?.("ok", response);
+      }
+      return value;
+    } catch (cause) {
+      if (cause instanceof Error && cause.name === "AbortError") finish?.("cancelled", response);
+      else if (response && !response.ok) finish?.(responseOutcome(response.status), response);
+      else if (!response || cause instanceof TypeError) finish?.("network_error", response);
+      else finish?.("response_error", response);
+      throw cause;
     } finally {
       clearTimeout(timer);
     }
@@ -179,7 +204,7 @@ export function createStartShotHttp(fetcher: Fetch = globalThis.fetch) {
     },
     async issueStartShot(roomId: string, payload: StartShotPayload): Promise<string> {
       if (!validPayload(payload)) throw new Error("Invalid START_SHOT payload");
-      const result = await post(roomId, "start-shot", "POST", payload);
+      const result = await post(roomId, "start-shot", "POST", payload, 8000, true);
       if (
         !record(result) ||
         typeof result.envelope !== "string" ||

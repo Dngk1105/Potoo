@@ -5,6 +5,7 @@ import { Nunito, Nunito_Sans } from "next/font/google";
 import { FxProvider } from "@/core/fx";
 import { ClickBurst, PointerFx, ThemeProvider, Toaster, ToastProvider } from "@/core/ui";
 import { AuthShell } from "./auth-shell";
+import { PerformanceVitals } from "./performance-vitals";
 import { ThemeInitScript } from "./theme-init-script";
 import "./globals.css";
 
@@ -38,6 +39,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
         <ThemeInitScript />
       </head>
       <body className="min-h-screen bg-background font-sans text-foreground antialiased">
+        <PerformanceVitals />
         <NextIntlClientProvider>
           <ThemeProvider>
             <ToastProvider>

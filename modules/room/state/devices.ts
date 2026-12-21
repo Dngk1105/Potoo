@@ -1,5 +1,6 @@
 import type { MediaSource } from "@/core/contracts";
 import type { CameraPermissionErrorReason } from "@/core/ui";
+import { reportPerformance } from "@/core/adapters";
 import { resolveCameraErrorReason } from "../logic/camera-error";
 import { readFacing, saveFacing, type Facing } from "./device-choice";
 
@@ -115,6 +116,8 @@ export function createDevices({
     async start(device: Device) {
       if (state.status[device] !== "off") return;
       const attempt = ++attempts[device];
+      const started = performance.now();
+      let opened = false;
       set(device, "starting", { ...state.errors, [device]: undefined });
       try {
         const constraints = device === "camera" ? cameraConstraints(state.facing) : MIC;
@@ -123,6 +126,11 @@ export function createDevices({
           for (const track of stream.getTracks()) track.stop();
           return;
         }
+        opened = true;
+        if (device === "camera") {
+          reportPerformance("camera_open_result", 1);
+          reportPerformance("camera_open_ms", performance.now() - started);
+        }
         streams[device] = stream;
         watch(device, stream);
         set(device, "on");
@@ -130,6 +138,7 @@ export function createDevices({
         if (device === "camera") void countCameras().then(setCameras);
       } catch (error) {
         if (attempts[device] !== attempt) return;
+        if (device === "camera" && !opened) reportPerformance("camera_open_result", 0);
         set(device, "off", { ...state.errors, [device]: resolveCameraErrorReason(error) });
       }
     },

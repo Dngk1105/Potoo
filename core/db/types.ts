@@ -195,6 +195,7 @@ export type Database = {
           host_id: string;
           id: string;
           issued_ms: number;
+          performance_origin_known: boolean;
           request_id: string;
           room_id: string;
           round: number;
@@ -211,6 +212,7 @@ export type Database = {
           host_id: string;
           id?: string;
           issued_ms: number;
+          performance_origin_known?: boolean;
           request_id: string;
           room_id: string;
           round: number;
@@ -225,6 +227,7 @@ export type Database = {
           host_id?: string;
           id?: string;
           issued_ms?: number;
+          performance_origin_known?: boolean;
           request_id?: string;
           room_id?: string;
           round?: number;
@@ -269,6 +272,124 @@ export type Database = {
             referencedColumns: ["id"];
           },
         ];
+      };
+      performance_metric_quotas: {
+        Row: {
+          actor_id: string;
+          created_at: string;
+          window_started_at: string;
+          written: number;
+        };
+        ComputedFields: never;
+        Insert: {
+          actor_id: string;
+          created_at?: string;
+          window_started_at?: string;
+          written?: number;
+        };
+        Update: {
+          actor_id?: string;
+          created_at?: string;
+          window_started_at?: string;
+          written?: number;
+        };
+        Relationships: [];
+      };
+      performance_metrics: {
+        Row: {
+          created_at: string;
+          environment: string;
+          id: string;
+          name: string;
+          value: number;
+        };
+        ComputedFields: never;
+        Insert: {
+          created_at?: string;
+          environment: string;
+          id?: string;
+          name: string;
+          value: number;
+        };
+        Update: {
+          created_at?: string;
+          environment?: string;
+          id?: string;
+          name?: string;
+          value?: number;
+        };
+        Relationships: [];
+      };
+      performance_request_timings: {
+        Row: {
+          auth_ms: number | null;
+          client_total_ms: number;
+          created_at: string;
+          database_roundtrip_ms: number | null;
+          environment: string;
+          id: string;
+          livekit_roundtrip_ms: number | null;
+          operation: string;
+          outcome: string;
+          server_total_ms: number | null;
+          storage_roundtrip_ms: number | null;
+        };
+        ComputedFields: never;
+        Insert: {
+          auth_ms?: number | null;
+          client_total_ms: number;
+          created_at?: string;
+          database_roundtrip_ms?: number | null;
+          environment: string;
+          id?: string;
+          livekit_roundtrip_ms?: number | null;
+          operation: string;
+          outcome: string;
+          server_total_ms?: number | null;
+          storage_roundtrip_ms?: number | null;
+        };
+        Update: {
+          auth_ms?: number | null;
+          client_total_ms?: number;
+          created_at?: string;
+          database_roundtrip_ms?: number | null;
+          environment?: string;
+          id?: string;
+          livekit_roundtrip_ms?: number | null;
+          operation?: string;
+          outcome?: string;
+          server_total_ms?: number | null;
+          storage_roundtrip_ms?: number | null;
+        };
+        Relationships: [];
+      };
+      performance_rounds: {
+        Row: {
+          created_at: string;
+          mode: string;
+          observed_from_start: boolean;
+          retried_at: string | null;
+          round_key: string;
+          verified_at: string | null;
+        };
+        ComputedFields: never;
+        Insert: {
+          created_at?: string;
+          mode: string;
+          observed_from_start: boolean;
+          retried_at?: string | null;
+          round_key: string;
+          verified_at?: string | null;
+        };
+        Update: {
+          created_at?: string;
+          mode?: string;
+          observed_from_start?: boolean;
+          retried_at?: string | null;
+          round_key?: string;
+          verified_at?: string | null;
+        };
+        Relationships: [];
       };
       profiles: {
         Row: {
@@ -892,6 +1013,7 @@ export type Database = {
       can_view_shot: { Args: { p_shot_id: string; p_user_id?: string }; Returns: boolean };
       can_view_shot_file: { Args: { p_name: string; p_user_id?: string }; Returns: boolean };
       can_view_strip: { Args: { p_strip_id: string; p_user_id?: string }; Returns: boolean };
+      cleanup_performance_metrics: { Args: Record<PropertyKey, never>; Returns: undefined };
       is_room_host: { Args: { p_room_id: string; p_user_id?: string }; Returns: boolean };
       is_room_member: { Args: { p_room_id: string; p_user_id?: string }; Returns: boolean };
       is_session_member: { Args: { p_session_id: string; p_user_id?: string }; Returns: boolean };
@@ -1033,6 +1155,25 @@ export type Database = {
       k408_worker_claim: { Args: { p_capacity: number; p_machine: string }; Returns: Json };
       k408_worker_release: { Args: { p_job: string; p_machine: string }; Returns: undefined };
       k408_worker_renew: { Args: { p_job: string; p_machine: string }; Returns: string };
+      record_performance_metric: {
+        Args: { p_actor: string; p_environment: string; p_name: string; p_value: number };
+        Returns: undefined;
+      };
+      record_performance_request_timing: {
+        Args: {
+          p_actor: string;
+          p_auth_ms: number;
+          p_client_total_ms: number;
+          p_database_roundtrip_ms: number;
+          p_environment: string;
+          p_livekit_roundtrip_ms: number;
+          p_operation: string;
+          p_outcome: string;
+          p_server_total_ms: number;
+          p_storage_roundtrip_ms: number;
+        };
+        Returns: undefined;
+      };
       shot_path_of_file: { Args: { p_name: string }; Returns: string };
       try_uuid: { Args: { p: string }; Returns: string };
     };
