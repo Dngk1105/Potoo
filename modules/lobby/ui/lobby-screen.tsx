@@ -134,7 +134,7 @@ function ReadyStatus() {
 
 /** How the person looks in the photos. */
 function OwnLook() {
-  const t = useTranslations("lobby.ownLook");
+  // const t = useTranslations("lobby.ownLook");
   const { status, info, presence, userId, changeLook } = useRoom();
   const { theme } = useTheme();
   const look = presence[userId]?.look;
@@ -143,6 +143,7 @@ function OwnLook() {
     <>
       <LookPicker look={look} onChange={choose} suggested={theme?.manifest} />
       <ServerProcessing roomId={info.id} connected={status === "connected"} />
+      {/* Temporarily hidden: alone-only toggle in shared mode
       {info.mode === "shared" ? (
         <Button
           type="button"
@@ -156,6 +157,7 @@ function OwnLook() {
           {t("aloneOnly")}
         </Button>
       ) : null}
+      */}
     </>
   );
 }
