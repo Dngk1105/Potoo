@@ -20,8 +20,15 @@ export type DevicesState = {
 /** The same stream feeds the call and the shots, so it is asked for at shot size. */
 const FRAME_RATE = { ideal: 30, max: 30 };
 const WIDE = { width: { ideal: 1280 }, height: { ideal: 720 }, frameRate: FRAME_RATE };
-/** Held upright, 16:9 is so narrow that it cuts off the shoulders. */
-const PHONE = { width: { ideal: 1280 }, height: { ideal: 960 }, frameRate: FRAME_RATE };
+/**
+ * Held upright, 16:9 is so narrow that it cuts off the shoulders. The others get at most 20 pictures a
+ * second (LiveKit's middle layer), so 30 would only heat the phone.
+ */
+const PHONE = {
+  width: { ideal: 1280 },
+  height: { ideal: 960 },
+  frameRate: { ideal: 24, max: 30 },
+};
 const isPhone = () =>
   typeof matchMedia === "function" && matchMedia("(hover: none) and (pointer: coarse)").matches;
 const MIC: MediaStreamConstraints = {
