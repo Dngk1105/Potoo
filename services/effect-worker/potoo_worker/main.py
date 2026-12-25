@@ -72,7 +72,8 @@ async def run_job(
         log.info("job %s ended: %s", jid, reason)
 
 
-async def main_async(cfg: Config) -> None:
+async def main_async(cfg: Config) -> bool:
+    """Until cancelled. True when the server refuses this machine: asking again is no use."""
     from .benchmark import measure_capacity
 
     capacity = cfg.capacity or await asyncio.get_running_loop().run_in_executor(
@@ -98,11 +99,13 @@ async def main_async(cfg: Config) -> None:
                         await client.release(c.job["id"], "weak")
                     elif c.job:
                         running[c.job["id"]] = asyncio.create_task(run_job(cfg, client, c.job, fatal, rest))
+                        log.info("job %s started, serving %d of %d", c.job["id"], len(running), capacity)
                         wait = wait_after(len(running), 0.0)
                     else:
                         wait = wait_after(len(running), c.retry_after)
                 except Unauthorized:
                     log.error("key revoked or worker too old")
+                    fatal.set()
                     break
                 except (aiohttp.ClientError, TimeoutError, RuntimeError) as e:
                     log.warning("claim failed: %s", e)
@@ -113,12 +116,14 @@ async def main_async(cfg: Config) -> None:
             t.cancel()
         await asyncio.gather(*running.values(), return_exceptions=True)
         await client.close()
+    return fatal.is_set()
 
 
 def main() -> None:
     logging.basicConfig(level=logging.INFO, format="%(asctime)s %(message)s")
     try:
-        asyncio.run(main_async(Config.from_env()))
+        if asyncio.run(main_async(Config.from_env())):
+            raise SystemExit(2)
     except KeyboardInterrupt:
         pass
 

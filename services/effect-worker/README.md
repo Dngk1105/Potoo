@@ -3,6 +3,11 @@
 Máy làm việc của cụm: nhận việc từ server, vào room LiveKit, tách nền video của một người, phát lại track
 `processed:{userId}` (640×720: nửa trên hình, nửa dưới mặt nạ). Giao thức: `docs/design/effect-worker.md`.
 
+## Chạy trên Windows (bấm đúp)
+
+Bấm đúp `start-worker.cmd`. Lần đầu nó cài thư viện, tải model và hỏi khoá `wk_...` của máy; các lần sau chạy luôn. Khoá lưu ở
+`%USERPROFILE%\.potoo`, mã hoá theo tài khoản Windows. Thêm `-Main` để chạy cho production, `-NewKey` để nhập khoá khác.
+
 ## Chạy bằng Docker (một lệnh)
 
 ```powershell
