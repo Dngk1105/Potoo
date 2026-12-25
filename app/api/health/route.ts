@@ -1,5 +1,6 @@
 import { connection } from "next/server";
 import { createHmac } from "node:crypto";
+import { loadStartShotEd25519Key, loadStartShotHmacKey } from "@/server/start-shot";
 
 // Deployment health check: verifies that each environment variable is set, points at the
 // right project for this environment, and is accepted by the service. Never returns values.
@@ -78,6 +79,14 @@ function matchOrWrong(value: string | undefined, ok: boolean): Result {
   return ok ? "ok" : "wrong-environment";
 }
 
+/** Without both keys the host cannot take a photo; everything else would still look fine. */
+function startShotKeys(): Result {
+  const hmac = process.env.START_SHOT_SIGNING_KEY;
+  const ed25519 = process.env.START_SHOT_ED25519_PRIVATE_KEY;
+  if (!hmac || !ed25519) return "missing";
+  return loadStartShotHmacKey(hmac) && loadStartShotEd25519Key(ed25519) ? "ok" : "rejected";
+}
+
 export async function GET() {
   await connection(); // always run at request time, never prerender
 
@@ -125,6 +134,7 @@ export async function GET() {
     supabaseSecretKey,
     livekitUrl: matchOrWrong(livekitUrl, livekitHostOk),
     livekitKeys,
+    startShotKeys: startShotKeys(),
     shotRetentionHours: matchOrWrong(retention, retention === expected.retentionHours),
   };
   const ok = Object.values(checks).every((r) => r === "ok");

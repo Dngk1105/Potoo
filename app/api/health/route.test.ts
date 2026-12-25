@@ -1,3 +1,4 @@
+import { generateKeyPairSync, randomBytes } from "node:crypto";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 vi.mock("next/server", () => ({ connection: async () => {} }));
@@ -10,6 +11,10 @@ const LOCAL = {
   NEXT_PUBLIC_LIVEKIT_URL: "ws://localhost:7880",
   LIVEKIT_API_KEY: "key",
   LIVEKIT_API_SECRET: "livekit-secret",
+  START_SHOT_SIGNING_KEY: randomBytes(32).toString("base64url"),
+  START_SHOT_ED25519_PRIVATE_KEY: generateKeyPairSync("ed25519")
+    .privateKey.export({ type: "pkcs8", format: "der" })
+    .toString("base64url"),
   SHOT_RETENTION_HOURS: "5",
 };
 
@@ -42,7 +47,7 @@ describe("health check", () => {
     expect(status).toBe(200);
     expect(body.ok).toBe(true);
     expect(body.env).toBe("local");
-    expect(Object.values(body.checks)).toEqual(Array(6).fill("ok"));
+    expect(Object.values(body.checks)).toEqual(Array(7).fill("ok"));
     expect(fetchMock).toHaveBeenCalledTimes(3);
   });
 
@@ -56,6 +61,7 @@ describe("health check", () => {
       supabaseSecretKey: "missing",
       livekitUrl: "missing",
       livekitKeys: "missing",
+      startShotKeys: "missing",
       shotRetentionHours: "missing",
     });
     expect(fetchMock).not.toHaveBeenCalled();
@@ -72,6 +78,7 @@ describe("health check", () => {
       supabaseSecretKey: "wrong-environment",
       livekitUrl: "wrong-environment",
       livekitKeys: "wrong-environment",
+      startShotKeys: "ok",
       shotRetentionHours: "wrong-environment",
     });
     expect(fetchMock).not.toHaveBeenCalled();
@@ -94,6 +101,15 @@ describe("health check", () => {
     expect(body.checks.livekitKeys).toBe("ok");
   });
 
+  it("reports START_SHOT keys that are missing or malformed", async () => {
+    setEnv({ START_SHOT_ED25519_PRIVATE_KEY: "" });
+    expect((await check()).body.checks.startShotKeys).toBe("missing");
+    setEnv({ START_SHOT_ED25519_PRIVATE_KEY: "not-a-key" });
+    const { status, body } = await check();
+    expect(status).toBe(503);
+    expect(body.checks.startShotKeys).toBe("rejected");
+  });
+
   it("treats a malformed URL as the wrong environment", async () => {
     setEnv({ NEXT_PUBLIC_SUPABASE_URL: "not a url" });
     const { body } = await check();
@@ -103,7 +119,14 @@ describe("health check", () => {
 
   it("never returns secret values", async () => {
     const text = JSON.stringify((await check()).body);
-    for (const value of ["publishable", "secret", "livekit-secret"])
+    const { START_SHOT_SIGNING_KEY, START_SHOT_ED25519_PRIVATE_KEY } = LOCAL;
+    for (const value of [
+      "publishable",
+      "secret",
+      "livekit-secret",
+      START_SHOT_SIGNING_KEY,
+      START_SHOT_ED25519_PRIVATE_KEY,
+    ])
       expect(text).not.toContain(value);
   });
 });
