@@ -66,6 +66,7 @@ Băng thông không phụ thuộc số máy worker: mỗi người luôn có đ�
 | Token | Sống 60 giây, chỉ phát camera, không gửi data, không sửa attribute |
 
 - WebRTC không truyền được nền trong suốt, nên mặt nạ gửi kèm trong cùng khung hình.
+- Máy xem ghép hình với mặt nạ bằng WebGL (`modules/group-slot/vision/matte.ts`), không đọc điểm ảnh về CPU. Không có WebGL thì ghép bằng CPU.
 - Worker không giữ khoá LiveKit. Webhook đuổi `worker:{jobId}` khi việc không có thật, sai room hoặc hết hạn.
 - Máy xem chỉ nhận hình `processed:{userId}` từ worker mà token ghi đúng `userId` đó, nên worker không giả hình người khác được.
 - **Giới hạn:** token của worker xem được mọi người trong room, kể cả người không bật tính năng. Code worker chỉ lấy video của

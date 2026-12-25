@@ -10,7 +10,7 @@ import { findFace } from "../state/find-face";
 
 /** Video tiles are 4:3. */
 const TILE = { x: 0, y: 0, width: 160, height: 120 };
-const LOOK_EVERY_MS = 80;
+const LOOK_EVERY_MS = 125;
 
 type WornProps = { video: HTMLVideoElement; names: readonly string[]; mirrored: boolean };
 
@@ -28,9 +28,9 @@ function Worn({ video, names, mirrored }: WornProps) {
       });
       if (stopped) return;
       setFace(found);
-      // A slow phone spends at most a third of its time on this.
+      // Four tiles do this at once, so each rests three times as long as it took.
       const spent = performance.now() - start;
-      timer = setTimeout(() => void look(), Math.max(LOOK_EVERY_MS, spent * 2));
+      timer = setTimeout(() => void look(), Math.max(LOOK_EVERY_MS, spent * 3));
     }
     void look();
     return () => {

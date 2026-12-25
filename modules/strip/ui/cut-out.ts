@@ -4,7 +4,7 @@ import { loadImage, type Picture } from "./picture";
 /** Below the first value a pixel is background, above the second it is the person. */
 export const MASK_EDGE = [0.45, 0.8] as const;
 /** Share of the width over which someone cut off by the side of their camera fades out. */
-const SIDE_FADE = 0.1;
+export const SIDE_FADE = 0.1;
 
 /** A black and white mask (white is the person) as see-through pixels. Changes `mask`. */
 export function maskToAlpha(mask: ImageData): ImageData {
@@ -25,7 +25,7 @@ export function canvasOf(width: number, height: number): HTMLCanvasElement {
 }
 
 /** Share of the height over which the lower edge fades out. */
-const FOOT_FADE = 0.06;
+export const FOOT_FADE = 0.06;
 
 /** Where the camera cut someone off must not be a straight line. */
 function fadeSides(context: CanvasRenderingContext2D, width: number, height: number) {

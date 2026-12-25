@@ -24,6 +24,7 @@ import {
   type StagePerson,
 } from "../vision/live-cut";
 import { cutPlace } from "../vision/segment";
+import { createReadout } from "./readout";
 
 export type GroupStagePerson = Omit<StagePerson, "needsFace"> & {
   filter: StripFilter | null;
@@ -46,6 +47,8 @@ export type GroupStageProps = {
 const PIXELS = 960;
 /** At most 20 pictures a second. */
 const EVERY_MS = 50;
+/** On a device too slow to wait for the masks; its camera pictures come at 20 a second at best. */
+const EVERY_SLOW_MS = 66;
 /** A slow device rests this share of the time it worked, so that a phone does not get hot. */
 const REST = 0.5;
 /** The first round includes downloading the models: never rest that long. */
@@ -85,6 +88,11 @@ function watchVisible(element: Element | null) {
   if (element) observer?.observe(element);
   return { isVisible: () => onScreen && !document.hidden, stop: () => observer?.disconnect() };
 }
+
+const asked = (person: GroupStagePerson, needsFace: boolean): StagePerson => ({
+  ...person,
+  needsFace,
+});
 
 function drawStage(
   canvas: HTMLCanvasElement,
@@ -136,6 +144,8 @@ export function GroupStage({
     const measured = new Map<string, { face: FaceBox; fromWorker: boolean; at: number }>();
     /** Where the face was last seen, for what they wear. */
     const followed = new Map<string, { face: FaceBox | null; at: number }>();
+    const readout = createReadout();
+    let draws = 0;
     let drawnAt = -Infinity;
     let drawn: Pick<GroupStageProps, "doc" | "people"> | null = null;
     /** Something changed since the last picture. */
@@ -152,7 +162,9 @@ export function GroupStage({
       if (now && now.fromWorker === fromWorker) return now.face;
       return person.anchor && fromWorker ? letterboxFace(person.anchor) : person.anchor;
     }
-    function measure(userId: string, { face, fromWorker = false }: LiveCut) {
+    function measure(userId: string, face: FaceBox | null, fromWorker = false) {
+      followed.set(userId, { face, at: performance.now() });
+      pending = true;
       if (!face) return;
       const before = measured.get(userId);
       const same = before?.fromWorker === fromWorker ? before.face : undefined;
@@ -170,20 +182,25 @@ export function GroupStage({
       const now = performance.now();
       const every = person.accessories.length > 0 ? FOLLOW_MS : MEASURE_MS;
       const needsFace = now - (followed.get(userId)?.at ?? -Infinity) >= every;
-      const cut = await cutter.cut({ ...person, needsFace }).catch(() => null);
+      const cut = await cutter.cut(asked(person, needsFace)).catch(() => null);
       if (stopped || cut === "same") return false;
       if (!cut) return cuts.delete(userId);
-      if (needsFace) followed.set(userId, { face: cut.face, at: now });
-      measure(userId, cut);
+      if (cut.face) {
+        followed.set(userId, { face: followed.get(userId)?.face ?? null, at: now });
+        void cut.face.then((face) => {
+          if (!stopped) measure(userId, face, cut.fromWorker);
+        });
+      }
       cuts.set(userId, cut);
       return true;
     }
     async function cutEveryone() {
+      cutter.startRound(latest().people.map((person) => asked(person, false)));
       for (const person of latest().people) {
         const changed = await cutOne(person);
         if (stopped) return;
         // Whoever is ready shows at once instead of waiting for the slowest.
-        if (changed && performance.now() - drawnAt >= EVERY_MS) draw();
+        if (changed && !cutter.figures().free && performance.now() - drawnAt >= EVERY_MS) draw();
         else pending ||= changed;
       }
       // Moving someone or another scene shows even when no camera has a new picture.
@@ -194,6 +211,7 @@ export function GroupStage({
     function draw() {
       const now = latest();
       drawnAt = performance.now();
+      draws += 1;
       pending = false;
       drawn = now;
       const solo = soloSlot(now.doc, now.slotIndex, (userId) => {
@@ -225,9 +243,15 @@ export function GroupStage({
       await cutEveryone();
       if (stopped) return;
       const spent = performance.now() - start;
+      const figures = cutter.figures();
+      const videos = latest().people.map(({ video }) => video);
+      readout?.show({ ...figures, draws, place: cutPlace(), videos });
       timer = setTimeout(
         () => void loop(),
-        Math.max(EVERY_MS - spent, Math.min(spent * REST, MAX_REST_MS)),
+        Math.max(
+          (figures.free ? EVERY_SLOW_MS : EVERY_MS) - spent,
+          Math.min(spent * REST, MAX_REST_MS),
+        ),
       );
     }
     // The scene shows while the models download.
@@ -238,6 +262,7 @@ export function GroupStage({
       clearTimeout(timer);
       seen.stop();
       cutter.close();
+      readout?.close();
     };
   }, []);
 
