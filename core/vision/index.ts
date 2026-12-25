@@ -1,4 +1,5 @@
 import type { FaceDetector, ImageSegmenter } from "@mediapipe/tasks-vision";
+import { keepMetricsHome } from "./keep-metrics-home";
 
 export type VisionDelegate = "GPU" | "CPU";
 
@@ -25,6 +26,7 @@ function routeNotices() {
 
 /** The library is large, so it is only downloaded when something needs it. */
 async function load(place: VisionPlace = "page") {
+  keepMetricsHome();
   const vision = await import("@mediapipe/tasks-vision");
   return {
     vision,

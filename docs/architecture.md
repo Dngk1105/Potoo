@@ -115,7 +115,7 @@ Mỗi file tự đứng được; chỉ mở file khớp với vấn đề.
 
 | Gặp vấn đề | Đọc |
 |---|---|
-| Nhánh `dev`/`staging`/`main`, môi trường local/staging/main, CI/CD, deploy, migration lên cloud, biến môi trường, secret | [design/environments.md](design/environments.md) |
+| Nhánh `dev`/`staging`/`main`, môi trường local/staging/main, CI/CD, deploy, migration lên cloud, header bảo mật, sao lưu, biến môi trường, secret | [design/environments.md](design/environments.md) |
 | Member vào sau thấy sai state, host mất mạng, kick, chuyển host, READY, `START_SHOT`, thiếu shot, chụp lại round, giới hạn gói free của LiveKit | [design/realtime.md](design/realtime.md) |
 | Ai được làm gì, host và member, ai xem được strip, kick và block, ba lớp kiểm tra quyền, test RLS | [design/permissions.md](design/permissions.md) |
 | Mode, số round, frame hợp lệ, `StripDoc`, cách vẽ strip, mode chung một slot, lưu riêng | [design/strip.md](design/strip.md) |
