@@ -17,7 +17,13 @@ import {
 } from "@/modules/strip";
 import { letterboxFace } from "../logic/processed";
 import { isTooClose, steadyFace } from "../logic/steady-face";
-import { cutLive, type LiveCut, type StagePerson } from "../vision/live-cut";
+import {
+  createLiveCutter,
+  type FindFace,
+  type LiveCut,
+  type StagePerson,
+} from "../vision/live-cut";
+import { cutPlace } from "../vision/segment";
 
 export type GroupStagePerson = Omit<StagePerson, "needsFace"> & {
   filter: StripFilter | null;
@@ -28,7 +34,7 @@ export type GroupStageProps = {
   doc: StripDoc;
   slotIndex: number;
   people: readonly GroupStagePerson[];
-  findFace: (picture: HTMLCanvasElement) => Promise<FaceBox | null>;
+  findFace: FindFace;
   /** People whose shoulders do not fit in their picture, when that changes. */
   onTooClose?: (userIds: readonly string[]) => void;
   /** Kept up to date with where the face of each person is drawn. */
@@ -38,12 +44,17 @@ export type GroupStageProps = {
 
 /** On the longer side. */
 const PIXELS = 960;
-/** At most 20 pictures a second; a slow device rests as long as it works, up to a point. */
+/** At most 20 pictures a second. */
 const EVERY_MS = 50;
+/** A slow device rests this share of the time it worked, so that a phone does not get hot. */
+const REST = 0.5;
 /** The first round includes downloading the models: never rest that long. */
 const MAX_REST_MS = 250;
-/** How often to look where someone is. */
+/** Nobody sees the stage: only look now and then whether that changed. */
+const HIDDEN_MS = 250;
+/** How often to look where someone is, and where their face is when they wear something. */
 const MEASURE_MS = 400;
+const FOLLOW_MS = 120;
 
 /** Pictures of the theme; null the first time, until they are here. */
 function createAssets(onLoaded: () => void) {
@@ -60,6 +71,19 @@ function createAssets(onLoaded: () => void) {
     }
     return loaded.get(path) ?? null;
   };
+}
+
+/** Whether any of the element is on screen; always, where the browser cannot tell. */
+function watchVisible(element: Element | null) {
+  let onScreen = true;
+  const observer =
+    element && typeof IntersectionObserver === "function"
+      ? new IntersectionObserver((entries) => {
+          onScreen = entries.at(-1)?.isIntersecting ?? true;
+        })
+      : null;
+  if (element) observer?.observe(element);
+  return { isVisible: () => onScreen && !document.hidden, stop: () => observer?.disconnect() };
 }
 
 function drawStage(
@@ -106,8 +130,16 @@ export function GroupStage({
     let stopped = false;
     let timer: ReturnType<typeof setTimeout>;
     const cuts = new Map<string, LiveCut>();
+    const cutter = createLiveCutter((picture) => latest().findFace(picture));
+    const seen = watchVisible(canvas.current);
     /** Where everyone is now; `fromWorker` says in which of the two pictures. */
     const measured = new Map<string, { face: FaceBox; fromWorker: boolean; at: number }>();
+    /** Where the face was last seen, for what they wear. */
+    const followed = new Map<string, { face: FaceBox | null; at: number }>();
+    let drawnAt = -Infinity;
+    let drawn: Pick<GroupStageProps, "doc" | "people"> | null = null;
+    /** Something changed since the last picture. */
+    let pending = false;
     let tooClose = "";
     const asset = createAssets(() => {
       if (!stopped) draw();
@@ -133,22 +165,37 @@ export function GroupStage({
       latest().onTooClose?.(ids);
     }
 
+    async function cutOne(person: GroupStagePerson): Promise<boolean> {
+      const { userId } = person;
+      const now = performance.now();
+      const every = person.accessories.length > 0 ? FOLLOW_MS : MEASURE_MS;
+      const needsFace = now - (followed.get(userId)?.at ?? -Infinity) >= every;
+      const cut = await cutter.cut({ ...person, needsFace }).catch(() => null);
+      if (stopped || cut === "same") return false;
+      if (!cut) return cuts.delete(userId);
+      if (needsFace) followed.set(userId, { face: cut.face, at: now });
+      measure(userId, cut);
+      cuts.set(userId, cut);
+      return true;
+    }
     async function cutEveryone() {
       for (const person of latest().people) {
-        const { userId } = person;
-        const age = performance.now() - (measured.get(userId)?.at ?? -MEASURE_MS);
-        const needsFace = age >= MEASURE_MS || person.accessories.length > 0;
-        const cut = await cutLive({ ...person, needsFace }, latest().findFace).catch(() => null);
+        const changed = await cutOne(person);
         if (stopped) return;
-        if (cut) {
-          measure(userId, cut);
-          cuts.set(userId, cut);
-        } else cuts.delete(userId);
+        // Whoever is ready shows at once instead of waiting for the slowest.
+        if (changed && performance.now() - drawnAt >= EVERY_MS) draw();
+        else pending ||= changed;
       }
+      // Moving someone or another scene shows even when no camera has a new picture.
+      const now = latest();
+      if (pending || drawn?.doc !== now.doc || drawn.people !== now.people) draw();
       tellTooClose();
     }
     function draw() {
       const now = latest();
+      drawnAt = performance.now();
+      pending = false;
+      drawn = now;
       const solo = soloSlot(now.doc, now.slotIndex, (userId) => {
         const person = now.people.find((one) => one.userId === userId);
         const cut = cuts.get(userId);
@@ -156,7 +203,7 @@ export function GroupStage({
           filter: person?.filter ?? null,
           accessories: person?.accessories ?? [],
           anchor: anchorOf(person, cut),
-          face: cut?.face ?? null,
+          face: followed.get(userId)?.face ?? null,
         };
       });
       if (!solo || !canvas.current) return;
@@ -167,16 +214,20 @@ export function GroupStage({
           now.spots?.current.set(shot.userId, standsAt(solo.frame.slots[0]!, placement, anchor));
       const worked = [...cuts].filter(([, cut]) => cut.fromWorker).map(([userId]) => userId);
       canvas.current.dataset.fromWorker = worked.join(" ");
+      canvas.current.dataset.cutPlace = cutPlace();
     }
     async function loop() {
+      if (!seen.isVisible()) {
+        timer = setTimeout(() => void loop(), HIDDEN_MS);
+        return;
+      }
       const start = performance.now();
       await cutEveryone();
       if (stopped) return;
-      draw();
       const spent = performance.now() - start;
       timer = setTimeout(
         () => void loop(),
-        Math.max(EVERY_MS - spent, Math.min(spent, MAX_REST_MS)),
+        Math.max(EVERY_MS - spent, Math.min(spent * REST, MAX_REST_MS)),
       );
     }
     // The scene shows while the models download.
@@ -185,6 +236,8 @@ export function GroupStage({
     return () => {
       stopped = true;
       clearTimeout(timer);
+      seen.stop();
+      cutter.close();
     };
   }, []);
 

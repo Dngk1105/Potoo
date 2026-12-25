@@ -1,5 +1,7 @@
 import { canvasOf, maskToAlpha, paintCutOut, type FaceBox } from "@/modules/strip";
+import type { LiveMask } from "./segment-messages";
 import { keepConnectedRgba } from "../logic/mask";
+import { isSamePicture, NOTHING_SEEN, seeNow, type Seen } from "../logic/picture-count";
 import {
   isFrozen,
   letterboxFace,
@@ -7,7 +9,7 @@ import {
   processedLayout,
   type Pulse,
 } from "../logic/processed";
-import { personMask } from "./segment";
+import { liveMask, personMask } from "./segment";
 
 /** Someone in the call and what their picture should look like. */
 export type StagePerson = {
@@ -27,11 +29,22 @@ export type LiveCut = { canvas: HTMLCanvasElement; face: FaceBox | null; fromWor
 const WIDTH = 480;
 const MASK_WIDTH = 224;
 
-function frameOf(video: HTMLVideoElement): HTMLCanvasElement | null {
-  if (!video.videoWidth || !video.videoHeight) return null;
-  const frame = canvasOf(WIDTH, Math.round((WIDTH * video.videoHeight) / video.videoWidth));
-  frame.getContext("2d")?.drawImage(video, 0, 0, frame.width, frame.height);
-  return frame;
+/** A mask is made anew this often even when nothing seems to move. */
+const MASK_LASTS_MS = 1000;
+
+/** Pictures shown so far. Not currentTime: for a live stream it keeps running without pictures. */
+const picturesOf = (video: HTMLVideoElement) => video.getVideoPlaybackQuality().totalVideoFrames;
+
+/** Redraws `canvas` in place: a new one for each picture keeps the garbage collector busy. */
+function frameOf(video: HTMLVideoElement, canvas: HTMLCanvasElement): boolean {
+  if (!video.videoWidth || !video.videoHeight) return false;
+  const height = Math.round((WIDTH * video.videoHeight) / video.videoWidth);
+  if (canvas.width !== WIDTH || canvas.height !== height) {
+    canvas.width = WIDTH;
+    canvas.height = height;
+  }
+  canvas.getContext("2d")?.drawImage(video, 0, 0, WIDTH, height);
+  return true;
 }
 
 const pulses = new WeakMap<HTMLVideoElement, Pulse>();
@@ -42,9 +55,7 @@ function fromWorker(video: HTMLVideoElement | undefined) {
   const layout = processedLayout(video.videoWidth, video.videoHeight);
   if (!layout) return null;
   const now = performance.now();
-  // Not currentTime: for a live stream it keeps running when no picture comes anymore.
-  const { totalVideoFrames } = video.getVideoPlaybackQuality();
-  const pulse = nextPulse(pulses.get(video), totalVideoFrames, now);
+  const pulse = nextPulse(pulses.get(video), picturesOf(video), now);
   pulses.set(video, pulse);
   if (isFrozen(pulse, now)) return null;
   const { picture, mask } = layout;
@@ -79,34 +90,103 @@ function fromWorker(video: HTMLVideoElement | undefined) {
   return data ? { frame, mask: data } : null;
 }
 
-/** The person in the video right now, cut out. Null while there is no picture. */
-export async function cutLive(
-  person: StagePerson,
-  findFace: (picture: HTMLCanvasElement) => Promise<FaceBox | null>,
-): Promise<LiveCut | null> {
-  const worked = fromWorker(person.processed);
-  const frame = worked?.frame ?? (person.video && frameOf(person.video));
-  if (!frame) return null;
-  let mask: ImageData;
-  if (worked) {
-    const anchor = person.anchor ? letterboxFace(person.anchor) : null;
-    mask = person.alone
-      ? new ImageData(
-          keepConnectedRgba(worked.mask.data, worked.mask, anchor),
-          worked.mask.width,
-          worked.mask.height,
-        )
-      : worked.mask;
-  } else {
-    mask = await personMask(frame, { width: MASK_WIDTH, face: person.anchor, alone: person.alone });
-  }
+export type FindFace = (picture: HTMLCanvasElement | HTMLVideoElement) => Promise<FaceBox | null>;
+
+function alphaOf(mask: ImageData): HTMLCanvasElement {
   const alpha = canvasOf(mask.width, mask.height);
   alpha.getContext("2d")?.putImageData(maskToAlpha(mask), 0, 0);
+  return alpha;
+}
+
+async function cutWorked(
+  { frame, mask }: NonNullable<ReturnType<typeof fromWorker>>,
+  person: StagePerson,
+  findFace: FindFace,
+): Promise<LiveCut> {
+  const anchor = person.anchor ? letterboxFace(person.anchor) : null;
+  const kept = person.alone
+    ? new ImageData(keepConnectedRgba(mask.data, mask, anchor), mask.width, mask.height)
+    : mask;
   const canvas = canvasOf(frame.width, frame.height);
-  paintCutOut(canvas, frame, alpha);
+  paintCutOut(canvas, frame, alphaOf(kept));
+  return { canvas, face: person.needsFace ? await findFace(frame) : null, fromWorker: true };
+}
+
+/** What is kept of someone between two pictures. */
+type Kept = {
+  video: HTMLVideoElement;
+  frame: HTMLCanvasElement;
+  canvas: HTMLCanvasElement;
+  seen: Seen;
+  mask: { made: LiveMask & { alpha: ImageBitmap }; at: number; of: StagePerson } | null;
+};
+
+const sameMask = (a: StagePerson, b: StagePerson) => a.alone === b.alone && a.anchor === b.anchor;
+
+/** Cuts people out of their live videos. One per stage; `close` when the stage goes. */
+export function createLiveCutter(findFace: FindFace) {
+  const everyone = new Map<string, Kept>();
+
+  function keptOf(userId: string, video: HTMLVideoElement): Kept {
+    const known = everyone.get(userId);
+    if (known?.video === video) return known;
+    known?.mask?.made.alpha.close();
+    const kept: Kept = {
+      video,
+      frame: canvasOf(1, 1),
+      canvas: canvasOf(1, 1),
+      seen: NOTHING_SEEN,
+      mask: null,
+    };
+    everyone.set(userId, kept);
+    return kept;
+  }
+
+  async function alphaFor(kept: Kept, person: StagePerson): Promise<CanvasImageSource> {
+    const { frame, mask } = kept;
+    const now = performance.now();
+    const fits = mask !== null && now - mask.at < MASK_LASTS_MS && sameMask(mask.of, person);
+    const options = { width: MASK_WIDTH, face: person.anchor, alone: person.alone };
+    const made = await liveMask(frame, { ...options, since: fits ? mask.made.thumbnail : null });
+    if (!made) return alphaOf(await personMask(frame, options));
+    const { alpha, thumbnail } = made;
+    if (!alpha) return mask!.made.alpha;
+    mask?.made.alpha.close();
+    kept.mask = { made: { alpha, thumbnail }, at: now, of: person };
+    return alpha;
+  }
+
   return {
-    canvas,
-    face: person.needsFace ? await findFace(frame) : null,
-    fromWorker: Boolean(worked),
+    /**
+     * The person in the video right now, cut out. Null while there is no picture, "same" when the
+     * video shows nothing new since the last time.
+     */
+    async cut(person: StagePerson): Promise<LiveCut | "same" | null> {
+      const worked = fromWorker(person.processed);
+      if (worked) return cutWorked(worked, person, findFace);
+      if (!person.video) return null;
+      const kept = keptOf(person.userId, person.video);
+      const pictures = picturesOf(person.video);
+      const now = performance.now();
+      if (isSamePicture(kept.seen, pictures, now)) return "same";
+      if (!frameOf(person.video, kept.frame)) return null;
+      const alpha = await alphaFor(kept, person);
+      const { frame, canvas } = kept;
+      if (canvas.width !== frame.width || canvas.height !== frame.height) {
+        canvas.width = frame.width;
+        canvas.height = frame.height;
+      }
+      paintCutOut(canvas, frame, alpha);
+      kept.seen = seeNow(kept.seen, pictures, now);
+      return {
+        canvas,
+        face: person.needsFace ? await findFace(person.video) : null,
+        fromWorker: false,
+      };
+    },
+    close() {
+      for (const { mask } of everyone.values()) mask?.made.alpha.close();
+      everyone.clear();
+    },
   };
 }

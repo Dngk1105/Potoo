@@ -1,17 +1,28 @@
 import type { FaceBox } from "@/modules/strip";
-import { createFaceDetector } from "@/core/vision";
-import { faceBoxOf } from "../logic/face";
+import { createAsker, LOST } from "@/core/vision";
+import type { FaceReply, FaceRequest } from "./face-messages";
+import { faceBoxOf, type DetectedFace } from "../logic/face";
+import { detectorHere } from "./face-detector";
 
 type Picture = HTMLVideoElement | HTMLCanvasElement;
-type Detector = Awaited<ReturnType<typeof createFaceDetector>>;
+type OnDetection = (finishedAt: number, duration: number) => void;
+type Detected = { faces: DetectedFace[]; ms: number };
 
-let detector: Promise<Detector | null> | null = null;
+const finder = createAsker<FaceRequest, FaceReply>(
+  () => new Worker(new URL("./face.worker.ts", import.meta.url), { type: "module" }),
+);
+// Where no worker can start (old browser, tests), the page runs the model itself.
+const onPage = detectorHere();
 
-/** Downloads the model ahead of time. Null for good when this device cannot run it. */
-export function warmUpFaces(): Promise<Detector | null> {
-  // The face model is small: the CPU is fast enough and starts ten times sooner than the GPU.
-  detector ??= createFaceDetector("CPU").catch(() => null);
-  return detector;
+/** The model looks at 128 by 128 pixels: sending more only costs time. */
+const WIDTH = 256;
+/** The tile and the group stage look at the same video: a result this fresh serves both. */
+const FRESH_MS = 100;
+
+/** Downloads the model ahead of time. */
+export async function warmUpFaces(): Promise<void> {
+  const reply = await finder.ask({ picture: null });
+  if (reply === LOST || !reply.ready) await onPage.warmUp();
 }
 
 const sizeOf = (picture: Picture) =>
@@ -19,33 +30,69 @@ const sizeOf = (picture: Picture) =>
     ? { width: picture.videoWidth, height: picture.videoHeight }
     : { width: picture.width, height: picture.height };
 
-/** The largest face, or null: nobody there, no picture yet, or the device cannot look for it. */
-export async function findFace(
-  picture: Picture,
-  onDetection?: (finishedAt: number, duration: number) => void,
-): Promise<FaceBox | null> {
-  const ready = await warmUpFaces();
-  const size = sizeOf(picture);
-  if (!ready || !size.width || !size.height) return null;
+type Size = ReturnType<typeof sizeOf>;
+
+function scaled({ box, eyes }: DetectedFace, by: number): DetectedFace {
+  return {
+    box: {
+      originX: box.originX * by,
+      originY: box.originY * by,
+      width: box.width * by,
+      height: box.height * by,
+    },
+    eyes,
+  };
+}
+
+/** Null when there is no worker that can do it. */
+async function detectInWorker(picture: Picture, { width, height }: Size): Promise<Detected | null> {
+  if (finder.isLost() || typeof createImageBitmap !== "function") return null;
+  const resizeWidth = Math.min(WIDTH, width);
+  let small: ImageBitmap;
   try {
-    const started = onDetection ? performance.now() : 0;
-    const result = ready.detect(picture);
-    if (onDetection) {
-      const finished = performance.now();
-      try {
-        onDetection(finished, finished - started);
-      } catch {
-        // Observability must not affect face detection.
-      }
-    }
-    const faces = result.detections.flatMap(({ boundingBox, keypoints }) => {
-      if (!boundingBox) return [];
-      const [first, second] = keypoints;
-      return [{ box: boundingBox, eyes: first && second ? ([first, second] as const) : null }];
+    small = await createImageBitmap(picture, {
+      resizeWidth,
+      resizeHeight: Math.max(1, Math.round((resizeWidth * height) / width)),
     });
-    const largest = faces.sort((a, b) => b.box.width - a.box.width)[0];
-    return largest ? faceBoxOf(largest, size) : null;
   } catch {
     return null;
   }
+  const reply = await finder.ask({ picture: small }, [small]);
+  if (reply === LOST) return null;
+  if (!reply.ready) {
+    finder.drop();
+    return null;
+  }
+  return { faces: reply.faces.map((face) => scaled(face, width / resizeWidth)), ms: reply.ms };
+}
+
+async function look(picture: Picture, onDetection?: OnDetection): Promise<FaceBox | null> {
+  const size = sizeOf(picture);
+  if (!size.width || !size.height) {
+    // No picture yet: a good moment to get the model.
+    await warmUpFaces();
+    return null;
+  }
+  const detected = (await detectInWorker(picture, size)) ?? (await onPage.detect(picture));
+  if (!detected) return null;
+  try {
+    onDetection?.(performance.now(), detected.ms);
+  } catch {
+    // Observability must not affect face detection.
+  }
+  const largest = detected.faces.sort((a, b) => b.box.width - a.box.width)[0];
+  return largest ? faceBoxOf(largest, size) : null;
+}
+
+const recent = new WeakMap<HTMLVideoElement, { at: number; face: Promise<FaceBox | null> }>();
+
+/** The largest face, or null: nobody there, no picture yet, or the device cannot look for it. */
+export function findFace(picture: Picture, onDetection?: OnDetection): Promise<FaceBox | null> {
+  if (!(picture instanceof HTMLVideoElement)) return look(picture, onDetection);
+  const now = performance.now();
+  const known = recent.get(picture);
+  if (known && now - known.at < FRESH_MS) return known.face;
+  const face = look(picture, onDetection).catch(() => null);
+  recent.set(picture, { at: now, face });
+  return face;
 }

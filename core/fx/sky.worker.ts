@@ -20,13 +20,20 @@ let particles: Particle[] = [];
 let paused = false;
 let running = false;
 let last = 0;
+let resting: ReturnType<typeof setTimeout> | undefined;
+
+/** The slow drift behind a call: at the full rate it kept a phone's GPU busy for as long as people were in. */
+const DRIFT_MS = 50;
 
 const nextFrame = (draw: (now: number) => void) =>
   typeof requestAnimationFrame === "function"
     ? requestAnimationFrame(draw)
     : setTimeout(() => draw(performance.now()), 16);
 
+const onlyDrifts = () => particles.every((p) => p.ambient);
+
 function draw(now: number) {
+  resting = undefined;
   if (!pen || !canvas || paused || particles.length === 0) {
     running = false;
     pen?.clearRect(0, 0, canvas?.width ?? 0, canvas?.height ?? 0);
@@ -43,10 +50,17 @@ function draw(now: number) {
     pen.globalAlpha = opacityOf(p);
     drawShape(pen, p.shape, p.r, p.color);
   }
-  nextFrame(draw);
+  if (onlyDrifts()) resting = setTimeout(() => nextFrame(draw), DRIFT_MS - 16);
+  else nextFrame(draw);
 }
 
 function wake() {
+  // A shower must not wait for the next picture of the drift.
+  if (resting !== undefined) {
+    clearTimeout(resting);
+    resting = undefined;
+    running = false;
+  }
   if (running || paused) return;
   running = true;
   last = performance.now();

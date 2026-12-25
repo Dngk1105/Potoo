@@ -2,7 +2,7 @@ import * as React from "react";
 import { loadImage, type Picture } from "./picture";
 
 /** Below the first value a pixel is background, above the second it is the person. */
-const EDGE = [0.45, 0.8] as const;
+export const MASK_EDGE = [0.45, 0.8] as const;
 /** Share of the width over which someone cut off by the side of their camera fades out. */
 const SIDE_FADE = 0.1;
 
@@ -10,7 +10,7 @@ const SIDE_FADE = 0.1;
 export function maskToAlpha(mask: ImageData): ImageData {
   const { data } = mask;
   for (let i = 0; i < data.length; i += 4) {
-    const share = (data[i]! / 255 - EDGE[0]) / (EDGE[1] - EDGE[0]);
+    const share = (data[i]! / 255 - MASK_EDGE[0]) / (MASK_EDGE[1] - MASK_EDGE[0]);
     data[i] = data[i + 1] = data[i + 2] = 255;
     data[i + 3] = Math.min(1, Math.max(0, share)) * 255;
   }
@@ -44,7 +44,11 @@ function fadeSides(context: CanvasRenderingContext2D, width: number, height: num
 }
 
 /** Draws the person in `picture` on `canvas`. `alpha` is see-through where the background is. */
-export function paintCutOut(canvas: HTMLCanvasElement, picture: CanvasImageSource, alpha: Picture) {
+export function paintCutOut(
+  canvas: HTMLCanvasElement,
+  picture: CanvasImageSource,
+  alpha: CanvasImageSource,
+) {
   const { width, height } = canvas;
   const context = canvas.getContext("2d");
   if (!context) return;

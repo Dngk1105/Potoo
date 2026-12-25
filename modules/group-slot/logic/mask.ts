@@ -24,14 +24,44 @@ export function maskStats(confidence: Float32Array, threshold = 0.5): MaskStats 
   };
 }
 
+const clamped = (share: number) => Math.min(1, Math.max(0, share));
+
 /** Black and white mask as RGBA pixels: white is the person. Same format the worker will send later. */
 export function maskToRgba(confidence: Float32Array): Uint8ClampedArray<ArrayBuffer> {
   const out = new Uint8ClampedArray(confidence.length * 4);
-  confidence.forEach((value, i) => {
-    const gray = Math.round(Math.min(1, Math.max(0, value)) * 255);
-    out.set([gray, gray, gray, 255], i * 4);
-  });
+  for (let i = 0; i < confidence.length; i++) {
+    const at = i * 4;
+    out[at] = out[at + 1] = out[at + 2] = Math.round(clamped(confidence[i]!) * 255);
+    out[at + 3] = 255;
+  }
   return out;
+}
+
+/** White pixels, see-through below `low` and solid from `high` on: the mask of `maskToAlpha` in one go. */
+export function confidenceToAlpha(
+  confidence: Float32Array,
+  [low, high]: readonly [number, number],
+): Uint8ClampedArray<ArrayBuffer> {
+  const out = new Uint8ClampedArray(confidence.length * 4).fill(255);
+  for (let i = 0; i < confidence.length; i++)
+    out[i * 4 + 3] = clamped((confidence[i]! - low) / (high - low)) * 255;
+  return out;
+}
+
+/** Camera noise stays under this once a tile of the thumbnail averages it out (0 to 255). */
+const NOISE = 9;
+
+/** Whether two thumbnails (RGBA) of one camera differ by more than noise anywhere. */
+export function hasMoved(before: Uint8ClampedArray, now: Uint8ClampedArray): boolean {
+  if (before.length !== now.length) return true;
+  for (let i = 0; i < now.length; i += 4) {
+    const change =
+      Math.abs(now[i]! - before[i]!) +
+      Math.abs(now[i + 1]! - before[i + 1]!) +
+      Math.abs(now[i + 2]! - before[i + 2]!);
+    if (change > NOISE * 3) return true;
+  }
+  return false;
 }
 
 /** A face as fractions of the image, the same units `FaceBox` in `modules/strip` uses. */

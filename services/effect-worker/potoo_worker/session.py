@@ -7,11 +7,29 @@ import numpy as np
 from livekit import rtc
 
 from .compose import OUT_H, OUT_W, compose, mask_to_u8
+from .health import Health, Weak
 from .segmenter import Segmenter
 
 
+# Picture and mask, each 640x360: about what LiveKit's own preset gives two such pictures. Everyone in the
+# room downloads this once per person, so it is most of the room's traffic.
+MAX_BITRATE = 800_000
+
+
+def ask_middle_layer(pub: rtc.RemoteTrackPublication | None) -> None:
+    """360p is all we use. Asking for more makes the person's phone encode and send 1280x960 only for us."""
+    if pub is None:
+        return
+    try:
+        pub.set_video_quality(rtc.VideoQuality.VIDEO_QUALITY_MEDIUM)
+    except ValueError:
+        pass  # published in one size only
+
+
 async def run_room(job: dict, model_path: str, fps: int, stop: asyncio.Event, stats: dict | None = None) -> None:
-    """Run until `stop` is set or the room drops us. Frames are processed latest-first (stale ones dropped)."""
+    """Run until `stop` is set or the room drops us. Frames are processed latest-first (stale ones dropped).
+
+    Raises Weak when this machine cannot keep up or its connection is poor."""
     user_id = job["userId"]
     room = rtc.Room()
     latest: dict = {"frame": None, "event": asyncio.Event()}
@@ -19,11 +37,13 @@ async def run_room(job: dict, model_path: str, fps: int, stop: asyncio.Event, st
     connecting: asyncio.Future | None = None
     seg: Segmenter | None = None
     pending: asyncio.Future | None = None
+    health = Health(fps)
 
     async def read(track: rtc.Track) -> None:
         async for ev in rtc.VideoStream(track, format=rtc.VideoBufferType.RGB24, capacity=1):
             f = ev.frame
             arr = np.frombuffer(f.data, dtype=np.uint8).reshape(f.height, f.width, 3).copy()
+            health.got(time.monotonic())
             latest["frame"] = arr
             latest["event"].set()
 
@@ -38,7 +58,15 @@ async def run_room(job: dict, model_path: str, fps: int, stop: asyncio.Event, st
     @room.on("track_subscribed")
     def _sub(track, pub, p):
         if p.identity == user_id and track.kind == rtc.TrackKind.KIND_VIDEO:
+            ask_middle_layer(pub)
             tasks.append(asyncio.create_task(read(track)))
+
+    @room.on("connection_quality_changed")
+    def _quality(p, quality):
+        # Only our own: when the person's connection is poor, no other machine gets a better picture.
+        if p.identity != user_id and p.identity == room.local_participant.identity:
+            poor = quality in (rtc.ConnectionQuality.QUALITY_POOR, rtc.ConnectionQuality.QUALITY_LOST)
+            health.connection(time.monotonic(), poor)
 
     @room.on("disconnected")
     def _disc(*_):
@@ -60,7 +88,7 @@ async def run_room(job: dict, model_path: str, fps: int, stop: asyncio.Event, st
             rtc.TrackPublishOptions(
                 source=rtc.TrackSource.SOURCE_CAMERA,
                 simulcast=False,
-                video_encoding=rtc.VideoEncoding(max_bitrate=1_500_000, max_framerate=float(fps)),
+                video_encoding=rtc.VideoEncoding(max_bitrate=MAX_BITRATE, max_framerate=float(fps)),
             ),
         )
         seg = Segmenter(model_path)
@@ -78,6 +106,8 @@ async def run_room(job: dict, model_path: str, fps: int, stop: asyncio.Event, st
             return out.tobytes()
 
         while not stop.is_set():
+            if why := health.weak(time.monotonic()):
+                raise Weak(why)
             try:
                 await asyncio.wait_for(latest["event"].wait(), timeout=0.5)
             except TimeoutError:
@@ -91,6 +121,7 @@ async def run_room(job: dict, model_path: str, fps: int, stop: asyncio.Event, st
             data = await asyncio.shield(pending)
             pending = None
             source.capture_frame(rtc.VideoFrame(OUT_W, OUT_H, rtc.VideoBufferType.RGB24, data))
+            health.sent(time.monotonic())
     finally:
         for t in tasks:
             t.cancel()

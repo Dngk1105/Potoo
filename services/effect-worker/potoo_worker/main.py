@@ -8,19 +8,23 @@ import aiohttp
 
 from .client import Gone, ServerClient, Unauthorized
 from .config import Config
+from .health import Renewals, Rest, Weak, wait_after
 from .lease import Lease
 from .session import run_room
 
 log = logging.getLogger("potoo_worker")
 
 
-async def run_job(cfg: Config, client: ServerClient, job: dict, fatal: asyncio.Event) -> None:
+async def run_job(
+    cfg: Config, client: ServerClient, job: dict, fatal: asyncio.Event, rest: Rest | None = None
+) -> None:
     """Run one job; lease dies -> room is left. Never raises."""
     jid = job["id"]
     stop = asyncio.Event()
     lease = Lease.start(time.monotonic(), job.get("leaseSeconds", 5))
     room_task = asyncio.create_task(run_room(job, cfg.model_path, cfg.fps, stop))
     reason = "done"
+    renewals = Renewals()
     try:
         while not stop.is_set() and not room_task.done():
             await asyncio.sleep(0.5)
@@ -31,9 +35,11 @@ async def run_job(cfg: Config, client: ServerClient, job: dict, fatal: asyncio.E
                 break
             if lease.due(now):
                 started = time.monotonic()
+                ok = False
                 try:
                     await client.renew(jid)
                     lease.renewed(started)
+                    ok = True
                 except Gone:
                     reason = "gone"
                     break
@@ -43,8 +49,16 @@ async def run_job(cfg: Config, client: ServerClient, job: dict, fatal: asyncio.E
                     break
                 except (aiohttp.ClientError, TimeoutError, RuntimeError):
                     pass  # keep trying until lease expires
+                if renewals.done(time.monotonic() - started, ok):
+                    raise Weak("slow network")
         if room_task.done() and room_task.exception():
-            reason = f"room-error: {room_task.exception()}"
+            raise room_task.exception()
+    except Weak as why:
+        reason = f"weak: {why}"
+        if rest is not None:
+            rest.start(time.monotonic())
+    except Exception as error:
+        reason = f"room-error: {error}"
     finally:
         stop.set()
         if not room_task.done():
@@ -68,19 +82,25 @@ async def main_async(cfg: Config) -> None:
     client = ServerClient(cfg.potoo_url, cfg.worker_key)
     fatal = asyncio.Event()
     running: dict[str, asyncio.Task] = {}
+    rest = Rest()
     try:
         while not fatal.is_set():
             for jid in [j for j, t in running.items() if t.done()]:
                 del running[jid]
             wait = 2.0
-            if len(running) < capacity:
+            resting = rest.resting(time.monotonic())
+            if resting or len(running) < capacity:
                 try:
-                    c = await client.claim(capacity, list(running))
-                    if c.job:
-                        running[c.job["id"]] = asyncio.create_task(run_job(cfg, client, c.job, fatal))
-                        wait = 0.0
+                    # Resting: 0 takes nothing, and still shows on /cluster that the machine is there.
+                    c = await client.claim(0 if resting else capacity, list(running))
+                    if c.job and rest.resting(time.monotonic()):
+                        # Asked before the rest began: the very job this machine just gave up, most likely.
+                        await client.release(c.job["id"], "weak")
+                    elif c.job:
+                        running[c.job["id"]] = asyncio.create_task(run_job(cfg, client, c.job, fatal, rest))
+                        wait = wait_after(len(running), 0.0)
                     else:
-                        wait = c.retry_after
+                        wait = wait_after(len(running), c.retry_after)
                 except Unauthorized:
                     log.error("key revoked or worker too old")
                     break
