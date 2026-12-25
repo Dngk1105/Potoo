@@ -18,9 +18,26 @@ Code worker: `services/effect-worker/` (Python). Code server: `app/api/worker/`,
 | Tính trong suốt | Làm bằng |
 |---|---|
 | Vị trí | Máy xem chỉ biết track `processed:{userId}`, không biết máy nào phát |
-| Lỗi | Hạn 5 giây; máy chết thì máy khác nhận |
+| Lỗi | Hạn 5 giây; máy chết thì máy khác nhận. Máy mạng yếu hoặc chậm tự nhả việc |
 | Quy mô | Worker tự tìm đến; thêm bớt máy không sửa cấu hình server |
 | Khác biệt | Worker tự đo lúc bật để biết lo được mấy người, tối đa 4 người mỗi tiến trình |
+
+### Nhiều máy cùng chạy
+
+**Vấn đề:** máy mạng yếu vẫn gia hạn được, vì lời gọi gia hạn rất nhỏ, nên giữ việc trong khi video giật.
+
+**Cách xử lý:** worker tự theo dõi từng việc và nhả khi gặp một trong ba điều:
+
+| Dấu hiệu | Ngưỡng |
+|---|---|
+| LiveKit báo đường truyền của chính worker là kém | Liên tục 4 giây |
+| Gia hạn chậm trên 1,5 giây hoặc lỗi | Hai lần liền |
+| Xử lý dưới nửa số hình cần làm | Trong 4 giây, khi người đó gửi từ 8 hình/giây |
+
+- Nhả xong thì nghỉ 30 giây, tái phạm thì nghỉ gấp đôi, tối đa 4 phút. Trong lúc nghỉ, `/cluster` ghi sức chứa 0.
+- Người dùng gửi ít hình vì mạng của họ yếu thì worker giữ việc, vì đổi máy cũng không khá hơn.
+- Máy đang có việc hỏi chậm hơn 1 giây cho mỗi việc đang giữ, nên máy rảnh nhận trước.
+- Không còn máy nào khoẻ thì máy xem tự tách nền.
 
 ## 2. Giao thức HTTP
 
@@ -37,6 +54,9 @@ Mọi lời gọi có `Authorization: Bearer <khoá của máy>`. Mỗi máy m�
 - Worker mất mạng tới server quá 5 giây thì tự dừng.
 
 ## 3. Trong room LiveKit
+
+Băng thông không phụ thuộc số máy worker: mỗi người luôn có đúng một luồng `processed`, dù một hay năm máy làm. Worker xin lớp
+360p của camera và phát tối đa 800 kbps. Room 4 người, trần lý thuyết: khoảng 18 Mbps khi mọi người bật worker, 4 Mbps khi không.
 
 | | Giá trị |
 |---|---|
@@ -60,6 +80,7 @@ Mọi lời gọi có `Authorization: Bearer <khoá của máy>`. Mỗi máy m�
 | Tạo khoá cho máy | `node scripts/create-worker-key.mjs <tên máy>`. Khoá hiện một lần |
 | Thu khoá | Đặt `worker_machines.revoked_at`. Lần gọi kế tiếp của máy đó nhận 401; server đuổi nó khỏi room và trả việc |
 | Chạy worker | Docker image trong `services/effect-worker/`, biến `POTOO_URL`, `WORKER_KEY`; `WORKER_CAPACITY`, `WORKER_FPS` không bắt buộc |
+| Thêm máy | Mỗi máy một khoá, chạy cùng lệnh trên. Không sửa server; máy mới tự nhận việc trong tối đa 10 giây |
 | Xem cụm | Trang `/cluster`: máy đang bật, số việc, việc đang chờ máy |
 
 Worker chỉ gọi ra ngoài, không mở cổng, không lưu gì trên máy.
