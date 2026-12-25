@@ -50,6 +50,11 @@ test("the whole group in each slot: arranged live, cut out on the strip", async 
         return pixel[3] === 255;
       });
   await expect.poll(isDrawn, { timeout: 30_000 }).toBe(true);
+  // The page can cut people out too, but that took the whole page down to 5 pictures a second.
+  for (const page of everyone)
+    await expect(
+      page.locator('[data-slot="group-stage"]').filter({ visible: true }),
+    ).toHaveAttribute("data-cut-place", "worker");
   await host.screenshot({ path: testInfo.outputPath("lobby.png"), fullPage: true });
 
   await startSession(everyone);

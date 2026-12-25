@@ -1,6 +1,8 @@
 import type { FaceDetector, ImageSegmenter } from "@mediapipe/tasks-vision";
 import { keepMetricsHome } from "./keep-metrics-home";
 
+export { createAsker, LOST } from "./ask-worker";
+
 export type VisionDelegate = "GPU" | "CPU";
 
 // Copied from the package by scripts/copy-vision.mjs; models come from Google's public model bucket.
@@ -10,8 +12,25 @@ const SEGMENTER_MODEL =
 const FACE_MODEL =
   "https://storage.googleapis.com/mediapipe-models/face_detector/blaze_face_short_range/float16/1/blaze_face_short_range.tflite";
 
-/** Where the model runs: a module worker cannot `importScripts`, so it needs the ES module build. */
+/** Where the model runs. */
 export type VisionPlace = "page" | "worker";
+
+/**
+ * Turbopack starts workers as classic ones, whatever `type` they are asked for with. MediaPipe loads its
+ * wasm glue with `importScripts` there, which cannot read the ES module build; only a real module worker,
+ * where `importScripts` throws, needs that one.
+ */
+export function needsModuleBuild(
+  scope: { importScripts?: (...urls: string[]) => void } = globalThis as never,
+): boolean {
+  if (typeof scope.importScripts !== "function") return false;
+  try {
+    scope.importScripts();
+    return false;
+  } catch {
+    return true;
+  }
+}
 
 // MediaPipe writes its C++ log to stderr, so plain notices reach console.error and the Next dev overlay.
 function printErr(...line: unknown[]) {
@@ -25,12 +44,12 @@ function routeNotices() {
 }
 
 /** The library is large, so it is only downloaded when something needs it. */
-async function load(place: VisionPlace = "page") {
+async function load() {
   keepMetricsHome();
   const vision = await import("@mediapipe/tasks-vision");
   return {
     vision,
-    files: await vision.FilesetResolver.forVisionTasks(WASM_URL, place === "worker"),
+    files: await vision.FilesetResolver.forVisionTasks(WASM_URL, needsModuleBuild()),
   };
 }
 
@@ -48,7 +67,7 @@ export async function createSegmenter(
   runningMode: "IMAGE" | "VIDEO" = "IMAGE",
   place: VisionPlace = "page",
 ): Promise<ImageSegmenter> {
-  const { vision, files } = await load(place);
+  const { vision, files } = await load();
   routeNotices();
   return vision.ImageSegmenter.createFromOptions(files, {
     baseOptions: { modelAssetPath: SEGMENTER_MODEL, delegate },

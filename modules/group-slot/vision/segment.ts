@@ -1,72 +1,56 @@
-import { canvasOf } from "@/modules/strip";
-import type { SegmentReply, SegmentRequest } from "./segment-messages";
+import { createAsker, LOST } from "@/core/vision";
+import { canvasOf, MASK_EDGE } from "@/modules/strip";
+import type { LiveMask, LiveRequest, SegmentReply, SegmentRequest } from "./segment-messages";
 import { maskToRgba, onlyConnected, ovalMask, type FaceFraction } from "../logic/mask";
 import { segmenterIn, type Found } from "./segmenter";
 
 // Where no worker can start (old browser, tests), the page runs the model itself.
 const findOnPage = segmenterIn("page");
 
-const LOST = Symbol("worker lost");
-// The first GPU picture on a slow phone takes seconds; past this the worker is taken as dead.
-const REPLY_TIMEOUT_MS = 30_000;
-type Waiting = (found: Found | null | typeof LOST) => void;
+const segmenter = createAsker<SegmentRequest, SegmentReply>(
+  () => new Worker(new URL("./segment.worker.ts", import.meta.url), { type: "module" }),
+);
 
-let worker: Worker | null | undefined;
-const waiting = new Map<number, Waiting>();
-let nextId = 0;
-
-/** A worker that broke, or cannot run the model, hands its open requests back to the page for good. */
-function dropWorker() {
-  worker?.terminate();
-  worker = null;
-  for (const answer of waiting.values()) answer(LOST);
-  waiting.clear();
+async function findPerson(picture: HTMLCanvasElement): Promise<Found | null> {
+  const image = picture.getContext("2d")?.getImageData(0, 0, picture.width, picture.height);
+  const reply = image ? await segmenter.ask({ image }, [image.data.buffer]) : LOST;
+  if (reply !== LOST && "found" in reply && reply.found) return reply.found;
+  // The worker could not start the model (no WebGL there, say); the page may still manage.
+  if (reply !== LOST) segmenter.drop();
+  return findOnPage(picture);
 }
 
-function startWorker(): Worker | null {
-  if (typeof Worker === "undefined") return null;
+/** Where live pictures are cut. "page" is the slow way out, for browsers whose worker cannot. */
+export const cutPlace = (): "worker" | "page" => (segmenter.isLost() ? "page" : "worker");
+
+export type LiveMaskOptions = Pick<LiveRequest, "since" | "face" | "alone"> & {
+  /** Width of the mask in pixels: fewer is faster. */
+  width: number;
+};
+
+/**
+ * The mask of a live picture, made in the worker without reading a pixel back on the page.
+ * Null when there is no such worker: use `personMask`.
+ */
+export async function liveMask(
+  picture: HTMLCanvasElement,
+  { width, ...options }: LiveMaskOptions,
+): Promise<LiveMask | null> {
+  if (segmenter.isLost() || typeof createImageBitmap !== "function") return null;
+  let small: ImageBitmap;
   try {
-    const started = new Worker(new URL("./segment.worker.ts", import.meta.url), { type: "module" });
-    started.addEventListener("message", (event: MessageEvent<SegmentReply>) => {
-      waiting.get(event.data.id)?.(event.data.found);
-      waiting.delete(event.data.id);
+    small = await createImageBitmap(picture, {
+      resizeWidth: width,
+      resizeHeight: Math.round((width * picture.height) / picture.width),
     });
-    started.addEventListener("error", dropWorker);
-    started.addEventListener("messageerror", dropWorker);
-    return started;
   } catch {
     return null;
   }
-}
-
-function askWorker(picture: HTMLCanvasElement): Promise<Found | null | typeof LOST> {
-  if (worker === undefined) worker = startWorker();
-  const image = picture.getContext("2d")?.getImageData(0, 0, picture.width, picture.height);
-  if (!worker || !image) return Promise.resolve(LOST);
-  const id = nextId;
-  nextId += 1;
-  const request: SegmentRequest = { id, image };
-  const answer = new Promise<Found | null | typeof LOST>((resolve) => {
-    const timer = setTimeout(dropWorker, REPLY_TIMEOUT_MS);
-    waiting.set(id, (found) => {
-      clearTimeout(timer);
-      resolve(found);
-    });
-  });
-  try {
-    worker.postMessage(request, { transfer: [image.data.buffer] });
-  } catch {
-    dropWorker();
-  }
-  return answer;
-}
-
-async function findPerson(picture: HTMLCanvasElement): Promise<Found | null> {
-  const found = await askWorker(picture);
-  if (found !== LOST && found !== null) return found;
-  // The worker could not start the model (no WebGL there, say); the page may still manage.
-  if (found === null) dropWorker();
-  return findOnPage(picture);
+  const reply = await segmenter.ask({ ...options, edge: MASK_EDGE, picture: small }, [small]);
+  if (reply === LOST) return null;
+  if ("live" in reply && reply.live) return reply.live;
+  segmenter.drop();
+  return null;
 }
 
 export type PersonMaskOptions = {

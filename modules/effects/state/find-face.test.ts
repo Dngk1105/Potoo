@@ -1,7 +1,10 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 const create = vi.hoisted(() => vi.fn());
-vi.mock("@/core/vision", () => ({ createFaceDetector: create }));
+vi.mock("@/core/vision", async (original) => ({
+  ...(await original<typeof import("@/core/vision")>()),
+  createFaceDetector: create,
+}));
 
 class FakeVideo {
   videoWidth = 100;
@@ -50,5 +53,21 @@ describe("face detector measurements", () => {
     const result = await findFace(new FakeVideo() as unknown as HTMLVideoElement, measure);
     expect(result).toMatchObject({ width: 0.5, height: 0.5 });
     expect(measure).toHaveBeenCalledWith(expect.any(Number), expect.any(Number));
+  });
+});
+
+describe("one video looked at from two places", () => {
+  it("shares a fresh result and looks again later", async () => {
+    const detect = vi.fn().mockReturnValue({ detections: [] });
+    create.mockResolvedValue({ detect });
+    const { findFace } = await import("./find-face");
+    const clock = vi.spyOn(performance, "now").mockReturnValue(1000);
+    const video = new FakeVideo() as unknown as HTMLVideoElement;
+    await Promise.all([findFace(video), findFace(video)]);
+    expect(detect).toHaveBeenCalledTimes(1);
+    clock.mockReturnValue(1200);
+    await findFace(video);
+    expect(detect).toHaveBeenCalledTimes(2);
+    clock.mockRestore();
   });
 });

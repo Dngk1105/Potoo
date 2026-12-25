@@ -94,6 +94,8 @@ Lobby, booth, gallery, studio của room dùng chung một layout giữ kết n�
 - Trong module: `logic/` là hàm thuần có test, `data/` gọi API, `state/` là hook và store, `ui/` là component.
   Import trong module chỉ đi xuống: `ui/` → `state/` → `data/`, `logic/`; `logic/` không import tầng nào khác. Gốc module chỉ có `index.ts`. ESLint chặn cả hai luật.
   Ngoại lệ: `modules/group-slot/vision/` chứa pipeline MediaPipe chạy trong Web Worker (`segment.worker.ts`), không chuyển vào `logic/`.
+- MediaPipe chạy trong Web Worker: tách nền ở `modules/group-slot/vision/segment.worker.ts`, dò mặt ở `modules/effects/state/face.worker.ts`.
+  Worker không chạy được thì trang tự làm, chậm hơn nhiều. Khung chung ghi nơi đang tách nền ở `data-cut-place` (`worker` hoặc `page`).
 - Lỗi ESLint cũ nằm trong `eslint-suppressions.json`; code mới phải sạch. `npm run check` chạy lint, kiểu và test.
 - Lỗi giao diện chặn ở 3 lớp: skill `photobooth-code` (luật viết), ESLint `jsx-a11y` (từng file), Playwright (trang thật). Mọi test trong `e2e/` đỏ khi trang có lỗi console, lỗi JS hoặc vi phạm WCAG A, AA; luật nằm trong `e2e/page-health.ts`.
 - Prettier format code (`npm run format`). File `.md`, `.yaml` không qua Prettier: Prettier dàn lại bảng làm lệch cột chữ tiếng Việt.

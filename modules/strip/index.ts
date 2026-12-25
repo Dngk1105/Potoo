@@ -42,7 +42,7 @@ export type {
 } from "./logic/types";
 export { canvasFilter } from "./logic/filter";
 export { arrange, bringForward, setScene, soloSlot, standsAt } from "./logic/stage";
-export { canvasOf, maskToAlpha, paintCutOut } from "./ui/cut-out";
+export { canvasOf, MASK_EDGE, maskToAlpha, paintCutOut } from "./ui/cut-out";
 export { loadImage, type Picture } from "./ui/picture";
 export { applyLooks, placeAccessory, placeShot } from "./logic/shot";
 export { isValidCanvasJson, MAX_CANVAS_JSON_BYTES } from "./logic/validate";
