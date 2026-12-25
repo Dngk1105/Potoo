@@ -17,7 +17,7 @@ const onPage = detectorHere();
 /** The model looks at 128 by 128 pixels: sending more only costs time. */
 const WIDTH = 256;
 /** The tile and the group stage look at the same video: a result this fresh serves both. */
-const FRESH_MS = 100;
+const FRESH_MS = 120;
 
 /** Downloads the model ahead of time. */
 export async function warmUpFaces(): Promise<void> {
