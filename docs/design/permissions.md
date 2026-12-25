@@ -75,3 +75,5 @@ Bảng `friendships`, `reactions`, `comments` có RLS nhưng chưa có màn hìn
 - Client không ghi thẳng room, member, strip; phải qua Route Handler.
 - Bảng luật `can()` trong `core/auth/` chưa màn nào gọi.
 - Đổi luật quyền thì chạy lại `npm run test:rls`. CI chạy ở mọi PR vào `dev`.
+- `node tests/attack-scenario.mjs` đóng vai người lạ và member gian lận, gọi thẳng API, database, Storage trên máy local. Mỗi đòn có một lần đối chứng bởi người có quyền. Sơ đồ: `docs/design/diagrams/kich-ban-tan-cong.drawio`.
+- Signed URL mở được trong 1 giờ bởi bất kỳ ai có link, kể cả khi không đăng nhập. Kịch bản trên ghi nhận đây là rủi ro đã biết.
