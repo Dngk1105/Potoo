@@ -40,7 +40,7 @@ migration lỗi là cả nhóm hỏng.
 - Máy không có webcam: đặt `MEDIA_ADAPTER=mock` trong `.env.local` để dùng video mẫu.
 - Máy dev không trỏ vào database staging. Dùng chung thì migration đang làm dở của một người làm hỏng database của cả nhóm và lệch lịch sử migration của nhánh `staging`.
 - Biến môi trường preview của Vercel chỉ gán cho nhánh `staging`. Nhánh khác không deploy lên cloud.
-- Vercel project `potoo` (gói Hobby): production `https://potoo-app.vercel.app` (nhánh `main`), staging `https://potoo-staging.vercel.app` (nhánh `staging`). `vercel.json` tắt deploy mọi nhánh trừ `main`, `staging`. Staging tắt Vercel Authentication: ai có link cũng mở được.
+- Vercel project `potoo` (gói Hobby): production `https://potoo-app.vercel.app` (nhánh `main`), staging `https://potoo-staging.vercel.app` (nhánh `staging`). `vercel.json` tắt deploy mọi nhánh trừ `main`, `staging`. Staging tắt Vercel Authentication: ai có link cũng mở được. Hàm API chạy ở vùng `sin1` (Singapore), cùng nơi với Supabase; vùng mặc định của Vercel ở Mỹ làm mỗi lượt gọi database đi nửa vòng trái đất.
 - Project Supabase free tạm dừng sau 7 ngày không có request. Job GitHub Actions hằng ngày dọn strip, shot hết hạn trên staging và main; job này cũng giữ hai project không bị tạm dừng.
 
 ## 3. Database local giống nhau trên mọi máy
@@ -79,6 +79,9 @@ Lệnh local:
 
 **Cách xử lý:** kiểm tra ở máy trước khi push, rồi GitHub Actions kiểm tra lại và tự chạy migration.
 
+Sơ đồ (file nguồn draw.io kèm PNG): `docs/design/diagrams/trien-khai.drawio` vẽ hạ tầng lúc chạy, `docs/design/diagrams/duong-di-cua-ma.drawio` vẽ
+đường đi từ `dev` lên `main`. Sửa file `.drawio` thì xuất lại PNG cùng tên.
+
 | Khi | Ở đâu | Chạy gì |
 |---|---|---|
 | Trước khi commit | Máy dev, Lefthook | Prettier format và ESLint trên file đã stage |
@@ -89,6 +92,7 @@ Lệnh local:
 | Push lên `dev` | GitHub Actions, workflow `promote-staging.yml` | Mở hoặc dùng lại PR `dev` → `staging`, bật auto-merge kiểu merge commit; CI xanh thì GitHub tự merge. Token của GitHub App (secret `PROMOTE_APP_ID`, `PROMOTE_APP_PRIVATE_KEY`). Tắt: biến repo `PROMOTE_STAGING=off` |
 | Merge vào `staging` | GitHub Actions, Vercel | Chạy migration lên project staging, kiểm drift; Vercel deploy preview |
 | Merge vào `main` | GitHub Actions, Vercel | Chạy migration lên project main, kiểm drift; Vercel deploy production |
+| 30 phút một lần | GitHub Actions, workflow `uptime.yml` | Gọi `/api/health` của staging và production, thử 3 lần cách nhau 1 phút; vẫn không trả 200 thì báo đỏ |
 | Một job đỏ | GitHub | Email và GitHub Mobile cho người push hoặc mở PR; job `e2e` đỏ thì tải trace trong artifact `e2e-traces`; job theo lịch báo cho người sửa `cron` gần nhất |
 
 Nhóm chat là Zalo hoặc Messenger; hai app này không có webhook cho nhóm, nên không gửi báo tự động vào nhóm. Mỗi
@@ -97,11 +101,35 @@ người bật GitHub → Settings → Notifications → Actions, chọn "Only n
 
 Sau mỗi lần deploy, mở `/api/health` của môi trường đó (`https://potoo-staging.vercel.app/api/health`,
 `https://potoo-app.vercel.app/api/health`). Trang gọi thử Supabase và LiveKit bằng biến của chính môi trường, trả `ok`
-hoặc lý do lỗi cho từng biến (`missing`, `wrong-environment`, `rejected`, `unreachable`), không trả giá trị. Sửa biến
+hoặc lý do lỗi cho từng biến (`missing`, `wrong-environment`, `rejected`, `unreachable`), không trả giá trị. Trang kiểm cả
+hai khoá `START_SHOT`: thiếu khoá thì mọi thứ vẫn chạy, chỉ bấm chụp là hỏng. Sửa biến
 trên Vercel xong phải Redeploy mới có tác dụng.
 
 Migration và deploy chạy song song, nên mỗi migration phải tương thích với code cũ: đổi tên cột thì thêm cột mới, copy
 dữ liệu, sửa code, rồi mới drop cột cũ ở migration sau.
+
+### Header bảo mật
+
+`security-headers.ts` đặt CSP, `X-Content-Type-Options`, `X-Frame-Options`, `Referrer-Policy`, `Permissions-Policy` cho mọi đường dẫn.
+CSP chỉ mở Supabase và LiveKit của môi trường, `*.livekit.cloud`, nơi chứa model MediaPipe và ảnh đại diện Google. Thêm dịch vụ
+ngoài thì thêm vào file này, nếu không trình duyệt chặn. `script-src` giữ `'unsafe-inline'`: trang được dựng sẵn lúc build nên
+không có nonce riêng cho từng request.
+
+### Sao lưu và khôi phục
+
+Gói Free của Supabase không có sao lưu tự động. Trước khi merge vào `main` có migration, người giữ `SUPABASE_DB_URL` chạy
+`pg_dump -Fc -n public -n auth -n storage -n supabase_migrations "$SUPABASE_DB_URL" -f main.dump`, giữ file trên máy cá nhân. File có
+email và đường dẫn ảnh của người dùng: không commit, không đưa vào artifact của GitHub Actions vì repo công khai. Bản dump không
+chứa file ảnh trong Storage. Khôi phục bằng `pg_restore --no-owner` vào project trống, rồi đếm lại `rooms`, `strips`, `shots`.
+
+### Đưa `staging` lên `main`
+
+1. Tạo bộ khoá riêng cho main: `START_SHOT_SIGNING_KEY`, `START_SHOT_ED25519_PRIVATE_KEY`; đặt vào Vercel, môi trường Production, bật Sensitive.
+2. Đặt `CONTACT_EMAIL` ở cùng chỗ.
+3. Đăng ký webhook `https://potoo-app.vercel.app/api/livekit/webhook` trong project LiveKit `potoo-main`.
+4. Mở PR `staging` → `main`, chờ CI xanh và cả nhóm nghiệm thu, rồi merge kiểu merge commit.
+5. Xem workflow Migrate xanh, mở `/api/health` của production: `ok` phải là `true`.
+6. Chụp thử một strip bằng hai tài khoản Google. Deploy hỏng thì bấm Instant Rollback trên Vercel; database chỉ sửa bằng migration mới.
 
 ## 5. Biến môi trường và secret
 
