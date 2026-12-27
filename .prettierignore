@@ -15,3 +15,5 @@ supabase/.temp
 .agents/skills
 .intent
 .github/modernize
+# Whole copies of the repo made by git worktree; each one is checked in its own folder.
+.claude/worktrees

@@ -62,14 +62,17 @@ export async function freePort() {
 
 const delay = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
-/** Starts `next dev` with the real LiveKit adapter. Returns { base, stop }. */
-export async function startApp(extraEnv = {}) {
+/**
+ * Starts the app with the real LiveKit adapter. Returns { base, stop }.
+ * `command`: "dev", or "start" for the build that is there (run `npx next build` first).
+ */
+export async function startApp(extraEnv = {}, command = "dev") {
   const port = await freePort();
   const child = spawn(
     process.execPath,
     [
       path.join(root, "node_modules/next/dist/bin/next"),
-      "dev",
+      command,
       "-H",
       "127.0.0.1",
       "-p",
