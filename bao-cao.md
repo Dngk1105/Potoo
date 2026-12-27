@@ -1,14 +1,14 @@
 # Báo cáo quy trình làm việc với AI
 
-Sinh lúc 2026-12-16 16:27. Telemetry (`docs/memory/telemetry/*.jsonl` của cả nhóm và `.events.jsonl` máy này): 2026-12-12 → 2026-12-16, 346 sự kiện.
+Sinh lúc 2026-12-21 15:38. Telemetry (`docs/memory/telemetry/*.jsonl` của cả nhóm và `.events.jsonl` máy này): 2026-12-12 → 2026-12-21, 374 sự kiện.
 
-## Git (50 commit, 2026-12-13 → 2026-12-16)
+## Git (50 commit, 2026-12-13 → 2026-12-21)
 
 | Loại | Số commit |
 | --- | --- |
-| merge | 15 |
+| merge | 14 |
 | feat | 14 |
-| chore | 5 |
+| chore | 6 |
 | docs | 5 |
 | fix | 4 |
 | ci | 3 |
@@ -19,7 +19,8 @@ Sinh lúc 2026-12-16 16:27. Telemetry (`docs/memory/telemetry/*.jsonl` của c�
 | Người | Số commit |
 | --- | --- |
 | Dung Ha Tuan | 36 |
-| Dngk1105 | 13 |
+| Dngk1105 | 12 |
+| eugenholmes | 1 |
 | potoo-auto[bot] | 1 |
 
 Commit `fix`: 4 (8%). Revert: 0.
@@ -55,8 +56,8 @@ Chưa có telemetry: chưa ai ghi `npm run memory -- log-task`.
 
 | Công cụ | Lượt | Phiên | Lượt có giao việc |
 | --- | --- | --- | --- |
-| claude | 179 | 26 | 12 |
-| antigravity | 75 | 13 | 0 |
+| claude | 192 | 30 | 12 |
+| antigravity | 90 | 17 | 0 |
 
 | Vai | Lần chạy | Giây trung bình |
 | --- | --- | --- |
@@ -71,6 +72,6 @@ Chưa có telemetry từ: codex.
 
 | Người | Task | Lượt | Công cụ |
 | --- | --- | --- | --- |
-| dung | 0 | 254 | claude, antigravity |
+| dung | 0 | 282 | claude, antigravity |
 
 Người chưa có dòng nào: chưa chạy `npm run memory -- export` và commit file của mình.
