@@ -35,7 +35,7 @@
 ## Nội dung
 
 - Docs chỉ mô tả mức hệ thống: các khối, luồng, ranh giới, lý do, ràng buộc. Chi tiết triển khai đọc từ code, không chép vào docs.
-- Docs đi trước code: thiết kế đã chốt thì ghi vào docs trước, rồi mới viết code theo docs. Docs không được sai so với code.
+- Quyết định đi trước code: điều đã chốt ghi thành lớp quyết định trong `docs/memory/` trước, rồi mới viết code theo. Docs không được sai so với code.
 - Docs chỉ ghi điều đã chốt và đang đúng. Điều đang bàn để trong chat hoặc nhóm.
 - Ít code, câu dễ hiểu.
 - Quan hệ giữa các khối viết bằng bảng, mỗi quan hệ một ô. Không vẽ sơ đồ bằng ký tự.
@@ -49,13 +49,12 @@
 | `docs/modules/README.md` | Bảng mọi gói, module, người phụ trách | Thêm dòng khi tạo gói mới |
 | `docs/modules/_template/` | Khung để copy khi tạo gói hoặc module mới | |
 | `docs/modules/<tên>/README.md` | Gói làm gì, sở hữu thư mục nào, export gì qua `index.ts`, cần gì từ gói khác | Bảng |
-| `docs/modules/<tên>/BUILD-TRACK.md` | Trạng thái theo mã checklist, việc tiếp theo, nhật ký phiên, câu hỏi đang chờ | `[ ]` chưa · `[~]` đang làm · `[x]` xong · `[!]` cần sửa lại |
+| `docs/memory/` | Quyết định đã chốt và lý do, nhật ký, lỗi AI từng mắc | Xem `docs/memory/README.md` |
 | `docs/modules/<tên>/screens.md` | Màn hình: route, thành phần, sự kiện gọi gì, trạng thái lỗi | Chỉ khi module có màn |
 | `docs/modules/<tên>/api.md` | Route Handler: path, ai được gọi, ghi DB gì, mã lỗi | Chỉ khi module có Route Handler |
 
-File trong `docs/modules/` chỉ ghi việc, tiến độ và giao diện của module. Thiết kế mức hệ thống nằm trong `docs/design/`; module link tới, không chép lại.
+File trong `docs/modules/` chỉ ghi việc và giao diện của module. Thiết kế mức hệ thống nằm trong `docs/design/`; module link tới, không chép lại.
 | `docs/glossary.yaml` | Thuật ngữ | |
 
 - Thêm file thiết kế mới thì thêm dòng vào bảng "Gặp vấn đề" trong `architecture.md`.
-- Quyết định mới: ghi vào file thiết kế của vấn đề đó; vấn đề mới thì tạo file mới. Lịch sử thay đổi xem bằng git.
-- `BUILD-TRACK.md` do người phụ trách gói cập nhật. Không đánh `[x]` khi chưa chạy kiểm chứng ghi trong cột DoD.
+- Quyết định mới: ghi lớp mới trong `docs/memory/decisions/` bằng `npm run memory -- add`; file thiết kế chỉ tả cách xử lý hiện tại. Lịch sử thay đổi xem bằng git.

@@ -5,6 +5,15 @@ node_modules
 package-lock.json
 next-env.d.ts
 supabase/.temp
+.archify
+.impeccable
 # Markdown and YAML docs: tables are hand-aligned for Vietnamese text; Prettier padding breaks them.
 *.md
 *.yaml
+# Third-party agent skills and sketches, not our code.
+.claude/skills
+.agents/skills
+.intent
+.github/modernize
+# Whole copies of the repo made by git worktree; each one is checked in its own folder.
+.claude/worktrees

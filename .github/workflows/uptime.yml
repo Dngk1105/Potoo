@@ -1,0 +1,34 @@
+# Ask /api/health of staging and production every 30 minutes. A red run mails whoever last changed the
+# cron line; GitHub has no other channel for us (docs/design/environments.md, section CI/CD).
+# The page answers 503 when a variable is missing or Supabase or LiveKit refuses its key.
+name: Uptime
+
+on:
+  schedule:
+    - cron: "11,41 * * * *" # off the hour, GitHub drops some top-of-hour schedules under load
+  workflow_dispatch:
+
+permissions: {}
+
+jobs:
+  health:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    strategy:
+      fail-fast: false
+      matrix:
+        site: [potoo-staging.vercel.app, potoo-app.vercel.app]
+    steps:
+      - name: Ask /api/health
+        run: |
+          # Three tries, a minute apart: one bad answer is not an outage.
+          for attempt in 1 2 3; do
+            code=$(curl --silent --max-time 20 --output body.json --write-out '%{http_code}' "https://$SITE/api/health" || true)
+            echo "try $attempt: HTTP $code $(cat body.json 2>/dev/null)"
+            [ "$code" = "200" ] && exit 0
+            [ "$attempt" = 3 ] || sleep 60
+          done
+          echo "::error::$SITE is not healthy"
+          exit 1
+        env:
+          SITE: ${{ matrix.site }}

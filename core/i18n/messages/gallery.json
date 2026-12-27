@@ -1,0 +1,95 @@
+{
+  "stripCard": {
+    "savedTitle": "Đã lưu strip",
+    "savedDescription": "Xem lại ở Gallery của bạn.",
+    "saveFailedTitle": "Chưa lưu được",
+    "retryLater": "Thử lại sau ít phút.",
+    "studioFailedTitle": "Chưa mở được studio",
+    "downloadFailedTitle": "Chưa tải được ảnh",
+    "open": "Xem {alt}",
+    "hidden": "Không có mặt bạn trong strip này",
+    "savedBadge": "Đã lưu",
+    "expiring": "Sắp mất, {left}",
+    "save": "Lưu",
+    "edit": "Chỉnh",
+    "download": "Tải"
+  },
+  "ownStrips": {
+    "unsavedHeading": "Chưa lưu",
+    "unsavedNote": "{count} strip. Room kết thúc quá 24 giờ thì strip chưa lưu bị xoá.",
+    "unsavedLabel": "Strip chưa lưu",
+    "dayGroupLabel": "Strip {day}"
+  },
+  "saveAll": {
+    "failed": "Chưa lưu được {failed} strip. Thử lại sau ít giây.",
+    "done": "Đã lưu hết",
+    "saving": "Đang lưu…",
+    "saveAll": "Lưu tất cả"
+  },
+  "moreButton": {
+    "failed": "Chưa tải thêm được. Thử lại sau ít giây.",
+    "loading": "Đang tải…",
+    "label": "Xem strip cũ hơn"
+  },
+  "cardsLoading": {
+    "label": "Đang tải strip"
+  },
+  "grid": {
+    "listLabel": "Danh sách strip",
+    "errorTitle": "Không tải được strip",
+    "errorDescription": "Kiểm tra mạng rồi thử lại.",
+    "retry": "Thử lại"
+  },
+  "roomGallery": {
+    "heading": "Gallery của room",
+    "emptyTitle": "Chưa có strip nào",
+    "emptyDescription": "Chụp xong một session, strip sẽ hiện ở đây."
+  },
+  "personalGallery": {
+    "heading": "Gallery",
+    "newStrip": "Chụp strip mới",
+    "emptyTitle": "Chưa có strip nào được lưu",
+    "emptyDescription": "Chụp xong, bấm Lưu ở Gallery của room để strip nằm ở đây."
+  },
+  "stripDialog": {
+    "downloaded": "Đã tải ảnh về máy",
+    "members": "{count} người trong strip này.",
+    "share": "Gửi ảnh",
+    "download": "Tải ảnh",
+    "save": "Lưu",
+    "edit": "Chỉnh"
+  },
+  "deleteStrip": {
+    "deleted": "Đã xoá strip",
+    "failed": "Chưa xoá được. Thử lại sau ít giây.",
+    "delete": "Xoá",
+    "confirm": "Xoá hẳn strip này khỏi Gallery của bạn? Không lấy lại được. Bản của những người khác vẫn còn.",
+    "confirmButton": "Xoá strip",
+    "deleting": "Đang xoá…",
+    "keep": "Giữ lại"
+  },
+  "bigPicture": {
+    "loading": "Đang mở strip",
+    "failed": "Chưa tải đủ ảnh của strip này.",
+    "retry": "Thử lại"
+  },
+  "stripThumbnail": {
+    "failed": "Chưa tải đủ ảnh",
+    "retry": "Thử lại"
+  },
+  "recentStripsRow": {
+    "sectionLabel": "Strip gần đây",
+    "heading": "Strip gần đây",
+    "galleryLink": "Gallery",
+    "empty": "Chưa có strip nào. Chụp xong và bấm Lưu, strip sẽ hiện ở đây.",
+    "open": "Xem {alt}"
+  },
+  "when": {
+    "today": "Hôm nay",
+    "yesterday": "Hôm qua",
+    "date": "{day} tháng {month}{year}",
+    "stripAlt": "Strip {people} người, {date} {time}",
+    "hoursLeft": "còn {count} giờ",
+    "minutesLeft": "còn {count} phút"
+  }
+}

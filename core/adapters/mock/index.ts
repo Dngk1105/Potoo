@@ -1,2 +1,1 @@
-// Mock adapters: RoomPort, RoomBus, MediaSource.
-export {};
+export { createMockMediaSource } from "./media-source";

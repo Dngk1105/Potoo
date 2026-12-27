@@ -1,0 +1,130 @@
+{
+  "app/(auth)/_lib/auth-validation.ts": {
+    "sonarjs/no-nested-conditional": {
+      "count": 1
+    }
+  },
+  "app/_components/home-art.tsx": {
+    "max-lines": {
+      "count": 1
+    }
+  },
+  "app/api/sessions/[sessionId]/shots/route.ts": {
+    "sonarjs/cognitive-complexity": {
+      "count": 1
+    }
+  },
+  "app/api/start-shot-flow.integration.test.ts": {
+    "sonarjs/cognitive-complexity": {
+      "count": 1
+    },
+    "sonarjs/no-clear-text-protocols": {
+      "count": 4
+    }
+  },
+  "app/api/strips/[stripId]/route.ts": {
+    "sonarjs/cognitive-complexity": {
+      "count": 1
+    }
+  },
+  "app/dev/_components/canvas-sandbox.tsx": {
+    "sonarjs/no-nested-conditional": {
+      "count": 1
+    }
+  },
+  "core/adapters/mock/media-source.ts": {
+    "sonarjs/no-inverted-boolean-check": {
+      "count": 1
+    }
+  },
+  "core/adapters/real/realtime.ts": {
+    "max-lines": {
+      "count": 1
+    },
+    "sonarjs/cognitive-complexity": {
+      "count": 2
+    }
+  },
+  "core/adapters/real/start-shot-http.ts": {
+    "sonarjs/super-linear-regex": {
+      "count": 1
+    }
+  },
+  "core/adapters/real/supabase-storage-local.integration.test.ts": {
+    "sonarjs/cognitive-complexity": {
+      "count": 1
+    }
+  },
+  "core/ui/app-shell.tsx": {
+    "max-lines": {
+      "count": 1
+    }
+  },
+  "core/ui/index.test.tsx": {
+    "sonarjs/no-redundant-boolean": {
+      "count": 1
+    }
+  },
+  "modules/gallery/ui/strip-gallery.tsx": {
+    "max-lines": {
+      "count": 1
+    }
+  },
+  "modules/room/logic/qr-code.ts": {
+    "max-lines": {
+      "count": 1
+    }
+  },
+  "server/rooms/host-command.ts": {
+    "sonarjs/cognitive-complexity": {
+      "count": 1
+    }
+  },
+  "server/start-shot/route.ts": {
+    "sonarjs/cognitive-complexity": {
+      "count": 1
+    }
+  },
+  "tests/livekit-browser.mjs": {
+    "sonarjs/cognitive-complexity": {
+      "count": 1
+    },
+    "sonarjs/no-os-command-from-path": {
+      "count": 1
+    }
+  },
+  "tests/login-room-livekit-local.mjs": {
+    "sonarjs/cognitive-complexity": {
+      "count": 1
+    },
+    "sonarjs/no-os-command-from-path": {
+      "count": 1
+    }
+  },
+  "tests/start-shot-concurrency.mjs": {
+    "sonarjs/no-os-command-from-path": {
+      "count": 1
+    }
+  },
+  "tests/start-shot-ed25519-browser.mjs": {
+    "sonarjs/no-os-command-from-path": {
+      "count": 1
+    },
+    "sonarjs/no-parameter-reassignment": {
+      "count": 1
+    }
+  },
+  "tests/start-shot-local-e2e.mjs": {
+    "sonarjs/cognitive-complexity": {
+      "count": 1
+    },
+    "sonarjs/no-os-command-from-path": {
+      "count": 1
+    }
+  },
+  "tests/storage-queue-browser.mjs": {
+    "sonarjs/no-os-command-from-path": {
+      "count": 1
+    }
+  }
+}

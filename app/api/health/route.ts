@@ -1,5 +1,6 @@
-import { createHmac } from "node:crypto";
 import { connection } from "next/server";
+import { createHmac } from "node:crypto";
+import { loadStartShotEd25519Key, loadStartShotHmacKey } from "@/server/start-shot";
 
 // Deployment health check: verifies that each environment variable is set, points at the
 // right project for this environment, and is accepted by the service. Never returns values.
@@ -61,6 +62,31 @@ function livekitToken(apiKey: string, apiSecret: string): string {
   return `${body}.${signature}`;
 }
 
+// A credential is only tried against the service once it is set and its host belongs to this environment.
+function probe(
+  credential: string | undefined,
+  hostOk: boolean,
+  call: () => Promise<Result>,
+): Result | Promise<Result> {
+  if (!credential) return "missing";
+  if (!hostOk) return "wrong-environment";
+  return call();
+}
+
+// A plain setting: missing when unset, otherwise ok only when it matches the expected value.
+function matchOrWrong(value: string | undefined, ok: boolean): Result {
+  if (!value) return "missing";
+  return ok ? "ok" : "wrong-environment";
+}
+
+/** Without both keys the host cannot take a photo; everything else would still look fine. */
+function startShotKeys(): Result {
+  const hmac = process.env.START_SHOT_SIGNING_KEY;
+  const ed25519 = process.env.START_SHOT_ED25519_PRIVATE_KEY;
+  if (!hmac || !ed25519) return "missing";
+  return loadStartShotHmacKey(hmac) && loadStartShotEd25519Key(ed25519) ? "ok" : "rejected";
+}
+
 export async function GET() {
   await connection(); // always run at request time, never prerender
 
@@ -78,44 +104,38 @@ export async function GET() {
   const livekitHostOk = hostOf(livekitUrl) === expected.livekitHost;
   const livekitHttp = livekitUrl?.replace(/^ws/, "http");
 
+  // LiveKit needs both the key and the secret to be set before it is tried.
+  const livekitCredential = livekitKey && livekitSecret ? livekitKey : undefined;
+
   const [supabasePublishableKey, supabaseSecretKey, livekitKeys] = await Promise.all([
-    !publishableKey
-      ? ("missing" as const)
-      : !supabaseHostOk
-        ? ("wrong-environment" as const)
-        : accepted(`${supabaseUrl}/auth/v1/settings`, { headers: { apikey: publishableKey } }),
-    !secretKey
-      ? ("missing" as const)
-      : !supabaseHostOk
-        ? ("wrong-environment" as const)
-        : accepted(`${supabaseUrl}/auth/v1/admin/users?page=1&per_page=1`, {
-            headers: { apikey: secretKey },
-          }),
-    !livekitKey || !livekitSecret
-      ? ("missing" as const)
-      : !livekitHostOk
-        ? ("wrong-environment" as const)
-        : accepted(`${livekitHttp}/twirp/livekit.RoomService/ListRooms`, {
-            method: "POST",
-            headers: {
-              Authorization: `Bearer ${livekitToken(livekitKey, livekitSecret)}`,
-              "Content-Type": "application/json",
-            },
-            body: "{}",
-          }),
+    probe(publishableKey, supabaseHostOk, () =>
+      accepted(`${supabaseUrl}/auth/v1/settings`, { headers: { apikey: publishableKey! } }),
+    ),
+    probe(secretKey, supabaseHostOk, () =>
+      accepted(`${supabaseUrl}/auth/v1/admin/users?page=1&per_page=1`, {
+        headers: { apikey: secretKey! },
+      }),
+    ),
+    probe(livekitCredential, livekitHostOk, () =>
+      accepted(`${livekitHttp}/twirp/livekit.RoomService/ListRooms`, {
+        method: "POST",
+        headers: {
+          Authorization: `Bearer ${livekitToken(livekitKey!, livekitSecret!)}`,
+          "Content-Type": "application/json",
+        },
+        body: "{}",
+      }),
+    ),
   ]);
 
   const checks: Record<string, Result> = {
-    supabaseUrl: !supabaseUrl ? "missing" : supabaseHostOk ? "ok" : "wrong-environment",
+    supabaseUrl: matchOrWrong(supabaseUrl, supabaseHostOk),
     supabasePublishableKey,
     supabaseSecretKey,
-    livekitUrl: !livekitUrl ? "missing" : livekitHostOk ? "ok" : "wrong-environment",
+    livekitUrl: matchOrWrong(livekitUrl, livekitHostOk),
     livekitKeys,
-    shotRetentionHours: !retention
-      ? "missing"
-      : retention === expected.retentionHours
-        ? "ok"
-        : "wrong-environment",
+    startShotKeys: startShotKeys(),
+    shotRetentionHours: matchOrWrong(retention, retention === expected.retentionHours),
   };
   const ok = Object.values(checks).every((r) => r === "ok");
 

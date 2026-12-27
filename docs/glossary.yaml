@@ -16,17 +16,26 @@ terms:
     avoid: [chủ host, chủ phòng]
   - term: member
     meaning: 'người trong room không phải host.'
+  - term: prejoin
+    meaning: 'màn trước khi vào room: đặt tên, thử cam và mic.'
   - term: lobby
-    meaning: 'màn chờ trước khi chụp: bật/tắt cam, báo READY.'
+    meaning: 'màn chờ trước khi chụp: chọn theme, frame, mode, báo READY.'
     avoid: [phòng chờ]
   - term: session
-    meaning: 'một buổi chụp trong room; một room có thể có nhiều session.'
+    meaning: 'một buổi chụp trong room, ra một strip; một room có thể có nhiều session.'
     avoid: [buổi chụp (trong docs kỹ thuật)]
   - term: round
-    meaning: 'một lượt chụp trong session; mỗi member chụp 1 shot mỗi round.'
+    meaning: 'một lượt chụp trong session; mode turns thì một người chụp, mode khác thì cả nhóm chụp.'
     avoid: [lượt]
   - term: countdown
     meaning: 'đếm ngược trước khi chụp một round.'
+
+  - term: READY
+    meaning: 'member báo sẵn sàng chụp với theme, frame, mode hiện tại.'
+  - term: mode
+    meaning: 'kiểu chụp: per-person (mỗi người một slot, cùng lúc), turns (lần lượt), shared (chung một slot).'
+  - term: theme
+    meaning: 'chủ đề của booth: frame, cảnh nền, màu, dáng gợi ý, âm thanh, sticker.'
 
   # Ảnh
   - term: shot
@@ -39,54 +48,52 @@ terms:
     meaning: 'một ô trong frame để đặt shot.'
     avoid: [ô]
   - term: strip
-    meaning: 'ảnh thành phẩm: frame đã ghép shot, sticker, text. Loại shared hoặc personal.'
+    meaning: 'ảnh thành phẩm: frame đã ghép shot, sticker, text. Loại shared (của cả nhóm) hoặc personal (bản lưu riêng).'
     avoid: [dải ảnh]
 
   - term: owner
     meaning: 'người có mặt trong strip (dòng trong strip_owners), hoặc người upload asset.'
     avoid: [chủ ảnh]
-  - term: viewer
-    meaning: 'người xem được strip theo visibility của mọi owner.'
   - term: visibility
-    meaning: 'mức chia sẻ: strip có private, session, friends, link; asset có private, public.'
+    meaning: 'mức chia sẻ của asset: private, public. Strip không dùng.'
     avoid: [mức hiển thị]
   - term: asset
-    meaning: 'file user hoặc hệ thống cung cấp: frame, sticker, filter, accessory.'
+    meaning: 'file user hoặc hệ thống cung cấp: frame, theme, sticker, filter, accessory.'
   - term: sticker
-    meaning: 'ảnh PNG dán lên strip trong studio.'
+    meaning: 'hình dán lên strip.'
   - term: filter
-    meaning: 'bảng màu LUT PNG 512×512 áp lên video hoặc strip.'
+    meaning: 'hiệu ứng màu có tên, áp lên video hoặc shot trong strip; gỡ được.'
   - term: accessory
-    meaning: 'ảnh PNG gắn theo khuôn mặt trong booth.'
+    meaning: 'hình gắn theo khuôn mặt, trên video và trên strip; gỡ được.'
     avoid: [phụ kiện]
-  - term: LUT
-    meaning: 'lookup table màu; filter lưu dạng PNG 512×512.'
 
   # Khu chức năng
   - term: booth
     meaning: 'khu chụp: video call, effect realtime, countdown, chụp.'
   - term: studio
-    meaning: 'khu chỉnh strip: chỉnh riêng và chỉnh chung live.'
+    meaning: 'khu chỉnh strip: strip nháp trước khi chụp, hoặc strip đã lưu riêng.'
     avoid: [tab chỉnh]
   - term: gallery
-    meaning: 'thư viện strip của user, và thư viện filter, sticker, phụ kiện.'
+    meaning: 'nơi xem strip: gallery của room và gallery cá nhân.'
 
   # Kiến trúc code
   - term: port
     meaning: 'interface trong core/contracts/ mà UI gọi; không gọi thẳng SDK.'
   - term: adapter
-    meaning: 'bản cài đặt của một port: mock (offline) hoặc real (Supabase, LiveKit, webcam).'
+    meaning: 'bản cài đặt của một port: real (Supabase, LiveKit, webcam) hoặc mock (chỉ webcam).'
   - term: mock
-    meaning: 'adapter chạy offline, không cần mạng hay webcam thật.'
+    meaning: 'adapter giả lập; hiện chỉ có video mẫu thay webcam.'
   - term: RoomBus
-    meaning: 'port gửi và nhận event tức thời trong room (START_SHOT, READY, SHOT_UPLOADED); bản real dùng data packet của LiveKit.'
+    meaning: 'port gửi và nhận event tức thời trong room (START_SHOT, PRESENCE, SHOT_UPLOADED, ROOM_CHANGED); bản real dùng data packet của LiveKit.'
     avoid: [bus phòng]
   - term: participant attribute
     meaning: 'cặp key-value của một participant trong LiveKit; chỉ server đổi. Attribute `role` giữ host hoặc member.'
+  - term: StripDoc
+    meaning: 'dữ liệu đủ để vẽ một strip, lưu ở strips.canvas_json.'
   - term: effect
-    meaning: 'plugin xử lý từng frame video của camera: tách nền, filter, phụ kiện.'
-  - term: StudioTool
-    meaning: 'plugin công cụ trong studio: chỉnh màu, sticker, text.'
+    meaning: 'hiệu ứng trên hình camera: tách nền, filter, accessory.'
+  - term: worker
+    meaning: 'máy chạy Python tách nền video thay máy người dùng.'
 
   # Hạ tầng
   - term: RLS

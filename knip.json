@@ -1,0 +1,15 @@
+{
+  "$schema": "https://unpkg.com/knip@6/schema.json",
+  "entry": ["scripts/**/*.mjs", "tests/**/*.mjs", "**/*.worker.ts"],
+  "project": [
+    "app/**/*.{ts,tsx}",
+    "core/**/*.{ts,tsx}",
+    "modules/**/*.{ts,tsx}",
+    "server/**/*.ts",
+    "scripts/**/*.mjs",
+    "tests/**/*.mjs",
+    "e2e/**/*.ts"
+  ],
+  "ignore": ["core/db/types.ts"],
+  "rules": { "types": "off" }
+}

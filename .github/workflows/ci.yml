@@ -4,7 +4,7 @@ name: CI
 
 on:
   pull_request:
-    branches: [dev, staging]
+    branches: [dev, staging, main]
   push:
     branches: [dev]
 
@@ -16,7 +16,56 @@ permissions:
   contents: read
 
 jobs:
+  # Each tree of code is checked once on the whole way feat/* -> dev -> staging -> main.
+  # Skip a job when the tree CI is about to test equals the tree of a commit that already has a
+  # green CI run (for e2e: a run whose e2e job passed). Commits looked at: the tested commit, its
+  # parents and grandparents. That covers a push to dev that merges a green PR, the PR dev -> staging
+  # on the commit the push to dev just checked, and the PR staging -> main after staging passed.
+  # On a pull request the tested commit is GitHub's test merge, so a base with other commits
+  # (a fix/* merged into staging) gives a new tree and everything runs.
+  gate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      actions: read
+    outputs:
+      skip: ${{ steps.same.outputs.skip }}
+      skip_e2e: ${{ steps.same.outputs.skip_e2e }}
+    steps:
+      - id: same
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          SHA: ${{ github.sha }}
+          RUN_ID: ${{ github.run_id }}
+        run: |
+          tree_of() { gh api "repos/$REPO/git/commits/$1" --jq .tree.sha; }
+          parents_of() { gh api "repos/$REPO/git/commits/$1" --jq '.parents[].sha'; }
+          target_tree=$(tree_of "$SHA")
+          level1=$(parents_of "$SHA")
+          level2=$(for c in $level1; do parents_of "$c"; done)
+          skip=false
+          skip_e2e=false
+          for c in $(printf '%s\n' "$SHA" $level1 $level2 | sort -u); do
+            [ "$(tree_of "$c")" = "$target_tree" ] || continue
+            runs=$(gh api "repos/$REPO/actions/runs?head_sha=$c&status=success" \
+              --jq "[.workflow_runs[] | select(.name == \"CI\" and .id != $RUN_ID) | .id] | .[]")
+            for run in $runs; do
+              echo "Commit $c has the same tree and a green CI run $run"
+              skip=true
+              e2e=$(gh api "repos/$REPO/actions/runs/$run/jobs" \
+                --jq '[.jobs[] | select(.name == "e2e" and .conclusion == "success")] | length')
+              if [ "$e2e" -gt 0 ]; then skip_e2e=true; fi
+            done
+          done
+          echo "skip=$skip" >> "$GITHUB_OUTPUT"
+          echo "skip_e2e=$skip_e2e" >> "$GITHUB_OUTPUT"
+          echo "skip=$skip skip_e2e=$skip_e2e"
+
   check:
+    needs: gate
+    if: needs.gate.outputs.skip != 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
@@ -27,7 +76,122 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npm run lint
+      - run: npm run lint:typed
       - run: npm run typecheck
+      - run: npm run check:selectors
+      - run: npm run check:skills
       - run: npm run format:check
       - run: npm test
       - run: npm run build
+      # Unused files, exports and dependencies fail the build.
+      - run: npm run knip
+
+  # Docs must name real paths; on a pull request, code changes need their docs (or "Docs: none").
+  docs:
+    needs: gate
+    if: needs.gate.outputs.skip != 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+      - run: npm run docs:check
+      - run: npm run memory:check
+      # eslint-suppressions.json may only shrink. PR: against the target branch; push: against the commit before.
+      - if: github.event_name == 'pull_request'
+        run: node scripts/check-suppressions.mjs origin/${{ github.base_ref }}
+      - if: github.event_name == 'push' && github.event.before != '0000000000000000000000000000000000000000'
+        run: node scripts/check-suppressions.mjs ${{ github.event.before }}
+      - if: github.event_name == 'pull_request'
+        run: node scripts/check-docs.mjs --range origin/${{ github.base_ref }}
+
+  # Apply every migration and the seed on a fresh local Supabase, then run the RLS tests (K2-05).
+  database:
+    needs: gate
+    if: needs.gate.outputs.skip != 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
+      # PR: compare with the target branch. Direct push to dev: compare with the commit before the push.
+      - name: Check migration versions (PR)
+        if: github.event_name == 'pull_request'
+        run: npm run db:check -- origin/${{ github.base_ref }}
+      - name: Check migration versions (push)
+        if: github.event_name == 'push' && github.event.before != '0000000000000000000000000000000000000000'
+        run: npm run db:check -- ${{ github.event.before }}
+      - name: Start Supabase (database only)
+        run: npx supabase start -x studio,imgproxy,edge-runtime,logflare,vector,supavisor,realtime,mailpit,postgres-meta,postgrest,kong
+      - name: Apply migrations and seed
+        run: npx supabase db reset
+      - name: RLS tests
+        run: npm run test:rls
+
+  # The main flow in real browsers: enter a room, get ready, take a strip;
+  # and the loading, empty and failed states of the screens. The other e2e/ files run
+  # on a developer's machine. The web app is the production build, with the sample users to sign in.
+  # Only on PRs into staging and main, and skipped when the same tree already passed e2e.
+  e2e:
+    needs: gate
+    if: github.event_name == 'pull_request' && github.base_ref != 'dev' && needs.gate.outputs.skip_e2e != 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
+      - name: Start Supabase (migrations and seed included)
+        run: npx supabase start -x studio,imgproxy,edge-runtime,logflare,vector,supavisor,realtime,mailpit,postgres-meta
+      - name: Start LiveKit
+        run: npm run livekit
+      # Keys of a database that lives as long as this job, and signing keys made on the spot.
+      - name: Write .env.local
+        run: |
+          eval "$(npx supabase status -o env 2>/dev/null)"
+          signing_key=$(node -p 'crypto.randomBytes(32).toString("base64url")')
+          ed25519_key=$(node -p 'crypto.generateKeyPairSync("ed25519").privateKey.export({ type: "pkcs8", format: "der" }).toString("base64url")')
+          cat > .env.local <<EOF
+          NEXT_PUBLIC_SUPABASE_URL=$API_URL
+          NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY=$PUBLISHABLE_KEY
+          SUPABASE_SECRET_KEY=$SECRET_KEY
+          NEXT_PUBLIC_LIVEKIT_URL=ws://localhost:7880
+          LIVEKIT_API_KEY=devkey
+          LIVEKIT_API_SECRET=secret
+          START_SHOT_SIGNING_KEY=$signing_key
+          START_SHOT_ED25519_PRIVATE_KEY=$ed25519_key
+          NEXT_PUBLIC_SAMPLE_LOGIN=1
+          EOF
+      - run: npm run build
+      - name: Start the web app
+        run: |
+          npm start > web.log 2>&1 &
+          curl --silent --fail --output /dev/null --retry 30 --retry-delay 1 --retry-all-errors http://localhost:3000/login
+      - name: Playwright
+        run: npx playwright test --retries=1
+        env:
+          # Already on the runner, so no browser download.
+          E2E_CHANNEL: chrome
+          E2E_WORKERS: 2
+      - name: Keep the traces
+        if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: e2e-traces
+          path: |
+            test-results/
+            web.log
+          retention-days: 7
