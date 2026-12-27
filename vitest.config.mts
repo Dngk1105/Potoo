@@ -14,7 +14,8 @@ export default defineConfig({
   },
   test: {
     include: ["**/*.test.{ts,tsx}"],
-    exclude: ["node_modules/**", ".next/**"],
+    // .claude/worktrees holds whole copies of the repo, whose tests must not run here.
+    exclude: ["node_modules/**", ".next/**", ".claude/**"],
     passWithNoTests: true,
   },
 });
